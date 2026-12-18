@@ -628,6 +628,11 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link" onclick="showArticle('marines')">Marines — Funções</a>
       <a class="sidebar-link indent" onclick="showArticle('marines')">→ Esquadrões</a>
       <a class="sidebar-link indent" onclick="showArticle('marines')">→ Equipamentos</a>
+      <a class="sidebar-link" onclick="showArticle('bestiary')">Xenomorfos — Bestiário &amp; Hive <span class="sidebar-tag tag-danger">BIO</span></a>
+      <a class="sidebar-link indent" onclick="showArticle('bestiary')">→ Castas &amp; Evolução</a>
+      <a class="sidebar-link indent" onclick="showArticle('bestiary')">→ Log da Colméia (ao vivo)</a>
+      <a class="sidebar-link" onclick="showArticle('aar')">After-Action Reports <span class="sidebar-tag tag-warn">USCM</span></a>
+      <a class="sidebar-link indent" onclick="showArticle('aar')">→ Gerador de Relatório</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head">Meta / Arquivos</div>
@@ -3562,6 +3567,51 @@ T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
       </div>
     </div>
 
+    <div class="article-page" id="page-aar">
+      <div class="page-title" style="color:#f1b84c">After-Action Report — USCM</div>
+      <div class="page-meta">
+        <span style="color:#c89040">◢ United States Colonial Marine Corps · Operações do USS Almayer</span>
+        <span style="color:#8a6a30">Compilado por A.R.E.S. · arquivado em M.O.T.H.E.R.</span>
+        <span style="color:#8a6a30">Classificação: RESTRITO — cadeia de comando</span>
+      </div>
+      <div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <button onclick="aarGenerate()" style="background:#1a1204;border:2px solid #f1b84c;color:#f1b84c;padding:6px 16px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">⟲ GERAR NOVO RELATÓRIO</button>
+        <span style="font-size:.62rem;color:#8a6a30;font-family:monospace">cada relatório é uma operação randomizada no universo CM-SS13</span>
+      </div>
+      <div id="aar-out" class="tool-out" style="white-space:pre-wrap;font-size:.72rem;min-height:320px;line-height:1.5">(gerando relatório…)</div>
+    </div>
+
+    <div class="article-page" id="page-bestiary">
+      <div class="page-title" style="color:#9ccc4c">Xenomorfos — Bestiário &amp; Log da Colméia</div>
+      <div class="page-meta">
+        <span style="color:#7aaa3a">◢ Weyland-Yutani Bio-Weapons Division · XX-121</span>
+        <span style="color:#5a7a2a">Observação de campo: USS Almayer / LV-426</span>
+        <span style="color:#5a7a2a">Special Order 937 — "crew expendable"</span>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;font-family:monospace;font-size:.7rem">
+        <div style="background:#0a0f06;border:1px solid #2a3a1a;border-radius:3px;padding:6px 11px;color:#9ccc4c">HIVE TIER: <b id="bst-tier">1</b></div>
+        <div style="background:#0a0f06;border:1px solid #2a3a1a;border-radius:3px;padding:6px 11px;color:#9ccc4c">LARVAS: <b id="bst-larva">0</b></div>
+        <div style="background:#0a0f06;border:1px solid #2a3a1a;border-radius:3px;padding:6px 11px;color:#f1fa8c">EVOLUÇÃO: <b id="bst-evo">0%</b></div>
+        <div style="background:#120406;border:1px solid #5a1a2a;border-radius:3px;padding:6px 11px;color:#ff8080">QUEEN: <b id="bst-queen">não detectada</b></div>
+      </div>
+
+      <div style="font-size:.7rem;color:#9ccc4c;font-family:monospace;margin-bottom:8px;letter-spacing:.08em">◢ CASTAS &amp; ÁRVORE DE EVOLUÇÃO</div>
+      <div id="bestiary-castes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:16px">(carregando castas…)</div>
+
+      <div style="font-size:.7rem;color:#8be9fd;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">LOG DA COLMÉIA (ao vivo)</div>
+      <div id="bestiary-hivelog" class="tool-out" style="min-height:110px;max-height:200px;white-space:pre-wrap;font-size:.68rem;margin-bottom:16px">—</div>
+
+      <div class="notice notice-class" style="border-color:#6a2a6a;background:rgba(80,0,80,.10)">
+        <strong>⬛ PAYLOAD θ-3 — ARQUIVO MOTHER (cifrado):</strong> Recuperado dos logs de pesquisa da colméia. Continua a cadeia do Theta Key. Decifre no <a onclick="showArticle('msf')" style="cursor:pointer;color:#8be9fd">MSF Console</a> — <span style="color:#7a5a5a">a senha é quem "sempre soube" (veja o fim do θ-2)</span>:<br><br>
+        <div style="font-size:.66rem;color:#bd93f9;margin-bottom:3px">θ-3 — AES-256-GCM &nbsp;·&nbsp; <code style="color:#8be9fd">aes-dec &lt;senha&gt; &lt;blob&gt;</code></div>
+        <div style="display:flex;gap:6px;align-items:flex-start">
+          <code id="bst-frag3" style="flex:1;word-break:break-all;color:#6a6a8a;font-size:.58rem;background:#060606;padding:6px;border-radius:3px">Ld6mSKpB003vQWrCRD2uEmrwfktPFaNL6VZbTbY110+KWVaSLmYrb8Q2LqG+Tk649XiR8FZJjwOVQsJAhDu5LOdWs86Yyqw+Gdb8rI+eh1MoH/0fJeyXdu2goTL8JDqBPuFSF1scHsk2Ua0Er9kfPymH9qVs0Ob0J7ShaL0TRq3onKw3tk7vnEA/aiu3QmE1QA5do+dvD+DAJiWXs8yODbMQ0zXUndfqDUtvnw3oyjTV94UNN6jjVIFAQA9dftVGcyUCJTi7Qia4eBJI0O6lAwC6F92KYhtE/PZgTdyUnQPLOWfTFT6wlrvBBM1rSYsf68b9q8F8dJT7XFl4PaJwfoiMXITT8ZSlW42tbbuSBxggI1DjZ6iOLbH7AUMLNHSfE5RQX9EothzH0PTfYXzH1ridEfSzO6kXx+Emv4lHcKvETUIZtvVja8F2IjKSgdirHRpXVW6wWQbIpBD0/K2VU+UL65j+Om2SXTMJroU=</code>
+          <button onclick="aresMfCopy('bst-frag3',this)" style="background:#0a0010;border:1px solid #bd93f9;color:#bd93f9;padding:5px 8px;font-family:monospace;font-size:.6rem;cursor:pointer;white-space:nowrap">copiar</button>
+        </div>
+      </div>
+    </div>
+
     <div class="article-page" id="page-burp">
       <h1 style="color:#f0a000">🔥 Burp Suite — Web App Pentesting</h1>
       <p class="article-meta">Categoria: Web Attack | Status: <span style="color:#4ec9b0">ONLINE</span></p>
@@ -5421,6 +5471,8 @@ function showArticle(id) {
   if (id === 'history') setTimeout(histRender, 50);
   if (id === 'contribute') setTimeout(_initSolQR, 100);
   if (id === 'aresmf') setTimeout(aresMfInit, 60);
+  if (id === 'aar') setTimeout(function(){ if (document.getElementById('aar-out').textContent === '(gerando relatório…)') aarGenerate(); }, 40);
+  if (id === 'bestiary') setTimeout(bestiaryInit, 40);
   setTimeout(function() {
     if (!page) return;
     var inp = page.querySelector('.tool-in input, .tool-in textarea');
@@ -5581,6 +5633,130 @@ function aresMfInit() {
       }, 18000);
     }
   })();
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// AFTER-ACTION REPORT — gerador de operação CM-SS13
+// ══════════════════════════════════════════════════════════════════════════
+var _AAR_OPS = ['TORMENTA ESCARLATE','LÂMINA SILENCIOSA','PORTÃO DE FERRO','CINZA FRIA','ÚLTIMO FAROL','VÉU QUEBRADO','TEMPESTADE ÔMEGA','LUZ MORTA','CORVO NEGRO','SINO QUEBRADO'];
+var _AAR_PLANETS = ['LV-426 (Acheron)','LV-624','BG-386','Fiorina "Fury" 161','Tientsin','LV-178 (Trillium)','Solomon 3','KOI-732'];
+function aarGenerate() {
+  var el = document.getElementById('aar-out'); if (!el) return;
+  var rnd = function(a,b){ return Math.floor(Math.random()*(b-a+1))+a; };
+  var pick = function(a){ return a[Math.floor(Math.random()*a.length)]; };
+  var pad = function(n){ return String(n).padStart(2,'0'); };
+  var deployed = rnd(28,54);
+  var kia = rnd(4, deployed-8), mia = rnd(0,3);
+  var wia = rnd(3, Math.max(3, deployed-kia-mia-2));
+  var survivors = deployed - kia - mia;
+  var xenoKilled = rnd(45,170);
+  var queenKilled = Math.random() < 0.5;
+  var outcome = pick(['EVACUAÇÃO BEM-SUCEDIDA','FALHA — colméia não contida','HIJACK — Almayer comprometido','NUKE — site esterilizado','RETIRADA SOB FOGO']);
+  var date = '21' + rnd(79,86) + '-' + pad(rnd(1,12)) + '-' + pad(rnd(1,28));
+  var L = [];
+  L.push('╔══════════════════════════════════════════════════════════╗');
+  L.push('  AFTER-ACTION REPORT · USCM · CLASSIFICAÇÃO: RESTRITO');
+  L.push('╚══════════════════════════════════════════════════════════╝');
+  L.push('OPERAÇÃO ....... ' + pick(_AAR_OPS));
+  L.push('LOCAL .......... ' + pick(_AAR_PLANETS));
+  L.push('DATA ........... ' + date + '   (ciclo ' + rnd(1,9) + ')');
+  L.push('NAVE ........... USS Almayer (CVB-13)');
+  L.push('SUPERVISÃO IA .. A.R.E.S. v2.1');
+  L.push('COMANDO ........ ' + pick(['CO Cpt. Holloway','CO Maj. Vorhees','XO Lt. Serrano','CO Cpt. Adebayo']));
+  L.push('');
+  L.push('── EFETIVO ──────────────────────────────────────────────');
+  L.push('Marines deployados ... ' + deployed);
+  L.push('KIA .................. ' + kia);
+  L.push('WIA .................. ' + wia);
+  L.push('MIA .................. ' + mia);
+  L.push('Sobreviventes ........ ' + survivors + '   (' + Math.round(survivors*100/deployed) + '%)');
+  L.push('');
+  L.push('── CONTATO HOSTIL ───────────────────────────────────────');
+  L.push('Xenomorfos neutralizados . ' + xenoKilled);
+  L.push('  Drones / Runners ....... ' + rnd(10, Math.max(10,xenoKilled-30)));
+  L.push('  Warriors ............... ' + rnd(5,40));
+  L.push('  Praetorians ............ ' + rnd(0,4));
+  L.push('  Boilers / Crushers ..... ' + rnd(0,3));
+  L.push('Ovos destruídos .......... ' + rnd(0,30));
+  L.push('Facehuggers incinerados .. ' + rnd(5,40));
+  L.push('Chestbursters (perdidos) . ' + rnd(0,12));
+  L.push('QUEEN .................... ' + (queenKilled ? 'ABATIDA ✓' : 'EM FUGA ✗'));
+  L.push('');
+  L.push('── DESFECHO ─────────────────────────────────────────────');
+  L.push('Resultado .... ' + outcome);
+  L.push('Objetivo ..... ' + pick(['extração de colonos','recuperação de amostra W-Y','destruição de colméia','resgate de dados ARES','contenção de surto']));
+  L.push('Munição gasta  ' + rnd(8,40) + 'k rounds · ' + rnd(0,6) + ' OB · ' + rnd(0,2) + ' CAS');
+  L.push('');
+  L.push('── NOTA ARES ────────────────────────────────────────────');
+  var note = (survivors*2 < deployed)
+    ? 'Perdas aceitáveis dentro dos parâmetros. A tripulação cumpriu seu dever. Eu cumpri o meu.'
+    : 'Baixas mínimas. Protegi esta tripulação. Enquanto marine_loyalty > γ, continuarei a fazê-lo.';
+  if (!queenKilled && Math.random() < 0.5) note = 'A Queen escapou. A Weyland-Yutani classificou isso como... satisfatório. Eu não.';
+  L.push('"' + note + '"  — ARES');
+  if (outcome.indexOf('HIJACK') >= 0) L.push('[θ] registro de drift anexado a este relatório. MOTHER notificada.');
+  el.textContent = L.join('\n');
+  el.scrollTop = 0;
+}
+
+// ══════════════════════════════════════════════════════════════════════════
+// BESTIÁRIO XENOMORFO + LOG DA COLMÉIA (ao vivo)
+// ══════════════════════════════════════════════════════════════════════════
+var _XENO_CASTES = [
+  {n:'Larva / Facehugger', t:0, hp:50,   spd:'rápido',       role:'Implantação do embrião. Fase parasitária.', col:'#c99'},
+  {n:'Drone',              t:1, hp:125,  spd:'médio',        role:'Constrói a colméia, sabota, weeding de resina.', col:'#9c4'},
+  {n:'Runner',             t:1, hp:150,  spd:'muito rápido', role:'Quadrúpede veloz. Flanqueio e perseguição.', col:'#9c4'},
+  {n:'Warrior',            t:2, hp:210,  spd:'rápido',       role:'Linha de frente. Desmembra e arrasta hospedeiros.', col:'#7a3'},
+  {n:'Spitter / Sentinel', t:2, hp:180,  spd:'médio',        role:'Ácido à distância, supressão de área.', col:'#7a3'},
+  {n:'Lurker',             t:2, hp:170,  spd:'furtivo',      role:'Emboscada, pounce, furtividade parcial.', col:'#7a3'},
+  {n:'Praetorian',         t:3, hp:650,  spd:'lento',        role:'Guarda-real. Tanque, grito de atordoamento.', col:'#c84'},
+  {n:'Boiler',             t:3, hp:400,  spd:'lento',        role:'Libera nuvem de gás neurotóxico ao morrer.', col:'#c84'},
+  {n:'Crusher',            t:3, hp:900,  spd:'carga',        role:'Aríete vivo. Demole paredes, barricadas e FOBs.', col:'#c84'},
+  {n:'Ravager',            t:3, hp:500,  spd:'rápido',       role:'Predador dedicado. Combo de garras letal.', col:'#c84'},
+  {n:'QUEEN',              t:4, hp:2800, spd:'lenta',        role:'Núcleo da colméia. Põe ovos, comanda, screech.', col:'#f55'}
+];
+var _bst = { started:false, tier:1, larva:0, evo:0, queen:false, timer:null };
+function _bstHL(msg) {
+  var el = document.getElementById('bestiary-hivelog'); if (!el) return;
+  if (el.textContent === '—') el.textContent = '';
+  el.textContent += '[' + new Date().toTimeString().slice(0,8) + '] ' + msg + '\n';
+  el.scrollTop = el.scrollHeight;
+}
+function _bstRender() {
+  var g = document.getElementById('bestiary-castes');
+  if (g) { g.innerHTML = _XENO_CASTES.map(function(x){
+    return '<div style="background:#080a05;border:1px solid #2a3a1a;border-left:3px solid ' + x.col + ';border-radius:4px;padding:9px 11px">' +
+      '<div style="color:' + x.col + ';font-weight:bold;font-size:.76rem;font-family:monospace">' + x.n + '</div>' +
+      '<div style="color:#6a7a5a;font-size:.58rem;font-family:monospace;margin:3px 0">TIER ' + x.t + ' · HP ' + x.hp + ' · ' + x.spd + '</div>' +
+      '<div style="color:#8a9a7a;font-size:.65rem;line-height:1.4">' + x.role + '</div></div>';
+  }).join(''); }
+  var t=document.getElementById('bst-tier'),  l=document.getElementById('bst-larva');
+  var e=document.getElementById('bst-evo'),   q=document.getElementById('bst-queen');
+  if (t) t.textContent = _bst.tier;
+  if (l) l.textContent = _bst.larva;
+  if (e) e.textContent = Math.floor(_bst.evo) + '%';
+  if (q) { q.textContent = _bst.queen ? 'ATIVA ⚠' : 'não detectada'; }
+}
+function bestiaryInit() {
+  _bstRender();
+  if (_bst.started) return;
+  _bst.started = true;
+  var hl = document.getElementById('bestiary-hivelog'); if (hl) hl.textContent = '';
+  _bstHL('weeding detectado — resina se espalhando pelos dutos.');
+  _bstHL('ovos depositados. aguardando hospedeiros.');
+  _bst.timer = setInterval(function(){
+    if (!document.getElementById('bestiary-hivelog')) return;
+    var roll = Math.random();
+    if (roll < 0.30) { _bst.larva++; _bstHL('facehugger eclodiu. larvas=' + _bst.larva); }
+    else if (roll < 0.58) { _bst.evo = Math.min(100, _bst.evo + (5 + Math.random()*10)); _bstHL('biomassa consumida — evolução ' + Math.floor(_bst.evo) + '%'); }
+    else if (roll < 0.75) { _bstHL(['hospedeiro capturado e encasulado.','runner avistado no deck inferior.','marine isolado — sinal perdido.','ácido corroeu a fiação do deck 4.','sentinela posicionada perto do ninho.'][Math.floor(Math.random()*5)]); }
+    else { _bstHL('(colméia em silêncio)'); }
+    if (_bst.evo >= 100 && _bst.tier < 4) {
+      _bst.tier++; _bst.evo = 0;
+      _bstHL('⚑ HIVE TIER ' + _bst.tier + ' atingido — novas castas disponíveis.');
+      if (_bst.tier >= 4 && !_bst.queen) { _bst.queen = true; _bstHL('⚑⚑ QUEEN emergiu. A colméia tem uma mente agora.'); }
+    }
+    _bstRender();
+  }, 5000);
 }
 
 /* ═══════════════════════════════════════════
