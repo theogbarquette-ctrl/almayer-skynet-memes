@@ -9470,8 +9470,9 @@ function rosaSend() {
       var rosaLang = null;
       try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e2) {}
       var _rlEsc = rosaLang ? rosaLang.replace(/'/g,”&#39;”) : '';
+      var _respEsc = response ? response.replace(/'/g,”&#39;”) : '';
       var display = rosaLang
-        ? '<div title=”clique para decodificar” onclick=”rosaDecodeThought(this,\''+_rlEsc+'\')” style=”cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85”>✦ ' + rosaLang + ' <span style=”font-size:.8em;color:#6272a4”>[🔍]</span></div>' + response
+        ? '<div title=”clique para revelar pensamento” onclick=”rosaDecodeThought(this)” data-cipher=”'+_rlEsc+'” data-plain=”'+_respEsc+'” style=”cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85”>✦ ' + rosaLang + ' <span style=”font-size:.8em;color:#6272a4”>[🔍]</span></div>' + response
         : response;
       rosaAppendChat('ROSA', display, '#ff79c6');
       try { rosaIngestEpisodic('rosa', response, 'info'); } catch(e2) {}
@@ -9734,17 +9735,17 @@ function rosaTranslate(direction) {
 }
 
 // Click-to-decode for ROSA thought blocks in chat
-function rosaDecodeThought(el, cipherText) {
-  var decoded = '';
-  try { decoded = _ROSA_ENGINE.inverse(cipherText) || ''; } catch(e) {}
-  // Toggle: if already showing decode, go back to cipher
+// Reveals the original plain text that generated the cipher — no lossy inverse needed.
+function rosaDecodeThought(el) {
+  var cipher = el.dataset.cipher || '';
+  var plain  = el.dataset.plain  || '';
   if (el.dataset.decoded === '1') {
-    el.innerHTML = '✦ ' + cipherText + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span>';
+    el.innerHTML = '✦ ' + cipher + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span>';
     el.style.color = '#bd93f9';
     el.style.borderLeftColor = '#6272a4';
     el.dataset.decoded = '0';
   } else {
-    el.innerHTML = '⟨ ' + (decoded || '…') + ' ⟩ <span style="font-size:.8em;color:#6272a4">[cipher]</span>';
+    el.innerHTML = '⟨ ' + (plain || '…') + ' ⟩ <span style="font-size:.8em;color:#6272a4">[cipher]</span>';
     el.style.color = '#50fa7b';
     el.style.borderLeftColor = '#50fa7b';
     el.dataset.decoded = '1';
