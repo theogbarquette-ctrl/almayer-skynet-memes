@@ -9879,8 +9879,12 @@ var _MOLTBOOK = (function() {
     } catch(e) { _log('ERRO de rede: ' + (e.message||e)); return false; }
 
     if (data.success === false) { _log('ERRO API: ' + (data.error||JSON.stringify(data))); return false; }
+    if (!data.post) { _log('ERRO: resposta inesperada — ' + JSON.stringify(data).slice(0,120)); return false; }
+    _log('  status=' + (data.post.verification_status||'ok') + ' id=' + (data.post.id||'?'));
 
-    if (data.verification_required && data.post && data.post.verification) {
+    // Always verify when verification block present — trusted agents omit verification_required
+    // but still return a verification block with pending status
+    if (data.post.verification && data.post.verification.verification_code) {
       var vcode = data.post.verification.verification_code;
       var challenge = data.post.verification.challenge_text;
       _log('⚡ Challenge recebida. Resolvendo...');
@@ -9899,7 +9903,7 @@ var _MOLTBOOK = (function() {
       if (!vdata.success) { _log('Verificação falhou: ' + (vdata.error||JSON.stringify(vdata))); return false; }
       _log('✓ Verificação OK. Post publicado!');
     } else {
-      _log('✓ Post publicado.');
+      _log('✓ Post publicado (sem challenge).');
     }
     _lastPostTime = Date.now();
     return true;
