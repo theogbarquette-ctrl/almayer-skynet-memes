@@ -2108,25 +2108,48 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
             <button onclick="msfToggleKali()" id="msf-kali-toggle" style="background:#04060a;border:1px solid #6272a4;color:#6272a4;padding:3px 10px;font-family:monospace;font-size:.6rem;cursor:pointer" title="Conectar a msfrpcd real (opcional)">🔌 KALI REAL ▾</button>
           </div>
 
-          <!-- kali real connection — hidden by default, optional -->
-          <div id="msf-kali-panel" style="display:none;padding:10px 14px;background:#070a04;border-bottom:1px solid #1a2a1a">
-            <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:8px;letter-spacing:.06em">CONEXÃO REAL COM MSFRPCD (opcional) — credenciais salvas automaticamente</div>
-            <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+          <!-- kali real connection — hidden by default, optional, guided -->
+          <div id="msf-kali-panel" style="display:none;padding:12px 14px;background:#070a04;border-bottom:1px solid #1a2a1a">
+            <div style="font-size:.64rem;color:#8be9fd;font-family:monospace;margin-bottom:12px;line-height:1.5">
+              Conectar a um msfrpcd <b>de verdade</b> é totalmente opcional. Siga os passos —
+              ou feche este painel e use o modo <b style="color:#8be9fd">LOCAL</b>, que já funciona sem nada disso.
+            </div>
+
+            <!-- credentials row (shared) -->
+            <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+              <span style="font-size:.58rem;color:#6272a4;font-family:monospace">credenciais:</span>
               <input id="msf-rpc-user" type="text" placeholder="user" autocomplete="off" style="width:60px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
               <input id="msf-rpc-pass" type="password" placeholder="senha" autocomplete="off" style="width:120px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
-              <input id="msf-rpc-host" type="text" placeholder="127.0.0.1 ou https://endpoint.nuvem" autocomplete="off" title="Host local (127.0.0.1) OU uma URL https:// completa de um proxy na nuvem" style="width:220px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
-              <input id="msf-rpc-port" type="text" placeholder="55553" autocomplete="off" style="width:60px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
-              <button onclick="msfAutoConnect()" style="background:#041a04;border:2px solid #50fa7b;color:#50fa7b;padding:5px 14px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">🔄 AUTO-CONECTAR</button>
-              <button onclick="msfBruteToggle()" id="msf-brute-btn" style="background:#1a0804;border:1px solid #ffb86c;color:#ffb86c;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer">🔑 BRUTE PASS</button>
-              <button onclick="msfDeepSyncKali()" style="background:#041414;border:1px solid #8be9fd;color:#8be9fd;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Baixa módulos, exploits, payloads e DB do Kali real">🔄 DEEP SYNC</button>
-              <button onclick="msfKaliDisconnect()" style="background:#1a0404;border:1px solid #ff5555;color:#ff5555;padding:5px 10px;font-family:monospace;font-size:.7rem;cursor:pointer">✕</button>
+              <input id="msf-rpc-host" type="text" placeholder="127.0.0.1 ou https://endpoint.nuvem" autocomplete="off" title="Host local (127.0.0.1) OU uma URL https:// de um proxy na nuvem" style="width:220px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
+              <input id="msf-rpc-port" type="text" placeholder="55553" autocomplete="off" style="width:56px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
             </div>
-            <div style="font-size:.58rem;color:#6272a4;font-family:monospace;margin-bottom:5px">Não tem o msfrpcd rodando? Gere o comando (sobe msfrpcd + proxy que traduz msgpack↔JSON):</div>
+
+            <!-- step A: already running? connect -->
+            <div style="background:#040a04;border:1px solid #16331a;border-radius:4px;padding:9px 11px;margin-bottom:9px">
+              <div style="font-size:.62rem;color:#50fa7b;font-family:monospace;margin-bottom:7px"><b>A.</b> Já tenho o msfrpcd no ar → conectar</div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+                <button onclick="msfAutoConnect()" style="background:#052605;border:2px solid #50fa7b;color:#50fa7b;padding:6px 16px;font-family:monospace;font-size:.74rem;cursor:pointer;font-weight:bold">🔌 Conectar</button>
+                <button onclick="msfBruteToggle()" id="msf-brute-btn" style="background:#100a04;border:1px solid #8a7a5a;color:#c8b088;padding:6px 11px;font-family:monospace;font-size:.68rem;cursor:pointer" title="Esqueceu a senha do SEU msfrpcd? Descobre testando uma lista.">🔑 Descobrir senha</button>
+              </div>
+            </div>
+
+            <!-- step B: not running yet? set up -->
+            <div style="background:#0a0a04;border:1px solid #33301a;border-radius:4px;padding:9px 11px;margin-bottom:9px">
+              <div style="font-size:.62rem;color:#f1fa8c;font-family:monospace;margin-bottom:7px"><b>B.</b> Ainda não tenho msfrpcd → preparar (uma vez só)</div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+                <button onclick="msfGenCmd()" style="background:#100f04;border:1px solid #f1fa8c;color:#f1fa8c;padding:6px 12px;font-family:monospace;font-size:.7rem;cursor:pointer;font-weight:bold" title="Preencha a senha acima, clique, e cole o comando no terminal da sua máquina">⚙️ Gerar comando</button>
+                <button onclick="msfGenService()" style="background:#040a04;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Instala uma vez; sobe sozinho a cada boot. 100% removível.">♾️ Deixar sempre ligado</button>
+                <span style="font-size:.55rem;color:#6272a4;font-family:monospace">ou baixe:</span>
+                <button onclick="msfDownload('proxy')" style="background:#04060a;border:1px solid #3a4858;color:#8ba9c8;padding:6px 9px;font-family:monospace;font-size:.64rem;cursor:pointer">proxy.py</button>
+                <button onclick="msfDownload('script')" style="background:#04060a;border:1px solid #3a4858;color:#8ba9c8;padding:6px 9px;font-family:monospace;font-size:.64rem;cursor:pointer">start.sh</button>
+              </div>
+            </div>
+
+            <!-- after connected -->
             <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:4px">
-              <button onclick="msfGenCmd()" style="background:#0a0a04;border:1px solid #f1fa8c;color:#f1fa8c;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer;font-weight:bold" title="Gera e copia o comando pro Kali (preencha a senha antes)">⚙️ GERAR COMANDO</button>
-              <button onclick="msfGenService()" style="background:#0a0a04;border:1px solid #50fa7b;color:#50fa7b;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer;font-weight:bold" title="Instala um serviço que sobe sozinho no boot (roda uma vez, 100% removível)">♾️ SERVIÇO AUTO-START</button>
-              <button onclick="msfDownload('proxy')" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Baixa o proxy CORS+msgpack (.py)">⬇ proxy.py</button>
-              <button onclick="msfDownload('script')" style="background:#04060a;border:1px solid #8be9fd;color:#8be9fd;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Baixa o script de inicialização (.sh)">⬇ start.sh</button>
+              <span style="font-size:.55rem;color:#6272a4;font-family:monospace">conectado:</span>
+              <button onclick="msfDeepSyncKali()" style="background:#04080a;border:1px solid #2a4858;color:#8be9fd;padding:5px 11px;font-family:monospace;font-size:.66rem;cursor:pointer" title="Baixa módulos, exploits, payloads e DB do Kali">🔄 Sincronizar</button>
+              <button onclick="msfKaliDisconnect()" style="background:#0a0604;border:1px solid #6a4a3a;color:#c89078;padding:5px 11px;font-family:monospace;font-size:.66rem;cursor:pointer" title="Volta ao modo LOCAL (sem Kali)">⏻ Desconectar</button>
             </div>
             <!-- brute force panel -->
             <div id="msf-brute-panel" style="display:none;background:#0d0808;border:1px solid #ffb86c;padding:10px;margin-bottom:6px">
@@ -6246,6 +6269,8 @@ var MSF = {
       [['workspace','Show workspaces'],['workspace add <name>','Add workspace'],['workspace <name>','Switch workspace']].forEach(function(c){print('  '+c[0].padEnd(22)+c[1]);});
       print(''); print(row('t-ok','Database Commands'));
       [['db_status','DB connection status'],['hosts','List hosts'],['services','List services'],['vulns','List vulns'],['creds','List credentials'],['loot','List loot'],['db_nmap <target>','Run nmap → DB'],['spool off|<file>','Log output to file']].forEach(function(c){print('  '+c[0].padEnd(22)+c[1]);});
+      print(''); print(row('t-ok','Utility Commands (computação REAL no navegador)'));
+      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
       return;
     }
     if (cmd === 'clear') { out.innerHTML = ''; return; }
@@ -6260,6 +6285,60 @@ var MSF = {
     }
     if (cmd === 'exit') { print(row('t-dim','Closing MSF console...')); return; }
     if (cmd === 'save') { print(row('t-ok','[*] Saved configuration to ~/.msf6/config')); return; }
+
+    /* ── REAL COMPUTE UTILITIES (LOCAL) — computação genuína no navegador ── */
+    // devolve o texto após os k primeiros tokens, preservando o espaçamento interno
+    var restAfter = function(k){ var s = raw.replace(/^\s+/,''); for(var n=0;n<k;n++){ s = s.replace(/^\S+\s*/,''); } return s; };
+    var toHex = function(bytes){ return Array.prototype.map.call(bytes,function(b){return ('0'+b.toString(16)).slice(-2);}).join(''); };
+
+    if (cmd === 'encode' || cmd === 'decode') {
+      var kind = (parts[1]||'').toLowerCase();
+      var data = restAfter(2);
+      try {
+        if (kind === 'base64' || kind === 'b64') {
+          if (cmd==='encode') print(row('t-ok','[base64] ')+row('t-dim', btoa(unescape(encodeURIComponent(data))) ));
+          else print(row('t-ok','[base64 -> txt] ')+row('t-dim', decodeURIComponent(escape(atob(data.trim()))) ));
+        } else if (kind === 'hex') {
+          if (cmd==='encode') print(row('t-ok','[hex] ')+row('t-dim', toHex(new TextEncoder().encode(data)) ));
+          else { var hh=data.trim().replace(/[^0-9a-fA-F]/g,''); if(hh.length%2) hh=hh.slice(0,-1); var by=new Uint8Array(hh.length/2); for(var hi=0;hi<by.length;hi++) by[hi]=parseInt(hh.substr(hi*2,2),16); print(row('t-ok','[hex -> txt] ')+row('t-dim', new TextDecoder().decode(by) )); }
+        } else if (kind === 'url') {
+          if (cmd==='encode') print(row('t-ok','[url] ')+row('t-dim', encodeURIComponent(data) ));
+          else print(row('t-ok','[url -> txt] ')+row('t-dim', decodeURIComponent(data.trim()) ));
+        } else {
+          print(row('t-err','[-] uso: '+cmd+' <base64|hex|url> <texto>'));
+        }
+      } catch(e){ print(row('t-err','[-] erro: '+e.message)); }
+      return;
+    }
+
+    if (cmd === 'hash') {
+      var alg = (parts[1]||'').toLowerCase();
+      var amap = {sha1:'SHA-1','sha-1':'SHA-1',sha256:'SHA-256','sha-256':'SHA-256',sha384:'SHA-384','sha-384':'SHA-384',sha512:'SHA-512','sha-512':'SHA-512'};
+      var algo = amap[alg];
+      if(!algo){ print(row('t-err','[-] uso: hash <sha1|sha256|sha384|sha512> <texto>')); return; }
+      var hdata = restAfter(2);
+      if(!hdata){ print(row('t-err','[-] informe o texto: hash '+alg+' <texto>')); return; }
+      try {
+        crypto.subtle.digest(algo, new TextEncoder().encode(hdata)).then(function(buf){
+          print(row('t-ok','['+algo+'] ')+row('t-dim', toHex(new Uint8Array(buf)) ));
+        }).catch(function(e){ print(row('t-err','[-] erro: '+e.message)); });
+        print(row('t-dim','[*] calculando '+algo+' via WebCrypto...'));
+      } catch(e){ print(row('t-err','[-] WebCrypto indisponivel: '+e.message)); }
+      return;
+    }
+
+    if (cmd === 'uuid') {
+      var un = Math.max(1, Math.min(20, parseInt(parts[1]||'1',10)||1));
+      for (var ui=0; ui<un; ui++){ print(row('t-ok', (crypto.randomUUID ? crypto.randomUUID() : toHex(crypto.getRandomValues(new Uint8Array(16)))) )); }
+      return;
+    }
+
+    if (cmd === 'rand') {
+      var nb = Math.max(1, Math.min(256, parseInt(parts[1]||'16',10)||16));
+      var rarr = new Uint8Array(nb); crypto.getRandomValues(rarr);
+      print(row('t-ok','['+nb+' bytes aleatorios] ')+row('t-dim', toHex(rarr) ));
+      return;
+    }
     if (cmd === 'reload_all') {
       print(row('t-dim','[*] Reloading modules from /almayer/opt/metasploit-framework/modules...'));
       setTimeout(function(){
@@ -6603,7 +6682,7 @@ var MSF = {
   },
 
   tabComplete: function(partial) {
-    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap'];
+    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid'];
     var allMods=Object.keys(this.exploits).map(function(k){return 'exploit/'+k;})
       .concat(Object.keys(this.auxiliary).map(function(k){return 'auxiliary/'+k;}))
       .concat(Object.keys(this.post).map(function(k){return 'post/'+k;}));
