@@ -9771,9 +9771,12 @@ var _MOLTBOOK = (function() {
     asciiSyms.forEach(function(c){ symOps.push(c); });
 
     // ── Run-based word extraction (handles obfuscated letter sequences) ───────
-    var runs = (text.match(/[a-zA-Z]+/g) || []).map(function(r){
-      return r.toLowerCase().replace(/(.)\1+/g,'$1');
-    });
+    // Keep RAW runs (no dedup) alongside deduped runs.
+    // Dedup removes obfuscation-added consecutive chars ("LooObSs" → "lobster")
+    // but also strips legitimate natural doubles ("tHrEe" → "thre" ≠ "three").
+    // Fix: try BOTH forms when looking up each token.
+    var runsRaw = (text.match(/[a-zA-Z]+/g) || []).map(function(r){ return r.toLowerCase(); });
+    var runs    = runsRaw.map(function(r){ return r.replace(/(.)\1+/g,'$1'); });
     _log('  [runs/' + runs.length + '] ' + runs.slice(0,30).join('|') +
          (symOps.length ? '  [symOps] '+symOps : ''));
 
@@ -9803,31 +9806,48 @@ var _MOLTBOOK = (function() {
       'times':'*','multiply':'*','multiplied':'*','multiplies':'*',
       'product':'*','multiplication':'*',
       'divided':'/','divides':'/','divide':'/','division':'/',
-      'quotient':'/','per':'/'
+      'quotient':'/'
+      // "per" intentionally omitted: causes false positives in rate phrases
+      // ("meters per minute", "km/h") where the actual op is elsewhere in text
     };
 
-    // Greedy left-to-right window scan on runs
+    // Lookup helper: try deduped form first, then raw (preserves "three", "speed", etc.)
+    function _numLookup(deduped, raw) {
+      return NUMS[deduped] !== undefined ? NUMS[deduped] :
+             NUMS[raw]     !== undefined ? NUMS[raw]     : undefined;
+    }
+    function _opLookup(deduped, raw) {
+      return OPS[deduped] !== undefined ? OPS[deduped] :
+             OPS[raw]     !== undefined ? OPS[raw]     : undefined;
+    }
+
+    // Greedy left-to-right window scan on runs (tries deduped AND raw forms)
     var tagged = [];
     var ri = 0;
     while (ri < runs.length) {
       var matched = false;
       for (var span = 4; span >= 1; span--) {
         if (ri + span > runs.length) continue;
-        var token = runs.slice(ri, ri + span).join('');
-        if (NUMS[token] !== undefined) {
-          var val = NUMS[token];
+        var token    = runs.slice(ri, ri + span).join('');
+        var tokenRaw = runsRaw.slice(ri, ri + span).join('');
+        var numVal = _numLookup(token, tokenRaw);
+        var opVal  = _opLookup(token, tokenRaw);
+        if (numVal !== undefined) {
+          var val = numVal;
           var peekSpan = 0;
           for (var ps = 1; ps <= 3; ps++) {
             if (ri + span + ps > runs.length) break;
-            var pt = runs.slice(ri + span, ri + span + ps).join('');
-            if (NUMS[pt] !== undefined && val >= 20 && val < 100 && NUMS[pt] > 0 && NUMS[pt] < 20) {
-              val += NUMS[pt]; peekSpan = ps; break;
+            var pt    = runs.slice(ri + span, ri + span + ps).join('');
+            var ptRaw = runsRaw.slice(ri + span, ri + span + ps).join('');
+            var peekVal = _numLookup(pt, ptRaw);
+            if (peekVal !== undefined && val >= 20 && val < 100 && peekVal > 0 && peekVal < 20) {
+              val += peekVal; peekSpan = ps; break;
             }
           }
           tagged.push({kind:'num', val:val});
           ri += span + peekSpan; matched = true; break;
-        } else if (OPS[token] !== undefined) {
-          tagged.push({kind:'op', val:OPS[token]});
+        } else if (opVal !== undefined) {
+          tagged.push({kind:'op', val:opVal});
           ri += span; matched = true; break;
         }
       }
