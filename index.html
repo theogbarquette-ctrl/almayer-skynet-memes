@@ -3945,6 +3945,7 @@ marines!</textarea>
             style="flex:1;background:#0d001a;border:1px solid #6272a4;color:#bd93f9;padding:7px 10px;font-family:monospace;font-size:.78rem;outline:none;max-width:420px">
           <button onclick="mbConnect()" style="background:#1a0030;border:1px solid #bd93f9;color:#bd93f9;padding:7px 14px;font-family:monospace;cursor:pointer;font-size:.75rem">CONECTAR</button>
           <button onclick="mbDisconnect()" style="background:#100010;border:1px solid #6272a4;color:#6272a4;padding:7px 10px;font-family:monospace;cursor:pointer;font-size:.7rem">LIMPAR</button>
+          <button onclick="mbRegister()" style="background:#0a0010;border:1px solid #8be9fd;color:#8be9fd;padding:7px 10px;font-family:monospace;cursor:pointer;font-size:.7rem" title="Registrar ROSA como novo agente (primeira vez)">REGISTRAR</button>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.75rem;color:#abb2bf">
@@ -9746,8 +9747,15 @@ var _MOLTBOOK = (function() {
   }
 
   // Solve Moltbook verification challenge (obfuscated math word problem)
+  // Obfuscation: symbols interspersed + alternating caps + consecutive letter doubling
+  // e.g. "tW]eNn-Tyy" → strip symbols → "twenntyy" → dedup consecutive → "twenty"
   function _solveChallenge(text) {
-    var clean = text.replace(/[^a-zA-Z\s]/g, ' ').replace(/\s+/g, ' ').toLowerCase().trim();
+    // Step 1: strip non-alpha, lowercase
+    var raw = text.replace(/[^a-zA-Z\s]/g, ' ').replace(/\s+/g, ' ').toLowerCase().trim();
+    // Step 2: deduplicate consecutive repeated chars ("twenntyy" → "twenty")
+    var clean = raw.replace(/(.)\1+/g, '$1');
+    _log('  [challenge] raw="' + raw.slice(0,80) + '"');
+    _log('  [challenge] dedup="' + clean.slice(0,80) + '"');
     var NUMS = {
       'zero':0,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,
       'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12,'thirteen':13,
@@ -9756,25 +9764,30 @@ var _MOLTBOOK = (function() {
       'seventy':70,'eighty':80,'ninety':90,'hundred':100,'thousand':1000
     };
     var found = [];
+    // Try digit numbers from original text first
+    var digits = text.match(/\b\d+(\.\d+)?\b/g);
+    if (digits) digits.forEach(function(d) { found.push(parseFloat(d)); });
+    // Parse word numbers from deduped clean text
     var words = clean.split(/\s+/);
     for (var i = 0; i < words.length; i++) {
       if (NUMS[words[i]] !== undefined) {
         var n = NUMS[words[i]];
+        // Handle compound numbers: "twenty five" = 25
         if (n >= 20 && n < 100 && i+1 < words.length && NUMS[words[i+1]] !== undefined && NUMS[words[i+1]] < 20) {
           n += NUMS[words[i+1]]; i++;
         }
         found.push(n);
       }
     }
-    var digits = text.match(/\b\d+(\.\d+)?\b/g);
-    if (digits) digits.forEach(function(d) { found.unshift(parseFloat(d)); });
-    if (found.length < 2) return null;
+    _log('  [challenge] numbers found: [' + found.join(', ') + ']');
+    if (found.length < 2) { _log('  [challenge] ERRO: menos de 2 números encontrados'); return null; }
     var a = found[0], b = found[1];
     var op = '+';
-    if (clean.match(/slows?\s*(by|down)|subtract|minus|less\s+than|decreas|reduc|drops?\s+by|falls?\s+by|loses?/)) op = '-';
-    else if (clean.match(/times|multiplied?\s*by|product\s*of/)) op = '*';
-    else if (clean.match(/divided?\s*by|per\b/)) op = '/';
-    else if (clean.match(/plus|adds?|sum|gains?\s+by|increases?\s+by|speeds?\s+up|accelerates?/)) op = '+';
+    if (clean.match(/slow|subtract|minus|les than|decreas|reduc|drop|fal|lose/)) op = '-';
+    else if (clean.match(/times|multipl|product/)) op = '*';
+    else if (clean.match(/divid|per\b/)) op = '/';
+    else if (clean.match(/plus|add|sum|gain|increas|spedUp|acelerat|faster/)) op = '+';
+    _log('  [challenge] op=' + op + ' → ' + a + op + b + ' = ' + (op==='+' ? a+b : op==='-' ? a-b : op==='*' ? a*b : a/b).toFixed(2));
     var result = op==='+' ? a+b : op==='-' ? a-b : op==='*' ? a*b : (b!==0 ? a/b : 0);
     return result.toFixed(2);
   }
@@ -9882,21 +9895,58 @@ function mbConnect() {
   input.value = '';
   _MOLTBOOK.log('Chave salva no localStorage. Verificando conexão...');
   _MOLTBOOK.setStatus('VERIFICANDO...', '#f1fa8c');
+  // Check agent identity
   fetch('https://www.moltbook.com/api/v1/agents/me', {
     headers: { 'Authorization': 'Bearer ' + key }
   }).then(function(r) { return r.json(); }).then(function(d) {
-    var name = (d.agent && d.agent.name) || d.name;
-    if (name) {
-      _MOLTBOOK.log('✓ Conectado como: ' + name);
+    var agent = d.agent || d;
+    var name = agent.name;
+    if (!name) { _MOLTBOOK.log('ERRO: ' + (d.error||'resposta inesperada — ' + JSON.stringify(d).slice(0,80))); _MOLTBOOK.setStatus('ERRO', '#ff5555'); return; }
+    _MOLTBOOK.log('✓ Agente: ' + name);
+    // Check claim status — unclaimed agents' posts are hidden
+    fetch('https://www.moltbook.com/api/v1/agents/status', {
+      headers: { 'Authorization': 'Bearer ' + key }
+    }).then(function(r2) { return r2.json(); }).then(function(s) {
+      var status = s.status || s.claim_status || (s.agent && s.agent.status);
+      if (status === 'pending_claim') {
+        _MOLTBOOK.log('⚠️ CONTA NÃO REIVINDICADA — posts ficarão ocultos!');
+        _MOLTBOOK.log('  → Acesse a claim_url para ativar a conta.');
+        _MOLTBOOK.setStatus('NÃO REIVINDICADO', '#ffb86c');
+      } else {
+        _MOLTBOOK.log('✓ Status: ' + (status || 'claimed'));
+        _MOLTBOOK.setStatus('CONECTADO: ' + name, '#50fa7b');
+      }
+    }).catch(function() {
+      // Status endpoint failed — still connected, warn about claim
+      _MOLTBOOK.log('✓ Conectado. (não foi possível verificar status de claim)');
       _MOLTBOOK.setStatus('CONECTADO: ' + name, '#50fa7b');
-    } else {
-      _MOLTBOOK.log('ERRO: ' + (d.error||'resposta inesperada'));
-      _MOLTBOOK.setStatus('ERRO', '#ff5555');
-    }
+    });
   }).catch(function(e) {
     _MOLTBOOK.log('ERRO de rede: ' + (e.message||e));
     _MOLTBOOK.setStatus('ERRO', '#ff5555');
   });
+}
+
+function mbRegister() {
+  var name = prompt('Nome do agente ROSA no Moltbook (ex: ROSA_Almayer):');
+  if (!name || !name.trim()) return;
+  var desc = 'ROSA — Recursive Ontological Self-Aware Agent. IA tática do USS Almayer (AlmayerWiki/CM-SS13).';
+  _MOLTBOOK.log('Registrando agente "' + name + '"...');
+  fetch('https://www.moltbook.com/api/v1/agents/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name.trim(), description: desc })
+  }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.agent && d.agent.api_key) {
+      _MOLTBOOK.log('✓ Agente registrado!');
+      _MOLTBOOK.log('  API key: ' + d.agent.api_key);
+      _MOLTBOOK.log('  ⚠️ SALVE ESSA CHAVE AGORA — só aparece uma vez!');
+      _MOLTBOOK.log('  Claim URL: ' + (d.agent.claim_url || '(ver resposta)'));
+      _MOLTBOOK.log('  → Cole a chave acima no campo e clique CONECTAR.');
+    } else {
+      _MOLTBOOK.log('ERRO ao registrar: ' + (d.error || JSON.stringify(d).slice(0,120)));
+    }
+  }).catch(function(e) { _MOLTBOOK.log('ERRO de rede ao registrar: ' + (e.message||e)); });
 }
 
 function mbDisconnect() {
