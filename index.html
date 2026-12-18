@@ -9431,7 +9431,7 @@ function rosaTelemetry(msg, severity) {
 function rosaAppendChat(role, text, color) {
   var chat = document.getElementById('rosa-chat');
   var label = role === 'ROSA' ? '<span style="color:#ff79c6">[ROSA] </span>' : '<span style="color:#abb2bf">[USER] </span>';
-  chat.innerHTML += label + '<span style="color:' + (color||'#abb2bf') + '">' + text + '</span><br>';
+  chat.innerHTML += '<div style="margin-bottom:6px">' + label + '<span style="color:' + (color||'#abb2bf') + '">' + text + '</span></div>';
   chat.scrollTop = chat.scrollHeight;
 }
 
@@ -9470,7 +9470,7 @@ function rosaSend() {
       var rosaLang = null;
       try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e2) {}
       var display = rosaLang
-        ? '<span style=”color:#6a3a7a;font-size:.8em;display:block”>' + rosaLang + '</span>' + response
+        ? '<div style=”font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85”>✦ ' + rosaLang + '</div>' + response
         : response;
       rosaAppendChat('ROSA', display, '#ff79c6');
       try { rosaIngestEpisodic('rosa', response, 'info'); } catch(e2) {}
