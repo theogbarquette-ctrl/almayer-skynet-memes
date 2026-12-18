@@ -2147,38 +2147,58 @@ button:hover,.btn:hover,.action-btn:hover{
           var port=document.getElementById('msf-rpc-port').value||'55553';
           var o=document.getElementById('msf-out');
           var s=document.getElementById('msf-rpc-status');
-          if(!pass){if(o)o.innerHTML+='<span style="color:#ff5555">[-] Informe a senha (ou use BRUTE PASS)\n</span>';o.scrollTop=99999;return;}
-          // save credentials
+          if(!pass){if(o){o.innerHTML+='<span style="color:#ff5555">[-] Informe a senha (ou use BRUTE PASS)\n</span>';o.scrollTop=99999;}return;}
           localStorage.setItem('msfUser',user);localStorage.setItem('msfPass',pass);
           localStorage.setItem('msfHost',host);localStorage.setItem('msfPort',port);
           if(s){s.textContent='CONECTANDO...';s.style.color='#ffb86c';s.style.borderColor='#ffb86c';}
-          if(o)o.innerHTML+='<span style="color:#ffb86c">[*] Tentando '+user+'@'+host+':'+port+'...\n</span>';
-          // try CORS proxy on proxyPort = port+1
-          var proxyPort=parseInt(port)+1;
-          var url='http://'+host+':'+proxyPort;
+          if(o){o.innerHTML+='<span style="color:#ffb86c">[*] Conectando '+user+'@'+host+':'+port+'...\n</span>';o.scrollTop=99999;}
+
+          var directUrl='http://'+host+':'+port;
+          var proxyUrl='http://'+host+':'+(parseInt(port)+1);
+
+          function handleSuccess(url, d){
+            if(d&&d.token){
+              if(s){s.textContent='REAL KALI';s.style.color='#50fa7b';s.style.borderColor='#50fa7b';}
+              var m=document.getElementById('msf-rpc-mode');if(m){m.textContent='KALI CONECTADO';m.style.color='#50fa7b';m.style.borderColor='#50fa7b';}
+              if(o){o.innerHTML+='<span style="color:#50fa7b">[+] Autenticado em '+url+' — conectando terminal...\n</span>';o.scrollTop=99999;}
+              _MSF_RPC.connect(url,user,pass,function(ok,msg){
+                if(!ok&&o){o.innerHTML+='<span style="color:#ff5555">[-] RPC falhou: '+(msg||'?')+'\n</span>';o.scrollTop=99999;}
+              });
+            } else {
+              if(o){o.innerHTML+='<span style="color:#ff5555">[-] Auth falhou em '+url+' — senha incorreta\n</span>';o.scrollTop=99999;}
+              if(s){s.textContent='FALHOU';s.style.color='#ff5555';s.style.borderColor='#ff5555';}
+            }
+          }
+
+          function tryProxy(){
+            if(o){o.innerHTML+='<span style="color:#6272a4">[~] Tentando proxy CORS em '+proxyUrl+'...\n</span>';o.scrollTop=99999;}
+            var c2=typeof AbortController!=='undefined'?new AbortController():null;
+            var t2=c2?setTimeout(function(){c2.abort();noProxy();},2000):null;
+            fetch(proxyUrl+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:'["auth.login","'+user+'","'+pass+'"]',signal:c2?c2.signal:undefined})
+              .then(function(r){clearTimeout(t2);return r.json();})
+              .then(function(d){handleSuccess(proxyUrl,d);})
+              .catch(function(){clearTimeout(t2);noProxy();});
+          }
+
+          function noProxy(){
+            if(o){o.innerHTML+='<span style="color:#ff5555">[-] Sem resposta em '+directUrl+' nem '+proxyUrl+'\n</span>';o.innerHTML+='<span style="color:#ffb86c">[!] Inicie o proxy CORS no Kali: gere o comando abaixo e cole no terminal Kali\n</span>';o.scrollTop=99999;}
+            if(s){s.textContent='SIM';s.style.color='#6272a4';s.style.borderColor='#3a4055';}
+          }
+
+          // try direct first (works if msfrpcd has CORS headers)
           var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-          var timer=ctrl?setTimeout(function(){ctrl.abort();},2500):null;
-          fetch(url+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:'["auth.login","'+user+'","'+pass+'"]',signal:ctrl?ctrl.signal:undefined})
+          var timer=ctrl?setTimeout(function(){ctrl.abort();tryProxy();},1500):null;
+          fetch(directUrl+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:'["auth.login","'+user+'","'+pass+'"]',signal:ctrl?ctrl.signal:undefined})
             .then(function(r){clearTimeout(timer);return r.json();})
-            .then(function(d){
-              if(d&&d.token){
-                if(s){s.textContent='REAL KALI';s.style.color='#50fa7b';s.style.borderColor='#50fa7b';}
-                var m=document.getElementById('msf-rpc-mode');if(m){m.textContent='KALI CONECTADO';m.style.color='#50fa7b';m.style.borderColor='#50fa7b';}
-                if(o)o.innerHTML+='<span style="color:#50fa7b">[+] Conectado ao msfrpcd real em '+url+'\n</span>';
-                _MSF_RPC.connect(url,user,pass,function(){});
-              } else {
-                if(o)o.innerHTML+='<span style="color:#ff5555">[-] Auth falhou — senha errada ou RPC offline\n</span>';
-                if(s){s.textContent='FALHOU';s.style.color='#ff5555';s.style.borderColor='#ff5555';}
-              }
-            })
-            .catch(function(){
+            .then(function(d){handleSuccess(directUrl,d);})
+            .catch(function(e){
               clearTimeout(timer);
-              if(o)o.innerHTML+='<span style="color:#6272a4">[-] RPC não encontrado em '+url+' — modo simulação ativo\n</span>';
-              if(s){s.textContent='ONLINE';s.style.color='#50fa7b';s.style.borderColor='#50fa7b';}
+              if(ctrl&&ctrl.signal&&ctrl.signal.aborted)return; // already trying proxy
+              tryProxy();
             });
         };
 
-        window.msfKaliDisconnect=function(){
+                window.msfKaliDisconnect=function(){
           if(typeof _MSF_RPC!=='undefined')_MSF_RPC.disconnect();
           var s=document.getElementById('msf-rpc-status');if(s){s.textContent='ONLINE';s.style.color='#50fa7b';s.style.borderColor='#50fa7b';}
           var m=document.getElementById('msf-rpc-mode');if(m){m.textContent='ALMAYER EDITION';m.style.color='#50fa7b';m.style.borderColor='#50fa7b';}
@@ -6530,7 +6550,7 @@ var _MSF_RPC = (function() {
     if (!_connected) return;
     var out=document.getElementById('msf-out');
     function log(s){ if(out){out.innerHTML+=s;out.scrollTop=99999;} }
-    var done={};var total=6;
+    var done={};var total=8;
     function tick(k){done[k]=1;if(deepCb&&Object.keys(done).length>=total)deepCb();}
     // core version
     _api('core.version',[], function(r){
@@ -6582,10 +6602,11 @@ var _MSF_RPC = (function() {
         var sessions=r.sessions||r||{};
         MSF.state.sessions=Object.keys(sessions).map(function(id){var s=sessions[id];return{id:parseInt(id),type:s.type||'shell',host:s.tunnel_peer||s.session_host||'?',arch:s.arch||'?',platform:s.platform||'?',user:s.username||'system',status:'active'};});
         log('<span style="color:#50fa7b">[+] sessions: '+MSF.state.sessions.length+'</span>\n');
-      }
+      }tick('ses');
     });
     _api('job.list',[], function(r){
       if(!r.error){var jobs=r.jobs||r||{};MSF.state.jobs=jobs;log('<span style="color:#50fa7b">[+] jobs: '+Object.keys(jobs).length+'</span>\n');}
+      tick('job');
     });
   }
 
@@ -6607,9 +6628,11 @@ var _MSF_RPC = (function() {
 })();
 
 function msfRpcConnect() {
-  var url=document.getElementById('msf-rpc-url').value.trim()||'http://localhost:55554';
-  var user=document.getElementById('msf-rpc-user').value||'msf';
-  var pass=document.getElementById('msf-rpc-pass').value;
+  var host=(document.getElementById('msf-rpc-host')||{}).value||'localhost';
+  var port=(document.getElementById('msf-rpc-port')||{}).value||'55553';
+  var url='http://'+host+':'+port;
+  var user=(document.getElementById('msf-rpc-user')||{}).value||'msf';
+  var pass=(document.getElementById('msf-rpc-pass')||{}).value||'';
   if(!pass){var s=document.getElementById('msf-rpc-status');if(s){s.textContent='informe a senha';s.style.color='#ff5555';}return;}
   _MSF_RPC.connect(url,user,pass,function(ok){
     if(ok){var o=document.getElementById('msf-out');if(o){o.innerHTML+='<span style="color:#50fa7b">[+] MSF RPC bridge ativa — modo REAL\n</span>';o.scrollTop=99999;}}
