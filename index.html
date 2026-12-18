@@ -2057,33 +2057,50 @@ button:hover,.btn:hover,.action-btn:hover{
         </div>
 
         <!-- ── MSF RPC BRIDGE ── -->
-        <div style="background:#07040a;border:1px solid #ce9178;border-top:none;padding:14px 16px;margin-bottom:4px">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-            <span style="font-size:.7rem;color:#ce9178;letter-spacing:.12em;font-family:monospace">⚡ MSF RPC BRIDGE</span>
-            <span id="msf-rpc-status" style="font-size:.65rem;padding:2px 8px;background:#100805;border:1px solid #6272a4;color:#6272a4;font-family:monospace">DESCONECTADO</span>
-            <span id="msf-rpc-mode" style="font-size:.65rem;padding:2px 8px;background:#04060a;border:1px solid #3a4055;color:#3a4055;font-family:monospace">SIMULAÇÃO</span>
+        <div style="background:#07040a;border:1px solid #ce9178;border-top:none;padding:16px;margin-bottom:4px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+            <span style="font-size:.72rem;color:#ce9178;letter-spacing:.12em;font-family:monospace;font-weight:bold">⚡ MSF RPC BRIDGE</span>
+            <span id="msf-rpc-status" style="font-size:.65rem;padding:2px 10px;background:#100805;border:1px solid #6272a4;color:#6272a4;font-family:monospace">DESCONECTADO</span>
+            <span id="msf-rpc-mode" style="font-size:.65rem;padding:2px 10px;background:#04060a;border:1px solid #3a4055;color:#3a4055;font-family:monospace">SIMULAÇÃO</span>
+            <span id="msf-rpc-found" style="font-size:.65rem;padding:2px 10px;display:none;font-family:monospace"></span>
           </div>
-          <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px">
-            <input id="msf-rpc-url" type="text" placeholder="http://localhost:55553" autocomplete="off"
-              style="background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 10px;font-family:monospace;font-size:.75rem;outline:none;min-width:0">
-            <input id="msf-rpc-user" type="text" placeholder="msf" autocomplete="off" value="msf"
-              style="background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 10px;font-family:monospace;font-size:.75rem;outline:none;min-width:0">
-            <input id="msf-rpc-pass" type="password" placeholder="password" autocomplete="off"
-              style="background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 10px;font-family:monospace;font-size:.75rem;outline:none;min-width:0">
-            <button onclick="msfRpcConnect()" style="background:#1a0a04;border:1px solid #ce9178;color:#ce9178;padding:7px 14px;font-family:monospace;cursor:pointer;font-size:.75rem;white-space:nowrap">CONECTAR</button>
-            <button onclick="msfRpcDisconnect()" style="background:#100505;border:1px solid #6272a4;color:#6272a4;padding:7px 10px;font-family:monospace;cursor:pointer;font-size:.7rem">LIMPAR</button>
+          <div style="display:grid;grid-template-columns:28px 1fr;gap:10px 12px;align-items:start;margin-bottom:16px">
+            <div style="width:24px;height:24px;border-radius:50%;background:#1a0a04;border:1px solid #ce9178;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:#ce9178;font-family:monospace;flex-shrink:0">1</div>
+            <div>
+              <div style="font-size:.72rem;color:#c5cad8;margin-bottom:5px">Baixe e execute no Kali — <strong>daemon</strong> e <strong>proxy CORS</strong></div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button onclick="msfDownload('daemon')" style="background:#1a0a04;border:1px solid #ce9178;color:#ce9178;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">⬇ start-msfrpcd.sh</button>
+                <button onclick="msfDownload('proxy')" style="background:#0a1004;border:1px solid #50fa7b;color:#50fa7b;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">⬇ msf-cors-proxy.py</button>
+                <button onclick="msfCopyCmd('run')" style="background:#04060a;border:1px solid #6272a4;color:#6272a4;padding:5px 10px;font-family:monospace;cursor:pointer;font-size:.68rem" title="Copiar comando">📋</button>
+              </div>
+              <div style="font-size:.65rem;color:#5a6080;margin-top:4px">Execute: <code style="color:#8be9fd">bash start-msfrpcd.sh</code> — inicia daemon + proxy automaticamente</div>
+            </div>
+            <div style="width:24px;height:24px;border-radius:50%;background:#1a0a04;border:1px solid #ce9178;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:#ce9178;font-family:monospace;flex-shrink:0">2</div>
+            <div>
+              <div style="font-size:.72rem;color:#c5cad8;margin-bottom:5px">Informe a senha e <strong>auto-detecte</strong></div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <input id="msf-rpc-user" type="text" value="msf" autocomplete="off" style="width:70px;background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:6px 8px;font-family:monospace;font-size:.75rem;outline:none" placeholder="user">
+                <input id="msf-rpc-pass" type="password" autocomplete="off" style="width:140px;background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:6px 8px;font-family:monospace;font-size:.75rem;outline:none" placeholder="senha RPC">
+                <button onclick="msfRpcAutoDetect()" style="background:#0a1a04;border:2px solid #50fa7b;color:#50fa7b;padding:6px 16px;font-family:monospace;cursor:pointer;font-size:.75rem;font-weight:bold">🔍 AUTO-DETECTAR &amp; CONECTAR</button>
+              </div>
+            </div>
+            <div style="width:24px;height:24px;border-radius:50%;background:#04060a;border:1px solid #3a4055;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:#3a4055;font-family:monospace;flex-shrink:0">≡</div>
+            <div>
+              <div style="font-size:.68rem;color:#5a6080;margin-bottom:5px">URL manual (auto-detect preenche automaticamente)</div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <input id="msf-rpc-url" type="text" placeholder="http://localhost:55554" autocomplete="off" style="flex:1;min-width:200px;background:#0a0505;border:1px solid #3a4055;color:#ce9178;padding:6px 8px;font-family:monospace;font-size:.72rem;outline:none">
+                <button onclick="msfRpcConnect()" style="background:#1a0a04;border:1px solid #ce9178;color:#ce9178;padding:6px 12px;font-family:monospace;cursor:pointer;font-size:.72rem">CONECTAR</button>
+                <button onclick="msfRpcDisconnect()" style="background:#100505;border:1px solid #6272a4;color:#6272a4;padding:6px 10px;font-family:monospace;cursor:pointer;font-size:.7rem">✕</button>
+              </div>
+            </div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+          <div style="display:flex;gap:7px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #1a0a04">
             <button onclick="msfRpcSyncDB()" style="background:#04060a;border:1px solid #50fa7b;color:#50fa7b;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">SYNC DB</button>
             <button onclick="msfRpcSessions()" style="background:#04060a;border:1px solid #8be9fd;color:#8be9fd;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">SESSIONS</button>
             <button onclick="msfRpcJobs()" style="background:#04060a;border:1px solid #ffb86c;color:#ffb86c;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">JOBS</button>
             <button onclick="msfRpcVersion()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">VERSION</button>
+            <button onclick="msfRpcSyncDB();msfRpcSessions();msfRpcJobs();" style="background:#0a0a04;border:1px solid #f1fa8c;color:#f1fa8c;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">⚡ SYNC TUDO</button>
           </div>
-          <p style="font-size:.68rem;color:#5a6080;margin:0">
-            Kali: <code style="color:#ce9178">msfrpcd -U msf -P &lt;senha&gt; -a 0.0.0.0 -p 55553</code> — se CORS bloquear, rode
-            <code style="color:#8be9fd">node -e "const h=require('http'),f=require('http');h.createServer((q,s)=>{s.setHeader('Access-Control-Allow-Origin','*');s.setHeader('Access-Control-Allow-Headers','*');s.setHeader('Access-Control-Allow-Methods','*');if(q.method==='OPTIONS'){s.end();return;}const p=f.request({host:'127.0.0.1',port:55553,method:q.method,path:q.url,headers:{...q.headers,host:'127.0.0.1'}},r=>{s.writeHead(r.statusCode,r.headers);r.pipe(s);});q.pipe(p);}).listen(55554);"</code>
-            e use <code style="color:#ce9178">http://localhost:55554</code>. Config salva no localStorage.
-          </p>
         </div>
       </div>
 
@@ -5972,7 +5989,7 @@ var _MSF_RPC = (function() {
 })();
 
 function msfRpcConnect() {
-  var url=document.getElementById('msf-rpc-url').value||'http://localhost:55553';
+  var url=document.getElementById('msf-rpc-url').value.trim()||'http://localhost:55554';
   var user=document.getElementById('msf-rpc-user').value||'msf';
   var pass=document.getElementById('msf-rpc-pass').value;
   if(!pass){var s=document.getElementById('msf-rpc-status');if(s){s.textContent='informe a senha';s.style.color='#ff5555';}return;}
@@ -5982,23 +5999,82 @@ function msfRpcConnect() {
 }
 function msfRpcDisconnect(){
   _MSF_RPC.disconnect();
-  var o=document.getElementById('msf-out');if(o){o.innerHTML+='<span style="color:#ff5555">[-] MSF RPC desconectado — simulação\n</span>';o.scrollTop=99999;}
+  var o=document.getElementById('msf-out');if(o){o.innerHTML+='<span style="color:#ff5555">[-] MSF RPC desconectado\n</span>';o.scrollTop=99999;}
 }
-function msfRpcSyncDB(){ if(!_MSF_RPC.connected){alert('Conecte ao RPC primeiro.');return;} _MSF_RPC.syncDB(); }
+function msfRpcSyncDB(){ if(!_MSF_RPC.connected){return;} _MSF_RPC.syncDB(); }
 function msfRpcSessions(){
   var o=document.getElementById('msf-out');
-  if(!_MSF_RPC.connected){if(o)o.innerHTML+=MSF.exec('sessions -v',o)||'';return;}
+  if(!_MSF_RPC.connected){MSF.exec('sessions -v',o);return;}
   _MSF_RPC.exec('sessions -v',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
 }
 function msfRpcJobs(){
   var o=document.getElementById('msf-out');
-  if(!_MSF_RPC.connected){if(o)o.innerHTML+=MSF.exec('jobs -v',o)||'';return;}
+  if(!_MSF_RPC.connected){MSF.exec('jobs -v',o);return;}
   _MSF_RPC.exec('jobs -v',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
 }
 function msfRpcVersion(){
   var o=document.getElementById('msf-out');
   if(!_MSF_RPC.connected){if(o){o.innerHTML+='<span style="color:#ff5555">[-] RPC não conectado\n</span>';o.scrollTop=99999;}return;}
   _MSF_RPC.exec('version',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
+}
+
+function msfRpcAutoDetect() {
+  var pass=document.getElementById('msf-rpc-pass').value;
+  var user=document.getElementById('msf-rpc-user').value||'msf';
+  if(!pass){var s=document.getElementById('msf-rpc-status');if(s){s.textContent='informe a senha';s.style.color='#ff5555';}return;}
+  var o=document.getElementById('msf-out');
+  var found=document.getElementById('msf-rpc-found');
+  var ports=[55554,55553,4567,55550,8080];
+  var i=0;
+  var s=document.getElementById('msf-rpc-status');
+  if(s){s.textContent='DETECTANDO...';s.style.color='#ffb86c';s.style.borderColor='#ffb86c';}
+  if(o){o.innerHTML+='<span style="color:#ffb86c">[*] Procurando msfrpcd em portas: '+ports.join(', ')+'...\n</span>';o.scrollTop=99999;}
+  function tryNext(){
+    if(i>=ports.length){
+      if(s){s.textContent='NÃO ENCONTRADO';s.style.color='#ff5555';s.style.borderColor='#ff5555';}
+      if(o){o.innerHTML+='<span style="color:#ff5555">[-] Nenhum RPC encontrado. Execute start-msfrpcd.sh no Kali.\n</span>';o.scrollTop=99999;}
+      return;
+    }
+    var port=ports[i++];
+    var url='http://localhost:'+port;
+    var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},1800):null;
+    fetch(url+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:'["core.version"]',signal:ctrl?ctrl.signal:undefined})
+      .then(function(r){clearTimeout(timer);return r.json();})
+      .then(function(){
+        clearTimeout(timer);
+        if(found){found.style.display='';found.textContent='porta '+port;found.style.color='#50fa7b';found.style.borderColor='#50fa7b';}
+        var urlEl=document.getElementById('msf-rpc-url');if(urlEl)urlEl.value=url;
+        if(o){o.innerHTML+='<span style="color:#50fa7b">[+] RPC detectado em '+url+'\n</span>';o.scrollTop=99999;}
+        _MSF_RPC.connect(url,user,pass,function(ok,msg){
+          if(!ok&&o){o.innerHTML+='<span style="color:#ff5555">[-] Autenticação falhou: '+(msg||'?')+'\n</span>';o.scrollTop=99999;}
+        });
+      })
+      .catch(function(){clearTimeout(timer);tryNext();});
+  }
+  tryNext();
+}
+
+function msfDownload(type) {
+  var content,filename,mime;
+  if(type==='proxy'){
+    filename='msf-cors-proxy.py'; mime='text/x-python';
+    content='#!/usr/bin/env python3\n"""CORS proxy: localhost:55554 -> msfrpcd:55553"""\nimport http.server, urllib.request\nTARGET="http://127.0.0.1:55553"\nPORT=55554\nclass H(http.server.BaseHTTPRequestHandler):\n    def do_OPTIONS(self):\n        self.send_response(200);self._h();self.end_headers()\n    def do_POST(self):\n        n=int(self.headers.get("Content-Length",0));b=self.rfile.read(n)\n        try:\n            req=urllib.request.Request(TARGET+self.path,data=b,headers={"Content-Type":self.headers.get("Content-Type","application/json")})\n            with urllib.request.urlopen(req) as r:d=r.read()\n            self.send_response(200);self._h();self.send_header("Content-Type","application/json");self.end_headers();self.wfile.write(d)\n        except Exception as e:\n            self.send_response(502);self._h();self.end_headers();self.wfile.write(str(e).encode())\n    def _h(self):\n        for h in("Access-Control-Allow-Origin","Access-Control-Allow-Headers","Access-Control-Allow-Methods"):self.send_header(h,"*")\n    def log_message(self,*a):pass\nprint(f"[+] CORS proxy localhost:{PORT} -> {TARGET}  (Ctrl+C para parar)")\ntry:http.server.HTTPServer(("",PORT),H).serve_forever()\nexcept KeyboardInterrupt:print("[-] Parado")\n';
+  } else {
+    filename='start-msfrpcd.sh'; mime='text/x-shellscript';
+    content='#!/bin/bash\n# AlmayerWiki — inicia msfrpcd + proxy CORS\nSCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"\necho "=== AlmayerWiki MSF RPC Setup ==="\nread -s -p "Senha do RPC: " PASS; echo\necho "[*] Iniciando msfrpcd na porta 55553..."\nmsfrpcd -U msf -P "$PASS" -a 127.0.0.1 -p 55553 &\nDAEMON_PID=$!\nsleep 3\nif kill -0 $DAEMON_PID 2>/dev/null; then\n  echo "[+] msfrpcd ativo (PID $DAEMON_PID)"\nelse\n  echo "[-] msfrpcd falhou — verifique se está instalado"\n  exit 1\nfi\necho "[*] Iniciando proxy CORS na porta 55554..."\nif [ -f "$SCRIPT_DIR/msf-cors-proxy.py" ]; then\n  python3 "$SCRIPT_DIR/msf-cors-proxy.py"\nelse\n  echo "[-] msf-cors-proxy.py não encontrado em $SCRIPT_DIR"\n  echo "    Baixe-o também pelo painel da wiki"\nfi\n';
+  }
+  var blob=new Blob([content],{type:mime});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=filename;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+}
+
+function msfCopyCmd(type) {
+  var txt='bash start-msfrpcd.sh\n# (ou separado:)\n# msfrpcd -U msf -P suasenha -a 127.0.0.1 -p 55553 &\n# python3 msf-cors-proxy.py';
+  if(navigator.clipboard){navigator.clipboard.writeText(txt);}
+  else{var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);}
+  var b=event&&event.target;if(b){var orig=b.textContent;b.textContent='✓ copiado';setTimeout(function(){b.textContent=orig;},1500);}
 }
 
 /* ─── MSFVENOM ─── */
