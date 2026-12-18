@@ -2145,6 +2145,181 @@ button:hover,.btn:hover,.action-btn:hover{
         </div>
       </div>
     </div>
+
+      <!-- ════ KEYPAD CRACKER ════ -->
+      <div style="margin-top:28px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+          <span style="font-size:.7rem;color:#8be9fd;font-family:monospace;letter-spacing:.12em;border-bottom:1px solid #8be9fd;padding-bottom:3px">🔢 KEYPAD CRACKER — ARES / ALMAYER DOOR ACCESS</span>
+        </div>
+        <div style="background:#04070f;border:1px solid #8be9fd;padding:16px;position:relative">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
+            <span style="font-size:.65rem;color:#8be9fd;letter-spacing:.1em;font-family:monospace;font-weight:bold">⚡ KEYPAD CRACKER v2.4</span>
+            <span id="kpad-status-badge" style="font-size:.62rem;padding:2px 10px;background:#020408;border:1px solid #6272a4;color:#6272a4;font-family:monospace">IDLE</span>
+            <span id="kpad-target-label" style="font-size:.62rem;padding:2px 10px;background:#020408;border:1px solid #3a4055;color:#3a4055;font-family:monospace">SEM ALVO</span>
+          </div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap">
+            <div style="flex:0 0 auto">
+              <div style="background:#000;border:2px solid #8be9fd;padding:12px 16px;margin-bottom:12px;min-width:200px;text-align:center">
+                <div style="font-size:.55rem;color:#6272a4;letter-spacing:.1em;margin-bottom:4px">ACCESS CODE</div>
+                <div id="kpad-display" style="font-family:monospace;font-size:1.6rem;letter-spacing:.3em;color:#50fa7b;min-height:2rem;text-shadow:0 0 8px #50fa7b">_ _ _ _</div>
+                <div id="kpad-msg" style="font-size:.6rem;color:#8be9fd;margin-top:4px;min-height:1em;font-family:monospace;letter-spacing:.08em"> </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center">
+                <button onclick="kpadKey('1')" class="kpad-btn">1</button>
+                <button onclick="kpadKey('2')" class="kpad-btn">2 <span style="font-size:.5rem;color:#6272a4">ABC</span></button>
+                <button onclick="kpadKey('3')" class="kpad-btn">3 <span style="font-size:.5rem;color:#6272a4">DEF</span></button>
+                <button onclick="kpadKey('4')" class="kpad-btn">4 <span style="font-size:.5rem;color:#6272a4">GHI</span></button>
+                <button onclick="kpadKey('5')" class="kpad-btn">5 <span style="font-size:.5rem;color:#6272a4">JKL</span></button>
+                <button onclick="kpadKey('6')" class="kpad-btn">6 <span style="font-size:.5rem;color:#6272a4">MNO</span></button>
+                <button onclick="kpadKey('7')" class="kpad-btn">7 <span style="font-size:.5rem;color:#6272a4">PQRS</span></button>
+                <button onclick="kpadKey('8')" class="kpad-btn">8 <span style="font-size:.5rem;color:#6272a4">TUV</span></button>
+                <button onclick="kpadKey('9')" class="kpad-btn">9 <span style="font-size:.5rem;color:#6272a4">WXYZ</span></button>
+                <button onclick="kpadKey('*')" class="kpad-btn" style="color:#ff79c6">*</button>
+                <button onclick="kpadKey('0')" class="kpad-btn">0</button>
+                <button onclick="kpadKey('#')" class="kpad-btn" style="color:#ff79c6">#</button>
+                <button onclick="kpadBackspace()" class="kpad-btn" style="grid-column:span 2;color:#ff5555;font-size:.75rem">&#x232B; DEL</button>
+                <button onclick="kpadSubmit()" class="kpad-btn" style="color:#50fa7b;font-size:.7rem">OK</button>
+              </div>
+              <style>.kpad-btn{background:#0a0f1c;border:1px solid #2a3555;color:#8be9fd;font-family:monospace;font-size:.85rem;padding:10px 0;cursor:pointer;text-align:center;transition:background .1s;user-select:none}.kpad-btn:hover{background:#14203a;border-color:#8be9fd}.kpad-btn:active{background:#1a2e55}</style>
+            </div>
+            <div style="flex:1;min-width:220px;display:flex;flex-direction:column;gap:10px">
+              <div style="background:#060a14;border:1px solid #3a4055;padding:10px">
+                <div style="font-size:.62rem;color:#6272a4;letter-spacing:.08em;margin-bottom:6px;font-family:monospace">SISTEMA ALVO</div>
+                <select id="kpad-target-sel" style="width:100%;background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:5px 7px;font-family:monospace;font-size:.72rem;outline:none">
+                  <option value="ARES_MAIN">ARES — Acesso Principal (Bridge)</option>
+                  <option value="ARES_THETA">ARES — Theta Key Terminal</option>
+                  <option value="DOOR_ENG">Porta — Engenharia Central</option>
+                  <option value="DOOR_ARM">Porta — Armory Alpha</option>
+                  <option value="DOOR_MED">Porta — Medbay Isolado</option>
+                  <option value="DOOR_COM">Porta — CIC / Command</option>
+                  <option value="CUSTOM">Custom (definir alvo)</option>
+                </select>
+                <input id="kpad-custom-target" placeholder="Nome do alvo personalizado..." style="display:none;width:100%;margin-top:5px;background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:5px 7px;font-family:monospace;font-size:.72rem;outline:none;box-sizing:border-box">
+              </div>
+              <div style="background:#060a14;border:1px solid #3a4055;padding:10px">
+                <div style="font-size:.62rem;color:#6272a4;letter-spacing:.08em;margin-bottom:6px;font-family:monospace">CONFIGURAÇÃO</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+                  <div>
+                    <div style="font-size:.6rem;color:#6272a4;margin-bottom:3px">Modo</div>
+                    <select id="kpad-mode" style="width:100%;background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:4px 6px;font-family:monospace;font-size:.68rem;outline:none">
+                      <option value="smart">Smart (comuns primeiro)</option>
+                      <option value="seq">Sequencial (0000→9999)</option>
+                      <option value="dict">Dicionário ARES</option>
+                      <option value="custom">Lista customizada</option>
+                    </select>
+                  </div>
+                  <div>
+                    <div style="font-size:.6rem;color:#6272a4;margin-bottom:3px">Dígitos</div>
+                    <select id="kpad-digits" style="width:100%;background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:4px 6px;font-family:monospace;font-size:.68rem;outline:none">
+                      <option value="4" selected>4 dígitos</option>
+                      <option value="5">5 dígitos</option>
+                      <option value="6">6 dígitos</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <div style="font-size:.6rem;color:#6272a4;margin-bottom:3px">Velocidade</div>
+                  <input id="kpad-speed" type="range" min="1" max="5" value="3" style="width:100%;accent-color:#8be9fd">
+                  <div style="display:flex;justify-content:space-between;font-size:.55rem;color:#3a4055;font-family:monospace"><span>LENTO</span><span>RÁPIDO</span></div>
+                </div>
+                <div id="kpad-custom-list-wrap" style="display:none;margin-top:6px">
+                  <div style="font-size:.6rem;color:#6272a4;margin-bottom:3px">PINs (separados por vírgula)</div>
+                  <input id="kpad-custom-list" placeholder="1337,0420,9999,2401..." style="width:100%;background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:4px 6px;font-family:monospace;font-size:.68rem;outline:none;box-sizing:border-box">
+                </div>
+                <div style="margin-top:6px">
+                  <div style="font-size:.6rem;color:#6272a4;margin-bottom:3px">PIN alvo (opcional — para simular senha real)</div>
+                  <input id="kpad-pin-target" placeholder="deixe vazio = aleatório" style="width:100%;background:#020408;border:1px solid #3a4055;color:#dcdcaa;padding:4px 6px;font-family:monospace;font-size:.68rem;outline:none;box-sizing:border-box">
+                </div>
+              </div>
+              <div style="display:flex;gap:8px">
+                <button onclick="kpadStartCrack()" id="kpad-btn-crack" style="flex:1;background:#0d1a2a;border:2px solid #8be9fd;color:#8be9fd;padding:8px;font-family:monospace;font-size:.75rem;cursor:pointer;font-weight:bold;letter-spacing:.08em">&#x26A1; CRACK</button>
+                <button onclick="kpadStopCrack()" id="kpad-btn-stop" style="flex:1;background:#1a0808;border:2px solid #ff5555;color:#ff5555;padding:8px;font-family:monospace;font-size:.75rem;cursor:pointer;display:none">&#x25A0; STOP</button>
+                <button onclick="kpadReset()" style="background:#0a0d16;border:2px solid #6272a4;color:#6272a4;padding:8px 14px;font-family:monospace;font-size:.75rem;cursor:pointer">&#x21BA;</button>
+              </div>
+              <div style="display:flex;gap:8px;font-family:monospace;font-size:.62rem">
+                <div style="flex:1;background:#020408;border:1px solid #1a2235;padding:6px;text-align:center"><div style="color:#6272a4;margin-bottom:2px">TENTATIVAS</div><div id="kpad-attempts" style="color:#8be9fd;font-size:.85rem">0</div></div>
+                <div style="flex:1;background:#020408;border:1px solid #1a2235;padding:6px;text-align:center"><div style="color:#6272a4;margin-bottom:2px">T/s</div><div id="kpad-tps" style="color:#8be9fd;font-size:.85rem">0</div></div>
+                <div style="flex:1;background:#020408;border:1px solid #1a2235;padding:6px;text-align:center"><div style="color:#6272a4;margin-bottom:2px">PROGRESSO</div><div id="kpad-pct" style="color:#8be9fd;font-size:.85rem">0%</div></div>
+              </div>
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <div style="font-size:.6rem;color:#6272a4;font-family:monospace;letter-spacing:.08em;margin-bottom:4px">LOG DE ACESSO</div>
+            <div id="kpad-out" style="background:#000;border:1px solid #1a2235;padding:8px;font-family:monospace;font-size:.65rem;color:#8be9fd;min-height:70px;max-height:160px;overflow-y:auto;white-space:pre-wrap"><span style="color:#3a4055">// pronto — configure o alvo e pressione CRACK
+</span></div>
+          </div>
+        </div>
+      </div>
+      <script>
+      (function(){
+        var _kInterval=null,_kRunning=false,_kAttempts=0,_kStart=0,_kInput='',_kTarget=null,_kList=[],_kIdx=0,_kTpsLast=0,_kTpsCnt=0;
+        var CP4=['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321','1122','2211','1212','2121','0001','1000','0007','7000','1337','2401','1701','3141','0420','6969','1984','2525','1010','2020','1979','2000','2024','2025','5000','8008','8080','4848','5683','0123','3210','9876','6789','1357','2468','1470','7410','0852','2580'];
+        var CP5=['12345','00000','11111','54321','12321','13579','24680'];
+        var CP6=['123456','000000','111111','654321','112233'];
+        var AD4=['2401','1701','3141','1337','4848','2525','1984','0666','8472','5000','0001','9000','7777','3333','0007','2000','5683','8008','4321','1138'];
+        var AD5=['24011','13371','31415','00001','99999'];
+        var AD6=['240101','133701','314159','000001'];
+        function _log(msg,c){var o=document.getElementById('kpad-out');var d=new Date();var t='['+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2)+']';o.innerHTML+='<span style="color:'+(c||'#8be9fd')+'">'+t+' '+msg+'</span>
+';o.scrollTop=o.scrollHeight;}
+        function _setDisp(pin,c){var el=document.getElementById('kpad-display');var dig=parseInt(document.getElementById('kpad-digits').value)||4;var s=String(pin);while(s.length<dig)s='0'+s;el.textContent=s.split('').join(' ');if(c){el.style.color=c;el.style.textShadow='0 0 8px '+c;}}
+        function _setBadge(t,c){var b=document.getElementById('kpad-status-badge');b.textContent=t;b.style.color=c||'#6272a4';b.style.borderColor=c||'#3a4055';}
+        function _setMsg(m,c){var el=document.getElementById('kpad-msg');el.textContent=m;el.style.color=c||'#8be9fd';}
+        function _buildList(){var mode=document.getElementById('kpad-mode').value;var dig=parseInt(document.getElementById('kpad-digits').value)||4;var list=[];var total=Math.pow(10,dig);var pad=function(n){var s=String(n);while(s.length<dig)s='0'+s;return s;};
+          if(mode==='custom'){list=(document.getElementById('kpad-custom-list').value||'').split(',').map(function(s){return s.trim();}).filter(Boolean);}
+          else if(mode==='dict'){list=(dig===4?AD4:dig===5?AD5:AD6).slice();for(var i=0;i<total;i++){var s=pad(i);if(list.indexOf(s)<0)list.push(s);}}
+          else if(mode==='smart'){list=(dig===4?CP4:dig===5?CP5:CP6).slice();for(var i=0;i<total;i++){var s=pad(i);if(list.indexOf(s)<0)list.push(s);}}
+          else{for(var i=0;i<total;i++)list.push(pad(i));}
+          return list;}
+        function _getTgt(){var v=document.getElementById('kpad-target-sel').value;return v==='CUSTOM'?(document.getElementById('kpad-custom-target').value||'CUSTOM'):v;}
+        function _getRandPin(){var dig=parseInt(document.getElementById('kpad-digits').value)||4;var n=Math.floor(Math.random()*Math.pow(10,dig));var s=String(n);while(s.length<dig)s='0'+s;return s;}
+        function _updManual(){var dig=parseInt(document.getElementById('kpad-digits').value)||4;var sh='';for(var i=0;i<dig;i++)sh+=(_kInput[i]||'_')+(i<dig-1?' ':'');var el=document.getElementById('kpad-display');el.textContent=sh;el.style.color='#50fa7b';el.style.textShadow='0 0 8px #50fa7b';}
+        window.kpadKey=function(k){if(_kRunning||_kInput.length>=6)return;_kInput+=k;_updManual();};
+        window.kpadBackspace=function(){if(_kRunning)return;_kInput=_kInput.slice(0,-1);_updManual();};
+        window.kpadSubmit=function(){if(_kRunning||!_kInput)return;var dig=parseInt(document.getElementById('kpad-digits').value)||4;var pin=_kInput;while(pin.length<dig)pin='0'+pin;var tgt=_getTgt();_log('> Testando '+pin+' em '+tgt+'...','#dcdcaa');if(pin===_kTarget){_setDisp(pin,'#50fa7b');_setMsg('✓ ACESSO CONCEDIDO','#50fa7b');_setBadge('CRACKEADO','#50fa7b');_log('>>> ACESSO CONCEDIDO — PIN: '+pin,'#50fa7b');}else{_setMsg('✗ ACESSO NEGADO','#ff5555');_log('  NEGADO — código inválido','#ff5555');setTimeout(function(){_setMsg(' ','#8be9fd');},1500);}_kInput='';};
+        window.kpadStartCrack=function(){
+          if(_kRunning)return;
+          _kRunning=true;_kAttempts=0;_kStart=Date.now();_kTpsLast=Date.now();_kTpsCnt=0;
+          _kList=_buildList();_kIdx=0;
+          _kTarget=document.getElementById('kpad-pin-target').value.trim()||_getRandPin();
+          var tgt=_getTgt();
+          document.getElementById('kpad-target-label').textContent=tgt;
+          document.getElementById('kpad-target-label').style.color='#8be9fd';
+          document.getElementById('kpad-target-label').style.borderColor='#8be9fd';
+          _setBadge('CRACKEANDO...','#ff79c6');_setMsg('Iniciando ataque...','#ff79c6');
+          document.getElementById('kpad-btn-crack').style.display='none';
+          document.getElementById('kpad-btn-stop').style.display='';
+          _log('--- Iniciando ataque a '+tgt+' ---','#ff79c6');
+          _log('Modo: '+document.getElementById('kpad-mode').value+'  Dígitos: '+document.getElementById('kpad-digits').value+'  Total: '+_kList.length,'#6272a4');
+          if(document.getElementById('kpad-pin-target').value.trim())_log('Alvo conhecido: '+_kTarget,'#dcdcaa');
+          else _log('Alvo desconhecido — encontrado em tempo de execução','#6272a4');
+          var spd=parseInt(document.getElementById('kpad-speed').value)||3;
+          var bm={1:5,2:20,3:80,4:300,5:1200};var batch=bm[spd]||80;var total=_kList.length;
+          _kInterval=setInterval(function(){
+            if(!_kRunning)return;
+            var found=false;
+            for(var b=0;b<batch&&_kIdx<total;b++,_kIdx++){_kAttempts++;_kTpsCnt++;if(_kList[_kIdx]===_kTarget){found=true;break;}}
+            _setDisp(_kList[Math.max(0,_kIdx-1)]||'0000','#ff79c6');
+            document.getElementById('kpad-attempts').textContent=_kAttempts;
+            document.getElementById('kpad-pct').textContent=Math.min(100,Math.round(_kIdx/total*100))+'%';
+            var now=Date.now();if(now-_kTpsLast>=500){document.getElementById('kpad-tps').textContent=Math.round(_kTpsCnt/((now-_kTpsLast)/1000));_kTpsLast=now;_kTpsCnt=0;}
+            function _done(){_kRunning=false;clearInterval(_kInterval);document.getElementById('kpad-btn-crack').style.display='';document.getElementById('kpad-btn-stop').style.display='none';}
+            if(found){
+              _done();_setDisp(_kTarget,'#50fa7b');_setMsg('✓ ACESSO CONCEDIDO','#50fa7b');_setBadge('CRACKEADO','#50fa7b');
+              document.getElementById('kpad-attempts').textContent=_kAttempts;document.getElementById('kpad-pct').textContent='100%';
+              var el=((Date.now()-_kStart)/1000).toFixed(2);
+              _log('ACESSO CONCEDIDO  PIN: '+_kTarget+'  Tentativas: '+_kAttempts+'  Tempo: '+el+'s','#50fa7b');
+              document.getElementById('kpad-target-label').style.color='#50fa7b';document.getElementById('kpad-target-label').style.borderColor='#50fa7b';
+            }else if(_kIdx>=total){_done();_setMsg('✗ PIN não encontrado','#ff5555');_setBadge('FALHOU','#ff5555');_log('--- Ataque concluído sem sucesso ---','#ff5555');}
+          },50);
+        };
+        window.kpadStopCrack=function(){_kRunning=false;clearInterval(_kInterval);_setBadge('INTERROMPIDO','#ff5555');_setMsg('Ataque interrompido','#ff5555');_log('--- Interrompido ---','#ff5555');document.getElementById('kpad-btn-crack').style.display='';document.getElementById('kpad-btn-stop').style.display='none';};
+        window.kpadReset=function(){window.kpadStopCrack();_kInput='';_kAttempts=0;_kTarget=null;document.getElementById('kpad-display').textContent='_ _ _ _';document.getElementById('kpad-display').style.color='#50fa7b';document.getElementById('kpad-display').style.textShadow='0 0 8px #50fa7b';document.getElementById('kpad-attempts').textContent='0';document.getElementById('kpad-tps').textContent='0';document.getElementById('kpad-pct').textContent='0%';document.getElementById('kpad-out').innerHTML='<span style="color:#3a4055">// pronto — configure o alvo e pressione CRACK\n</span>';_setBadge('IDLE','#6272a4');_setMsg(' ','#8be9fd');document.getElementById('kpad-status-badge').style.borderColor='#3a4055';document.getElementById('kpad-target-label').textContent='SEM ALVO';document.getElementById('kpad-target-label').style.color='#3a4055';document.getElementById('kpad-target-label').style.borderColor='#3a4055';document.getElementById('kpad-btn-crack').style.display='';document.getElementById('kpad-btn-stop').style.display='none';};
+        document.getElementById('kpad-mode').addEventListener('change',function(){document.getElementById('kpad-custom-list-wrap').style.display=this.value==='custom'?'':'none';});
+        document.getElementById('kpad-target-sel').addEventListener('change',function(){document.getElementById('kpad-custom-target').style.display=this.value==='CUSTOM'?'':'none';});
+        document.getElementById('kpad-digits').addEventListener('change',function(){if(!_kRunning){var d=parseInt(this.value)||4;var ph='';for(var i=0;i<d;i++)ph+='_'+(i<d-1?' ':'');document.getElementById('kpad-display').textContent=ph;}});
+      })();
+      </script>
+
     <!-- ════════════════ /ARTICLE: MSF ════════════════ -->
 
     <!-- ════════════════ ARTICLE: TOOLS ════════════════ -->
