@@ -11319,20 +11319,46 @@ var _MOLTBOOK = (function() {
     var allNums = allNumsWithPos.map(function(x){ return x.val; });
 
     // Ops: word ops are most specific; fall back to symbol ops
-    var allOps = wordOps.length ? wordOps : symOps;
+    var allOps = wordOps.length ? wordOps : symOps.slice();
 
-    // Excess-number filter: when more nums than (ops+1), a noun-quantifier
-    // like "with ONE claw" was extracted as noise. Keep first + last ops.length.
-    // e.g. [50,1,25] with ['+'] → [50,25]; [33,14] with ['*'] → unchanged.
-    if (allOps.length >= 1 && allNums.length > allOps.length + 1) {
-      allNums = [allNums[0]].concat(allNums.slice(allNums.length - allOps.length));
+    // ── Semantic operator inference (no explicit operator word/symbol found) ──
+    // These are "lobster claw force" word problems with two shapes:
+    //   additive      : two DIFFERENT claws each exert a force → sum them
+    //                   cue: "the other claw ...", "second claw ..."
+    //   multiplicative: ONE per-claw force applied across N claws → force × count
+    //                   cue: "each", "per", "uses N claws", "N claws"
+    // Match cues on the deduped `runs` (obfuscation-tolerant: "ClAwWs"→"claws").
+    var _rt = ' ' + runs.join(' ') + ' ';
+    var _otherClaw = / other claws? /.test(_rt) || / second claws? /.test(_rt) || / first claws? /.test(_rt);
+    var _mulCue = / each /.test(_rt) || / per /.test(_rt) || / apiece /.test(_rt) ||
+                  (/ uses? /.test(_rt) && / claws? /.test(_rt)) ||
+                  /( two| three| four| five| six| seven| eight| nine| ten) claws /.test(_rt);
+    if (allOps.length === 0) {
+      if (_otherClaw)      allOps = ['+'];   // two distinct claw forces → add
+      else if (_mulCue)    allOps = ['*'];   // one force × claw-count → multiply
+      else                 allOps = ['+'];   // default: additive word problem
+    }
+
+    // ── Noise-number removal ────────────────────────────────────────────────
+    // Obfuscation sprinkles stray quantifiers ("with ONE claw", a lone "one")
+    // among the real operands. Trim to the operands the operator shape expects.
+    if (allOps[0] === '*' && allNums.length > 2) {
+      // force × count: keep the force (first big value) and the trailing count
+      allNums = [allNums[0], allNums[allNums.length - 1]];
+    } else if (allNums.length > allOps.length + 1) {
+      // additive/other: prefer the multi-digit force values; if exactly the
+      // expected count of them remain, use those (drops stray single-digit noise).
+      // e.g. [32,22,1] with ['+'] → [32,22]; [50,1,25] → [50,25].
+      var _big = allNums.filter(function(n){ return n >= 10; });
+      if (_big.length === allOps.length + 1) allNums = _big;
+      else allNums = allNums.slice(0, allOps.length + 1);
     }
 
     // Single-digit leading-noise filter: drop single-digit numbers that appear
-    // BEFORE the first multi-digit number — these are noun-counts like "ONE claw
-    // has X". Keep trailing single-digits (e.g. "twenty two ONE notons" = 23).
-    // e.g. [1,32,22,1] → [32,22,1]; [32,22,1] → unchanged; [1,32,22] → [32,22].
-    if (allNums.length > 1) {
+    // BEFORE the first multi-digit number — noun-counts like "ONE claw has X".
+    // Skipped for multiplication: there the leading count ("TWO claws × ten") is
+    // a real operand, not noise.
+    if (allOps[0] !== '*' && allNums.length > 1) {
       var _firstBig = -1;
       for (var _ni = 0; _ni < allNums.length; _ni++) {
         if (allNums[_ni] >= 10) { _firstBig = _ni; break; }
