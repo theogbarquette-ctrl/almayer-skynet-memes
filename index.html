@@ -2055,6 +2055,36 @@ button:hover,.btn:hover,.action-btn:hover{
           <div class="tool-out" id="msf-out" style="min-height:300px;max-height:450px;color:#ce9178"></div>
           <div class="tool-in"><span id="msf-prompt" style="color:#ce9178;min-width:220px">msf6 &gt;</span><input id="msf-in" type="text" placeholder="" autocomplete="off" spellcheck="false"/></div>
         </div>
+
+        <!-- ── MSF RPC BRIDGE ── -->
+        <div style="background:#07040a;border:1px solid #ce9178;border-top:none;padding:14px 16px;margin-bottom:4px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+            <span style="font-size:.7rem;color:#ce9178;letter-spacing:.12em;font-family:monospace">⚡ MSF RPC BRIDGE</span>
+            <span id="msf-rpc-status" style="font-size:.65rem;padding:2px 8px;background:#100805;border:1px solid #6272a4;color:#6272a4;font-family:monospace">DESCONECTADO</span>
+            <span id="msf-rpc-mode" style="font-size:.65rem;padding:2px 8px;background:#04060a;border:1px solid #3a4055;color:#3a4055;font-family:monospace">SIMULAÇÃO</span>
+          </div>
+          <div style="display:grid;grid-template-columns:2fr 1fr 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px">
+            <input id="msf-rpc-url" type="text" placeholder="http://localhost:55553" autocomplete="off"
+              style="background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 10px;font-family:monospace;font-size:.75rem;outline:none;min-width:0">
+            <input id="msf-rpc-user" type="text" placeholder="msf" autocomplete="off" value="msf"
+              style="background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 10px;font-family:monospace;font-size:.75rem;outline:none;min-width:0">
+            <input id="msf-rpc-pass" type="password" placeholder="password" autocomplete="off"
+              style="background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 10px;font-family:monospace;font-size:.75rem;outline:none;min-width:0">
+            <button onclick="msfRpcConnect()" style="background:#1a0a04;border:1px solid #ce9178;color:#ce9178;padding:7px 14px;font-family:monospace;cursor:pointer;font-size:.75rem;white-space:nowrap">CONECTAR</button>
+            <button onclick="msfRpcDisconnect()" style="background:#100505;border:1px solid #6272a4;color:#6272a4;padding:7px 10px;font-family:monospace;cursor:pointer;font-size:.7rem">LIMPAR</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+            <button onclick="msfRpcSyncDB()" style="background:#04060a;border:1px solid #50fa7b;color:#50fa7b;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">SYNC DB</button>
+            <button onclick="msfRpcSessions()" style="background:#04060a;border:1px solid #8be9fd;color:#8be9fd;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">SESSIONS</button>
+            <button onclick="msfRpcJobs()" style="background:#04060a;border:1px solid #ffb86c;color:#ffb86c;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">JOBS</button>
+            <button onclick="msfRpcVersion()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">VERSION</button>
+          </div>
+          <p style="font-size:.68rem;color:#5a6080;margin:0">
+            Kali: <code style="color:#ce9178">msfrpcd -U msf -P &lt;senha&gt; -a 0.0.0.0 -p 55553</code> — se CORS bloquear, rode
+            <code style="color:#8be9fd">node -e "const h=require('http'),f=require('http');h.createServer((q,s)=>{s.setHeader('Access-Control-Allow-Origin','*');s.setHeader('Access-Control-Allow-Headers','*');s.setHeader('Access-Control-Allow-Methods','*');if(q.method==='OPTIONS'){s.end();return;}const p=f.request({host:'127.0.0.1',port:55553,method:q.method,path:q.url,headers:{...q.headers,host:'127.0.0.1'}},r=>{s.writeHead(r.statusCode,r.headers);r.pipe(s);});q.pipe(p);}).listen(55554);"</code>
+            e use <code style="color:#ce9178">http://localhost:55554</code>. Config salva no localStorage.
+          </p>
+        </div>
       </div>
 
       <div class="wiki-section">
@@ -5792,10 +5822,184 @@ var MSF = {
     if (e.key !== 'Enter') return;
     var cmd = self.value.trim();
     self.value = '';
-    MSF.exec(cmd, out);
-    document.getElementById('msf-prompt').textContent = MSF.getPrompt();
+    if (!cmd) return;
+    if (typeof _MSF_RPC !== 'undefined' && _MSF_RPC.connected) {
+      inp.disabled = true;
+      if (MSF.state.history[MSF.state.history.length-1] !== cmd) MSF.state.history.push(cmd);
+      MSF.state.historyIdx = MSF.state.history.length;
+      out.innerHTML += '<span class="t-dim">' + MSF.getPrompt() + ' </span><span style="color:#ce9178">' + cmd.replace(/</g,'&lt;') + '</span>\n';
+      out.scrollTop = 99999;
+      _MSF_RPC.exec(cmd, function(html){ out.innerHTML += html; out.scrollTop = 99999; }, function(){
+        inp.disabled = false; inp.focus();
+        document.getElementById('msf-prompt').textContent = MSF.getPrompt();
+      });
+    } else {
+      MSF.exec(cmd, out);
+      document.getElementById('msf-prompt').textContent = MSF.getPrompt();
+    }
   });
 })();
+
+/* ─── MSF RPC BRIDGE ─── */
+var _MSF_RPC = (function() {
+  var _url='', _token='', _cid=null, _connected=false;
+  var LS = {url:'msfrpc_url', user:'msfrpc_user', token:'msfrpc_tok', cid:'msfrpc_cid'};
+
+  function _setStatus(text, color) {
+    var s = document.getElementById('msf-rpc-status');
+    var m = document.getElementById('msf-rpc-mode');
+    if (s) { s.textContent=text; s.style.color=color; s.style.borderColor=color; }
+    if (m) {
+      if (_connected) { m.textContent='REAL'; m.style.color='#50fa7b'; m.style.borderColor='#50fa7b'; }
+      else { m.textContent='SIMULAÇÃO'; m.style.color='#3a4055'; m.style.borderColor='#3a4055'; }
+    }
+  }
+
+  function _api(method, args, cb) {
+    var endpoint = _url.replace(/\/+$/,'') + '/api/1.0';
+    var body = [method];
+    if (method !== 'auth.login' && _token) body.push(_token);
+    if (args && args.length) body = body.concat(args);
+    fetch(endpoint, { method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(body) })
+      .then(function(r){ return r.json(); })
+      .then(cb)
+      .catch(function(e){
+        var msg = String(e.message||e);
+        cb({ error:true, error_message:msg, cors: msg.indexOf('fetch')>=0||msg.indexOf('NetworkError')>=0 });
+      });
+  }
+
+  function _ansiToHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/\x1b\[0m|\x1b\[22;0m/g,'</span>')
+      .replace(/\x1b\[1;3[12]m/g,'<span style="color:#ff5555">')
+      .replace(/\x1b\[1;3[23]m/g,'<span style="color:#50fa7b">')
+      .replace(/\x1b\[1;3[34]m/g,'<span style="color:#8be9fd">')
+      .replace(/\x1b\[1;3[56]m/g,'<span style="color:#bd93f9">')
+      .replace(/\x1b\[1;3[07]m/g,'<span style="color:#f8f8f2">')
+      .replace(/\x1b\[[0-9;]*m/g,'');
+  }
+
+  function _poll(cid, printFn, attempt, done) {
+    if (attempt > 90) { done && done('timeout'); return; }
+    _api('console.read', [cid], function(r) {
+      if (r.error) { printFn('<span style="color:#ff5555">RPC read error: '+(r.error_message||'?')+'</span>\n'); done && done(r.error_message); return; }
+      if (r.data && r.data.trim()) printFn('<span style="color:#ce9178">'+_ansiToHtml(r.data)+'</span>');
+      if (r.busy) { setTimeout(function(){ _poll(cid, printFn, attempt+1, done); }, 350); }
+      else {
+        if (r.prompt) { var pe=document.getElementById('msf-prompt'); if(pe) pe.textContent=r.prompt.replace(/\s+$/,'')+' '; }
+        done && done(null);
+      }
+    });
+  }
+
+  function connect(url, user, pass, cb) {
+    _url = url.trim().replace(/\/+$/,'');
+    _setStatus('CONECTANDO...','#ffb86c');
+    _api('auth.login', [user, pass], function(r) {
+      if (r.error) {
+        var msg = r.cors ? 'CORS bloqueado — use proxy local na porta 55554' : (r.error_message||'falha');
+        _setStatus('ERRO','#ff5555');
+        var out=document.getElementById('msf-out');
+        if(out){out.innerHTML+='<span style="color:#ff5555">[-] RPC: '+msg.replace(/</g,'&lt;')+'</span>\n';out.scrollTop=99999;}
+        cb && cb(false, msg); return;
+      }
+      _token = r.token||'';
+      _connected = true;
+      localStorage.setItem(LS.url, _url); localStorage.setItem(LS.token, _token);
+      _api('console.create', [], function(cr) {
+        if (!cr.error) { _cid=String(cr.id); localStorage.setItem(LS.cid, _cid); }
+        _setStatus('CONECTADO','#50fa7b');
+        cb && cb(true);
+      });
+    });
+  }
+
+  function disconnect() {
+    if (_token) _api('auth.logout', [], function(){});
+    if (_cid) _api('console.destroy', [_cid], function(){});
+    _connected=false; _token=''; _cid=null; _url='';
+    Object.keys(LS).forEach(function(k){ localStorage.removeItem(LS[k]); });
+    _setStatus('DESCONECTADO','#6272a4');
+  }
+
+  function exec(cmd, printFn, done) {
+    if (!_connected||!_token) { done&&done('not_connected'); return; }
+    if (!_cid) {
+      _api('console.create', [], function(cr) {
+        if (cr.error) { done&&done(cr.error_message); return; }
+        _cid=String(cr.id); localStorage.setItem(LS.cid, _cid);
+        exec(cmd, printFn, done);
+      }); return;
+    }
+    _api('console.write', [_cid, cmd+'\n'], function(wr) {
+      if (wr.error) { printFn('<span style="color:#ff5555">write error: '+(wr.error_message||'?')+'</span>\n'); done&&done(wr.error_message); return; }
+      _poll(_cid, printFn, 0, done);
+    });
+  }
+
+  function syncDB() {
+    if (!_connected) return;
+    var out=document.getElementById('msf-out');
+    function log(s){ if(out){out.innerHTML+=s;out.scrollTop=99999;} }
+    _api('db.hosts',[], function(r){
+      if(!r.error&&r.hosts){ MSF.state.hosts=(r.hosts||[]).map(function(h){return{ip:h.address,hostname:h.name||h.address,os:h.os_name||'unknown',state:h.state||'alive'};}); log('<span style="color:#50fa7b">[*] hosts: '+r.hosts.length+'</span>\n'); }
+    });
+    _api('db.services',[], function(r){
+      if(!r.error&&r.services){ MSF.state.services=(r.services||[]).map(function(s){return{host:s.host||s.addresses,port:s.port,name:s.name||'unknown',state:s.state||'open'};}); log('<span style="color:#50fa7b">[*] services: '+r.services.length+'</span>\n'); }
+    });
+    _api('session.list',[], function(r){
+      if(!r.error&&r.sessions){MSF.state.sessions=Object.keys(r.sessions||{}).map(function(id){var s=r.sessions[id];return{id:parseInt(id),type:s.type,host:s.tunnel_peer||s.session_host||'?',arch:s.arch||'?',platform:s.platform||'?',user:s.username||'?',status:'active'};});log('<span style="color:#50fa7b">[*] sessions: '+Object.keys(r.sessions).length+'</span>\n');}
+    });
+    _api('job.list',[], function(r){ if(!r.error&&r.jobs){MSF.state.jobs=r.jobs;log('<span style="color:#50fa7b">[*] jobs: '+Object.keys(r.jobs).length+'</span>\n');} });
+  }
+
+  // Auto-load stored config
+  (function(){
+    var t=localStorage.getItem(LS.token), u=localStorage.getItem(LS.url), c=localStorage.getItem(LS.cid);
+    if(t&&u){ _token=t; _url=u; _connected=true; if(c) _cid=c;
+      _api('core.version',[], function(r){
+        if(r.error){ _connected=false; _token=''; localStorage.removeItem(LS.token); _setStatus('SESSÃO EXPIRADA','#ff5555'); }
+        else { _setStatus('CONECTADO','#50fa7b'); }
+      });
+    }
+  })();
+
+  return {
+    get connected(){ return _connected; },
+    connect:connect, disconnect:disconnect, exec:exec, syncDB:syncDB
+  };
+})();
+
+function msfRpcConnect() {
+  var url=document.getElementById('msf-rpc-url').value||'http://localhost:55553';
+  var user=document.getElementById('msf-rpc-user').value||'msf';
+  var pass=document.getElementById('msf-rpc-pass').value;
+  if(!pass){var s=document.getElementById('msf-rpc-status');if(s){s.textContent='informe a senha';s.style.color='#ff5555';}return;}
+  _MSF_RPC.connect(url,user,pass,function(ok){
+    if(ok){var o=document.getElementById('msf-out');if(o){o.innerHTML+='<span style="color:#50fa7b">[+] MSF RPC bridge ativa — modo REAL\n</span>';o.scrollTop=99999;}}
+  });
+}
+function msfRpcDisconnect(){
+  _MSF_RPC.disconnect();
+  var o=document.getElementById('msf-out');if(o){o.innerHTML+='<span style="color:#ff5555">[-] MSF RPC desconectado — simulação\n</span>';o.scrollTop=99999;}
+}
+function msfRpcSyncDB(){ if(!_MSF_RPC.connected){alert('Conecte ao RPC primeiro.');return;} _MSF_RPC.syncDB(); }
+function msfRpcSessions(){
+  var o=document.getElementById('msf-out');
+  if(!_MSF_RPC.connected){if(o)o.innerHTML+=MSF.exec('sessions -v',o)||'';return;}
+  _MSF_RPC.exec('sessions -v',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
+}
+function msfRpcJobs(){
+  var o=document.getElementById('msf-out');
+  if(!_MSF_RPC.connected){if(o)o.innerHTML+=MSF.exec('jobs -v',o)||'';return;}
+  _MSF_RPC.exec('jobs -v',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
+}
+function msfRpcVersion(){
+  var o=document.getElementById('msf-out');
+  if(!_MSF_RPC.connected){if(o){o.innerHTML+='<span style="color:#ff5555">[-] RPC não conectado\n</span>';o.scrollTop=99999;}return;}
+  _MSF_RPC.exec('version',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
+}
 
 /* ─── MSFVENOM ─── */
 function runMsfvenom() {
