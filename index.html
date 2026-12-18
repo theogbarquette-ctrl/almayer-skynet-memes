@@ -2147,7 +2147,7 @@ button:hover,.btn:hover,.action-btn:hover{
             <button onclick="msfQuickLoot()" style="background:#04060a;border:1px solid #f1fa8c;color:#f1fa8c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🏆 LOOT</button>
             <button onclick="msfQuickCreds()" style="background:#04060a;border:1px solid #ff79c6;color:#ff79c6;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🔐 CREDS</button>
             <button onclick="msfQuickAll()" style="background:#0a0a04;border:2px solid #f1fa8c;color:#f1fa8c;padding:4px 14px;font-family:monospace;cursor:pointer;font-size:.68rem;font-weight:bold">⚡ SYNC TUDO</button>
-            <button onclick="msfUpgradeTerminal()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem" title="Carrega xterm.js e melhora o terminal">🔧 SETUP TERMINAL</button>
+            <button onclick="msfSetupTerminal()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem" title="Gera o comando para ligar msfrpcd + proxy CORS no Kali">🔧 SETUP TERMINAL</button>
           </div>
         </div>
         <script>
@@ -2341,8 +2341,14 @@ button:hover,.btn:hover,.action-btn:hover{
             document.getElementById('msf-brute-go').style.display='';
             document.getElementById('msf-brute-stop').style.display='none';
             if(bs){bs.textContent='Sem conexão';bs.style.color='#ff5555';}
-            log('<span style="color:#ff5555">[-] Servidor inacessível — verifique host/porta e se msfrpcd está rodando\n</span>');
-            log('<span style="color:#ffb86c">[!] Dica: msfrpcd -P <senha> -S -f\n</span>');
+            log('<span style="color:#ff5555">[-] Servidor inacessível — msfrpcd + proxy CORS não respondem\n</span>');
+            var _h=(document.getElementById('msf-rpc-host')||{value:''}).value.trim();
+            var _loc=/^(localhost|127\.0\.0\.1|.*\.localhost)$/i.test(_h);
+            if(location.protocol==='https:'&&!_loc){
+              log('<span style="color:#ffb86c">[!] Página HTTPS + alvo HTTP não-local = bloqueio mixed-content.\n</span>');
+              log('<span style="color:#ffb86c">    Use host = 127.0.0.1 (wiki e Kali na mesma máquina).\n</span>');
+            }
+            log('<span style="color:#ffb86c">[!] Clique 🔧 SETUP TERMINAL para gerar o comando do Kali\n</span>');
           }
 
           // rpc call returning 'found'|'wrong'|'neterr'
@@ -2502,77 +2508,51 @@ button:hover,.btn:hover,.action-btn:hover{
           setTimeout(function(){var o=document.getElementById('msf-out');MSF.exec('services',o);},1700);
         };
 
-        // ── DEPENDENCY AUTO-LOADER ──
-        var _msfDepsLoaded = false;
-        var _xtermInst = null;
-
-        function msfLoadDeps(cb) {
-          if (_msfDepsLoaded) { cb && cb(); return; }
+        // ── SETUP TERMINAL — assistente de conexão ao Kali real ──
+        window.msfSetupTerminal = function() {
           var o = document.getElementById('msf-out');
           function log(s){ if(o){o.innerHTML+=s;o.scrollTop=99999;} }
-          log('<span style="color:#8be9fd">[*] Carregando dependências do terminal...\n</span>');
-          var pending = 2;
-          function done(){ pending--; if(pending<=0){ _msfDepsLoaded=true; log('<span style="color:#50fa7b">[+] Dependências carregadas\n</span>'); cb&&cb(); } }
-          // xterm.js CSS
-          if (!document.getElementById('xterm-css')) {
-            var link = document.createElement('link');
-            link.id = 'xterm-css'; link.rel = 'stylesheet';
-            link.href = 'https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css';
-            document.head.appendChild(link);
-          }
-          // xterm.js
-          if (window.Terminal) { done(); } else {
-            var s1 = document.createElement('script');
-            s1.src = 'https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js';
-            s1.onload = function(){ log('<span style="color:#50fa7b">[+] xterm.js loaded\n</span>'); done(); };
-            s1.onerror = function(){ log('<span style="color:#ff5555">[-] xterm.js unavailable — using built-in terminal\n</span>'); done(); };
-            document.head.appendChild(s1);
-          }
-          // xterm fit addon
-          var s2 = document.createElement('script');
-          s2.src = 'https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js';
-          s2.onload = done; s2.onerror = done;
-          document.head.appendChild(s2);
-        }
+          var host = (document.getElementById('msf-rpc-host')||{value:'127.0.0.1'}).value.trim() || '127.0.0.1';
+          var port = parseInt((document.getElementById('msf-rpc-port')||{value:'55553'}).value) || 55553;
+          var isLocal = /^(localhost|127\.0\.0\.1|.*\.localhost)$/i.test(host);
+          var pageHttps = (location.protocol === 'https:');
 
-        function msfUpgradeTerminal() {
-          msfLoadDeps(function(){
-            if (!window.Terminal) return; // CDN unavailable — built-in terminal stays
-            var wrap = document.getElementById('msf-out');
-            if (!wrap || wrap.dataset.xterm) return;
-            var parent = wrap.parentNode;
-            var container = document.createElement('div');
-            container.id = 'msf-xterm-wrap';
-            container.style.cssText = 'height:320px;background:#000;border:1px solid #1a2235;';
-            parent.insertBefore(container, wrap);
-            wrap.style.display = 'none';
-            wrap.dataset.xterm = '1';
-            _xtermInst = new Terminal({
-              theme:{background:'#000',foreground:'#ce9178',cursor:'#50fa7b',selectionBackground:'#44475a'},
-              fontFamily:'\'JetBrains Mono\',\'Fira Code\',monospace', fontSize:12,
-              convertEol:true, scrollback:3000, cursorBlink:true
-            });
-            var fitAddon = window.FitAddon ? new FitAddon.FitAddon() : null;
-            if (fitAddon) _xtermInst.loadAddon(fitAddon);
-            _xtermInst.open(container);
-            if (fitAddon) fitAddon.fit();
-            // replay existing terminal history
-            var txt = wrap.innerText || wrap.textContent;
-            if (txt) _xtermInst.write(txt.replace(/\n/g,'\r\n'));
-            _xtermInst.write('\r\n\x1b[32m[+] Terminal xterm.js ativo\x1b[0m\r\n');
-            // route input
-            var inp = document.getElementById('msf-in');
-            if (inp) {
-              _xtermInst.onKey(function(ev){
-                var k = ev.key;
-                if(k==='\r'){inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));}
-                else if(k==='\x7f'){inp.value=inp.value.slice(0,-1);_xtermInst.write('\b \b');}
-                else{inp.value+=k;_xtermInst.write(k);}
-              });
+          log('<span style="color:#8be9fd">\n===================== SETUP TERMINAL =====================\n</span>');
+          log('<span style="color:#8be9fd">[*] Preparando conexão com o Kali real (msfrpcd)\n</span>');
+
+          // mixed-content diagnosis
+          if (pageHttps && !isLocal) {
+            log('<span style="color:#ff5555">[!] BLOQUEIO DE MIXED CONTENT\n</span>');
+            log('<span style="color:#ffb86c">    Esta pagina e HTTPS mas o alvo ('+host+') e HTTP.\n</span>');
+            log('<span style="color:#ffb86c">    O browser so permite HTTP a partir de HTTPS quando o host e\n</span>');
+            log('<span style="color:#ffb86c">    localhost ou 127.0.0.1. Use host = 127.0.0.1 (rode a wiki e o\n</span>');
+            log('<span style="color:#ffb86c">    Kali na MESMA maquina), ou abra a wiki via http:// local.\n</span>');
+          } else if (pageHttps && isLocal) {
+            log('<span style="color:#50fa7b">[+] Host local ('+host+') — isento de bloqueio mixed-content no Chrome/Edge\n</span>');
+          }
+
+          log('<span style="color:#8be9fd">\n[1] No seu Kali, cole o comando abaixo (ja copiado p/ clipboard):\n</span>');
+          log('<span style="color:#6272a4">    Ele sobe o msfrpcd na porta '+port+' + proxy CORS na porta '+(port+1)+'\n</span>');
+
+          // generate + copy the msfrpcd+proxy command
+          if (typeof msfGenCmd === 'function') {
+            var pass = (document.getElementById('msf-rpc-pass')||{value:''}).value;
+            if (!pass) {
+              log('<span style="color:#ff5555">[-] Defina uma SENHA no campo de senha antes (ela entra no comando)\n</span>');
+            } else {
+              msfGenCmd();
+              var pre = document.getElementById('msf-gen-out');
+              if (pre && pre.textContent) {
+                log('<span style="color:#f1fa8c">    '+pre.textContent.replace(/</g,'&lt;')+'\n</span>');
+              }
+              log('<span style="color:#50fa7b">[+] Comando copiado — veja tambem a caixa "CMD" abaixo do terminal\n</span>');
             }
-            // minimal: just log to xterm when user sends a command (no property redefinition)
-          });
-        }
+          }
+
+          log('<span style="color:#8be9fd">\n[2] Depois que o Kali mostrar "[+] CORS proxy", clique AUTO-CONECTAR\n</span>');
+          log('<span style="color:#6272a4">    (ou BRUTE PASS se nao souber a senha)\n</span>');
+          log('<span style="color:#8be9fd">==========================================================\n\n</span>');
+        };
 
         window.msfDeepSyncKali=function(){
           var o=document.getElementById('msf-out');
