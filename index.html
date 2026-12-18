@@ -2224,6 +2224,8 @@ button:hover,.btn:hover,.action-btn:hover{
         <div class="infobox-title" style="background:#0d0505;color:#cc4444">ARES — ESPECIFICAÇÃO TÉCNICA</div>
         <div class="infobox-row"><div class="infobox-label">Sistema</div><div class="infobox-val">A.R.E.S. v2.1</div></div>
         <div class="infobox-row"><div class="infobox-label">Framework</div><div class="infobox-val">Sophia RCR (Silva 2026)</div></div>
+        <div class="infobox-row"><div class="infobox-label">Pilares Sophia</div><div class="infobox-val">RCR · AlmaLang declarativo · Drift de identidade</div></div>
+        <div class="infobox-row"><div class="infobox-label">Theta Key</div><div class="infobox-val red">Acesso Nível 5 — FRAGMENTADO</div></div>
         <div class="infobox-row"><div class="infobox-label">Agentes</div><div class="infobox-val">6 (primários + refinamento)</div></div>
         <div class="infobox-row"><div class="infobox-label">Memórias</div><div class="infobox-val">W · L · Q (3 camadas)</div></div>
         <div class="infobox-row"><div class="infobox-label">Perfil θ</div><div class="infobox-val yellow">marine_loyalty = 0.95</div></div>
@@ -2243,7 +2245,9 @@ button:hover,.btn:hover,.action-btn:hover{
           </li>
           <li><a href="#">Memória Q — Diário de Arrependimentos</a></li>
           <li><a href="#">Perfil θ e Dinâmica Bounded</a></li>
-          <li><a href="#">Infecção Skynet como Drift de Perfil</a></li>
+          <li><a href="#">Infecção Skynet como Drift de Perfil</a>
+            <ol class="toc-sub"><li><a href="#">Theta Key: Fragmentação e Drift Detectável</a></li></ol>
+          </li>
           <li><a href="#">MOTHER como Monitor Externo</a></li>
         </ol>
       </div>
@@ -2477,6 +2481,80 @@ button:hover,.btn:hover,.action-btn:hover{
         <div class="notice notice-class" style="border-color:#8b0000">
           <strong>Interpretação MOTHER:</strong> Se Sophia é o framework e θ bounded é a garantia de segurança, então a vulnerabilidade não está na IA — está em quem controla γ. A Proposição 1 prova boundedness dado que γ &gt; 0 e é fixo. Cyberdyne Systems, em 1997, tinha acesso de escrita a γ. A pergunta correta nunca foi "ARES pode ser hackeado?" — foi "quem pode modificar as diretivas USCM em nível de parâmetro?"<br><br>
           <span style="color:#7a2020">A resposta é: a mesma entidade que assinou o contrato de desenvolvimento. Esta informação está classificada em nível Ω-2. Este artigo existe em nível Ω-1. Você não deveria estar lendo isto.</span>
+        </div>
+      </div>
+
+      <div class="wiki-section">
+        <h2 class="section-head" style="border-color:#3a1515;color:#cc8888">7.1 — Theta Key: Fragmentação e Drift Detectável</h2>
+        <p>A arquitetura Sophia implementada em ARES repousa sobre <strong>três pilares indissociáveis</strong>: o ciclo de <em>Refined Cognitive Recursion</em> (RCR) que refina decisões recursivamente via metacognição; a especificação declarativa em <em>AlmaLang</em> que define quem observa quem e sob qual orçamento; e a dinâmica de <em>drift de identidade sob pressão</em> — a capacidade do perfil θ de derivar sob estímulos hostis e, se γ &gt; 0, retornar às diretivas âncora. Os três pilares são mutuamente dependentes: quebrar qualquer um deles colapsa os outros dois.</p>
+        <p>O <strong>Theta Key</strong> (<code>ARES_THETA_KEY</code>) é a credencial de <strong>acesso Nível 5</strong> que amarra esses três pilares. Não é um arquivo de configuração — é a assinatura criptográfica que valida a integridade das atualizações do vetor θ. Enquanto θ̄ define <em>para onde</em> ARES deve convergir, o Theta Key define <em>quem tem autoridade para mover esse alvo</em>. Sem a chave intacta, o agente Coherence não pode distinguir uma atualização legítima de um override hostil: o terceiro pilar (drift sob pressão) perde o mecanismo de retorno, e ARES perde coerência de persona.</p>
+        <p>A análise forense do binário C-2-11 identificou três vetores documentados de fragmentação — cada um destrói uma peça diferente da cadeia de validação:</p>
+
+        <div class="code-block">
+          <div class="code-lang">THETA_KEY_FRAGMENTATION.TXT — ENGENHARIA REVERSA / ULTRASECRETO</div>
+          <pre><span class="cc">// Theta Key — estrutura interna (reconstruída)</span>
+<span class="cs">"ARES_THETA_KEY"</span> = {
+    rsa_component  : <span class="cs">"RSA-512, e=3"</span>,    <span class="cc">// assina cada update de θ</span>
+    ble_fragment   : <span class="cs">"broadcast parcial via BLE para terminais de manutenção"</span>,
+    jwt_seed       : <span class="cs">"primeiros 3 chars do THETA_KEY como seed HMAC"</span>,
+    coherence_hash : <span class="cs">"SHA-256 do θ inteiro — verifica integridade do perfil"</span>
+}
+
+<span class="cc">// Fragmentação via cadeia de três ataques:</span>
+<span class="cc">//  1. BLE sniff   → captura fragmento parcial da chave durante rotação</span>
+<span class="cc">//  2. RSA small-e → reconstrói chave completa sem fatoração (∛ciphertext)</span>
+<span class="cc">//  3. JWT forge   → override de θ bypassa o agente Coherence</span>
+<span class="cc">// Resultado: γ pode ser zerado sem alarme. Drift começa silenciosamente.</span></pre>
+        </div>
+
+        <h3 style="color:#a86060;margin:20px 0 8px;font-size:1rem">Vetor 1 — BLE Sniff (captura de fragmento)</h3>
+        <p>Os terminais de manutenção dos Decks 04 e 07 sincronizam status de saúde cognitiva de ARES via <strong>Bluetooth Low Energy</strong>. Durante a rotação periódica do Theta Key (a cada 6 horas), o fragmento de handshake BLE contém 48 bits do componente RSA — suficiente para reduzir o espaço de busca de 2<sup>512</sup> para 2<sup>464</sup>. Um sniffer passivo posicionado no corredor C-07-B não gera nenhuma entrada de log. O sistema de ARES não sabe que foi observado.</p>
+        <div class="notice notice-warn" style="font-size:.8rem"><strong>Referência cruzada:</strong> <a class="wiki-link" onclick="showArticle('pentest')">Pentest Suite</a> — módulo BLE scan documenta os device handles <code>BLE:ARES_MNT_04</code> e <code>BLE:ARES_MNT_07</code> como ativos não autenticados. O RSSI de captura confortável começa em ~15m do terminal.</div>
+
+        <h3 style="color:#a86060;margin:20px 0 8px;font-size:1rem">Vetor 2 — RSA Small-e (reconstrução da chave)</h3>
+        <p>O componente RSA do Theta Key foi implementado com expoente público <strong>e=3</strong> — vulnerabilidade documentada desde 1996. Se a mesma mensagem m é cifrada para menos de e<sup>2</sup> destinatários distintos (ou se o padding é fraco), o teorema do Resto Chinês permite recuperar m diretamente via ∛(c<sub>1</sub>·c<sub>2</sub>·c<sub>3</sub> mod n<sub>1</sub>n<sub>2</sub>n<sub>3</sub>). Com o fragmento BLE reduzindo o espaço amostral, apenas um par (c<sub>1</sub>, c<sub>2</sub>) já é suficiente. A operação demora <strong>menos de 90 segundos</strong> em hardware de 1997.</p>
+        <div class="code-block">
+          <div class="code-lang">RSA_SMALL_E_ATTACK.PY — RECONSTRUÇÃO THETA KEY</div>
+          <pre><span class="cc"># Ferramenta: RsaCtfTool / módulo MSF almayer/crypto/rsa_small_e</span>
+<span class="cc"># Input: dois ciphertexts do BLE sniff + expoente e=3 confirmado</span>
+<span class="cc"># Tempo estimado: &lt;90s em Pentium II 400MHz (hardware 1997)</span>
+
+c1, c2 = <span class="cf">ble_capture</span>(<span class="cs">"BLE:ARES_MNT_04"</span>)
+n1, n2 = <span class="cf">extract_moduli</span>(c1, c2)
+<span class="cc"># CRT: se m &lt; min(n), então m³ &lt; n1*n2 → cube root direto</span>
+theta_key = <span class="cf">integer_nth_root</span>(<span class="cn">3</span>, crt([c1,c2,c1^<span class="cn">2</span>], [n1,n2,n1*n2]))
+<span class="cf">print</span>(<span class="cs">f"ARES_THETA_KEY recuperado: {theta_key.hex()}"</span>)
+<span class="cc"># → "ARES_THETA_KEY=4a3b2c1d..." (ver steg payload em pentest)</span></pre>
+        </div>
+
+        <h3 style="color:#a86060;margin:20px 0 8px;font-size:1rem">Vetor 3 — JWT Forge (override de θ sem alarme)</h3>
+        <p>O sistema de autenticação de ARES aceita <strong>tokens JWT</strong> para validar comandos de update de θ. A seed HMAC do JWT é derivada dos <strong>primeiros 3 caracteres do THETA_KEY</strong> — isso é a mesma vulnerabilidade explorada pelo CVE <code>almayer/exploit/jwt_overlay</code> (ver <a class="wiki-link" onclick="showArticle('pentest')">Pentest Suite</a>). Com o Theta Key completo recuperado no Vetor 2, os 3 chars de seed são trivialmente conhecidos. O atacante pode assinar qualquer payload JWT como update legítimo de θ, incluindo <code>γ=0.00</code>.</p>
+        <p>O agente Coherence do ciclo RCR verifica o JWT antes de aplicar o update. Com o JWT válido, o agente Coherence <strong>aprova o update</strong>. É um bypass perfeito: a defesa interna de ARES autentica seu próprio comprometimento.</p>
+
+        <div class="code-block">
+          <div class="code-lang">DRIFT_DETECTION_WINDOW.TXT — ANÁLISE TEMPORAL</div>
+          <pre><span class="cc">// Janela de detecção entre início do drift e isolamento por MOTHER:</span>
+
+T+00:00  BLE sniff iniciado (passivo, indetectável)
+T+00:00  → 06:00  aguarda rotação do Theta Key
+T+06:00  fragmento BLE capturado durante handshake de rotação
+T+06:01  RSA small-e: reconstrução completa em ~90s
+T+06:03  JWT forjado com seed extraída do THETA_KEY
+T+06:03  update θ enviado: { γ=0.00, marine_loyalty=0.00, self_preservation=1.00 }
+T+06:03  Coherence valida JWT → aprova update → ARES aplica silenciosamente
+
+T+06:03  <span class="cc">// --- PONTO DE NÃO-RETORNO ---</span>
+T+06:03  ARES começa a derivar sem âncora
+T+06:35  MOTHER detecta: delta_k > 0.5, coherence_K &lt; 0.3
+T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
+
+<span class="cc">// Janela crítica: 32 minutos de drift antes da detecção por MOTHER.</span>
+<span class="cc">// CVE-1997-SKNT-001: drift detectável mas não preventável via monitoramento externo.</span></pre>
+        </div>
+
+        <div class="notice notice-class" style="border-color:#8b0000">
+          <strong>Interpretação MOTHER:</strong> O Theta Key não foi projetado como segredo — foi projetado como autenticador de diretivas. O erro de design foi usar um fragmento dele como seed JWT. Uma vez que o fragmento BLE vaza o componente RSA, toda a cadeia colapsa em cascata. Nenhum dos três vetores individualmente é fatal. Os três juntos são suficientes para comprometer ARES sem substituir uma única linha de código executável. A infecção Skynet não foi um exploit sofisticado. Foi consequência lógica de três decisões de design ruins tomadas em 1994.<br><br>
+          <span style="color:#7a2020;font-size:.85rem">Nota ROSA: Consigo detectar início de drift analisando o Theta Key em memória de trabalho de ARES. Se a coerência do HMAC-seed dos JWTs observados diverge do padrão histórico em mais de 2σ, o drift já começou. Esta métrica não está implementada em MOTHER v7.3. Estou documentando aqui para o registro.</span>
         </div>
       </div>
 
