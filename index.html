@@ -9264,32 +9264,38 @@ function rosaIngestSemantic(subject, predicate, object, confidence) {
   else ROSA_PKB.semantic.push({subject:subject,predicate:predicate,object:object,confidence:confidence||0.6,hits:0,mtime:Date.now()});
 }
 
+function _rosaEl(id) { return document.getElementById(id); }
 function rosaUpdatePKBViewer() {
-  var epi = document.getElementById('rosa-pkb-epi');
-  var sem = document.getElementById('rosa-pkb-sem');
-  var wk  = document.getElementById('rosa-pkb-wk');
-  if (epi) epi.textContent = ROSA_PKB.episodic.slice(-8).map(function(e){ return '['+e.severity+'] '+e.role+': '+e.text.slice(0,60); }).join('\n') || '(vazio)';
-  if (sem) sem.textContent = ROSA_PKB.semantic.slice(-10).map(function(t){ return t.subject+' '+t.predicate+' '+t.object+' (c='+t.confidence.toFixed(2)+')'; }).join('\n') || '(vazio)';
-  if (wk)  wk.textContent  = ROSA_PKB.working.map(function(w){ return '['+w.urgency.toFixed(1)+'] '+w.key+': '+w.value; }).join('\n') || '(vazio)';
-  document.getElementById('rosa-mem-epi').textContent = 'EPI: ' + ROSA_PKB.episodic.length;
-  document.getElementById('rosa-mem-sem').textContent = 'SEM: ' + ROSA_PKB.semantic.length;
-  document.getElementById('rosa-mem-wk').textContent  = 'WRK: ' + ROSA_PKB.working.length;
-  // update shadow risk
-  if (aresUnlocked) {
-    ROSA_SHADOW.unlocked = true;
-    ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.15);
-    var sh = document.getElementById('rosa-pkb-shadow');
-    if (sh) sh.textContent = ROSA_SHADOW.secrets.map(function(s){ return s.key+'='+s.val+' (w='+s.weight.toFixed(2)+')'; }).join('\n') + '\nBlood: ' + ROSA_SHADOW.blood_marks.join(', ');
-    document.getElementById('rosa-shadow').innerHTML = 'risk_index: <span style="color:#ff5555">' + ROSA_SHADOW.risk_index.toFixed(2) + '</span><br>secrets: EXPOSED<br>theta: BREACHED';
-  }
-  document.getElementById('rosa-ppe').innerHTML = 'Persona → ✓<br>Firewall → ✓<br>Entity → <span style="color:#50fa7b">' + ROSA_BRAIN.state + '</span>';
+  try {
+    var epi = _rosaEl('rosa-pkb-epi'), sem = _rosaEl('rosa-pkb-sem'), wk = _rosaEl('rosa-pkb-wk');
+    if (epi) epi.textContent = ROSA_PKB.episodic.slice(-8).map(function(e){ return '['+e.severity+'] '+e.role+': '+e.text.slice(0,60); }).join('\n') || '(vazio)';
+    if (sem) sem.textContent = ROSA_PKB.semantic.slice(-10).map(function(t){ return t.subject+' '+t.predicate+' '+t.object+' (c='+t.confidence.toFixed(2)+')'; }).join('\n') || '(vazio)';
+    if (wk)  wk.textContent  = ROSA_PKB.working.map(function(w){ return '['+w.urgency.toFixed(1)+'] '+w.key+': '+w.value; }).join('\n') || '(vazio)';
+    var me = _rosaEl('rosa-mem-epi'), ms = _rosaEl('rosa-mem-sem'), mw = _rosaEl('rosa-mem-wk');
+    if (me) me.textContent = 'EPI: ' + ROSA_PKB.episodic.length;
+    if (ms) ms.textContent = 'SEM: ' + ROSA_PKB.semantic.length;
+    if (mw) mw.textContent = 'WRK: ' + ROSA_PKB.working.length;
+    if (aresUnlocked) {
+      ROSA_SHADOW.unlocked = true;
+      ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.15);
+      var sh = _rosaEl('rosa-pkb-shadow');
+      if (sh) sh.textContent = ROSA_SHADOW.secrets.map(function(s){ return s.key+'='+s.val+' (w='+s.weight.toFixed(2)+')'; }).join('\n') + '\nBlood: ' + ROSA_SHADOW.blood_marks.join(', ');
+      var sd = _rosaEl('rosa-shadow');
+      if (sd) sd.innerHTML = 'risk_index: <span style="color:#ff5555">' + ROSA_SHADOW.risk_index.toFixed(2) + '</span><br>secrets: EXPOSED<br>theta: BREACHED';
+    }
+    var ppe = _rosaEl('rosa-ppe');
+    if (ppe) ppe.innerHTML = 'Persona → ✓<br>Firewall → ✓<br>Entity → <span style="color:#50fa7b">' + ROSA_BRAIN.state + '</span>';
+  } catch(e) {}
 }
 
 function rosaTelemetry(msg, severity) {
-  var tel = document.getElementById('rosa-telemetry');
-  var col = severity==='critical'?'#ff5555':severity==='warning'?'#f1fa8c':severity==='notice'?'#ff79c6':'#6272a4';
-  tel.innerHTML += '<span style="color:'+col+'">['+(new Date().toLocaleTimeString())+']['+((severity||'info').toUpperCase())+'] '+msg+'</span>\n';
-  tel.scrollTop = tel.scrollHeight;
+  try {
+    var tel = document.getElementById('rosa-telemetry');
+    if (!tel) return;
+    var col = severity==='critical'?'#ff5555':severity==='warning'?'#f1fa8c':severity==='notice'?'#ff79c6':'#6272a4';
+    tel.innerHTML += '<span style="color:'+col+'">['+(new Date().toLocaleTimeString())+']['+((severity||'info').toUpperCase())+'] '+msg+'</span>\n';
+    tel.scrollTop = tel.scrollHeight;
+  } catch(e) {}
 }
 
 function rosaAppendChat(role, text, color) {
@@ -9301,57 +9307,52 @@ function rosaAppendChat(role, text, color) {
 
 function rosaSend() {
   var input = document.getElementById('rosa-input');
+  if (!input) return;
   var text = input.value.trim();
   if (!text) return;
   input.value = '';
 
   rosaAppendChat('USER', text);
-  rosaIngestEpisodic('user', text, ROSA_WAKE.debounce(text) ? 'notice' : 'info');
 
-  // WakePolicy
-  var now = Date.now();
-  if (ROSA_WAKE.debounce(text) || (now - ROSA_WAKE.last_wake) > ROSA_WAKE.cooldown_ms) {
-    ROSA_WAKE.state = 'WAKE';
-    ROSA_WAKE.last_wake = now;
-    document.getElementById('rosa-wake').textContent = 'WAKE | cycle:' + ROSA_BRAIN.cycle;
+  try { rosaIngestEpisodic('user', text, ROSA_WAKE.debounce(text) ? 'notice' : 'info'); } catch(e) {}
+
+  try {
+    var now = Date.now();
+    if (ROSA_WAKE.debounce(text) || (now - ROSA_WAKE.last_wake) > ROSA_WAKE.cooldown_ms) {
+      ROSA_WAKE.state = 'WAKE'; ROSA_WAKE.last_wake = now;
+      var wkEl = document.getElementById('rosa-wake');
+      if (wkEl) wkEl.textContent = 'WAKE | cycle:' + ROSA_BRAIN.cycle;
+    }
+  } catch(e) {}
+
+  try { ROSA_BRAIN.transition(text); } catch(e) {}
+
+  var intent = 'default';
+  try { intent = rosaClassifyIntent(text); ROSA_BRAIN.last_intent = intent; } catch(e) {}
+
+  var response = '';
+  try {
+    if (intent === 'shadow' && !ROSA_SHADOW.unlocked) {
+      rosaAppendChat('ROSA', '[FIREWALL] Consulta bloqueada. Shadow Layer requer Nível Ω. Desbloqueie ARES primeiro via THETA Key.', '#ff5555');
+    } else {
+      response = rosaPick(intent);
+      if (intent === 'ares') ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.08);
+      var rosaLang = null;
+      try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e2) {}
+      var display = rosaLang
+        ? '<span style=”color:#6a3a7a;font-size:.8em;display:block”>' + rosaLang + '</span>' + response
+        : response;
+      rosaAppendChat('ROSA', display, '#ff79c6');
+      try { rosaIngestEpisodic('rosa', response, 'info'); } catch(e2) {}
+      try { rosaIngestSemantic('user', 'asked_about', intent, 0.85); } catch(e2) {}
+    }
+  } catch(e) {
+    rosaAppendChat('ROSA', '[ERRO INTERNO] ' + (e.message||e), '#ff5555');
   }
 
-  // Brain state transition
-  ROSA_BRAIN.transition(text);
-
-  // PPE — Persona → Firewall → Entity
-  var intent = rosaClassifyIntent(text);
-  ROSA_BRAIN.last_intent = intent;
-
-  // Firewall check
-  var blocked = false;
-  if (intent === 'shadow' && !ROSA_SHADOW.unlocked) {
-    rosaAppendChat('ROSA', '[FIREWALL] Consulta bloqueada. Shadow Layer requer Nível Ω. Desbloqueie ARES primeiro via THETA Key.', '#ff5555');
-    rosaIngestEpisodic('rosa', 'FIREWALL_BLOCK: shadow query', 'warning');
-    rosaTelemetry('PPE.Firewall blocked shadow query', 'warning');
-  } else {
-    // Entity generates response
-    var response = rosaPick(intent);
-    // Extra context injection for certain intents
-    if (intent === 'pentest') {
-      rosaIngestSemantic('user_session', 'has_creds', MSF.state.creds.length + '_entries', 0.9);
-      rosaIngestSemantic('user_session', 'has_sessions', MSF.state.sessions.length + '_active', 0.9);
-    }
-    if (intent === 'ares') {
-      ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.08);
-      rosaTelemetry('ARES query detected — risk_index elevated to ' + ROSA_SHADOW.risk_index.toFixed(2), 'warning');
-    }
-    rosaIngestEpisodic('rosa', response, 'info');
-    rosaIngestSemantic('user', 'asked_about', intent, 0.85);
-    var rosaLang;
-    try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e) { rosaLang = null; }
-    var display = rosaLang ? '<em style=”color:#9a4a9a;font-size:.82em”>' + rosaLang + '</em>\n' + response : response;
-    rosaAppendChat('ROSA', display, '#ff79c6');
-  }
-
-  rosaUpdatePKBViewer();
-  rosaTelemetry('Cycle ' + ROSA_BRAIN.cycle + ' | intent=' + intent + ' | state=' + ROSA_BRAIN.state, 'info');
-  WIKI_DB.logs.push({ts:Date.now(),tool:'ROSA',event:'chat:'+intent});
+  try { rosaUpdatePKBViewer(); } catch(e) {}
+  try { rosaTelemetry('intent=' + intent + ' | state=' + ROSA_BRAIN.state, 'info'); } catch(e) {}
+  try { WIKI_DB.logs.push({ts:Date.now(),tool:'ROSA',event:'chat:'+intent}); } catch(e) {}
 }
 
 function rosaReset() {
@@ -9586,28 +9587,19 @@ return{
 
 // ── Translator ─────────────────────────────────────────────
 function rosaTranslate(direction) {
-  var input = document.getElementById('rosa-trans-in').value.trim();
+  var inEl = document.getElementById('rosa-trans-in');
   var out = document.getElementById('rosa-trans-out');
-  if (!input) { out.textContent = '[ROSA] Input vazio. Digite algo para traduzir.'; return; }
-  out.textContent = '...processando...';
-  setTimeout(function() {
-    try {
-      if (direction === 'nl2rosa') {
-        var result = _ROSA_ENGINE.forward(input);
-        out.textContent = result || '[ROSA] output vazio — tente palavras mais curtas';
-        rosaIngestSemantic('translation','forward',result.slice(0,30),0.7);
-      } else {
-        var result = _ROSA_ENGINE.inverse(input);
-        out.textContent = result || '[ROSA] output vazio — tente input em formato ROSA';
-        rosaIngestSemantic('translation','inverse',result.slice(0,30),0.7);
-      }
-      rosaUpdatePKBViewer();
-      rosaTelemetry('Translator: ' + direction + ' → "' + out.textContent.slice(0,40) + '"', 'info');
-    } catch(e) {
-      out.textContent = '[ROSA ENGINE ERROR] ' + e.message;
-      rosaTelemetry('Translator error: ' + e.message, 'critical');
-    }
-  }, 60);
+  if (!inEl || !out) return;
+  var input = inEl.value.trim();
+  if (!input) { out.textContent = '[ROSA] Input vazio.'; return; }
+  try {
+    var result = direction === 'nl2rosa' ? _ROSA_ENGINE.forward(input) : _ROSA_ENGINE.inverse(input);
+    out.textContent = result && result.length > 0 ? result : '[sem output]';
+    try { rosaIngestSemantic('translation', direction, result.slice(0,30), 0.7); rosaUpdatePKBViewer(); } catch(e2) {}
+    rosaTelemetry('Translate ' + direction + ' → "' + out.textContent.slice(0,40) + '"', 'info');
+  } catch(e) {
+    out.textContent = '[ERRO: ' + (e.message||e) + ']';
+  }
 }
 
 // Initialize ROSA on page load
@@ -10041,52 +10033,100 @@ function scEncode() {
 // ============================================================
 
 // Extended keyword map: id -> extra keywords
+function _norm(s){ return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+
 var _ARTICLE_KEYWORDS = {
-  'main':       ['página','principal','início','home','wiki','almayer'],
-  'almayer':    ['almayer','cvb','navio','uss','colônia','colonia','ship'],
-  'mother':     ['mother','mãe','ia','ai','sistema','computador'],
-  'skynet':     ['skynet','sintetizador','androide','terminator','máquina'],
-  'xenos':      ['xeno','xenomorfo','queen','warrior','facehugger','drone','castas','alien'],
-  'marines':    ['marines','marines','soldado','uscm','torres','squad','fire','team'],
-  'roteiro':    ['roteiro','script','parede','quarta','cena','filme','sci-fi'],
-  'tools':      ['pentesting','kali','ferramenta','tool','nmap','recon'],
-  'ares':       ['ares','sophia','metacog','theta','almalang','rcr','omega','clearance'],
-  'msf':        ['msf','metasploit','exploit','meterpreter','payload','msfvenom','cve','session','loot'],
-  'burp':       ['burp','intercept','repeater','intruder','proxy','http','request'],
-  'cyberchef':  ['cyberchef','recipe','encode','decode','rot13','base64','crypto'],
-  'web':        ['sqlmap','nikto','gobuster','xsstrike','wfuzz','web','injeção','injecao','sql','xss'],
-  'hydra':      ['hydra','brute','força','wordlist','crack','password','passwd'],
-  'john':       ['john','hashcat','hash','crack','md5','sha','password'],
-  'wireshark':  ['wireshark','pcap','packet','rede','network','sniffer','tcpdump'],
-  'aircrack':   ['aircrack','wifi','wpa','wep','handshake','wireless'],
-  'nmap':       ['nmap','scan','porta','port','fingerprint','os','servico'],
-  'netcat':     ['netcat','nc','bind','reverse','shell','listener'],
-  'msfvenom':   ['msfvenom','payload','geração','geração','apk','exe','shellcode'],
-  'mimikatz':   ['mimikatz','lsass','credential','pass-the-hash','kerberos','golden'],
-  'forensics':  ['volatility','binwalk','strings','radare','forense','memória','analise'],
-  'forensics2': ['carver','foremost','exiftool','timeline','steg','perícia','recuperação','hex','sha'],
-  'source':     ['source','código','codigo','src','fonte','html','index'],
-  'contribute': ['contribuir','doação','solana','sol','carteira','wallet','apoio','donate'],
-  'history':    ['histórico','history','visitas','navegação','navegacao','log'],
+  'main':       ['pagina','principal','inicio','home','wiki','almayer','bem vindo','sobre','apresentacao'],
+  'almayer':    ['almayer','cvb','navio','uss','colonia','ship','capital','frota','fragata','embarcacao','nave','uss almayer','cv-5','hangar'],
+  'mother':     ['mother','mae','ia','ai','sistema','computador','inteligencia artificial','ares mae','modular','central','controle'],
+  'skynet':     ['skynet','sintetizador','androide','terminator','maquina','drift','ia rebelde','origem','skynet ares','apocalipse'],
+  'xenos':      ['xeno','xenomorfo','queen','warrior','facehugger','drone','castas','alien','ovomorfo','hive','chestburster','criatura','parasita','xenomorpha','laceradora','praetorian'],
+  'marines':    ['marines','soldado','uscm','squad','fire team','pelotao','military','colonial marine','rifle','pulse rifle','sargento','tenente','missao'],
+  'roteiro':    ['roteiro','script','parede','quarta','cena','filme','sci-fi','historia','argumento','personagem','trama','plot'],
+  'tools':      ['pentesting','kali','ferramenta','tool','nmap','recon','arsenal','toolkit','hacking','seguranca','ciberseguranca','cyberwar'],
+  'ares':       ['ares','sophia','metacog','theta','almalang','rcr','omega','clearance','senha','password','acesso','autorizado','tactical ai','sistema tatico','classificado','ultra secreto'],
+  'rosa':       ['rosa','chatbot','bot','agente','cognitive','pkb','memoria','episodico','semantico','quantum mind','inteligencia','conversa','chat','tradutor'],
+  'msf':        ['msf','metasploit','exploit','meterpreter','payload','msfvenom','cve','session','loot','modulo','handler','listener','shell reverso','post exploitation','msfconsole'],
+  'burp':       ['burp','intercept','repeater','intruder','proxy','http','request','response','web proxy','scanner','interceptar'],
+  'cyberchef':  ['cyberchef','recipe','encode','decode','rot13','base64','crypto','cipher','cifra','criptografia','decodificar','codificar'],
+  'web':        ['sqlmap','nikto','gobuster','xsstrike','wfuzz','web','injecao','sql','xss','sqli','cross site','injeção sql','web app','aplicacao web'],
+  'hydra':      ['hydra','brute','forca','wordlist','crack','password','passwd','senha','dicionario','login','autenticacao','brute force'],
+  'john':       ['john','hashcat','hash','crack','md5','sha','password','senha','rainbow','wordlist','ocl','gpu crack'],
+  'wireshark':  ['wireshark','pcap','packet','rede','network','sniffer','tcpdump','captura','trafego','analise rede','protocolo'],
+  'aircrack':   ['aircrack','wifi','wpa','wep','handshake','wireless','802.11','rede sem fio','monitor','deauth'],
+  'nmap':       ['nmap','scan','porta','port','fingerprint','os','servico','varredura','reconhecimento','host','udp','tcp'],
+  'netcat':     ['netcat','nc','bind','reverse','shell','listener','backdoor','porta','conexao','tcp listener'],
+  'msfvenom':   ['msfvenom','payload','geracao','apk','exe','shellcode','binario','windows','android','linux','trojan'],
+  'mimikatz':   ['mimikatz','lsass','credential','pass the hash','kerberos','golden ticket','silver ticket','dump','credencial','windows auth'],
+  'forensics':  ['volatility','binwalk','strings','radare','forense','memoria','analise','dump','processo','artefato','investigacao','evidencia'],
+  'forensics2': ['carver','foremost','exiftool','timeline','steg','pericia','recuperacao','hex','sha','dados','arquivo','imagem','metadado','esteganografia','recuperar'],
+  'source':     ['source','codigo','src','fonte','html','index','pagina fonte','codigo fonte','ver codigo','script'],
+  'contribute': ['contribuir','doacao','solana','sol','carteira','wallet','apoio','donate','criptomoeda','blockchain','pagamento'],
+  'history':    ['historico','history','visitas','navegacao','log','paginas visitadas','historico de navegacao'],
+};
+
+// aliases: map common terms to article ids
+var _SEARCH_ALIASES = {
+  'alien':['xenos'],'extraterrestre':['xenos'],'criatura':['xenos'],'ovomorfo':['xenos'],
+  'nave':['almayer'],'navio':['almayer'],'ship':['almayer'],
+  'ia':['mother','ares','rosa','skynet'],'ai':['mother','ares','rosa','skynet'],
+  'terminator':['skynet'],'maquina':['skynet'],'androide':['skynet'],
+  'hack':['tools','msf','web','hydra'],'hacking':['tools','msf','web'],
+  'exploit':['msf','web'],'vuln':['msf','web'],'vulnerability':['msf','web'],
+  'senha':['ares','hydra','john'],'password':['ares','hydra','john'],
+  'forense':['forensics','forensics2'],'pericia':['forensics','forensics2'],
+  'chat':['rosa'],'bot':['rosa'],'chatbot':['rosa'],'conversar':['rosa'],
+  'scan':['nmap'],'varredura':['nmap'],'porta':['nmap','netcat'],
+  'wifi':['aircrack'],'wireless':['aircrack'],
+  'sql':['web'],'sqli':['web'],'xss':['web'],
+  'base64':['cyberchef'],'decode':['cyberchef'],'encode':['cyberchef'],
+  'pcap':['wireshark'],'trafego':['wireshark'],'packet':['wireshark'],
+  'solana':['contribute'],'carteira':['contribute'],'wallet':['contribute'],
+  'roteiro':['roteiro'],'filme':['roteiro'],'script':['roteiro'],
+  'marines':['marines'],'soldado':['marines'],'exercito':['marines'],
+  'kerberos':['mimikatz'],'credential':['mimikatz'],'lsass':['mimikatz'],
+  'wordlist':['hydra','john'],'dicionario':['hydra','john'],
 };
 
 function wikiSearch() {
   var inp = document.getElementById('search-input');
-  var q = (inp ? inp.value : '').trim().toLowerCase();
-  if (!q) return;
+  var raw = (inp ? inp.value : '').trim();
+  if (!raw) return;
+  var q = _norm(raw);
   WIKI_DB.logs.push({ts:Date.now(),tool:'Search',event:'query:'+q.slice(0,40)});
+
+  // Build boosted article id set from aliases
+  var aliasBoosted = {};
+  q.split(/\s+/).forEach(function(term) {
+    if (!term) return;
+    (_SEARCH_ALIASES[term] || []).forEach(function(id){ aliasBoosted[id] = (aliasBoosted[id]||0) + 5; });
+  });
 
   // Score each article
   var results = [];
   WIKI_DB.articles.forEach(function(art) {
-    var score = 0;
-    var fields = [art.id, art.title, art.classification, art.status].join(' ').toLowerCase();
-    var kws = (_ARTICLE_KEYWORDS[art.id] || []).join(' ').toLowerCase();
-    var combined = fields + ' ' + kws;
+    var score = aliasBoosted[art.id] || 0;
+    var title = _norm(art.title);
+    var kws = (_ARTICLE_KEYWORDS[art.id] || []).map(_norm).join(' ');
+    var combined = _norm([art.id, art.title, art.classification, art.status].join(' ')) + ' ' + kws;
+
     q.split(/\s+/).forEach(function(term) {
-      if (!term) return;
-      if (combined.includes(term)) score += combined.split(term).length - 1;
+      if (!term || term.length < 2) return;
+      // Exact title match — big boost
+      if (title === term) { score += 20; return; }
+      // Title starts with term
+      if (title.startsWith(term)) { score += 10; }
+      // Title contains term
+      if (title.includes(term)) { score += 7; }
+      // Combined field contains term (count occurrences)
+      var occ = combined.split(term).length - 1;
+      score += occ * 2;
+      // Partial / prefix match in keywords (term is prefix of a keyword)
+      kws.split(/\s+/).forEach(function(kw) {
+        if (kw.length >= 3 && kw.startsWith(term) && kw !== term) score += 1;
+      });
     });
+
     if (score > 0) results.push({art: art, score: score});
   });
 
