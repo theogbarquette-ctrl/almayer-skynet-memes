@@ -9926,6 +9926,15 @@ var _MOLTBOOK = (function() {
       allNums = [allNums[0]].concat(allNums.slice(allNums.length - allOps.length));
     }
 
+    // Single-digit noise filter: when 3+ nums AND ≥2 are multi-digit (≥10),
+    // drop single-digit numbers entirely (they are noun-counts like "ONE claw",
+    // "X ONE newtons", not mathematical operands).
+    // e.g. [1,32,22,1] → [32,22]; [23,7] unchanged (only one multi-digit).
+    if (allNums.length > 2) {
+      var _nd = allNums.filter(function(n){ return n >= 10; });
+      if (_nd.length >= 2) allNums = _nd;
+    }
+
     _log('  [nums] ' + allNums + '  [ops] ' + allOps);
 
     if (allNums.length < 2) {
