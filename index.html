@@ -233,6 +233,12 @@ body::before{
   background:radial-gradient(ellipse at 55% 45%, transparent 35%, rgba(8,4,1,0.5) 100%);
 }
 
+/* Watercolor wash layer — randomized soft blooms painted once per load (static) */
+#wc-layer{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  mix-blend-mode:screen;opacity:.5;
+}
+
 /* Typography — Playfair Display headings, EB Garamond body */
 body{
   font-family:'EB Garamond',Georgia,serif!important;
@@ -520,6 +526,39 @@ button:hover,.btn:hover,.action-btn:hover{
 </style>
 </head>
 <body>
+
+<!-- ══ GLOBAL ERROR GUARD — um erro isolado nunca derruba a página ══ -->
+<script>
+window.addEventListener('error',function(e){try{console.warn('[guard] erro:',(e&&e.message)||e);}catch(_){}});
+window.addEventListener('unhandledrejection',function(e){try{console.warn('[guard] promise:',(e&&e.reason)||e);}catch(_){}});
+</script>
+
+<!-- ══ WATERCOLOR WASH ══ -->
+<div id="wc-layer"></div>
+<script>
+(function paintWatercolor(){
+  try{
+    var layer=document.getElementById('wc-layer');
+    if(!layer) return;
+    function r(a,b){return a+Math.random()*(b-a);}
+    function ri(a,b){return Math.floor(r(a,b+1));}
+    var baseHue=ri(0,359);              // palheta randomizada a cada carregamento
+    var n=ri(6,9), blooms=[];
+    for(var i=0;i<n;i++){
+      var hue=(baseHue+ri(-50,50)+i*ri(18,46))%360; if(hue<0)hue+=360;
+      var sat=ri(40,66), lig=ri(48,68);
+      var a=r(0.14,0.26), a2=a*0.5;
+      var x=ri(-5,105), y=ri(-5,105);
+      var rx=ri(26,60), ry=ri(22,52);
+      blooms.push('radial-gradient(ellipse '+rx+'% '+ry+'% at '+x+'% '+y+'%,'
+        +'hsla('+hue+','+sat+'%,'+lig+'%,'+a.toFixed(3)+') 0%,'
+        +'hsla('+hue+','+sat+'%,'+lig+'%,'+a2.toFixed(3)+') 40%,'
+        +'transparent 72%)');
+    }
+    layer.style.backgroundImage=blooms.join(',');
+  }catch(e){}
+})();
+</script>
 
 <!-- ══ AUTH OVERLAY ══ -->
 <div id="auth-overlay">
