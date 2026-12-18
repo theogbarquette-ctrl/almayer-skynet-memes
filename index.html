@@ -2114,7 +2114,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
             <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
               <input id="msf-rpc-user" type="text" placeholder="user" autocomplete="off" style="width:60px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
               <input id="msf-rpc-pass" type="password" placeholder="senha" autocomplete="off" style="width:120px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
-              <input id="msf-rpc-host" type="text" placeholder="localhost" autocomplete="off" style="width:100px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
+              <input id="msf-rpc-host" type="text" placeholder="127.0.0.1 ou https://endpoint.nuvem" autocomplete="off" title="Host local (127.0.0.1) OU uma URL https:// completa de um proxy na nuvem" style="width:220px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
               <input id="msf-rpc-port" type="text" placeholder="55553" autocomplete="off" style="width:60px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
               <button onclick="msfAutoConnect()" style="background:#041a04;border:2px solid #50fa7b;color:#50fa7b;padding:5px 14px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">🔄 AUTO-CONECTAR</button>
               <button onclick="msfBruteToggle()" id="msf-brute-btn" style="background:#1a0804;border:1px solid #ffb86c;color:#ffb86c;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer">🔑 BRUTE PASS</button>
@@ -2271,7 +2271,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
         window.msfAutoConnect=function(){
           var user=document.getElementById('msf-rpc-user').value||'msf';
           var pass=document.getElementById('msf-rpc-pass').value;
-          var host=document.getElementById('msf-rpc-host').value||'localhost';
+          var host=(document.getElementById('msf-rpc-host').value||'localhost').trim();
           var port=document.getElementById('msf-rpc-port').value||'55553';
           var o=document.getElementById('msf-out');
           var s=document.getElementById('msf-rpc-status');
@@ -2279,10 +2279,21 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
           localStorage.setItem('msfUser',user);localStorage.setItem('msfPass',pass);
           localStorage.setItem('msfHost',host);localStorage.setItem('msfPort',port);
           if(s){s.textContent='CONECTANDO...';s.style.color='#ffb86c';s.style.borderColor='#ffb86c';}
-          if(o){o.innerHTML+='<span style="color:#ffb86c">[*] Conectando '+user+'@'+host+':'+port+'...\n</span>';o.scrollTop=99999;}
 
-          var directUrl='http://'+host+':'+port;
-          var proxyUrl='http://'+host+':'+(parseInt(port)+1);
+          // If host is a full URL (https://endpoint.na.nuvem), use it directly:
+          // nenhum download local, e https resolve o mixed-content.
+          var isFullUrl=/^https?:\/\//i.test(host);
+          var directUrl, proxyUrl;
+          if(isFullUrl){
+            directUrl=host.replace(/\/+$/,'');
+            proxyUrl=null; // endpoint explícito, sem fallback de porta
+          } else {
+            directUrl='http://'+host+':'+port;
+            proxyUrl='http://'+host+':'+(parseInt(port)+1);
+          }
+          if(o){o.innerHTML+='<span style="color:#ffb86c">[*] Conectando '+user+'@'+directUrl+'...\n</span>';o.scrollTop=99999;}
+
+          function authBody(){return JSON.stringify(['auth.login',user,pass]);}
 
           function handleSuccess(url, d){
             if(d&&d.token){
@@ -2292,31 +2303,45 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
               _MSF_RPC.connect(url,user,pass,function(ok,msg){
                 if(!ok&&o){o.innerHTML+='<span style="color:#ff5555">[-] RPC falhou: '+(msg||'?')+'\n</span>';o.scrollTop=99999;}
               });
+            } else if(d&&d.error){
+              if(o){o.innerHTML+='<span style="color:#ff5555">[-] Auth falhou em '+url+' — '+(d.error_message||'senha incorreta')+'\n</span>';o.scrollTop=99999;}
+              if(s){s.textContent='FALHOU';s.style.color='#ff5555';s.style.borderColor='#ff5555';}
             } else {
-              if(o){o.innerHTML+='<span style="color:#ff5555">[-] Auth falhou em '+url+' — senha incorreta\n</span>';o.scrollTop=99999;}
+              if(o){o.innerHTML+='<span style="color:#ff5555">[-] Resposta inesperada de '+url+'\n</span>';o.scrollTop=99999;}
               if(s){s.textContent='FALHOU';s.style.color='#ff5555';s.style.borderColor='#ff5555';}
             }
           }
 
           function tryProxy(){
+            if(!proxyUrl){noProxy();return;}
             if(o){o.innerHTML+='<span style="color:#6272a4">[~] Tentando proxy CORS em '+proxyUrl+'...\n</span>';o.scrollTop=99999;}
             var c2=typeof AbortController!=='undefined'?new AbortController():null;
-            var t2=c2?setTimeout(function(){c2.abort();noProxy();},2000):null;
-            fetch(proxyUrl+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:'["auth.login","'+user+'","'+pass+'"]',signal:c2?c2.signal:undefined})
+            var t2=c2?setTimeout(function(){c2.abort();noProxy();},2500):null;
+            fetch(proxyUrl+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:authBody(),signal:c2?c2.signal:undefined})
               .then(function(r){clearTimeout(t2);return r.json();})
               .then(function(d){handleSuccess(proxyUrl,d);})
               .catch(function(){clearTimeout(t2);noProxy();});
           }
 
           function noProxy(){
-            if(o){o.innerHTML+='<span style="color:#ff5555">[-] Sem resposta em '+directUrl+' nem '+proxyUrl+'\n</span>';o.innerHTML+='<span style="color:#ffb86c">[!] Inicie o proxy CORS no Kali: gere o comando abaixo e cole no terminal Kali\n</span>';o.scrollTop=99999;}
-            if(s){s.textContent='SIM';s.style.color='#6272a4';s.style.borderColor='#3a4055';}
+            if(o){
+              o.innerHTML+='<span style="color:#ff5555">[-] Sem resposta em '+directUrl+(proxyUrl?(' nem '+proxyUrl):'')+'\n</span>';
+              if(isFullUrl){
+                o.innerHTML+='<span style="color:#ffb86c">[!] Verifique se o endpoint na nuvem está no ar e serve CORS+msgpack\n</span>';
+              } else {
+                o.innerHTML+='<span style="color:#ffb86c">[!] Nada rodando nesse host. Opções:\n</span>';
+                o.innerHTML+='<span style="color:#6272a4">    a) local: clique GERAR COMANDO e rode no seu PC\n</span>';
+                o.innerHTML+='<span style="color:#6272a4">    b) nuvem: rode o proxy num servidor seu e cole a URL https:// no campo host\n</span>';
+              }
+              o.scrollTop=99999;
+            }
+            if(s){s.textContent='SEM CONEXÃO';s.style.color='#6272a4';s.style.borderColor='#3a4055';}
           }
 
-          // try direct first (works if msfrpcd has CORS headers)
+          // try direct first (works if endpoint serves CORS headers)
           var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
-          var timer=ctrl?setTimeout(function(){ctrl.abort();tryProxy();},1500):null;
-          fetch(directUrl+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:'["auth.login","'+user+'","'+pass+'"]',signal:ctrl?ctrl.signal:undefined})
+          var timer=ctrl?setTimeout(function(){ctrl.abort();tryProxy();},2500):null;
+          fetch(directUrl+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:authBody(),signal:ctrl?ctrl.signal:undefined})
             .then(function(r){clearTimeout(timer);return r.json();})
             .then(function(d){handleSuccess(directUrl,d);})
             .catch(function(e){
@@ -2342,7 +2367,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
           if(_msfBruteRunning)return;
           _msfBruteRunning=true;
           var user=document.getElementById('msf-rpc-user').value||'msf';
-          var host=document.getElementById('msf-rpc-host').value||'localhost';
+          var host=(document.getElementById('msf-rpc-host').value||'localhost').trim();
           var port=parseInt(document.getElementById('msf-rpc-port').value||'55553');
           var mode=(document.getElementById('msf-brute-mode')||{value:'both'}).value||'both';
           var custom=(document.getElementById('msf-brute-custom')||{value:''}).value.trim();
@@ -2350,8 +2375,9 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
           var delay={1:800,2:400,3:150,4:30}[spd]||400;
           var o=document.getElementById('msf-out');
           var bs=document.getElementById('msf-brute-status');
-          var directUrl='http://'+host+':'+port;
-          var proxyUrl='http://'+host+':'+(port+1);
+          var _isFullUrl=/^https?:\/\//i.test(host);
+          var directUrl=_isFullUrl?host.replace(/\/+$/,''):('http://'+host+':'+port);
+          var proxyUrl=_isFullUrl?directUrl:('http://'+host+':'+(port+1));
           var _activeUrl=null; // which URL actually responds
           var _netErrStreak=0;
 
