@@ -6288,7 +6288,7 @@ var MSF = {
       print(''); print(row('t-ok','Database Commands'));
       [['db_status','DB connection status'],['hosts','List hosts'],['services','List services'],['vulns','List vulns'],['creds','List credentials'],['loot','List loot'],['db_nmap <target>','Run nmap → DB'],['spool off|<file>','Log output to file']].forEach(function(c){print('  '+c[0].padEnd(22)+c[1]);});
       print(''); print(row('t-ok','Utility Commands (computação REAL no navegador)'));
-      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
+      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
       return;
     }
     if (cmd === 'clear') { out.innerHTML = ''; return; }
@@ -6357,6 +6357,155 @@ var MSF = {
       print(row('t-ok','['+nb+' bytes aleatorios] ')+row('t-dim', toHex(rarr) ));
       return;
     }
+
+    /* ── MAIS UTILIDADES REAIS (WebCrypto / codecs) ── */
+    var _algName = function(a){ return ({sha1:'SHA-1',sha256:'SHA-256',sha384:'SHA-384',sha512:'SHA-512'})[(a||'').toLowerCase().replace(/-/g,'')]; };
+
+    if (cmd === 'hmac') {
+      var halg = _algName(parts[1]), hkey = parts[2]||'', hmsg = restAfter(3);
+      if (!halg || !hkey || !hmsg) { print(row('t-err','[-] uso: hmac <sha1|sha256|sha384|sha512> <chave> <mensagem>')); return; }
+      try {
+        var henc = new TextEncoder();
+        crypto.subtle.importKey('raw', henc.encode(hkey), {name:'HMAC',hash:halg}, false, ['sign'])
+          .then(function(k){ return crypto.subtle.sign('HMAC', k, henc.encode(hmsg)); })
+          .then(function(sig){ print(row('t-ok','[HMAC-'+halg+'] ')+row('t-dim', toHex(new Uint8Array(sig)) )); })
+          .catch(function(e){ print(row('t-err','[-] erro: '+e.message)); });
+        print(row('t-dim','[*] assinando via WebCrypto...'));
+      } catch(e){ print(row('t-err','[-] erro: '+e.message)); }
+      return;
+    }
+
+    if (cmd === 'aes-enc' || cmd === 'aes-dec') {
+      var apass = parts[1]||'', apayload = restAfter(2);
+      if (!apass || !apayload) { print(row('t-err','[-] uso: '+cmd+' <senha> <texto|base64>')); return; }
+      var aenc = new TextEncoder(), adec = new TextDecoder();
+      var _derive = function(salt, usage){
+        return crypto.subtle.importKey('raw', aenc.encode(apass), 'PBKDF2', false, ['deriveKey'])
+          .then(function(base){ return crypto.subtle.deriveKey(
+            {name:'PBKDF2', salt:salt, iterations:100000, hash:'SHA-256'},
+            base, {name:'AES-GCM', length:256}, false, [usage]); });
+      };
+      if (cmd === 'aes-enc') {
+        var asalt = crypto.getRandomValues(new Uint8Array(16));
+        var aiv = crypto.getRandomValues(new Uint8Array(12));
+        _derive(asalt,'encrypt').then(function(key){
+          return crypto.subtle.encrypt({name:'AES-GCM', iv:aiv}, key, aenc.encode(apayload));
+        }).then(function(ct){
+          var blob = new Uint8Array(28 + ct.byteLength);
+          blob.set(asalt,0); blob.set(aiv,16); blob.set(new Uint8Array(ct),28);
+          var b64=''; for (var bi=0; bi<blob.length; bi++) b64 += String.fromCharCode(blob[bi]);
+          print(row('t-ok','[AES-256-GCM] ')+row('t-dim', btoa(b64) ));
+        }).catch(function(e){ print(row('t-err','[-] erro: '+e.message)); });
+        print(row('t-dim','[*] PBKDF2 100k + AES-256-GCM (salt+iv embutidos)...'));
+      } else {
+        try {
+          var raw = Uint8Array.from(atob(apayload.trim()), function(c){ return c.charCodeAt(0); });
+          var rsalt = raw.slice(0,16), riv = raw.slice(16,28), rct = raw.slice(28);
+          _derive(rsalt,'decrypt').then(function(key){
+            return crypto.subtle.decrypt({name:'AES-GCM', iv:riv}, key, rct);
+          }).then(function(pt){
+            print(row('t-ok','[AES -> txt] ')+row('t-dim', adec.decode(pt) ));
+          }).catch(function(e){ print(row('t-err','[-] falha ao decifrar (senha errada?): '+e.message)); });
+          print(row('t-dim','[*] derivando chave e decifrando...'));
+        } catch(e){ print(row('t-err','[-] base64 invalido: '+e.message)); }
+      }
+      return;
+    }
+
+    if (cmd === 'jwt') {
+      var tok = (parts[1]||'').trim();
+      if (!tok || tok.split('.').length < 2) { print(row('t-err','[-] uso: jwt <token.jwt>  (apenas decodifica, nao valida assinatura)')); return; }
+      var _b64u = function(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4) s+='='; return decodeURIComponent(escape(atob(s))); };
+      try {
+        var jp = tok.split('.');
+        var jh = JSON.parse(_b64u(jp[0])), jpl = JSON.parse(_b64u(jp[1]));
+        print(row('t-ok','[JWT header] ')+row('t-dim', JSON.stringify(jh) ));
+        print(row('t-ok','[JWT payload] ')+row('t-dim', JSON.stringify(jpl) ));
+        if (jpl.exp) { var jd=new Date(jpl.exp*1000); print(row('t-dim','  exp: '+jd.toISOString()+(jd<new Date()?' (EXPIRADO)':''))); }
+        print(row('t-dim','  (assinatura NAO verificada — apenas decodificacao)'));
+      } catch(e){ print(row('t-err','[-] token invalido: '+e.message)); }
+      return;
+    }
+
+    if (cmd === 'genpass') {
+      var glen = Math.max(8, Math.min(128, parseInt(parts[1]||'20',10)||20));
+      var galpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()-_=+';
+      var garr = new Uint32Array(glen); crypto.getRandomValues(garr);
+      var gpw=''; for (var gi=0; gi<glen; gi++) gpw += galpha[garr[gi] % galpha.length];
+      var gbits = Math.round(glen * Math.log2(galpha.length));
+      print(row('t-ok','[senha '+glen+' ch · ~'+gbits+' bits] ')+row('t-dim', gpw ));
+      return;
+    }
+
+    if (cmd === 'strength') {
+      var spw = restAfter(1);
+      if (!spw) { print(row('t-err','[-] uso: strength <senha>')); return; }
+      var pool=0;
+      if (/[a-z]/.test(spw)) pool+=26;
+      if (/[A-Z]/.test(spw)) pool+=26;
+      if (/[0-9]/.test(spw)) pool+=10;
+      if (/[^A-Za-z0-9]/.test(spw)) pool+=33;
+      var sbits = Math.round(spw.length * Math.log2(pool||1));
+      var srate = sbits<40?'FRACA':sbits<60?'razoavel':sbits<80?'BOA':'FORTE';
+      print(row(sbits<40?'t-err':'t-ok','[forca] ~'+sbits+' bits ('+srate+')')+row('t-dim','  pool='+pool+' comprimento='+spw.length));
+      return;
+    }
+
+    if (cmd === 'base32') {
+      var b32sub = (parts[1]||'').toLowerCase(), b32data = restAfter(2);
+      var B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+      if (b32sub==='enc'||b32sub==='encode') {
+        var sby = new TextEncoder().encode(b32data), so='', sbits2=0, sval=0;
+        for (var s1=0;s1<sby.length;s1++){ sval=(sval<<8)|sby[s1]; sbits2+=8; while(sbits2>=5){ so+=B32[(sval>>>(sbits2-5))&31]; sbits2-=5; } }
+        if (sbits2>0) so+=B32[(sval<<(5-sbits2))&31];
+        while (so.length%8) so+='=';
+        print(row('t-ok','[base32] ')+row('t-dim', so ));
+      } else if (b32sub==='dec'||b32sub==='decode') {
+        var sc=b32data.trim().toUpperCase().replace(/=+$/,''), dv=0,db=0,dbytes=[];
+        for (var d1=0;d1<sc.length;d1++){ var di=B32.indexOf(sc[d1]); if(di<0) continue; dv=(dv<<5)|di; db+=5; if(db>=8){ dbytes.push((dv>>>(db-8))&255); db-=8; } }
+        print(row('t-ok','[base32 -> txt] ')+row('t-dim', new TextDecoder().decode(new Uint8Array(dbytes)) ));
+      } else print(row('t-err','[-] uso: base32 <enc|dec> <texto>'));
+      return;
+    }
+
+    if (cmd === 'rot13') {
+      var r13 = restAfter(1);
+      if (!r13) { print(row('t-err','[-] uso: rot13 <texto>')); return; }
+      print(row('t-ok','[rot13] ')+row('t-dim', r13.replace(/[a-zA-Z]/g,function(c){var b=c<='Z'?65:97; return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b);}) ));
+      return;
+    }
+
+    if (cmd === 'morse') {
+      var MOR={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'};
+      var msub=(parts[1]||'').toLowerCase(), mdata=restAfter(2);
+      if (msub==='enc'||msub==='encode') {
+        print(row('t-ok','[morse] ')+row('t-dim', mdata.toUpperCase().split('').map(function(c){ return c===' '?'/':(MOR[c]||''); }).filter(Boolean).join(' ') ));
+      } else if (msub==='dec'||msub==='decode') {
+        var REV={}; Object.keys(MOR).forEach(function(k){REV[MOR[k]]=k;});
+        print(row('t-ok','[morse -> txt] ')+row('t-dim', mdata.trim().split(/\s+/).map(function(t){ return t==='/'?' ':(REV[t]||''); }).join('') ));
+      } else print(row('t-err','[-] uso: morse <enc|dec> <texto>'));
+      return;
+    }
+
+    if (cmd === 'epoch') {
+      var ev=(parts[1]||'').trim();
+      if (!ev) { var en=Date.now(); print(row('t-ok','[epoch agora] ')+row('t-dim', Math.floor(en/1000)+' s  |  '+new Date(en).toISOString() )); return; }
+      if (/^\d+$/.test(ev)) { var enu=parseInt(ev,10); var ems= ev.length>10? enu : enu*1000; print(row('t-ok','[epoch -> data] ')+row('t-dim', new Date(ems).toISOString() )); }
+      else { var et=Date.parse(ev); if(isNaN(et)) print(row('t-err','[-] data invalida')); else print(row('t-ok','[data -> epoch] ')+row('t-dim', Math.floor(et/1000)+' s' )); }
+      return;
+    }
+
+    if (cmd === 'json') {
+      var jdata = restAfter(1);
+      if (!jdata) { print(row('t-err','[-] uso: json <texto JSON>')); return; }
+      try {
+        var parsed = JSON.parse(jdata);
+        print(row('t-ok','[JSON valido]'));
+        JSON.stringify(parsed,null,2).split('\n').forEach(function(ln){ print(row('t-dim', ln )); });
+      } catch(e){ print(row('t-err','[-] JSON invalido: '+e.message)); }
+      return;
+    }
+
     if (cmd === 'reload_all') {
       print(row('t-dim','[*] Reloading modules from /almayer/opt/metasploit-framework/modules...'));
       setTimeout(function(){
@@ -6700,7 +6849,7 @@ var MSF = {
   },
 
   tabComplete: function(partial) {
-    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid'];
+    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json'];
     var allMods=Object.keys(this.exploits).map(function(k){return 'exploit/'+k;})
       .concat(Object.keys(this.auxiliary).map(function(k){return 'auxiliary/'+k;}))
       .concat(Object.keys(this.post).map(function(k){return 'post/'+k;}));
