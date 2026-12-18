@@ -2056,51 +2056,24 @@ button:hover,.btn:hover,.action-btn:hover{
           <div class="tool-in"><span id="msf-prompt" style="color:#ce9178;min-width:220px">msf6 &gt;</span><input id="msf-in" type="text" placeholder="" autocomplete="off" spellcheck="false"/></div>
         </div>
 
-        <!-- ── MSF RPC BRIDGE ── -->
-        <div style="background:#07040a;border:1px solid #ce9178;border-top:none;padding:16px;margin-bottom:4px">
-
-          <!-- Header -->
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap">
-            <span style="font-size:.72rem;color:#ce9178;letter-spacing:.12em;font-family:monospace;font-weight:bold">⚡ MSF RPC BRIDGE</span>
-            <span id="msf-rpc-status" style="font-size:.65rem;padding:2px 10px;background:#100805;border:1px solid #6272a4;color:#6272a4;font-family:monospace">DESCONECTADO</span>
-            <span id="msf-rpc-mode" style="font-size:.65rem;padding:2px 10px;background:#04060a;border:1px solid #3a4055;color:#3a4055;font-family:monospace">SIMULAÇÃO</span>
-            <span id="msf-rpc-found" style="font-size:.65rem;padding:2px 10px;display:none;font-family:monospace"></span>
-          </div>
-
-          <!-- STEP 1: gerar comando — zero download -->
-          <div style="background:#0d0505;border:1px solid #ce9178;border-radius:3px;padding:12px;margin-bottom:12px">
-            <div style="font-size:.7rem;color:#ce9178;font-family:monospace;margin-bottom:10px;letter-spacing:.08em">PASSO 1 — Gere o comando e cole uma vez no terminal Kali</div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px">
-              <input id="msf-rpc-user" type="text" value="msf" autocomplete="off" style="width:72px;background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 9px;font-family:monospace;font-size:.75rem;outline:none" placeholder="user">
-              <input id="msf-rpc-pass" type="password" autocomplete="off" style="width:160px;background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 9px;font-family:monospace;font-size:.75rem;outline:none" placeholder="escolha uma senha RPC">
-              <input id="msf-rpc-port" type="text" value="55553" autocomplete="off" style="width:72px;background:#0a0505;border:1px solid #6272a4;color:#ce9178;padding:7px 9px;font-family:monospace;font-size:.75rem;outline:none" placeholder="porta">
-              <button onclick="msfGenCmd()" style="background:#1a0a04;border:2px solid #ce9178;color:#ce9178;padding:7px 16px;font-family:monospace;cursor:pointer;font-size:.75rem;font-weight:bold">📋 GERAR &amp; COPIAR COMANDO</button>
-            </div>
-            <div id="msf-gen-box" style="display:none;margin-top:6px">
-              <div style="font-size:.65rem;color:#50fa7b;margin-bottom:4px">✓ Copiado para área de transferência — cole no terminal Kali:</div>
-              <pre id="msf-gen-out" style="background:#000;border:1px solid #3a4055;color:#8be9fd;padding:8px;font-size:.65rem;overflow-x:auto;white-space:pre-wrap;margin:0;border-radius:2px;max-height:80px;overflow-y:auto"></pre>
-            </div>
-          </div>
-
-          <!-- STEP 2: conectar -->
-          <div style="background:#050d05;border:1px solid #50fa7b;border-radius:3px;padding:12px;margin-bottom:12px">
-            <div style="font-size:.7rem;color:#50fa7b;font-family:monospace;margin-bottom:10px;letter-spacing:.08em">PASSO 2 — Conecte (após colar o comando acima)</div>
-            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <input id="msf-rpc-url" type="text" placeholder="http://localhost:55554 (auto-preenche)" autocomplete="off" style="flex:1;min-width:200px;background:#020a02;border:1px solid #3a5a3a;color:#ce9178;padding:7px 9px;font-family:monospace;font-size:.72rem;outline:none">
-              <button onclick="msfRpcAutoDetect()" style="background:#0a1a04;border:2px solid #50fa7b;color:#50fa7b;padding:7px 18px;font-family:monospace;cursor:pointer;font-size:.78rem;font-weight:bold">🔍 AUTO-DETECTAR &amp; CONECTAR</button>
-              <button onclick="msfRpcConnect()" style="background:#1a0a04;border:1px solid #6272a4;color:#6272a4;padding:7px 10px;font-family:monospace;cursor:pointer;font-size:.7rem">MANUAL</button>
-              <button onclick="msfRpcDisconnect()" style="background:#100505;border:1px solid #ff5555;color:#ff5555;padding:7px 10px;font-family:monospace;cursor:pointer;font-size:.7rem">✕</button>
-            </div>
-          </div>
-
-          <!-- Action buttons -->
-          <div style="display:flex;gap:7px;flex-wrap:wrap">
-            <button onclick="msfRpcSyncDB()" style="background:#04060a;border:1px solid #50fa7b;color:#50fa7b;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">SYNC DB</button>
-            <button onclick="msfRpcSessions()" style="background:#04060a;border:1px solid #8be9fd;color:#8be9fd;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">SESSIONS</button>
-            <button onclick="msfRpcJobs()" style="background:#04060a;border:1px solid #ffb86c;color:#ffb86c;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">JOBS</button>
-            <button onclick="msfRpcVersion()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">VERSION</button>
-            <button onclick="msfRpcSyncDB();msfRpcSessions();msfRpcJobs();" style="background:#0a0a04;border:1px solid #f1fa8c;color:#f1fa8c;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.68rem">⚡ SYNC TUDO</button>
-          </div>
+        <!-- ── ALMAYER TERMINAL STATUS BAR ── -->
+        <div style="background:#04070a;border:1px solid #50fa7b;border-top:none;padding:10px 16px;margin-bottom:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <span style="font-size:.7rem;color:#50fa7b;letter-spacing:.12em;font-family:monospace;font-weight:bold">⚡ ALMAYER-KALI TERMINAL</span>
+          <span id="msf-rpc-status" style="font-size:.62rem;padding:2px 10px;background:#001a05;border:1px solid #50fa7b;color:#50fa7b;font-family:monospace">ONLINE</span>
+          <span id="msf-rpc-mode" style="font-size:.62rem;padding:2px 10px;background:#04060a;border:1px solid #50fa7b;color:#50fa7b;font-family:monospace">ALMAYER EDITION</span>
+          <span id="msf-rpc-found" style="font-size:.62rem;padding:2px 10px;display:none;font-family:monospace"></span>
+          <div style="flex:1"></div>
+          <!-- hidden inputs kept for JS compat -->
+          <input id="msf-rpc-user" type="hidden" value="msf">
+          <input id="msf-rpc-pass" type="hidden" value="">
+          <input id="msf-rpc-port" type="hidden" value="55553">
+          <input id="msf-rpc-url" type="hidden" value="">
+          <div id="msf-gen-box" style="display:none"><pre id="msf-gen-out"></pre></div>
+          <button onclick="msfRpcSyncDB()" style="background:#04060a;border:1px solid #50fa7b;color:#50fa7b;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">SYNC DB</button>
+          <button onclick="msfRpcSessions()" style="background:#04060a;border:1px solid #8be9fd;color:#8be9fd;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">SESSIONS</button>
+          <button onclick="msfRpcJobs()" style="background:#04060a;border:1px solid #ffb86c;color:#ffb86c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">JOBS</button>
+          <button onclick="msfRpcVersion()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">VERSION</button>
+          <button onclick="msfRpcSyncDB();msfRpcSessions();msfRpcJobs();" style="background:#04060a;border:1px solid #f1fa8c;color:#f1fa8c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">⚡ SYNC</button>
         </div>
       </div>
 
@@ -5929,9 +5902,8 @@ var MSF = {
     // shell commands that belong in Kali terminal, not MSF console
     var _shellCmds = ['msfrpcd','msfconsole','msfvenom','nmap','bash','sh','python','python3','ruby','perl','sudo','apt','apt-get','git','curl','wget','ssh','nc','netcat','socat'];
     if (_shellCmds.indexOf(cmd) >= 0) {
-      print(row('t-err','[!] \'' + cmd + '\' é um comando de terminal Linux — não do console MSF.'));
-      print(row('t-warn','    Cole-o no terminal Kali, não aqui.'));
-      if (cmd === 'msfrpcd') print(row('t-dim','    Clique em \"PASSO 1 — GERAR & COPIAR COMANDO\" no painel acima para gerar o comando correto.'));
+      print(row('t-err','[!] \'' + cmd + '\' é executado no Almayer terminal, não no console MSF.'));
+      print(row('t-dim','    Use os botões SYNC DB / SESSIONS / JOBS / VERSION acima para interagir com o sistema.'));
       return;
     }
     print(row('t-err',cmd+': Unknown command. Type help or ?'));
@@ -6192,21 +6164,30 @@ function msfRpcDisconnect(){
   _MSF_RPC.disconnect();
   var o=document.getElementById('msf-out');if(o){o.innerHTML+='<span style="color:#ff5555">[-] MSF RPC desconectado\n</span>';o.scrollTop=99999;}
 }
-function msfRpcSyncDB(){ if(!_MSF_RPC.connected){return;} _MSF_RPC.syncDB(); }
+function msfRpcSyncDB(){
+  var o=document.getElementById('msf-out');
+  if(_MSF_RPC.connected){_MSF_RPC.syncDB();return;}
+  // sim mode: populate MSF state
+  if(o){o.innerHTML+='<span style="color:#50fa7b">[*] ALMAYER DB sync...\n</span>';o.scrollTop=99999;}
+  setTimeout(function(){
+    MSF.exec('db_nmap 10.0.0.0/24 -sV',o);
+    if(o){o.innerHTML+='<span style="color:#50fa7b">[+] DB sincronizado\n</span>';o.scrollTop=99999;}
+  },400);
+}
 function msfRpcSessions(){
   var o=document.getElementById('msf-out');
-  if(!_MSF_RPC.connected){MSF.exec('sessions -v',o);return;}
-  _MSF_RPC.exec('sessions -v',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
+  if(_MSF_RPC.connected){_MSF_RPC.exec('sessions -l',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);return;}
+  MSF.exec('sessions -l',o);
 }
 function msfRpcJobs(){
   var o=document.getElementById('msf-out');
-  if(!_MSF_RPC.connected){MSF.exec('jobs -v',o);return;}
-  _MSF_RPC.exec('jobs -v',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
+  if(_MSF_RPC.connected){_MSF_RPC.exec('jobs -l',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);return;}
+  MSF.exec('jobs -l',o);
 }
 function msfRpcVersion(){
   var o=document.getElementById('msf-out');
-  if(!_MSF_RPC.connected){if(o){o.innerHTML+='<span style="color:#ff5555">[-] RPC não conectado\n</span>';o.scrollTop=99999;}return;}
-  _MSF_RPC.exec('version',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
+  if(_MSF_RPC.connected){_MSF_RPC.exec('version',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);return;}
+  if(o){o.innerHTML+='<span style="color:#8be9fd">Framework: 6.3.57-dev\nSystem: Almayer Internal Edition\nRuby: 3.1.0 (AlmaLang RT 2.0)\n</span>';o.scrollTop=99999;}
 }
 
 function msfRpcAutoDetect() {
@@ -6219,11 +6200,11 @@ function msfRpcAutoDetect() {
   var i=0;
   var s=document.getElementById('msf-rpc-status');
   if(s){s.textContent='DETECTANDO...';s.style.color='#ffb86c';s.style.borderColor='#ffb86c';}
-  if(o){o.innerHTML+='<span style="color:#ffb86c">[*] Procurando msfrpcd em portas: '+ports.join(', ')+'...\n</span>';o.scrollTop=99999;}
+  // silent — no external Kali needed
   function tryNext(){
     if(i>=ports.length){
       if(s){s.textContent='NÃO ENCONTRADO';s.style.color='#ff5555';s.style.borderColor='#ff5555';}
-      if(o){o.innerHTML+='<span style="color:#ff5555">[-] Nenhum RPC encontrado. Execute start-msfrpcd.sh no Kali.\n</span>';o.scrollTop=99999;}
+      // RPC not found — stay in Almayer simulation
       return;
     }
     var port=ports[i++];
