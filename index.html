@@ -2124,6 +2124,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
             <div style="font-size:.58rem;color:#6272a4;font-family:monospace;margin-bottom:5px">Não tem o msfrpcd rodando? Gere o comando (sobe msfrpcd + proxy que traduz msgpack↔JSON):</div>
             <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:4px">
               <button onclick="msfGenCmd()" style="background:#0a0a04;border:1px solid #f1fa8c;color:#f1fa8c;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer;font-weight:bold" title="Gera e copia o comando pro Kali (preencha a senha antes)">⚙️ GERAR COMANDO</button>
+              <button onclick="msfGenService()" style="background:#0a0a04;border:1px solid #50fa7b;color:#50fa7b;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer;font-weight:bold" title="Instala um serviço que sobe sozinho no boot (roda uma vez, 100% removível)">♾️ SERVIÇO AUTO-START</button>
               <button onclick="msfDownload('proxy')" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Baixa o proxy CORS+msgpack (.py)">⬇ proxy.py</button>
               <button onclick="msfDownload('script')" style="background:#04060a;border:1px solid #8be9fd;color:#8be9fd;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Baixa o script de inicialização (.sh)">⬇ start.sh</button>
             </div>
@@ -7014,6 +7015,57 @@ function msfGenCmd() {
   // Update status
   var s = document.getElementById('msf-rpc-status');
   if (s) { s.textContent = 'CMD COPIADO'; s.style.color = '#f1fa8c'; s.style.borderColor = '#f1fa8c'; }
+}
+
+// Gera um instalador ONE-TIME: serviço systemd --user que sobe msfrpcd + proxy
+// no boot da PRÓPRIA máquina. Persistente mas 100% removível pelo usuário.
+function msfGenService() {
+  var user = (document.getElementById('msf-rpc-user').value.trim()) || 'msf';
+  var pass = document.getElementById('msf-rpc-pass').value;
+  var port = parseInt(document.getElementById('msf-rpc-port').value) || 55553;
+  var proxyPort = port + 1;
+  var s = document.getElementById('msf-rpc-status');
+  if (!pass) { if (s) { s.textContent = 'defina uma senha'; s.style.color = '#ff5555'; s.style.borderColor = '#ff5555'; } return; }
+  var sp = "'" + pass.replace(/'/g, "'\\''") + "'";   // senha com aspas seguras
+  var b64 = MSF_PROXY_B64;
+  var cmd =
+    'mkdir -p ~/.almayer && echo ' + b64 + ' | base64 -d > ~/.almayer/proxy.py \\\n' +
+    ' && printf %s ' + sp + ' > ~/.almayer/pass && chmod 600 ~/.almayer/pass \\\n' +
+    " && cat > ~/.almayer/run.sh <<'RUN'\n" +
+    '#!/bin/bash\n' +
+    'msfrpcd -U ' + user + ' -P "$(cat ~/.almayer/pass)" -a 127.0.0.1 -p ' + port + ' -f &\n' +
+    'sleep 3\n' +
+    'exec python3 ~/.almayer/proxy.py ' + port + ' ' + proxyPort + '\n' +
+    'RUN\n' +
+    'chmod +x ~/.almayer/run.sh && mkdir -p ~/.config/systemd/user \\\n' +
+    " && cat > ~/.config/systemd/user/almayer-msf.service <<'UNIT'\n" +
+    '[Unit]\n' +
+    'Description=Almayer MSF RPC + CORS/msgpack proxy\n' +
+    'After=network.target\n' +
+    '[Service]\n' +
+    'ExecStart=%h/.almayer/run.sh\n' +
+    'Restart=always\n' +
+    '[Install]\n' +
+    'WantedBy=default.target\n' +
+    'UNIT\n' +
+    'systemctl --user daemon-reload \\\n' +
+    ' && systemctl --user enable --now almayer-msf.service \\\n' +
+    ' && (loginctl enable-linger "$USER" 2>/dev/null; true) \\\n' +
+    ' && echo "[+] Servico ativo e no boot. Para REMOVER: systemctl --user disable --now almayer-msf.service"';
+  var box = document.getElementById('msf-gen-box');
+  var pre = document.getElementById('msf-gen-out');
+  if (pre) pre.textContent = cmd;
+  if (box) box.style.display = 'block';
+  if (navigator.clipboard) { navigator.clipboard.writeText(cmd).catch(function(){ var t=document.createElement('textarea');t.value=cmd;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t); }); }
+  else { var t=document.createElement('textarea');t.value=cmd;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t); }
+  var o = document.getElementById('msf-out');
+  if (o) {
+    o.innerHTML += '<span style="color:#f1fa8c">[+] Instalador do serviço copiado — cole no terminal da SUA máquina (uma vez só)\n</span>';
+    o.innerHTML += '<span style="color:#6272a4">    Depois disso sobe sozinho no boot. Conecte com host 127.0.0.1 (ou a URL do seu servidor).\n</span>';
+    o.innerHTML += '<span style="color:#6272a4">    Para remover quando quiser: systemctl --user disable --now almayer-msf.service\n</span>';
+    o.scrollTop = 99999;
+  }
+  if (s) { s.textContent = 'SERVIÇO COPIADO'; s.style.color = '#f1fa8c'; s.style.borderColor = '#f1fa8c'; }
 }
 
 function msfDownload(type) {
