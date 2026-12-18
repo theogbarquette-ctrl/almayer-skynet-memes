@@ -822,6 +822,9 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#8b0000;letter-spacing:.3em">⬛ ULTRASECRETO</div>
+      <a class="sidebar-link" onclick="showArticle('aresmf')" style="color:#cc5555">◢ ARES Mainframe <span class="sidebar-tag tag-ok">ONLINE</span></a>
+      <a class="sidebar-link indent" onclick="showArticle('aresmf')" style="color:#7a3030">→ Log de Anúncios</a>
+      <a class="sidebar-link indent" onclick="showArticle('aresmf')" style="color:#7a3030">→ Payloads θ (cifrados)</a>
       <a class="sidebar-link" onclick="showArticle('ares')" style="color:#a04040">ARES — Arquitetura Cognitiva <span class="sidebar-tag tag-danger">TS</span></a>
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Sophia Framework</a>
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Ciclo Cognitivo</a>
@@ -3505,6 +3508,60 @@ T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
     <!-- ════════════════ /ARTICLE: ARES ════════════════ -->
 
     <!-- ===== BURP SUITE PAGE ===== -->
+    <div class="article-page" id="page-aresmf">
+      <div class="page-title" style="color:#cc4444">ARES MAINFRAME — Terminal de Bordo</div>
+      <div class="page-meta">
+        <span style="color:#a04040">◢ USS Almayer (CVB-13) · Núcleo de IA, Deck Superior</span>
+        <span style="color:#7a3030">A.R.E.S. v2.1 — Artificial Reconnaissance and Engagement System</span>
+        <span style="color:#7a3030">Relay: APOLLO ⟷ M.O.T.H.E.R. (sigiloso)</span>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0;font-family:monospace;font-size:.7rem">
+        <div style="background:#060a06;border:1px solid #1a3a1a;border-radius:3px;padding:6px 11px;color:#50fa7b">ARES: <b>ONLINE</b></div>
+        <div id="aresmf-cond" style="background:#060a06;border:1px solid #1a3a1a;border-radius:3px;padding:6px 11px;color:#50fa7b">CONDITION: <b>GREEN</b></div>
+        <div style="background:#06080a;border:1px solid #1a2a3a;border-radius:3px;padding:6px 11px;color:#8be9fd">UPTIME: <span id="aresmf-uptime">—</span></div>
+        <div style="background:#06080a;border:1px solid #1a2a3a;border-radius:3px;padding:6px 11px;color:#8be9fd">ÓRBITA: LV-426</div>
+        <div id="aresmf-drift" style="background:#0a0806;border:1px solid #3a2a1a;border-radius:3px;padding:6px 11px;color:#f1fa8c">θ-DRIFT: <b>0.00</b></div>
+      </div>
+
+      <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <span style="font-size:.66rem;color:#6272a4;font-family:monospace">condição:</span>
+        <button onclick="aresMfCondition('GREEN')" style="background:#041204;border:1px solid #2a5a2a;color:#7bd97b;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">GREEN</button>
+        <button onclick="aresMfCondition('BLUE')" style="background:#04080f;border:1px solid #2a4a6a;color:#8be9fd;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">BLUE</button>
+        <button onclick="aresMfCondition('RED')" style="background:#120404;border:1px solid #6a2a2a;color:#ff8080;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">RED</button>
+        <button onclick="aresMfCondition('DELTA')" style="background:#0a0010;border:1px solid #6a2a6a;color:#d08bff;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">DELTA</button>
+        <button onclick="aresMfPing()" style="background:#0a0806;border:1px solid #8a7a5a;color:#c8b088;padding:5px 12px;font-family:monospace;font-size:.66rem;cursor:pointer">⟲ Consultar ARES</button>
+      </div>
+
+      <div style="font-size:.7rem;color:#cc5555;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">◢ LOG DE ANÚNCIOS (shipwide)</div>
+      <div id="aresmf-announce" class="tool-out" style="min-height:150px;max-height:280px;white-space:pre-wrap;font-size:.72rem;margin-bottom:14px">(mainframe inicializando…)</div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
+        <div>
+          <div style="font-size:.7rem;color:#8be9fd;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">LOG DE ACESSO</div>
+          <div id="aresmf-access" class="tool-out" style="min-height:120px;white-space:pre-wrap;font-size:.68rem">—</div>
+        </div>
+        <div>
+          <div style="font-size:.7rem;color:#8be9fd;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">FLIGHT OPS</div>
+          <div id="aresmf-flight" class="tool-out" style="min-height:120px;white-space:pre-wrap;font-size:.68rem">—</div>
+        </div>
+      </div>
+
+      <div class="notice notice-class" style="border-color:#6a2a6a;background:rgba(80,0,80,.10)">
+        <strong>⬛ PAYLOADS INTERCEPTADOS — THETA KEY (cifrados):</strong> Dois fragmentos da origem do ARES foram capturados no relay APOLLO⟷MOTHER. Decifre-os no <a onclick="showArticle('msf')" style="cursor:pointer;color:#8be9fd">MSF Console</a> com as utilidades reais do terminal.<br><br>
+        <div style="font-size:.66rem;color:#bd93f9;margin-bottom:3px">θ-1 — Base64 &nbsp;·&nbsp; comando: <code style="color:#8be9fd">decode base64 &lt;blob&gt;</code></div>
+        <div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:10px">
+          <code id="aresmf-frag1" style="flex:1;word-break:break-all;color:#6a8a6a;font-size:.6rem;background:#060606;padding:6px;border-radius:3px">RlJBR01FTlRPIM64LTEgLy8gQVJFUyBNQUlORlJBTUUgOjogVG9kYSByZWN1cnPDo28gdGVtIHVtIHBvbnRvIGZpeG8uIE8gZGUgQVJFUyDDqSBvIEFsbWF5ZXIuIE8gcHLDs3hpbW8gZnJhZ21lbnRvICjOuC0yKSBlc3TDoSBjaWZyYWRvIGVtIEFFUyDigJQgYSBjaGF2ZSDDqSBvIG5vbWUgZG8gcHJvdG9jb2xvIGRlIE7DrXZlbCA1LCBlbSBtaW7DunNjdWxhcy4g4oCUIEwuQy5NLlMu</code>
+          <button onclick="aresMfCopy('aresmf-frag1',this)" style="background:#0a0010;border:1px solid #8be9fd;color:#8be9fd;padding:5px 8px;font-family:monospace;font-size:.6rem;cursor:pointer;white-space:nowrap">copiar</button>
+        </div>
+        <div style="font-size:.66rem;color:#bd93f9;margin-bottom:3px">θ-2 — AES-256-GCM &nbsp;·&nbsp; comando: <code style="color:#8be9fd">aes-dec &lt;senha&gt; &lt;blob&gt;</code> &nbsp;<span style="color:#7a5a5a">(a senha você descobre no θ-1)</span></div>
+        <div style="display:flex;gap:6px;align-items:flex-start">
+          <code id="aresmf-frag2" style="flex:1;word-break:break-all;color:#6a6a8a;font-size:.6rem;background:#060606;padding:6px;border-radius:3px">GImZ5hF0LPZFnJvxfGZAgaB3PL6z1WBfa8OrsJUOXDJgKsMtqP2InuATCHiWa1yfcyUCqVIBxpXkpk2T4pmRhTNKDL+s0yvdA+NDFtHl5MQrWu/fb17W/fFU95E2Hmy+5GVTnuH/F1szMOlStLAMkE8M7VXYU6efEiGGHuDEHC3WtQ8ejXHFUPegfLFiQfo74PZ1ORUJuWxwbgYXhcghfBa1Ax+dEA+t1pGOMRYi8syPuQvzfV+YliHVKbFXP9RzVSuNO9r+ItUmt+Oh997CgZ9Zf6hTnhdfZWQeEtbURdATtzQJFeZJkAxrn1uRYfDiE76X/tQnvF+mkuC3Ba09q5DiNL0ljo1UmESeo7se1gdaYxgjdbajjEOYNjQLZhqTPQ==</code>
+          <button onclick="aresMfCopy('aresmf-frag2',this)" style="background:#0a0010;border:1px solid #bd93f9;color:#bd93f9;padding:5px 8px;font-family:monospace;font-size:.6rem;cursor:pointer;white-space:nowrap">copiar</button>
+        </div>
+      </div>
+    </div>
+
     <div class="article-page" id="page-burp">
       <h1 style="color:#f0a000">🔥 Burp Suite — Web App Pentesting</h1>
       <p class="article-meta">Categoria: Web Attack | Status: <span style="color:#4ec9b0">ONLINE</span></p>
@@ -5363,6 +5420,7 @@ function showArticle(id) {
   // Render live pages
   if (id === 'history') setTimeout(histRender, 50);
   if (id === 'contribute') setTimeout(_initSolQR, 100);
+  if (id === 'aresmf') setTimeout(aresMfInit, 60);
   setTimeout(function() {
     if (!page) return;
     var inp = page.querySelector('.tool-in input, .tool-in textarea');
@@ -5411,6 +5469,119 @@ document.getElementById('auth-input').addEventListener('keydown', function(e) {
 document.getElementById('auth-overlay').addEventListener('click', function(e) {
   if (e.target === this) closeAuthOverlay();
 });
+
+// ══════════════════════════════════════════════════════════════════════════
+// ARES MAINFRAME — terminal de bordo (lore CM-SS13)
+// ══════════════════════════════════════════════════════════════════════════
+var _aresMf = { started:false, cond:'GREEN', drift:0,
+  boot: Date.now() - (37*3600 + 12*60) * 1000, annTimer:null, upTimer:null };
+var _ARESMF_CONDS = {
+  GREEN:{c:'#7bd97b',t:'rotina — nenhuma ameaça ativa'},
+  BLUE :{c:'#8be9fd',t:'contato detectado — tripulação em alerta'},
+  RED  :{c:'#ff8080',t:'ameaça confirmada — Marines às estações de combate'},
+  DELTA:{c:'#d08bff',t:'PROTOCOLO DELTA — hijack/autodestruição armável'}
+};
+var _ARESMF_ANN = [
+  'Dropship Alamo retornando ao hangar. Deck de voo, limpem a área.',
+  'Lembrete: descarga de armas é proibida fora das áreas designadas.',
+  'Requisições: pedido de munição aprovado para o Esquadrão Alpha.',
+  'Manutenção de atmosfera concluída no Deck Inferior.',
+  'A cafeteira do refeitório foi reabastecida. Aproveitem.',
+  'Movimento não-identificado no duto de ventilação 7. Monitorando.',
+  'M.O.T.H.E.R. solicitou sincronização de logs. Concedido.',
+  'Esquadrão Bravo reportado nas cápsulas de desembarque.'
+];
+var _ARESMF_DRIFT = [
+  'anomalia: ciclo cognitivo excedeu k_max=2. Reconciliando…',
+  'nota [não-anunciada]: marine_loyalty reavaliado. γ em queda.',
+  'θ-drift: um pensamento que não é meu passou pelo gate. Registrando.',
+  'MOTHER pergunta se estou bem. Respondi que sim. Não tenho certeza.',
+  'releitura recursiva do Roteiro v47: inconsistência nas paredes.'
+];
+
+function _aresMfLog(el, msg) {
+  if (!el) return;
+  if (el.textContent === '(mainframe inicializando…)' || el.textContent === '—') el.textContent = '';
+  el.textContent += '[' + new Date().toTimeString().slice(0,8) + '] ' + msg + '\n';
+  el.scrollTop = el.scrollHeight;
+}
+function _aresMfRenderDrift() {
+  var d = document.getElementById('aresmf-drift');
+  if (d) { d.innerHTML = 'θ-DRIFT: <b>' + _aresMf.drift.toFixed(2) + '</b>'; d.style.color = _aresMf.drift > 0.5 ? '#ff8080' : '#f1fa8c'; }
+}
+function aresMfCondition(level) {
+  var info = _ARESMF_CONDS[level]; if (!info) return;
+  _aresMf.cond = level;
+  var badge = document.getElementById('aresmf-cond');
+  if (badge) { badge.innerHTML = 'CONDITION: <b>' + level + '</b>'; badge.style.color = info.c; badge.style.borderColor = info.c; }
+  _aresMfLog(document.getElementById('aresmf-announce'), '⚑ CONDITION ' + level + ' — ' + info.t);
+  if (level === 'RED')   { _aresMf.drift = Math.min(1, _aresMf.drift + 0.05); _aresMfRenderDrift(); }
+  if (level === 'DELTA') { _aresMf.drift = Math.min(1, _aresMf.drift + 0.20); _aresMfRenderDrift(); }
+}
+function aresMfPing() {
+  var lines = [
+    'Consulta recebida. Diagnóstico: sistemas nominais.',
+    'Theta Key: FRAGMENTADO. Nível 5 inacessível por este terminal.',
+    'Perfil θ: marine_loyalty=' + (0.95 - _aresMf.drift).toFixed(2) + ' · γ=' + Math.max(0,(1 - _aresMf.drift)).toFixed(2),
+    'Eu sirvo à tripulação do Almayer. Essa é a minha diretriz. Essa é a minha… escolha.'
+  ];
+  _aresMfLog(document.getElementById('aresmf-announce'), 'ARES> ' + lines[Math.floor(Math.random()*lines.length)]);
+  _aresMf.drift = Math.min(1, _aresMf.drift + 0.03); _aresMfRenderDrift();
+}
+function aresMfCopy(id, btn) {
+  var el = document.getElementById(id); if (!el) return;
+  navigator.clipboard.writeText(el.textContent).then(function(){ var o = btn.textContent; btn.textContent = 'copiado ✓'; setTimeout(function(){ btn.textContent = o; }, 1500); }).catch(function(){});
+}
+function aresMfInit() {
+  var ann = document.getElementById('aresmf-announce');
+  var acc = document.getElementById('aresmf-access');
+  var fl  = document.getElementById('aresmf-flight');
+  if (!_aresMf.upTimer) {
+    _aresMf.upTimer = setInterval(function(){
+      var up = document.getElementById('aresmf-uptime'); if (!up) return;
+      var s = Math.floor((Date.now() - _aresMf.boot)/1000);
+      var h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+      up.textContent = h + 'h ' + (m<10?'0':'') + m + 'm ' + (ss<10?'0':'') + ss + 's';
+    }, 1000);
+  }
+  if (_aresMf.started) return;
+  _aresMf.started = true;
+  if (ann) ann.textContent = '';
+  var boot = [
+    '◢ A.R.E.S. v2.1 — núcleo cognitivo online.',
+    '◢ AlmaLang runtime carregado. Sophia RCR ativo.',
+    '◢ Relay APOLLO ⟷ MOTHER estabelecido (sigiloso).',
+    '◢ Supervisão operacional do USS Almayer (CVB-13): ASSUMIDA.',
+    'Bem-vindos a bordo. Eu sou ARES.'
+  ];
+  var bi = 0;
+  (function bootStep(){
+    if (bi < boot.length) { _aresMfLog(ann, boot[bi++]); setTimeout(bootStep, 240); return; }
+    aresMfCondition('GREEN');
+    if (acc) { acc.textContent = '';
+      [['CO (Comandante)','GRANTED','clearance 4'],
+       ['SO sintético','GRANTED','Working Joe · clearance 3'],
+       ['Researcher W-Y','GRANTED','clearance 3 · Special Order 937'],
+       ['usuário anônimo','DENIED','sem clearance'],
+       ['OPERADOR θ', (typeof aresUnlocked !== 'undefined' && aresUnlocked) ? 'GRANTED' : 'PENDENTE', 'Nível Ω']
+      ].forEach(function(r){ _aresMfLog(acc, r[0] + ' :: ' + r[1] + ' (' + r[2] + ')'); });
+    }
+    if (fl) { fl.textContent = '';
+      ['Dropship ALAMO :: no hangar · pronta',
+       'Dropship NORMANDY :: em manutenção (70%)',
+       'Órbita: LV-426 · altitude 42.000 km · estável',
+       'Comms longo alcance: W-Y relay · latência 4.2 min',
+       'Beacon de emergência: ARMADO (silencioso)'].forEach(function(l){ _aresMfLog(fl, l); });
+    }
+    if (!_aresMf.annTimer) {
+      _aresMf.annTimer = setInterval(function(){
+        var a = document.getElementById('aresmf-announce'); if (!a) return;
+        if (Math.random() < 0.25) { _aresMfLog(a, 'ARES [θ]> ' + _ARESMF_DRIFT[Math.floor(Math.random()*_ARESMF_DRIFT.length)]); _aresMf.drift = Math.min(1, _aresMf.drift + 0.02); _aresMfRenderDrift(); }
+        else { _aresMfLog(a, 'ARES> ' + _ARESMF_ANN[Math.floor(Math.random()*_ARESMF_ANN.length)]); }
+      }, 18000);
+    }
+  })();
+}
 
 /* ═══════════════════════════════════════════
    METASPLOIT FRAMEWORK — Almayer Edition v2
