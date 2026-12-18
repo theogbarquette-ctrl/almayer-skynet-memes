@@ -5926,6 +5926,14 @@ var MSF = {
       return;
     }
 
+    // shell commands that belong in Kali terminal, not MSF console
+    var _shellCmds = ['msfrpcd','msfconsole','msfvenom','nmap','bash','sh','python','python3','ruby','perl','sudo','apt','apt-get','git','curl','wget','ssh','nc','netcat','socat'];
+    if (_shellCmds.indexOf(cmd) >= 0) {
+      print(row('t-err','[!] \'' + cmd + '\' é um comando de terminal Linux — não do console MSF.'));
+      print(row('t-warn','    Cole-o no terminal Kali, não aqui.'));
+      if (cmd === 'msfrpcd') print(row('t-dim','    Clique em \"PASSO 1 — GERAR & COPIAR COMANDO\" no painel acima para gerar o comando correto.'));
+      return;
+    }
     print(row('t-err',cmd+': Unknown command. Type help or ?'));
   },
 
