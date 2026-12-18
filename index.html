@@ -2450,14 +2450,15 @@ button:hover,.btn:hover,.action-btn:hover{
             <div>
               <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:4px">🎯 ALVO</div>
               <select id="kpad-target-sel" style="width:100%;background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
-                <option value="ARES Bridge">ARES — Bridge (nível Ω)</option>
-                <option value="Theta Key Terminal">Theta Key Terminal</option>
-                <option value="Armory Door">Armory Door</option>
-                <option value="Medical Bay">Medical Bay</option>
-                <option value="Engineering">Engineering Lock</option>
-                <option value="CIC">CIC — Command</option>
-                <option value="CUSTOM">★ Personalizado...</option>
+                <option value="ARES Bridge" data-pin="2401">🔴 ARES — Bridge (nível Ω)</option>
+                <option value="Theta Key Terminal" data-pin="1337">🟡 Theta Key Terminal</option>
+                <option value="Armory Door" data-pin="4848">🟡 Armory Door</option>
+                <option value="Medical Bay" data-pin="1701">🟢 Medical Bay</option>
+                <option value="Engineering" data-pin="3141">🟢 Engineering Lock</option>
+                <option value="CIC" data-pin="1984">🔴 CIC — Command</option>
+                <option value="CUSTOM" data-pin="">★ Personalizado...</option>
               </select>
+              <div id="kpad-target-hint" style="font-size:.58rem;color:#50fa7b;font-family:monospace;margin-top:3px;min-height:1em"> 🔒 Selecione um alvo para iniciar</div>
               <input id="kpad-custom-target" placeholder="Nome do alvo..." style="display:none;width:100%;margin-top:5px;background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none;box-sizing:border-box">
             </div>
             <div>
@@ -2493,8 +2494,11 @@ button:hover,.btn:hover,.action-btn:hover{
           </div>
 
           <div style="margin-bottom:10px">
-            <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:4px">🔑 PIN ALVO (opcional — deixe vazio para aleatório)</div>
-            <input id="kpad-pin-target" placeholder="ex: 1337 — ou deixe vazio para gerar aleatoriamente" style="width:100%;background:#020408;border:1px solid #3a4055;color:#dcdcaa;padding:4px 6px;font-family:monospace;font-size:.68rem;outline:none;box-sizing:border-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+              <span style="font-size:.6rem;color:#6272a4;font-family:monospace">🔑 PIN ALVO</span>
+              <span style="font-size:.58rem;color:#3a4055;font-family:monospace">preenchido automaticamente pelo alvo ↑</span>
+            </div>
+            <input id="kpad-pin-target" placeholder="preenchido pelo alvo — ou digite um PIN específico" style="width:100%;background:#020408;border:1px solid #3a4055;color:#dcdcaa;padding:4px 6px;font-family:monospace;font-size:.68rem;outline:none;box-sizing:border-box">
           </div>
 
           <!-- PROGRESS BAR -->
@@ -2684,8 +2688,26 @@ button:hover,.btn:hover,.action-btn:hover{
         };
 
         $id('kpad-mode').addEventListener('change',function(){$id('kpad-custom-list-wrap').style.display=this.value==='custom'?'':'none';});
-        $id('kpad-target-sel').addEventListener('change',function(){$id('kpad-custom-target').style.display=this.value==='CUSTOM'?'':'none';});
+        $id('kpad-target-sel').addEventListener('change',function(){
+          var sel=this;
+          var opt=sel.options[sel.selectedIndex];
+          var pin=opt.getAttribute('data-pin')||'';
+          var hint=$id('kpad-target-hint');
+          $id('kpad-custom-target').style.display=sel.value==='CUSTOM'?'':'none';
+          if(sel.value==='CUSTOM'){
+            $id('kpad-pin-target').value='';
+            $id('kpad-pin-target').placeholder='digite o PIN secreto do alvo personalizado';
+            if(hint)hint.textContent='★ Alvo personalizado — informe o PIN acima';
+          } else {
+            $id('kpad-pin-target').value=pin;
+            if(hint){hint.textContent='🔒 '+sel.value+' — PIN configurado ('+pin.length+' dígitos)';hint.style.color='#50fa7b';}
+          }
+          // flash border
+          sel.style.borderColor='#50fa7b';setTimeout(function(){sel.style.borderColor='#3a4055';},400);
+        });
         $id('kpad-digits').addEventListener('change',function(){if(!_kRunning){var d=parseInt(this.value)||4,ph='';for(var i=0;i<d;i++)ph+='_'+(i<d-1?' ':'');$id('kpad-display').textContent=ph;}});
+        // init: pre-fill PIN for default target
+        (function(){var sel=$id('kpad-target-sel');if(!sel)return;var opt=sel.options[0];var pin=opt&&opt.getAttribute('data-pin')||'';$id('kpad-pin-target').value=pin;var h=$id('kpad-target-hint');if(h&&pin)h.textContent='🔒 '+opt.value+' — PIN configurado ('+pin.length+' dígitos)';})();
       })();
       </script>
 
