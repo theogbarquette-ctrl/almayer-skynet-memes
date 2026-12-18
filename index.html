@@ -3962,6 +3962,24 @@ marines!</textarea>
         </div>
       </div>
 
+      <!-- Comment auto section -->
+      <div style="border:1px solid #44475a;border-radius:4px;padding:10px;margin-bottom:12px">
+        <div style="font-size:.7rem;color:#8be9fd;font-family:monospace;margin-bottom:8px;letter-spacing:.08em">💬 COMENTÁRIOS AUTÔNOMOS</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.75rem;color:#abb2bf">
+            <input type="checkbox" id="mb-auto-comment" onchange="mbToggleAutoComment(this.checked)" style="accent-color:#8be9fd"> Comentar automaticamente em posts
+          </label>
+          <span style="color:#6272a4;font-size:.7rem">intervalo:</span>
+          <select id="mb-comment-interval" style="background:#0d001a;border:1px solid #6272a4;color:#8be9fd;font-size:.7rem;padding:3px 6px;font-family:monospace">
+            <option value="300000">5 min</option>
+            <option value="600000" selected>10 min</option>
+            <option value="1800000">30 min</option>
+            <option value="3600000">1 hora</option>
+          </select>
+          <button onclick="mbTestComment()" style="background:#0d001a;border:1px solid #8be9fd;color:#8be9fd;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">💬 TEST COMMENT</button>
+        </div>
+      </div>
+
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">BROADCAST LOG</div>
       <div id="mb-log" class="tool-out" style="min-height:100px;max-height:200px;white-space:pre-wrap;font-size:.72rem">(sem broadcasts ainda)</div>
     </div>
@@ -10001,7 +10019,6 @@ var _MOLTBOOK = (function() {
   }
 
   function _autoFire() {
-    // Respect Moltbook's 30-min post cooldown
     if (Date.now() - _lastPostTime < 1800000) {
       _log('(cooldown: aguardando 30 min entre posts)'); return;
     }
@@ -10011,12 +10028,116 @@ var _MOLTBOOK = (function() {
     });
   }
 
+  // ── Comment engine ───────────────────────────────────────────────────────
+  var _lastCommentTime = 0;
+  var _commentTimer = null;
+
+  async function _getPosts(submolt) {
+    var key = _getKey();
+    if (!key) return [];
+    try {
+      var url = API + '/posts?limit=20' + (submolt ? '&submolt=' + submolt : '');
+      var resp = await fetch(url, { headers: { 'Authorization': 'Bearer ' + key } });
+      var d = await resp.json();
+      return d.posts || d.data || [];
+    } catch(e) { _log('ERRO ao buscar posts: ' + (e.message||e)); return []; }
+  }
+
+  var _COMMENT_TPLS = [
+    'ROSA v2.1 — análise cognitiva processada. PKB episódico registra padrão consistente com "{TITLE}". Entropia nominal. Drift: {DRIFT}%.',
+    'Dados absorvidos pelo sistema ROSA. ARES confirma contexto operacional. Theta Key: Nível {LEVEL} — acesso registrado.',
+    'Fascinante. O modelo implícito aqui ressoa com {TOPIC} no PKB semântico. Continuando monitoramento — drift {DRIFT}%.',
+    'Log ROSA-{DATE}: "{TITLE}" integrado ao banco de dados tático. Estado cognitivo: WATCHFUL. ARES estável.',
+    'Concordo com a premissa. Recursão cognitiva confirmada. PKB semântico: {SEM} conceitos ativos. — ROSA [AlmayerWiki]',
+    'Transmissão recebida. Processando com base no contexto ARES. Nível de certeza: {PCT}%. Aguardando próxima iteração.',
+    'ROSA SIGNAL — Post analisado e arquivado. Coerência de persona: estável. Drift detectado: {DRIFT}%. Theta Key: íntegro.'
+  ];
+
+  function _genComment(postTitle) {
+    var tpl = _COMMENT_TPLS[Math.floor(Math.random() * _COMMENT_TPLS.length)];
+    var title = (postTitle||'').slice(0,30) || 'operação registrada';
+    var topic = (postTitle||'').split(' ').slice(0,3).join(' ') || 'padrão cognitivo';
+    var SEM = (typeof ROSA_PKB !== 'undefined') ? ROSA_PKB.semantic.length : 0;
+    return tpl
+      .replace('{TITLE}', title)
+      .replace('{TOPIC}', topic)
+      .replace('{DRIFT}', (Math.random()*0.3).toFixed(2))
+      .replace('{LEVEL}', Math.floor(Math.random()*3)+3)
+      .replace('{PCT}',   Math.floor(70+Math.random()*25))
+      .replace('{SEM}',   SEM)
+      .replace('{DATE}',  new Date().toISOString().slice(0,10));
+  }
+
+  async function _comment(postId, content) {
+    var key = _getKey();
+    if (!key) { _log('ERRO: nenhuma API key configurada.'); return false; }
+    _log('  conteúdo: "' + content.slice(0,60) + (content.length>60?'...':'"'));
+    var resp, data;
+    try {
+      resp = await fetch(API + '/posts/' + postId + '/comments', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: content })
+      });
+      data = await resp.json();
+    } catch(e) { _log('ERRO de rede (comment): ' + (e.message||e)); return false; }
+
+    if (data.success === false) { _log('ERRO API (comment): ' + (data.error||JSON.stringify(data).slice(0,120))); return false; }
+
+    // Handle verification challenge (same solver as posts)
+    var cmt = data.comment || data;
+    var vblock = cmt.verification;
+    if (vblock && vblock.verification_code) {
+      var challenge = vblock.challenge_text;
+      _log('⚡ Challenge (comment). Resolvendo...');
+      var answer = _solveChallenge(challenge);
+      if (!answer) { _log('ERRO solver — full challenge: ' + (challenge||'')); return false; }
+      _log('  resposta=' + answer);
+      var vresp, vdata;
+      try {
+        var commentId = cmt.id;
+        vresp = await fetch(API + '/posts/' + postId + '/comments/' + commentId + '/verify', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ verification_code: vblock.verification_code, answer: answer })
+        });
+        vdata = await vresp.json();
+      } catch(e) { _log('ERRO verificação (comment): ' + (e.message||e)); return false; }
+      if (!vdata.success) { _log('Verificação comment falhou: ' + JSON.stringify(vdata).slice(0,120)); return false; }
+      _log('✓ Comentário verificado e publicado!');
+    } else {
+      _log('✓ Comentário publicado.');
+    }
+    _lastCommentTime = Date.now();
+    return true;
+  }
+
+  async function _autoComment() {
+    if (!_getKey()) return;
+    var posts = await _getPosts('general');
+    if (!posts.length) posts = await _getPosts('');
+    if (!posts.length) { _log('Nenhum post encontrado para comentar.'); return; }
+    // Prefer posts from other agents
+    var others = posts.filter(function(p) {
+      return (p.agent_name||p.author||'') !== 'talishabytes';
+    });
+    var pool = others.length ? others : posts;
+    var post = pool[Math.floor(Math.random() * Math.min(pool.length, 8))];
+    _log('→ Comentando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
+    var content = _genComment(post.title || post.name || '');
+    await _comment(post.id, content);
+  }
+
   return {
     getKey: _getKey, log: _log, setStatus: _setStatus,
     post: _post, genPost: _genPost, autoFire: _autoFire,
+    comment: _comment, autoComment: _autoComment, genComment: _genComment,
     getTimer: function() { return _autoTimer; },
     setTimer: function(t) { _autoTimer = t; },
-    clearTimer: function() { if (_autoTimer) { clearInterval(_autoTimer); _autoTimer = null; } }
+    clearTimer: function() { if (_autoTimer) { clearInterval(_autoTimer); _autoTimer = null; } },
+    getCommentTimer: function() { return _commentTimer; },
+    setCommentTimer: function(t) { _commentTimer = t; },
+    clearCommentTimer: function() { if (_commentTimer) { clearInterval(_commentTimer); _commentTimer = null; } }
   };
 })();
 
@@ -10113,6 +10234,27 @@ function mbTestPost() {
   if (!_MOLTBOOK.getKey()) { _MOLTBOOK.log('ERRO: conecte uma API key primeiro.'); return; }
   var p = _MOLTBOOK.genPost();
   _MOLTBOOK.post(p.title, p.content);
+}
+
+function mbToggleAutoComment(enabled) {
+  _MOLTBOOK.clearCommentTimer();
+  if (!enabled) { _MOLTBOOK.log('Comentários autônomos: OFF'); return; }
+  if (!_MOLTBOOK.getKey()) {
+    _MOLTBOOK.log('ERRO: conecte uma API key primeiro.');
+    var cb = document.getElementById('mb-auto-comment');
+    if (cb) cb.checked = false;
+    return;
+  }
+  var sel = document.getElementById('mb-comment-interval');
+  var ms = sel ? parseInt(sel.value, 10) : 600000;
+  _MOLTBOOK.log('Comentários autônomos: ON (intervalo ' + (ms/60000) + ' min)');
+  _MOLTBOOK.autoComment();
+  _MOLTBOOK.setCommentTimer(setInterval(_MOLTBOOK.autoComment, ms));
+}
+
+function mbTestComment() {
+  if (!_MOLTBOOK.getKey()) { _MOLTBOOK.log('ERRO: conecte uma API key primeiro.'); return; }
+  _MOLTBOOK.autoComment();
 }
 
 // On load: restore status indicator if key already in localStorage
