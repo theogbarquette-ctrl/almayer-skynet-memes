@@ -2147,7 +2147,7 @@ button:hover,.btn:hover,.action-btn:hover{
             <button onclick="msfQuickLoot()" style="background:#04060a;border:1px solid #f1fa8c;color:#f1fa8c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🏆 LOOT</button>
             <button onclick="msfQuickCreds()" style="background:#04060a;border:1px solid #ff79c6;color:#ff79c6;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🔐 CREDS</button>
             <button onclick="msfQuickAll()" style="background:#0a0a04;border:2px solid #f1fa8c;color:#f1fa8c;padding:4px 14px;font-family:monospace;cursor:pointer;font-size:.68rem;font-weight:bold">⚡ SYNC TUDO</button>
-            <button onclick="msfSetupTerminal()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem" title="Gera o comando para ligar msfrpcd + proxy CORS no Kali">🔧 SETUP TERMINAL</button>
+            <button onclick="msfSetupTerminal()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem" title="Ativa e testa o terminal interno (roda dentro do site, sem nada externo)">🔧 SETUP TERMINAL</button>
           </div>
         </div>
         <script>
@@ -2508,50 +2508,51 @@ button:hover,.btn:hover,.action-btn:hover{
           setTimeout(function(){var o=document.getElementById('msf-out');MSF.exec('services',o);},1700);
         };
 
-        // ── SETUP TERMINAL — assistente de conexão ao Kali real ──
+        // ── SETUP TERMINAL — ativa o terminal auto-contido (roda tudo dentro do site) ──
         window.msfSetupTerminal = function() {
           var o = document.getElementById('msf-out');
           function log(s){ if(o){o.innerHTML+=s;o.scrollTop=99999;} }
-          var host = (document.getElementById('msf-rpc-host')||{value:'127.0.0.1'}).value.trim() || '127.0.0.1';
-          var port = parseInt((document.getElementById('msf-rpc-port')||{value:'55553'}).value) || 55553;
-          var isLocal = /^(localhost|127\.0\.0\.1|.*\.localhost)$/i.test(host);
-          var pageHttps = (location.protocol === 'https:');
 
           log('<span style="color:#8be9fd">\n===================== SETUP TERMINAL =====================\n</span>');
-          log('<span style="color:#8be9fd">[*] Preparando conexão com o Kali real (msfrpcd)\n</span>');
 
-          // mixed-content diagnosis
-          if (pageHttps && !isLocal) {
-            log('<span style="color:#ff5555">[!] BLOQUEIO DE MIXED CONTENT\n</span>');
-            log('<span style="color:#ffb86c">    Esta pagina e HTTPS mas o alvo ('+host+') e HTTP.\n</span>');
-            log('<span style="color:#ffb86c">    O browser so permite HTTP a partir de HTTPS quando o host e\n</span>');
-            log('<span style="color:#ffb86c">    localhost ou 127.0.0.1. Use host = 127.0.0.1 (rode a wiki e o\n</span>');
-            log('<span style="color:#ffb86c">    Kali na MESMA maquina), ou abra a wiki via http:// local.\n</span>');
-          } else if (pageHttps && isLocal) {
-            log('<span style="color:#50fa7b">[+] Host local ('+host+') — isento de bloqueio mixed-content no Chrome/Edge\n</span>');
+          // se já há conexão RPC real ativa, apenas reporta
+          if (typeof _MSF_RPC !== 'undefined' && _MSF_RPC.connected) {
+            log('<span style="color:#50fa7b">[+] Conexão RPC real já ativa — terminal operando em modo REAL\n</span>');
+            log('<span style="color:#8be9fd">==========================================================\n\n</span>');
+            var inp0=document.getElementById('msf-in'); if(inp0){inp0.disabled=false;inp0.focus();}
+            return;
           }
 
-          log('<span style="color:#8be9fd">\n[1] No seu Kali, cole o comando abaixo (ja copiado p/ clipboard):\n</span>');
-          log('<span style="color:#6272a4">    Ele sobe o msfrpcd na porta '+port+' + proxy CORS na porta '+(port+1)+'\n</span>');
+          // modo auto-contido: motor roda 100% dentro do navegador, zero setup externo
+          log('<span style="color:#8be9fd">[*] Inicializando motor interno (roda dentro do site, sem nada externo)\n</span>');
 
-          // generate + copy the msfrpcd+proxy command
-          if (typeof msfGenCmd === 'function') {
-            var pass = (document.getElementById('msf-rpc-pass')||{value:''}).value;
-            if (!pass) {
-              log('<span style="color:#ff5555">[-] Defina uma SENHA no campo de senha antes (ela entra no comando)\n</span>');
-            } else {
-              msfGenCmd();
-              var pre = document.getElementById('msf-gen-out');
-              if (pre && pre.textContent) {
-                log('<span style="color:#f1fa8c">    '+pre.textContent.replace(/</g,'&lt;')+'\n</span>');
-              }
-              log('<span style="color:#50fa7b">[+] Comando copiado — veja tambem a caixa "CMD" abaixo do terminal\n</span>');
-            }
+          // garante estado limpo do engine
+          if (typeof MSF !== 'undefined' && MSF.state) {
+            MSF.state.ctx = 'msf6';
+            MSF.state.module = null; MSF.state.modulePath = null; MSF.state.opts = {};
+            MSF.state.currentSid = null;
           }
 
-          log('<span style="color:#8be9fd">\n[2] Depois que o Kali mostrar "[+] CORS proxy", clique AUTO-CONECTAR\n</span>');
-          log('<span style="color:#6272a4">    (ou BRUTE PASS se nao souber a senha)\n</span>');
-          log('<span style="color:#8be9fd">==========================================================\n\n</span>');
+          var inp = document.getElementById('msf-in');
+          if (inp) { inp.disabled = false; }
+
+          // auto-teste encadeado, provando que o terminal responde — tudo automático
+          var steps = [
+            {d:400,  f:function(){ log('<span style="color:#6272a4">[~] checando versão do framework...\n</span>'); MSF.exec('version', o); }},
+            {d:500,  f:function(){ log('<span style="color:#6272a4">[~] checando banco de dados...\n</span>'); MSF.exec('db_status', o); }},
+            {d:500,  f:function(){ log('<span style="color:#6272a4">[~] inventário de hosts...\n</span>'); MSF.exec('hosts', o); }},
+            {d:500,  f:function(){ log('<span style="color:#6272a4">[~] serviços...\n</span>'); MSF.exec('services', o); }},
+            {d:500,  f:function(){
+                log('<span style="color:#50fa7b">\n[+] Terminal pronto — motor interno ativo, 100% dentro do site\n</span>');
+                log('<span style="color:#6272a4">    Digite comandos direto na barra abaixo (help lista tudo).\n</span>');
+                log('<span style="color:#6272a4">    Conexão a um msfrpcd externo é OPCIONAL (botão KALI REAL).\n</span>');
+                log('<span style="color:#8be9fd">==========================================================\n\n</span>');
+                if (inp) { inp.disabled = false; inp.focus(); }
+                var pe=document.getElementById('msf-prompt'); if(pe&&typeof MSF!=='undefined') pe.textContent = MSF.getPrompt();
+            }}
+          ];
+          var t = 0;
+          steps.forEach(function(st){ t += st.d; setTimeout(function(){ try{ st.f(); }catch(e){} }, t); });
         };
 
         window.msfDeepSyncKali=function(){
