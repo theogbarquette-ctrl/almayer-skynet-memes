@@ -5713,6 +5713,9 @@ var MSF = {
         if(self.state.jobs[jid]){delete self.state.jobs[jid]; print(row('t-ok','Stopping job '+jid+'...'));} else print(row('t-err','No job: '+jid));
         return;
       }
+      if(jflag==='-v'||jflag==='--verbose'){return self.exec('jobs -l',outEl);}
+      print(row('t-err','jobs: unknown flag '+jflag+'. Try: -l, -k <id>'));
+      return;
     }
 
     if (cmd === 'show') {
@@ -5858,6 +5861,11 @@ var MSF = {
         setTimeout(function(){print(row('t-ok','[+] Session '+sid+' upgraded to Meterpreter'));},1200);
         return;
       }
+      if (flag === '-v' || flag === '--verbose' || flag === '-a' || flag === '-s') {
+        return self.exec('sessions -l', outEl);
+      }
+      print(row('t-err','sessions: unknown flag '+flag+'. Try: -l, -i <id>, -k <id>, -u <id>'));
+      return;
     }
 
     if (cmd === 'db_status') {
@@ -6263,7 +6271,8 @@ function msfGenCmd() {
     'http.server.HTTPServer(("",'+proxyPort+'),H).serve_forever()'
   ].join('\n');
   var b64 = btoa(unescape(encodeURIComponent(py)));
-  var cmd = 'msfrpcd -U ' + user + ' -P ' + pass + ' -a 127.0.0.1 -p ' + port + ' & sleep 3 && echo ' + b64 + ' | base64 -d | python3';
+  var safePass = "'" + pass.replace(/'/g, "'\\''")+"'";
+  var cmd = 'msfrpcd -U ' + user + ' -P ' + safePass + ' -a 127.0.0.1 -p ' + port + ' & sleep 3 && echo ' + b64 + ' | base64 -d | python3';
   var box = document.getElementById('msf-gen-box');
   var pre = document.getElementById('msf-gen-out');
   if (pre) pre.textContent = cmd;
