@@ -2102,7 +2102,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
           <div style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #1a2a1a;flex-wrap:wrap">
             <span style="font-size:.7rem;color:#50fa7b;letter-spacing:.1em;font-family:monospace;font-weight:bold">⚡ ALMAYER-KALI TERMINAL</span>
             <span id="msf-rpc-status" style="font-size:.6rem;padding:2px 9px;background:#001a05;border:1px solid #50fa7b;color:#50fa7b;font-family:monospace">ONLINE</span>
-            <span id="msf-rpc-mode" style="font-size:.6rem;padding:2px 9px;background:#04060a;border:1px solid #50fa7b;color:#50fa7b;font-family:monospace">ALMAYER EDITION</span>
+            <span id="msf-rpc-mode" style="font-size:.6rem;padding:2px 9px;background:#04060a;border:1px solid #2a4858;color:#8be9fd;font-family:monospace">LOCAL ✓ (sem Kali)</span>
             <span id="msf-rpc-found" style="font-size:.6rem;padding:2px 9px;display:none;font-family:monospace"></span>
             <div style="flex:1"></div>
             <button onclick="msfToggleKali()" id="msf-kali-toggle" style="background:#04060a;border:1px solid #6272a4;color:#6272a4;padding:3px 10px;font-family:monospace;font-size:.6rem;cursor:pointer" title="Conectar a msfrpcd real (opcional)">🔌 KALI REAL ▾</button>
@@ -2354,9 +2354,9 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
 
                 window.msfKaliDisconnect=function(){
           if(typeof _MSF_RPC!=='undefined')_MSF_RPC.disconnect();
-          var s=document.getElementById('msf-rpc-status');if(s){s.textContent='ONLINE';s.style.color='#50fa7b';s.style.borderColor='#50fa7b';}
-          var m=document.getElementById('msf-rpc-mode');if(m){m.textContent='ALMAYER EDITION';m.style.color='#50fa7b';m.style.borderColor='#50fa7b';}
-          var o=document.getElementById('msf-out');if(o)o.innerHTML+='<span style="color:#6272a4">[-] Kali desconectado — voltando ao modo simulação\n</span>';
+          var s=document.getElementById('msf-rpc-status');if(s){s.textContent='LOCAL';s.style.color='#8be9fd';s.style.borderColor='#2a4858';}
+          var m=document.getElementById('msf-rpc-mode');if(m){m.textContent='LOCAL ✓ (sem Kali)';m.style.color='#8be9fd';m.style.borderColor='#2a4858';}
+          var o=document.getElementById('msf-out');if(o)o.innerHTML+='<span style="color:#8be9fd">[+] Voltando ao motor interno (roda sem Kali)\n</span>';
         };
 
         window.msfBruteToggle=function(){
@@ -6648,6 +6648,8 @@ var MSF = {
   function row(cls,txt){return '<span class="'+cls+'">'+txt+'</span>';}
   MSF.printBanner(print, row);
   print(row('t-dim','Almayer LAN 10.0.0.0/24  |  db_status: connected  |  Type help or ?'));
+  print('<span style="color:#8be9fd">[+] Motor interno ATIVO — funciona sem Kali, sem download, sem servidor.</span>');
+  print('<span style="color:#6272a4">    Digite comandos já (help lista tudo). KALI REAL é opcional, só se quiser um msfrpcd de verdade.</span>');
   print(row('t-dim','Hint: Tab = autocomplete  ↑↓ = history  Ctrl+L = clear'));
   print('');
 
@@ -6715,8 +6717,8 @@ var _MSF_RPC = (function() {
     var m = document.getElementById('msf-rpc-mode');
     if (s) { s.textContent=text; s.style.color=color; s.style.borderColor=color; }
     if (m) {
-      if (_connected) { m.textContent='REAL'; m.style.color='#50fa7b'; m.style.borderColor='#50fa7b'; }
-      else { m.textContent='SIMULAÇÃO'; m.style.color='#3a4055'; m.style.borderColor='#3a4055'; }
+      if (_connected) { m.textContent='KALI REAL ✓'; m.style.color='#50fa7b'; m.style.borderColor='#50fa7b'; }
+      else { m.textContent='LOCAL ✓ (sem Kali)'; m.style.color='#8be9fd'; m.style.borderColor='#2a4858'; }
     }
   }
 
