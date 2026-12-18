@@ -2056,25 +2056,226 @@ button:hover,.btn:hover,.action-btn:hover{
           <div class="tool-in"><span id="msf-prompt" style="color:#ce9178;min-width:220px">msf6 &gt;</span><input id="msf-in" type="text" placeholder="" autocomplete="off" spellcheck="false"/></div>
         </div>
 
-        <!-- ── ALMAYER TERMINAL STATUS BAR ── -->
-        <div style="background:#04070a;border:1px solid #50fa7b;border-top:none;padding:10px 16px;margin-bottom:4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <span style="font-size:.7rem;color:#50fa7b;letter-spacing:.12em;font-family:monospace;font-weight:bold">⚡ ALMAYER-KALI TERMINAL</span>
-          <span id="msf-rpc-status" style="font-size:.62rem;padding:2px 10px;background:#001a05;border:1px solid #50fa7b;color:#50fa7b;font-family:monospace">ONLINE</span>
-          <span id="msf-rpc-mode" style="font-size:.62rem;padding:2px 10px;background:#04060a;border:1px solid #50fa7b;color:#50fa7b;font-family:monospace">ALMAYER EDITION</span>
-          <span id="msf-rpc-found" style="font-size:.62rem;padding:2px 10px;display:none;font-family:monospace"></span>
-          <div style="flex:1"></div>
-          <!-- hidden inputs kept for JS compat -->
-          <input id="msf-rpc-user" type="hidden" value="msf">
-          <input id="msf-rpc-pass" type="hidden" value="">
-          <input id="msf-rpc-port" type="hidden" value="55553">
-          <input id="msf-rpc-url" type="hidden" value="">
-          <div id="msf-gen-box" style="display:none"><pre id="msf-gen-out"></pre></div>
-          <button onclick="msfRpcSyncDB()" style="background:#04060a;border:1px solid #50fa7b;color:#50fa7b;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">SYNC DB</button>
-          <button onclick="msfRpcSessions()" style="background:#04060a;border:1px solid #8be9fd;color:#8be9fd;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">SESSIONS</button>
-          <button onclick="msfRpcJobs()" style="background:#04060a;border:1px solid #ffb86c;color:#ffb86c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">JOBS</button>
-          <button onclick="msfRpcVersion()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">VERSION</button>
-          <button onclick="msfRpcSyncDB();msfRpcSessions();msfRpcJobs();" style="background:#04060a;border:1px solid #f1fa8c;color:#f1fa8c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">⚡ SYNC</button>
+        <!-- ── ALMAYER AUTOMATION PANEL ── -->
+        <div id="msf-ctrl-panel" style="background:#04070a;border:1px solid #50fa7b;border-top:none;margin-bottom:4px">
+
+          <!-- top bar -->
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid #1a2a1a;flex-wrap:wrap">
+            <span style="font-size:.7rem;color:#50fa7b;letter-spacing:.1em;font-family:monospace;font-weight:bold">⚡ ALMAYER-KALI TERMINAL</span>
+            <span id="msf-rpc-status" style="font-size:.6rem;padding:2px 9px;background:#001a05;border:1px solid #50fa7b;color:#50fa7b;font-family:monospace">ONLINE</span>
+            <span id="msf-rpc-mode" style="font-size:.6rem;padding:2px 9px;background:#04060a;border:1px solid #50fa7b;color:#50fa7b;font-family:monospace">ALMAYER EDITION</span>
+            <span id="msf-rpc-found" style="font-size:.6rem;padding:2px 9px;display:none;font-family:monospace"></span>
+            <div style="flex:1"></div>
+            <button onclick="msfToggleKali()" id="msf-kali-toggle" style="background:#04060a;border:1px solid #6272a4;color:#6272a4;padding:3px 10px;font-family:monospace;font-size:.6rem;cursor:pointer" title="Conectar a msfrpcd real (opcional)">🔌 KALI REAL ▾</button>
+          </div>
+
+          <!-- kali real connection — hidden by default, optional -->
+          <div id="msf-kali-panel" style="display:none;padding:10px 14px;background:#070a04;border-bottom:1px solid #1a2a1a">
+            <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:8px;letter-spacing:.06em">CONEXÃO REAL COM MSFRPCD (opcional) — credenciais salvas automaticamente</div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+              <input id="msf-rpc-user" type="text" placeholder="user" autocomplete="off" style="width:60px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
+              <input id="msf-rpc-pass" type="password" placeholder="senha" autocomplete="off" style="width:120px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
+              <input id="msf-rpc-host" type="text" placeholder="localhost" autocomplete="off" style="width:100px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
+              <input id="msf-rpc-port" type="text" placeholder="55553" autocomplete="off" style="width:60px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
+              <button onclick="msfAutoConnect()" style="background:#041a04;border:2px solid #50fa7b;color:#50fa7b;padding:5px 14px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">🔄 AUTO-CONECTAR</button>
+              <button onclick="msfBruteToggle()" id="msf-brute-btn" style="background:#1a0804;border:1px solid #ffb86c;color:#ffb86c;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer">🔑 BRUTE PASS</button>
+              <button onclick="msfKaliDisconnect()" style="background:#1a0404;border:1px solid #ff5555;color:#ff5555;padding:5px 10px;font-family:monospace;font-size:.7rem;cursor:pointer">✕</button>
+            </div>
+            <!-- brute force panel -->
+            <div id="msf-brute-panel" style="display:none;background:#0d0808;border:1px solid #ffb86c;padding:10px;margin-bottom:6px">
+              <div style="font-size:.6rem;color:#ffb86c;font-family:monospace;margin-bottom:6px">BRUTE FORCE — testa senhas automaticamente até conectar</div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:6px">
+                <div style="font-size:.6rem;color:#6272a4;font-family:monospace">Velocidade</div>
+                <input id="msf-brute-speed" type="range" min="1" max="4" value="2" style="width:80px;accent-color:#ffb86c">
+                <div style="flex:1"></div>
+                <span id="msf-brute-status" style="font-size:.6rem;color:#6272a4;font-family:monospace"> </span>
+              </div>
+              <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:4px">Lista customizada (vazio = usa lista padrão)</div>
+              <input id="msf-brute-custom" placeholder="senha1,senha2,senha3..." style="width:100%;background:#060606;border:1px solid #3a2a1a;color:#ffb86c;padding:4px 7px;font-family:monospace;font-size:.65rem;outline:none;box-sizing:border-box;margin-bottom:7px">
+              <div style="display:flex;gap:7px">
+                <button onclick="msfBruteStart()" id="msf-brute-go" style="flex:1;background:#1a0d04;border:2px solid #ffb86c;color:#ffb86c;padding:6px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">▶ INICIAR BRUTE</button>
+                <button onclick="msfBruteStop()" id="msf-brute-stop" style="flex:1;background:#1a0404;border:2px solid #ff5555;color:#ff5555;padding:6px;font-family:monospace;font-size:.72rem;cursor:pointer;display:none">■ PARAR</button>
+              </div>
+            </div>
+            <div id="msf-rpc-url" style="display:none"></div>
+            <div id="msf-gen-box" style="display:none"><pre id="msf-gen-out"></pre></div>
+          </div>
+
+          <!-- quick actions — always visible -->
+          <div style="display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px">
+            <button onclick="msfQuickScan()" style="background:#04060a;border:1px solid #8be9fd;color:#8be9fd;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🔍 SCAN LAN</button>
+            <button onclick="msfRpcSessions()" style="background:#04060a;border:1px solid #50fa7b;color:#50fa7b;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">📋 SESSIONS</button>
+            <button onclick="msfRpcJobs()" style="background:#04060a;border:1px solid #ffb86c;color:#ffb86c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">💼 JOBS</button>
+            <button onclick="msfRpcVersion()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">ℹ️ VERSION</button>
+            <button onclick="msfQuickExploit()" style="background:#04060a;border:1px solid #ff5555;color:#ff5555;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">💥 AUTO-EXPLOIT</button>
+            <button onclick="msfRpcSyncDB()" style="background:#04060a;border:1px solid #50fa7b;color:#50fa7b;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🗄️ SYNC DB</button>
+            <button onclick="msfQuickLoot()" style="background:#04060a;border:1px solid #f1fa8c;color:#f1fa8c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🏆 LOOT</button>
+            <button onclick="msfQuickCreds()" style="background:#04060a;border:1px solid #ff79c6;color:#ff79c6;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🔐 CREDS</button>
+            <button onclick="msfQuickAll()" style="background:#0a0a04;border:2px solid #f1fa8c;color:#f1fa8c;padding:4px 14px;font-family:monospace;cursor:pointer;font-size:.68rem;font-weight:bold">⚡ SYNC TUDO</button>
+          </div>
         </div>
+        <script>
+        (function(){
+          // Load saved credentials from localStorage
+          var _lsLoad = function(id,key,def){var el=document.getElementById(id);if(!el)return;var v=localStorage.getItem(key);if(v)el.value=v;else if(def)el.value=def;};
+          _lsLoad('msf-rpc-user','msfUser','msf');
+          _lsLoad('msf-rpc-pass','msfPass','');
+          _lsLoad('msf-rpc-host','msfHost','localhost');
+          _lsLoad('msf-rpc-port','msfPort','55553');
+          // Auto-save credentials on change
+          ['msf-rpc-user','msf-rpc-pass','msf-rpc-host','msf-rpc-port'].forEach(function(id){
+            var el=document.getElementById(id);if(!el)return;
+            var key={'msf-rpc-user':'msfUser','msf-rpc-pass':'msfPass','msf-rpc-host':'msfHost','msf-rpc-port':'msfPort'}[id];
+            el.addEventListener('change',function(){localStorage.setItem(key,el.value);});
+          });
+        })();
+
+        var _msfBruteInterval=null,_msfBruteRunning=false;
+        var MSF_BRUTE_LIST=['12345678','123456','password','msf','metasploit','admin','toor','kali','root','pass','1234','0000','test','msfadmin','alpine','changeme','secret','letmein'];
+
+        window.msfToggleKali=function(){
+          var p=document.getElementById('msf-kali-panel');
+          p.style.display=p.style.display==='none'?'block':'none';
+        };
+
+        window.msfAutoConnect=function(){
+          var user=document.getElementById('msf-rpc-user').value||'msf';
+          var pass=document.getElementById('msf-rpc-pass').value;
+          var host=document.getElementById('msf-rpc-host').value||'localhost';
+          var port=document.getElementById('msf-rpc-port').value||'55553';
+          var o=document.getElementById('msf-out');
+          var s=document.getElementById('msf-rpc-status');
+          if(!pass){if(o)o.innerHTML+='<span style="color:#ff5555">[-] Informe a senha (ou use BRUTE PASS)\n</span>';o.scrollTop=99999;return;}
+          // save credentials
+          localStorage.setItem('msfUser',user);localStorage.setItem('msfPass',pass);
+          localStorage.setItem('msfHost',host);localStorage.setItem('msfPort',port);
+          if(s){s.textContent='CONECTANDO...';s.style.color='#ffb86c';s.style.borderColor='#ffb86c';}
+          if(o)o.innerHTML+='<span style="color:#ffb86c">[*] Tentando '+user+'@'+host+':'+port+'...\n</span>';
+          // try CORS proxy on proxyPort = port+1
+          var proxyPort=parseInt(port)+1;
+          var url='http://'+host+':'+proxyPort;
+          var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+          var timer=ctrl?setTimeout(function(){ctrl.abort();},2500):null;
+          fetch(url+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:'["auth.login","'+user+'","'+pass+'"]',signal:ctrl?ctrl.signal:undefined})
+            .then(function(r){clearTimeout(timer);return r.json();})
+            .then(function(d){
+              if(d&&d.token){
+                if(s){s.textContent='REAL KALI';s.style.color='#50fa7b';s.style.borderColor='#50fa7b';}
+                var m=document.getElementById('msf-rpc-mode');if(m){m.textContent='KALI CONECTADO';m.style.color='#50fa7b';m.style.borderColor='#50fa7b';}
+                if(o)o.innerHTML+='<span style="color:#50fa7b">[+] Conectado ao msfrpcd real em '+url+'\n</span>';
+                _MSF_RPC.connect(url,user,pass,function(){});
+              } else {
+                if(o)o.innerHTML+='<span style="color:#ff5555">[-] Auth falhou — senha errada ou RPC offline\n</span>';
+                if(s){s.textContent='FALHOU';s.style.color='#ff5555';s.style.borderColor='#ff5555';}
+              }
+            })
+            .catch(function(){
+              clearTimeout(timer);
+              if(o)o.innerHTML+='<span style="color:#6272a4">[-] RPC não encontrado em '+url+' — modo simulação ativo\n</span>';
+              if(s){s.textContent='ONLINE';s.style.color='#50fa7b';s.style.borderColor='#50fa7b';}
+            });
+        };
+
+        window.msfKaliDisconnect=function(){
+          if(typeof _MSF_RPC!=='undefined')_MSF_RPC.disconnect();
+          var s=document.getElementById('msf-rpc-status');if(s){s.textContent='ONLINE';s.style.color='#50fa7b';s.style.borderColor='#50fa7b';}
+          var m=document.getElementById('msf-rpc-mode');if(m){m.textContent='ALMAYER EDITION';m.style.color='#50fa7b';m.style.borderColor='#50fa7b';}
+          var o=document.getElementById('msf-out');if(o)o.innerHTML+='<span style="color:#6272a4">[-] Kali desconectado — voltando ao modo simulação\n</span>';
+        };
+
+        window.msfBruteToggle=function(){
+          var p=document.getElementById('msf-brute-panel');
+          p.style.display=p.style.display==='none'?'block':'none';
+        };
+
+        window.msfBruteStart=function(){
+          if(_msfBruteRunning)return;
+          _msfBruteRunning=true;
+          var user=document.getElementById('msf-rpc-user').value||'msf';
+          var host=document.getElementById('msf-rpc-host').value||'localhost';
+          var port=document.getElementById('msf-rpc-port').value||'55553';
+          var custom=document.getElementById('msf-brute-custom').value.trim();
+          var list=custom?custom.split(',').map(function(s){return s.trim();}).filter(Boolean):MSF_BRUTE_LIST;
+          var spd=parseInt(document.getElementById('msf-brute-speed').value)||2;
+          var delay={1:1200,2:600,3:200,4:50}[spd]||600;
+          var o=document.getElementById('msf-out');
+          var bs=document.getElementById('msf-brute-status');
+          var i=0;
+          var proxyPort=parseInt(port)+1;
+          var url='http://'+host+':'+proxyPort;
+          document.getElementById('msf-brute-go').style.display='none';
+          document.getElementById('msf-brute-stop').style.display='';
+          if(o)o.innerHTML+='<span style="color:#ffb86c">[*] BRUTE FORCE: '+user+'@'+host+':'+proxyPort+'  ('+list.length+' senhas)\n</span>';
+          function tryPass(){
+            if(!_msfBruteRunning){return;}
+            if(i>=list.length){
+              _msfBruteRunning=false;
+              document.getElementById('msf-brute-go').style.display='';
+              document.getElementById('msf-brute-stop').style.display='none';
+              if(bs)bs.textContent='Sem sucesso';
+              if(o)o.innerHTML+='<span style="color:#ff5555">[-] Brute force encerrado — senha não encontrada\n</span>';
+              return;
+            }
+            var pass=list[i++];
+            if(bs)bs.textContent='['+(i)+'/'+list.length+'] '+pass;
+            var ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+            var timer=ctrl?setTimeout(function(){ctrl.abort();tryPass();},1800):null;
+            fetch(url+'/api/1.0',{method:'POST',headers:{'Content-Type':'application/json'},body:'["auth.login","'+user+'","'+pass+'"]',signal:ctrl?ctrl.signal:undefined})
+              .then(function(r){return r.json();})
+              .then(function(d){
+                clearTimeout(timer);
+                if(d&&d.token){
+                  _msfBruteRunning=false;
+                  document.getElementById('msf-brute-go').style.display='';
+                  document.getElementById('msf-brute-stop').style.display='none';
+                  document.getElementById('msf-rpc-pass').value=pass;
+                  localStorage.setItem('msfPass',pass);
+                  if(bs)bs.textContent='✓ SENHA: '+pass;
+                  if(o)o.innerHTML+='<span style="color:#50fa7b">[+] SENHA ENCONTRADA: '+pass+'\n</span>';
+                  _MSF_RPC.connect(url,user,pass,function(){});
+                  var s=document.getElementById('msf-rpc-status');if(s){s.textContent='REAL KALI';s.style.color='#50fa7b';}
+                } else {_msfBruteInterval=setTimeout(tryPass,delay);}
+              })
+              .catch(function(){clearTimeout(timer);_msfBruteInterval=setTimeout(tryPass,delay/2);});
+          }
+          tryPass();
+        };
+
+        window.msfBruteStop=function(){
+          _msfBruteRunning=false;
+          clearTimeout(_msfBruteInterval);
+          document.getElementById('msf-brute-go').style.display='';
+          document.getElementById('msf-brute-stop').style.display='none';
+          var bs=document.getElementById('msf-brute-status');if(bs)bs.textContent='Parado';
+        };
+
+        window.msfQuickScan=function(){
+          var o=document.getElementById('msf-out');
+          if(typeof _MSF_RPC!=='undefined'&&_MSF_RPC.connected){
+            _MSF_RPC.exec('db_nmap 10.0.0.0/24 -sV',function(h){if(o){o.innerHTML+=h;o.scrollTop=99999;}},null);
+          } else { MSF.exec('db_nmap 10.0.0.0/24 -sV',o); }
+        };
+
+        window.msfQuickExploit=function(){
+          var o=document.getElementById('msf-out');
+          var cmds=['use almayer/ares/auth_bypass','set RHOSTS 10.0.0.1','set LHOST 10.0.0.254','run'];
+          var i=0;
+          function next(){if(i>=cmds.length)return;var cmd=cmds[i++];MSF.exec(cmd,o);setTimeout(next,800);}
+          next();
+        };
+
+        window.msfQuickLoot=function(){var o=document.getElementById('msf-out');MSF.exec('loot',o);};
+        window.msfQuickCreds=function(){var o=document.getElementById('msf-out');MSF.exec('creds',o);};
+
+        window.msfQuickAll=function(){
+          msfRpcSyncDB();
+          setTimeout(msfRpcSessions,500);
+          setTimeout(msfRpcJobs,800);
+          setTimeout(msfRpcVersion,1100);
+          setTimeout(function(){var o=document.getElementById('msf-out');MSF.exec('hosts',o);},1400);
+          setTimeout(function(){var o=document.getElementById('msf-out');MSF.exec('services',o);},1700);
+        };
+        </script>
       </div>
 
       <div class="wiki-section">
