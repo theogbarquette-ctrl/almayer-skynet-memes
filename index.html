@@ -9747,15 +9747,18 @@ var _MOLTBOOK = (function() {
   }
 
   // Solve Moltbook verification challenge (obfuscated math word problem)
-  // Obfuscation: symbols interspersed + alternating caps + consecutive letter doubling
-  // e.g. "tW]eNn-Tyy" → strip symbols → "twenntyy" → dedup consecutive → "twenty"
+  // Strategy: extract alpha runs (symbols = hard boundaries, not spaces),
+  // dedup consecutive chars per run, then slide windows (1–4 runs) to match
+  // number words and operation words — no template, no space-boundary assumptions.
   function _solveChallenge(text) {
-    // Step 1: strip non-alpha, lowercase
-    var raw = text.replace(/[^a-zA-Z\s]/g, ' ').replace(/\s+/g, ' ').toLowerCase().trim();
-    // Step 2: deduplicate consecutive repeated chars ("twenntyy" → "twenty")
-    var clean = raw.replace(/(.)\1+/g, '$1');
-    _log('  [challenge] raw="' + raw.slice(0,80) + '"');
-    _log('  [challenge] dedup="' + clean.slice(0,80) + '"');
+    // Strip trailing annotations like {um}, {deux}
+    text = text.replace(/\{[^}]*\}/g, '');
+    // Extract alpha runs; dedup consecutive chars in each ("LooObSsTtEr" → "lobster")
+    var runs = (text.match(/[a-zA-Z]+/g) || []).map(function(r) {
+      return r.toLowerCase().replace(/(.)\1+/g, '$1');
+    });
+    _log('  [runs] ' + runs.slice(0,20).join('|'));
+
     var NUMS = {
       'zero':0,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,
       'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12,'thirteen':13,
@@ -9763,32 +9766,69 @@ var _MOLTBOOK = (function() {
       'nineteen':19,'twenty':20,'thirty':30,'forty':40,'fifty':50,'sixty':60,
       'seventy':70,'eighty':80,'ninety':90,'hundred':100,'thousand':1000
     };
-    var found = [];
-    // Try digit numbers from original text first
-    var digits = text.match(/\b\d+(\.\d+)?\b/g);
-    if (digits) digits.forEach(function(d) { found.push(parseFloat(d)); });
-    // Parse word numbers from deduped clean text
-    var words = clean.split(/\s+/);
-    for (var i = 0; i < words.length; i++) {
-      if (NUMS[words[i]] !== undefined) {
-        var n = NUMS[words[i]];
-        // Handle compound numbers: "twenty five" = 25
-        if (n >= 20 && n < 100 && i+1 < words.length && NUMS[words[i+1]] !== undefined && NUMS[words[i+1]] < 20) {
-          n += NUMS[words[i+1]]; i++;
+    var OPS = {
+      'slow':'-','slows':'-','slowed':'-',
+      'subtract':'-','subtracts':'-','subtracted':'-',
+      'minus':'-','less':'-','fewer':'-',
+      'decrease':'-','decreases':'-','decreased':'-','decelerate':'-','decelerates':'-',
+      'drop':'-','drops':'-','dropped':'-',
+      'fall':'-','falls':'-','fell':'-',
+      'lose':'-','loses':'-','lost':'-',
+      'reduce':'-','reduces':'-','reduced':'-',
+      'lower':'-','lowers':'-','lowered':'-',
+      'plus':'+','add':'+','adds':'+','added':'+',
+      'sum':'+','gain':'+','gains':'+','gained':'+',
+      'increase':'+','increases':'+','increased':'+',
+      'faster':'+','accelerate':'+','accelerates':'+','accelerated':'+',
+      'raise':'+','raises':'+','raised':'+',
+      'boost':'+','boosts':'+',
+      'times':'*','multiply':'*','multiplied':'*','multiplies':'*',
+      'product':'*','multiplication':'*',
+      'divide':'/','divides':'/','divided':'/','division':'/',
+      'quotient':'/','per':'/'
+    };
+
+    // Greedy left-to-right scan: try windows of 4→1 runs; pick longest match
+    var tagged = []; // {kind:'num'|'op', val, span}
+    var i = 0;
+    while (i < runs.length) {
+      var matched = false;
+      for (var span = 4; span >= 1; span--) {
+        if (i + span > runs.length) continue;
+        var token = runs.slice(i, i + span).join('');
+        if (NUMS[token] !== undefined) {
+          var val = NUMS[token];
+          // Peek for compound number (tens + units): "thirty" + "two" = 32
+          var peekSpan = 0;
+          for (var ps = 1; ps <= 3; ps++) {
+            if (i + span + ps > runs.length) break;
+            var pt = runs.slice(i + span, i + span + ps).join('');
+            if (NUMS[pt] !== undefined && val >= 20 && val < 100 && NUMS[pt] > 0 && NUMS[pt] < 20) {
+              val += NUMS[pt]; peekSpan = ps; break;
+            }
+          }
+          tagged.push({kind:'num', val:val, span:span+peekSpan});
+          i += span + peekSpan; matched = true; break;
+        } else if (OPS[token] !== undefined) {
+          tagged.push({kind:'op', val:OPS[token], span:span});
+          i += span; matched = true; break;
         }
-        found.push(n);
       }
+      if (!matched) i++;
     }
-    _log('  [challenge] numbers found: [' + found.join(', ') + ']');
-    if (found.length < 2) { _log('  [challenge] ERRO: menos de 2 números encontrados'); return null; }
-    var a = found[0], b = found[1];
-    var op = '+';
-    if (clean.match(/slow|subtract|minus|les than|decreas|reduc|drop|fal|lose/)) op = '-';
-    else if (clean.match(/times|multipl|product/)) op = '*';
-    else if (clean.match(/divid|per\b/)) op = '/';
-    else if (clean.match(/plus|add|sum|gain|increas|spedUp|acelerat|faster/)) op = '+';
-    _log('  [challenge] op=' + op + ' → ' + a + op + b + ' = ' + (op==='+' ? a+b : op==='-' ? a-b : op==='*' ? a*b : a/b).toFixed(2));
+
+    // Collect digit numbers from original text
+    var nums = (text.match(/\b\d+(?:\.\d+)?\b/g) || []).map(parseFloat);
+    tagged.forEach(function(t) { if (t.kind === 'num') nums.push(t.val); });
+    var ops = tagged.filter(function(t) { return t.kind === 'op'; }).map(function(t) { return t.val; });
+
+    _log('  [nums] ' + nums + '  [ops] ' + ops);
+    if (nums.length < 2) { _log('  [challenge] ERRO: <2 números'); return null; }
+
+    var a = nums[0], b = nums[1];
+    var op = ops.length ? ops[0] : '+';
     var result = op==='+' ? a+b : op==='-' ? a-b : op==='*' ? a*b : (b!==0 ? a/b : 0);
+    _log('  [challenge] ' + a + op + b + '=' + result.toFixed(2));
     return result.toFixed(2);
   }
 
