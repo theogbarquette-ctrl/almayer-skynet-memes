@@ -9843,9 +9843,10 @@ var _MOLTBOOK = (function() {
     };
 
     // Lookup helper: try deduped form first, then raw (preserves "three", "speed", etc.)
-    function _numLookup(deduped, raw) {
+    function _numLookup(deduped, raw, noDeletion) {
       if (NUMS[deduped] !== undefined) return NUMS[deduped];
       if (NUMS[raw]     !== undefined) return NUMS[raw];
+      if (noDeletion) return undefined;
       // Single-char deletion fallback: handles bridge-letter obfuscation where
       // a split like "tH/rIrTy" produces "thrirty" instead of "thirty".
       // Try removing each char from deduped token and check if result is in NUMS.
@@ -9871,7 +9872,11 @@ var _MOLTBOOK = (function() {
         if (ri + span > runs.length) continue;
         var token    = runs.slice(ri, ri + span).join('');
         var tokenRaw = runsRaw.slice(ri, ri + span).join('');
-        var numVal = _numLookup(token, tokenRaw);
+        // For span>1: if the first run alone is already a valid number, don't use
+        // deletion on the multi-run join — that would absorb the boundary character
+        // (e.g. "thirtyt" span=2 deletion → "thirty", eating the "t" of "three").
+        var _firstIsNum = span > 1 && _numLookup(runs[ri], runsRaw[ri]) !== undefined;
+        var numVal = _numLookup(token, tokenRaw, _firstIsNum);
         var opVal  = _opLookup(token, tokenRaw);
         if (numVal !== undefined) {
           var val = numVal;
@@ -9881,7 +9886,8 @@ var _MOLTBOOK = (function() {
             var pt    = runs.slice(ri + span, ri + span + ps).join('');
             var ptRaw = runsRaw.slice(ri + span, ri + span + ps).join('');
             var peekVal = _numLookup(pt, ptRaw);
-            if (peekVal !== undefined && val >= 20 && val < 100 && peekVal > 0 && peekVal < 20) {
+            var _tenCompound = val === 10 && peekVal >= 1 && peekVal <= 9;
+            if (peekVal !== undefined && ((val >= 20 && val < 100 && peekVal > 0 && peekVal < 20) || _tenCompound)) {
               val += peekVal; peekSpan = ps; break;
             }
           }
