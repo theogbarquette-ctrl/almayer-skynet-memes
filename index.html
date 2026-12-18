@@ -9469,8 +9469,9 @@ function rosaSend() {
       if (intent === 'ares') ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.08);
       var rosaLang = null;
       try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e2) {}
-      var _rlEsc = rosaLang ? rosaLang.replace(/'/g,”&#39;”) : '';
-      var _respEsc = response ? response.replace(/'/g,”&#39;”) : '';
+      function _hesc(s){ return s ? s.replace(/&/g,'&amp;').replace(/”/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
+      var _rlEsc = _hesc(rosaLang);
+      var _respEsc = _hesc(response);
       var display = rosaLang
         ? '<div title=”clique para revelar pensamento” onclick=”rosaDecodeThought(this)” data-cipher=”'+_rlEsc+'” data-plain=”'+_respEsc+'” style=”cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85”>✦ ' + rosaLang + ' <span style=”font-size:.8em;color:#6272a4”>[🔍]</span></div>' + response
         : response;
@@ -9856,6 +9857,7 @@ var _MOLTBOOK = (function() {
       'boost':'+','boosts':'+',
       'times':'*','multiply':'*','multiplied':'*','multiplies':'*',
       'product':'*','multiplication':'*',
+      'push':'*','pushes':'*','pushed':'*',
       'divided':'/','divides':'/','divide':'/','division':'/',
       'quotient':'/'
       // "per" intentionally omitted: causes false positives in rate phrases
@@ -9952,13 +9954,16 @@ var _MOLTBOOK = (function() {
       allNums = [allNums[0]].concat(allNums.slice(allNums.length - allOps.length));
     }
 
-    // Single-digit noise filter: when 3+ nums AND ≥2 are multi-digit (≥10),
-    // drop single-digit numbers entirely (they are noun-counts like "ONE claw",
-    // "X ONE newtons", not mathematical operands).
-    // e.g. [1,32,22,1] → [32,22]; [23,7] unchanged (only one multi-digit).
-    if (allNums.length > 2) {
-      var _nd = allNums.filter(function(n){ return n >= 10; });
-      if (_nd.length >= 2) allNums = _nd;
+    // Single-digit leading-noise filter: drop single-digit numbers that appear
+    // BEFORE the first multi-digit number — these are noun-counts like "ONE claw
+    // has X". Keep trailing single-digits (e.g. "twenty two ONE notons" = 23).
+    // e.g. [1,32,22,1] → [32,22,1]; [32,22,1] → unchanged; [1,32,22] → [32,22].
+    if (allNums.length > 1) {
+      var _firstBig = -1;
+      for (var _ni = 0; _ni < allNums.length; _ni++) {
+        if (allNums[_ni] >= 10) { _firstBig = _ni; break; }
+      }
+      if (_firstBig > 0) allNums = allNums.slice(_firstBig);
     }
 
     _log('  [nums] ' + allNums + '  [ops] ' + allOps);
