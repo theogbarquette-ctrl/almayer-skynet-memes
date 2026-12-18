@@ -6,13 +6,19 @@
 <title>AlmayerWiki — Base de Dados Classificada CM-SS13</title>
 <style>
 :root{
-  --bg:#0e0f12;--sidebar-bg:#0a0b0d;--content-bg:#111318;--border:#1e2130;
-  --accent:#4a7fa5;--accent2:#6aad6a;--warn:#c8a048;--danger:#a04040;
-  --text:#c5cad8;--text-dim:#7a8098;--text-bright:#e8ecf4;
-  --code-bg:#080a0f;--code-border:#1a2235;--code-key:#569cd6;--code-str:#ce9178;
-  --code-cmt:#6a9955;--code-fn:#dcdcaa;--code-num:#b5cea8;--code-type:#4ec9b0;
-  --tag-bg:#1a2235;--infobox-bg:#0d1018;--link:#5b9bd5;
-  --wiki-red:#a04040;--wiki-green:#4a8a4a;
+  /* Rembrandt warm darks + chiaroscuro */
+  --bg:#100c08;--sidebar-bg:#0c0905;--content-bg:#15100b;--border:#3a2810;
+  --accent:#c8960c;--accent2:#8aad5a;--warn:#d4a040;--danger:#a03030;
+  --text:#dcc89a;--text-dim:#8a7050;--text-bright:#f0e0b0;
+  /* Da Vinci parchment code palette */
+  --code-bg:#0e0a06;--code-border:#2a1e0e;--code-key:#d4a06a;--code-str:#c87848;
+  --code-cmt:#7a8a5a;--code-fn:#e0c880;--code-num:#b8a070;--code-type:#78b8a0;
+  /* Monet impressionist washes */
+  --tag-bg:#1e1808;--infobox-bg:#0d0a06;--link:#c8a040;
+  --wiki-red:#a04030;--wiki-green:#4a8040;
+  /* Artistic extras */
+  --gold:#c8960c;--gold-bright:#f0c040;--parchment:#e8d5a0;--sepia:#2c1a08;
+  --monet-blue:#2a4858;--monet-lavender:#483858;--vignette:rgba(10,6,2,0.65);
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{font-size:14px}
@@ -166,6 +172,309 @@ a:hover{text-decoration:underline}
 #auth-hint{color:#2a1010;font-size:.58rem;margin-top:16px;letter-spacing:.05em}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   ARTISTIC MASTER OVERRIDES — Rembrandt · Da Vinci · Monet
+   ═══════════════════════════════════════════════════════════ */
+
+/* Canvas noise texture overlay on body */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:9999;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  opacity:1;mix-blend-mode:overlay;
+}
+
+/* Chiaroscuro vignette on content area */
+#content-area::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 55% 45%, transparent 35%, rgba(8,4,1,0.5) 100%);
+}
+
+/* Typography — Playfair Display headings, EB Garamond body */
+body{
+  font-family:'EB Garamond',Georgia,serif!important;
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse at 20% 80%, rgba(42,24,8,0.4) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(28,18,8,0.3) 0%, transparent 55%),
+    radial-gradient(ellipse at 50% 50%, transparent 30%, rgba(8,4,1,0.6) 100%);
+}
+
+h1,h2,h3,h4,h5,h6,.art-heading{
+  font-family:'Playfair Display',Georgia,serif!important;
+  font-weight:600;
+  letter-spacing:.03em;
+}
+
+/* Topbar — dark Rembrandt panel with gold trim */
+#topbar{
+  background:linear-gradient(180deg,#120d08 0%,#0d0905 100%)!important;
+  border-bottom:1px solid var(--gold)!important;
+  box-shadow:0 2px 18px rgba(200,150,12,0.12);
+}
+#wiki-logo .logo-text{
+  font-family:'Cinzel',serif!important;
+  color:var(--gold)!important;
+  letter-spacing:.15em;
+}
+#wiki-logo .logo-sub{color:#7a6030!important}
+#wiki-logo .logo-icon{
+  border-color:var(--gold)!important;
+  background:linear-gradient(135deg,#1a1005,#0d0905)!important;
+  color:var(--gold)!important;
+}
+
+/* Search bar — parchment style */
+#search-bar input{
+  background:rgba(14,10,6,0.9)!important;
+  border-color:#3a2810!important;
+  color:var(--parchment)!important;
+  font-family:'EB Garamond',serif!important;
+}
+#search-bar input:focus{border-color:var(--gold)!important;box-shadow:0 0 8px rgba(200,150,12,0.2)}
+#search-bar button{border-color:#3a2810!important;color:var(--gold)!important}
+.topbar-link{color:#8a7050!important;border-left-color:#2a1e0e!important;font-family:'Cinzel',serif!important;font-size:.6rem!important;letter-spacing:.12em!important}
+.topbar-link:hover{color:var(--gold)!important;background:rgba(200,150,12,0.06)!important}
+
+/* Sidebar — Rembrandt dark wood panel */
+#sidebar{
+  background:linear-gradient(180deg,#0d0905 0%,#100b06 100%)!important;
+  border-right:1px solid #3a2810!important;
+}
+.sidebar-head{
+  font-family:'Cinzel',serif!important;
+  color:#6a4820!important;
+  letter-spacing:.3em!important;
+  font-size:.55rem!important;
+}
+.sidebar-link{
+  font-family:'EB Garamond',serif!important;
+  font-size:.82rem!important;
+  color:#8a7050!important;
+  border-left-color:transparent!important;
+}
+.sidebar-link:hover,.sidebar-link.active{
+  color:var(--gold)!important;
+  background:rgba(200,150,12,0.07)!important;
+  border-left-color:var(--gold)!important;
+}
+.sidebar-section{border-top-color:#2a1e0e!important}
+
+/* Content area — parchment background with vignette */
+#content-area{
+  background:linear-gradient(160deg,#13100c 0%,#100c08 50%,#0e0a06 100%)!important;
+  position:relative;
+}
+
+/* Article pages — painting frame style */
+.wiki-page{
+  position:relative;
+  padding:2rem 2.5rem 3rem!important;
+}
+.wiki-page::before{
+  content:'';
+  position:absolute;top:1rem;left:1rem;right:1rem;bottom:1rem;
+  border:1px solid rgba(200,150,12,0.12);
+  pointer-events:none;
+  box-shadow:inset 0 0 40px rgba(8,4,1,0.4);
+}
+.wiki-page::after{
+  content:'';
+  position:absolute;top:.5rem;left:.5rem;right:.5rem;bottom:.5rem;
+  border:1px solid rgba(200,150,12,0.06);
+  pointer-events:none;
+}
+
+/* Page titles — golden Playfair with decorative rule */
+.wiki-page h1:first-of-type,.page-title{
+  font-family:'Playfair Display',serif!important;
+  color:var(--gold-bright)!important;
+  font-size:1.7rem!important;
+  font-weight:700!important;
+  border-bottom:none!important;
+  padding-bottom:0!important;
+  position:relative;
+  margin-bottom:1.2rem!important;
+}
+.wiki-page h1:first-of-type::after,.page-title::after{
+  content:'';
+  display:block;
+  margin-top:.5rem;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),rgba(240,192,64,0.4),transparent);
+}
+
+/* Section headings — Da Vinci earth tones */
+.wiki-page h2{
+  font-family:'Playfair Display',serif!important;
+  color:#d4a06a!important;
+  font-size:1.1rem!important;
+  border-bottom:1px solid #2a1e0e!important;
+  padding-bottom:.3rem!important;
+  margin:1.4rem 0 .7rem!important;
+}
+.wiki-page h3{
+  font-family:'Playfair Display',serif!important;
+  color:#b88850!important;
+  font-size:.95rem!important;
+}
+
+/* Body text — EB Garamond warmth */
+.wiki-page p,.wiki-page li,.wiki-page td,.wiki-page th{
+  font-family:'EB Garamond',serif!important;
+  font-size:1rem!important;
+  color:var(--text)!important;
+  line-height:1.75!important;
+}
+
+/* Infoboxes — Monet soft blue wash */
+.infobox,.wiki-infobox{
+  background:linear-gradient(135deg,#0d0e14,#0a0d10)!important;
+  border:1px solid #2a3848!important;
+  box-shadow:inset 0 0 20px rgba(42,72,88,0.15)!important;
+}
+.infobox-title,.wiki-infobox caption{
+  font-family:'Cinzel',serif!important;
+  color:#6a9ab8!important;
+  letter-spacing:.12em!important;
+}
+
+/* Tags/badges — golden leaf style */
+.tag,.badge,.tag-label{
+  background:rgba(200,150,12,0.12)!important;
+  border:1px solid rgba(200,150,12,0.3)!important;
+  color:var(--gold)!important;
+  font-family:'Cinzel',serif!important;
+  font-size:.6rem!important;
+  letter-spacing:.1em!important;
+}
+
+/* Links — warm gold */
+a,.wiki-link{
+  color:var(--gold)!important;
+  text-decoration:none!important;
+  border-bottom:1px solid rgba(200,150,12,0.25)!important;
+}
+a:hover,.wiki-link:hover{
+  color:var(--gold-bright)!important;
+  border-bottom-color:var(--gold)!important;
+  text-shadow:0 0 8px rgba(240,192,64,0.3);
+}
+
+/* Code blocks — Da Vinci manuscript */
+pre,code,kbd,.code-block{
+  font-family:'Courier New',monospace!important;
+  background:var(--code-bg)!important;
+  border:1px solid var(--code-border)!important;
+  color:#c8a070!important;
+}
+pre{
+  position:relative;
+  box-shadow:inset 0 0 30px rgba(8,4,1,0.5)!important;
+}
+pre::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(200,150,12,0.3),transparent);
+}
+
+/* Tables — Rembrandt dark wood */
+table{border-collapse:collapse;width:100%}
+th{
+  background:linear-gradient(180deg,#1e1408,#180e06)!important;
+  color:var(--gold)!important;
+  font-family:'Cinzel',serif!important;
+  letter-spacing:.08em!important;
+  border-bottom:1px solid var(--gold)!important;
+}
+td{border-bottom:1px solid #2a1e0e!important;color:var(--text)!important}
+tr:hover td{background:rgba(200,150,12,0.04)!important}
+
+/* Buttons — golden leaf finish */
+button,.btn,.action-btn{
+  font-family:'Cinzel',serif!important;
+  letter-spacing:.1em!important;
+  background:linear-gradient(180deg,#1e1608,#160f06)!important;
+  border:1px solid #3a2810!important;
+  color:var(--gold)!important;
+  transition:all .2s!important;
+}
+button:hover,.btn:hover,.action-btn:hover{
+  background:linear-gradient(180deg,#2a2010,#1e1608)!important;
+  border-color:var(--gold)!important;
+  box-shadow:0 0 12px rgba(200,150,12,0.2)!important;
+  color:var(--gold-bright)!important;
+}
+
+/* Terminal/console — Monet twilight palette */
+#msf-output,#msf-input,#hydra-out,#john-out,.terminal-output,.console-output{
+  background:linear-gradient(180deg,#080c10,#060a0e)!important;
+  border:1px solid #1a2a3a!important;
+  color:#8ab8d8!important;
+  font-family:'Courier New',monospace!important;
+  box-shadow:inset 0 0 25px rgba(6,10,14,0.8)!important;
+}
+
+/* Auth overlay — Rembrandt dramatic lighting */
+#auth-overlay{
+  background:radial-gradient(ellipse at 50% 40%,#1a0f07 0%,#0a0603 60%,#060402 100%)!important;
+}
+#auth-box{
+  background:linear-gradient(160deg,#1a1208,#120d06,#0e0a04)!important;
+  border:1px solid var(--gold)!important;
+  box-shadow:0 0 60px rgba(200,150,12,0.15),inset 0 0 40px rgba(8,4,1,0.6)!important;
+}
+#auth-box h2,.auth-title{
+  font-family:'Cinzel',serif!important;
+  color:var(--gold)!important;
+  letter-spacing:.2em!important;
+}
+#auth-input{
+  background:rgba(10,7,3,0.9)!important;
+  border-bottom-color:rgba(200,150,12,0.4)!important;
+  color:var(--parchment)!important;
+  font-family:'Courier New',monospace!important;
+}
+#auth-input:focus{border-bottom-color:var(--gold)!important;box-shadow:0 2px 8px rgba(200,150,12,0.15)!important}
+#auth-submit{
+  background:linear-gradient(135deg,#2a1e08,#1a1206)!important;
+  border:1px solid rgba(200,150,12,0.4)!important;
+  color:var(--gold)!important;
+  font-family:'Cinzel',serif!important;
+  letter-spacing:.15em!important;
+}
+#auth-submit:hover{border-color:var(--gold)!important;box-shadow:0 0 15px rgba(200,150,12,0.25)!important}
+
+/* Scrollbars — dark Rembrandt */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#0c0905}
+::-webkit-scrollbar-thumb{background:#3a2810;border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+
+/* Monet watercolor wash on specific sections */
+.wiki-page[id="page-roteiro"],
+.wiki-page[id="page-xenos"],
+.wiki-page[id="page-marines"]{
+  background-image:radial-gradient(ellipse at 30% 60%,rgba(42,72,88,0.08) 0%,transparent 60%),
+                   radial-gradient(ellipse at 70% 20%,rgba(72,56,88,0.06) 0%,transparent 50%);
+}
+
+/* Da Vinci golden ratio decorative corners */
+.wiki-page h2::before{
+  content:'❧ ';
+  color:rgba(200,150,12,0.4);
+  font-size:.8em;
+}
+
+/* Selection highlight — golden */
+::selection{background:rgba(200,150,12,0.25);color:var(--gold-bright)}
+
+/* Lore: status dot matches ARES amber instead of cold green */
+.status-dot{background:var(--gold)!important;box-shadow:0 0 6px rgba(200,150,12,0.5)!important}
+</style>
 </head>
 <body>
 
