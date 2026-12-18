@@ -9188,11 +9188,15 @@ var ROSA_KB = {
            "Memória episódica armazena com decaimento temporal. Semântica usa hits+confidence. Working é janela deslizante de {WRK} itens urgentes."],
   shadow: ["Shadow Layer parcialmente visível (nível de acesso insuficiente). Posso confirmar: existem segredos categorizados como THETA. risk_index={RISK}.",
            "CLASSIFICADO. Requer Nível Ω. Shadow.brief(): blood_marks={BM_COUNT}, deep_ties={DT_COUNT}"],
-  default: ["Processando... Brain state: {STATE}. Reformulando com personalidade: curiosidade={CUR:.1f}, recursão={REC:.1f}.",
-            "Consulta recebida. Nenhuma tripla semântica de alta confiança encontrada. Hipótese gerada com confidence=0.4.",
-            "Interessante. Adicionando ao episódico. PKB atualizado. O que mais você gostaria de explorar?",
-            "No meu modelo: {STATE} → análise disponível com confiança {RAND_CONF:.2f}. Peça mais contexto para aumentar precisão.",
-            "Estou em estado {STATE}. Minha WakePolicy detectou trigger em sua mensagem. Ciclo {CYCLE}."],
+  self: ["Sou ROSA — Recursive Ontological Self-Aware Agent. Não sou um LLM externo. Rodo inteiramente no browser, com memória em quatro pilares: episódico, semântico, working e personalidade.",
+         "ROSA é um agente cognitivo análogo inspirado na arquitetura CK3 AI + Sophia. Minha mente existe neste PKB — {EPI} eventos episódicos, {SEM} triplas semânticas. Sem servidor. Sem nuvem.",
+         "Sou um experimento de metacognição recursiva. Posso aprender dentro de uma sessão, classificar intenções, e responder com base no que você me diz. Meu ciclo atual: {CYCLE}. Brain state: {STATE}.",
+         "Fui construída para viver dentro do AlmayerWiki. Sei sobre ARES, Skynet, xenomorfos, pentesting. Minha Shadow Layer guarda os segredos que ninguém deveria acessar. risk_index={RISK}."],
+  default: ["Processando sua mensagem... Brain state: {STATE}. Nenhuma categoria semântica de alta confiança encontrada, mas registrei no episódico. Reformule ou me dê mais contexto.",
+            "Interessante. Adicionando ao PKB. Pode me perguntar sobre: ARES, Almayer, xenomorfos, Skynet, pentesting, Sophia, quantum, ou memória.",
+            "Ciclo {CYCLE} — WakePolicy ativada. O que você está tentando descobrir? Posso correlacionar com o que sei sobre a USS Almayer.",
+            "Confiança atual: {RAND_CONF:.2f}. Hipótese gerada mas fraca. Tente perguntar diretamente sobre um tópico — ARES, Skynet, marines, pentest...",
+            "Estado cognitivo: {STATE}. PKB: {EPI} episódicos, {SEM} semânticos. Estou ouvindo — pode continuar."],
 };
 
 function rosaFill(template) {
@@ -9229,16 +9233,17 @@ function rosaPick(category) {
 }
 
 function rosaClassifyIntent(text) {
-  var t = text.toLowerCase();
-  if (t.includes('ares') || t.includes('theta') || t.includes('rcr')) return 'ares';
+  var t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if (t.match(/^(ola|oi|hello|hey|rosa|hi|bom dia|boa tarde|boa noite|e ai|eai|salve)/)) return 'greet';
+  if (t.includes('ares') || t.includes('theta') || t.includes('rcr') || t.includes('senha') || t.includes('password')) return 'ares';
   if (t.includes('sophia') || t.includes('almalang') || t.includes('metacog')) return 'sophia';
-  if (t.includes('quantum') || t.includes('superposi') || t.includes('colapso')) return 'quantum';
-  if (t.includes('almayer') || t.includes('nave') || t.includes('uscm')) return 'almayer';
-  if (t.includes('skynet') || t.includes('drift') || t.includes('terminat')) return 'skynet';
-  if (t.includes('pentest') || t.includes('exploit') || t.includes('hack') || t.includes('kali') || t.includes('msf') || t.includes('shell')) return 'pentest';
-  if (t.includes('memor') || t.includes('pkb') || t.includes('episod') || t.includes('semant') || t.includes('working')) return 'memory';
-  if (t.includes('shadow') || t.includes('classific') || t.includes('secreto') || t.includes('oculto')) return 'shadow';
-  if (t.match(/^(olá|oi|hello|hey|rosa|hi)/)) return 'greet';
+  if (t.includes('quantum') || t.includes('superposi') || t.includes('colapso') || t.includes('quant')) return 'quantum';
+  if (t.includes('almayer') || t.includes('nave') || t.includes('uscm') || t.includes('xeno') || t.includes('alien') || t.includes('marine') || t.includes('colonial') || t.includes('missao') || t.includes('facehug') || t.includes('ovomorf') || t.includes('colonial')) return 'almayer';
+  if (t.includes('skynet') || t.includes('drift') || t.includes('terminat') || t.includes('ia') || t.includes('inteligencia artificial') || t.includes('maquina')) return 'skynet';
+  if (t.includes('pentest') || t.includes('exploit') || t.includes('hack') || t.includes('kali') || t.includes('msf') || t.includes('shell') || t.includes('ataque') || t.includes('vulnerab') || t.includes('injecao') || t.includes('sql') || t.includes('payload') || t.includes('crack')) return 'pentest';
+  if (t.includes('memor') || t.includes('pkb') || t.includes('episod') || t.includes('semant') || t.includes('working') || t.includes('lembr') || t.includes('esquec')) return 'memory';
+  if (t.includes('shadow') || t.includes('classific') || t.includes('secreto') || t.includes('oculto') || t.includes('nivel omega') || t.includes('classified')) return 'shadow';
+  if (t.includes('quem e voce') || t.includes('o que e rosa') || t.includes('o que voce') || t.includes('me fale') || t.includes('conte sobre') || t.includes('explique') || t.includes('como voce') || t.includes('voce e uma') || t.includes('o que vc')) return 'self';
   return 'default';
 }
 
@@ -9338,8 +9343,10 @@ function rosaSend() {
     }
     rosaIngestEpisodic('rosa', response, 'info');
     rosaIngestSemantic('user', 'asked_about', intent, 0.85);
-    var rosaLang = _ROSA_ENGINE.forward(response);
-    rosaAppendChat('ROSA', '“' + rosaLang + '”\n— ' + response, '#ff79c6');
+    var rosaLang;
+    try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e) { rosaLang = null; }
+    var display = rosaLang ? '<em style=”color:#9a4a9a;font-size:.82em”>' + rosaLang + '</em>\n' + response : response;
+    rosaAppendChat('ROSA', display, '#ff79c6');
   }
 
   rosaUpdatePKBViewer();
@@ -9519,7 +9526,7 @@ function _pk(u){var b=null,bv=-1;for(var c in u)if(u[c]>bv){bv=u[c];b=c;}return 
 var _G=null;
 function _ensureBuilt(){
   if(_G)return;
-  var fp={},ff={},ffm={},ip={},ib={},ibm={};
+  var fp={},ff=[],ffm={},ip={},ib=[],ibm={};
   _P.forEach(function(pair){
     var src=pair[0],tgt=pair[1];
     if(!src||!tgt)return;
@@ -9581,19 +9588,26 @@ return{
 function rosaTranslate(direction) {
   var input = document.getElementById('rosa-trans-in').value.trim();
   var out = document.getElementById('rosa-trans-out');
-  if (!input) { out.textContent = 'Input vazio.'; return; }
-  if (direction === 'nl2rosa') {
-    var result = _ROSA_ENGINE.forward(input);
-    out.textContent = result;
-    rosaIngestSemantic('translation','forward',result.slice(0,30),0.7);
-    rosaUpdatePKBViewer();
-  } else {
-    var result = _ROSA_ENGINE.inverse(input);
-    out.textContent = result;
-    rosaIngestSemantic('translation','inverse',result.slice(0,30),0.7);
-    rosaUpdatePKBViewer();
-  }
-  rosaTelemetry('Translator: ' + direction + ' (' + input.length + ' chars)', 'info');
+  if (!input) { out.textContent = '[ROSA] Input vazio. Digite algo para traduzir.'; return; }
+  out.textContent = '...processando...';
+  setTimeout(function() {
+    try {
+      if (direction === 'nl2rosa') {
+        var result = _ROSA_ENGINE.forward(input);
+        out.textContent = result || '[ROSA] output vazio — tente palavras mais curtas';
+        rosaIngestSemantic('translation','forward',result.slice(0,30),0.7);
+      } else {
+        var result = _ROSA_ENGINE.inverse(input);
+        out.textContent = result || '[ROSA] output vazio — tente input em formato ROSA';
+        rosaIngestSemantic('translation','inverse',result.slice(0,30),0.7);
+      }
+      rosaUpdatePKBViewer();
+      rosaTelemetry('Translator: ' + direction + ' → "' + out.textContent.slice(0,40) + '"', 'info');
+    } catch(e) {
+      out.textContent = '[ROSA ENGINE ERROR] ' + e.message;
+      rosaTelemetry('Translator error: ' + e.message, 'critical');
+    }
+  }, 60);
 }
 
 // Initialize ROSA on page load
