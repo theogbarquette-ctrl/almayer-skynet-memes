@@ -9785,9 +9785,12 @@ var _MOLTBOOK = (function() {
     for (var ci = 0; ci < text.length; ci++) {
       if (UOPS[text[ci]]) symOps.push(UOPS[text[ci]]);
     }
-    // "/" excluded: too common as decorative punctuation in obfuscated challenges;
-    // actual division is signalled by Unicode ÷ (U+00F7) already in UOPS above.
-    var asciiSyms = text.match(/(?<![a-zA-Z])[+*](?![a-zA-Z])/g) || [];
+    // "*" before alpha is a multiplication hint (e.g. "pulling *tOgEtHeR").
+    // "+" still requires not-followed-by-alpha to avoid false word-prefix positives.
+    // "/" excluded: too common as decoration; real division uses Unicode ÷ (UOPS).
+    var asciiSyms = text.match(/(?<![a-zA-Z])(?:\*|[+](?![a-zA-Z]))/g) || [];
+    // dedup (a * or + may appear multiple times)
+    asciiSyms = asciiSyms.filter(function(c,i,a){ return a.indexOf(c)===i; });
     asciiSyms.forEach(function(c){ symOps.push(c); });
 
     // ── Run-based word extraction (handles obfuscated letter sequences) ───────
@@ -9915,6 +9918,13 @@ var _MOLTBOOK = (function() {
 
     // Ops: word ops are most specific; fall back to symbol ops
     var allOps = wordOps.length ? wordOps : symOps;
+
+    // Excess-number filter: when more nums than (ops+1), a noun-quantifier
+    // like "with ONE claw" was extracted as noise. Keep first + last ops.length.
+    // e.g. [50,1,25] with ['+'] → [50,25]; [33,14] with ['*'] → unchanged.
+    if (allOps.length >= 1 && allNums.length > allOps.length + 1) {
+      allNums = [allNums[0]].concat(allNums.slice(allNums.length - allOps.length));
+    }
 
     _log('  [nums] ' + allNums + '  [ops] ' + allOps);
 
