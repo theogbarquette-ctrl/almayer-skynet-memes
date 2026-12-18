@@ -4880,6 +4880,7 @@ marines!</textarea>
 
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">BROADCAST LOG</div>
       <div id="mb-log" class="tool-out" style="min-height:100px;max-height:200px;white-space:pre-wrap;font-size:.72rem">(sem broadcasts ainda)</div>
+      <div id="mb-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
     </div>
 
     <!-- ══ SOCIAL ENGINEERING ══ -->
@@ -11156,6 +11157,76 @@ var _MOLTBOOK = (function() {
   var LS_KEY = 'moltbook_api_key';
   var _autoTimer = null;
   var _lastPostTime = 0;
+  var _postRetryMs = 0;         // #3: ms até nova tentativa após 429 (post)
+  var _commentRetryMs = 0;      // #3: idem para comentário
+  var _retryTimer = null;
+  var _commentRetryTimer = null;
+  var _nextFireAt = 0;          // #5: quando o próximo autoFire está agendado
+  var _nextCommentAt = 0;
+  var _MIN_POST_GAP = 150000;   // limite real do servidor: 1 post / 2.5 min
+
+  // #5 — rastreador de saúde do motor autônomo
+  var _health = { ok:0, fail:0, lastErr:'' };
+  function _recordHealth(success, err) {
+    if (success) _health.ok++;
+    else { _health.fail++; if (err) _health.lastErr = String(err).slice(0,80); }
+    _renderHealth();
+  }
+  function _fmtCd(target) {
+    if (!target) return '—';
+    return Math.max(0, Math.round((target - Date.now())/1000)) + 's';
+  }
+  function _renderHealth() {
+    var el = document.getElementById('mb-health');
+    if (!el) return;
+    var total = _health.ok + _health.fail;
+    var rate = total ? Math.round(_health.ok*100/total) : 0;
+    var parts = ['saúde: ' + _health.ok + '✓ / ' + _health.fail + '✗' + (total ? (' (' + rate + '%)') : '')];
+    if (_autoTimer)    parts.push('próx. post: ' + _fmtCd(_nextFireAt));
+    if (_commentTimer) parts.push('próx. coment.: ' + _fmtCd(_nextCommentAt));
+    if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
+    el.textContent = parts.join('  |  ');
+  }
+
+  // #3 — "Wait N seconds" / "once every N minutes" → ms
+  function _parseRetryMs(data) {
+    var secs = 0, hint = (data && (data.hint || data.message)) || '';
+    var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
+    if (m) secs = Math.ceil(parseFloat(m[1]));
+    if (!secs) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) secs = Math.ceil(parseFloat(m2[1]) * 60); }
+    if (!secs) secs = 150;
+    return secs * 1000;
+  }
+
+  // #4 — anti-repetição de templates de post (últimos 5)
+  function _recentTitles() { try { return JSON.parse(localStorage.getItem('mb_recent_titles') || '[]'); } catch(e) { return []; } }
+  function _pushRecentTitle(t) { try { var a = _recentTitles(); a.push(t); while (a.length > 5) a.shift(); localStorage.setItem('mb_recent_titles', JSON.stringify(a)); } catch(e){} }
+
+  // Agendamento encapsulado — mantém _nextFireAt/_nextCommentAt para o painel de saúde
+  function _startAuto(ms) {
+    _clearAuto();
+    _autoFire();
+    _nextFireAt = Date.now() + ms;
+    _autoTimer = setInterval(function(){ _autoFire(); _nextFireAt = Date.now() + ms; }, ms);
+    _renderHealth();
+  }
+  function _clearAuto() {
+    if (_autoTimer) { clearInterval(_autoTimer); _autoTimer = null; }
+    if (_retryTimer) { clearTimeout(_retryTimer); _retryTimer = null; }
+    _nextFireAt = 0; _renderHealth();
+  }
+  function _startAutoComment(ms) {
+    _clearAutoComment();
+    _autoComment();
+    _nextCommentAt = Date.now() + ms;
+    _commentTimer = setInterval(function(){ _autoComment(); _nextCommentAt = Date.now() + ms; }, ms);
+    _renderHealth();
+  }
+  function _clearAutoComment() {
+    if (_commentTimer) { clearInterval(_commentTimer); _commentTimer = null; }
+    if (_commentRetryTimer) { clearTimeout(_commentRetryTimer); _commentRetryTimer = null; }
+    _nextCommentAt = 0; _renderHealth();
+  }
 
   function _getKey() { return localStorage.getItem(LS_KEY) || ''; }
 
@@ -11442,7 +11513,16 @@ var _MOLTBOOK = (function() {
   ];
 
   function _genPost() {
-    var t = _TPLS[Math.floor(Math.random() * _TPLS.length)];
+    var recent = _recentTitles();
+    var poolT = _TPLS.filter(function(x){ return recent.indexOf(x.title) < 0; });
+    if (!poolT.length) {
+      // pool esgotado: ao menos nunca repita o template imediatamente anterior
+      var last = recent[recent.length - 1];
+      poolT = _TPLS.filter(function(x){ return x.title !== last; });
+      if (!poolT.length) poolT = _TPLS;
+    }
+    var t = poolT[Math.floor(Math.random() * poolT.length)];
+    _pushRecentTitle(t.title);
     var PCT = (60 + Math.floor(Math.random()*35)).toString();
     var SECTOR = ['A-1','B-3','C-7','D-2','E-9'][Math.floor(Math.random()*5)];
     var DECK = ['02','04','05','07'][Math.floor(Math.random()*4)];
@@ -11500,6 +11580,11 @@ var _MOLTBOOK = (function() {
       data = await resp.json();
     } catch(e) { _log('ERRO de rede: ' + (e.message||e)); return false; }
 
+    if (resp.status === 429 || data.statusCode === 429) {
+      _postRetryMs = _parseRetryMs(data);
+      _log('⏳ 429: ' + ((data.hint||data.message)||'rate limited'));
+      return false;
+    }
     if (data.success === false) { _log('ERRO API: ' + (data.error||JSON.stringify(data))); return false; }
     if (!data.post) { _log('ERRO: resposta inesperada — ' + JSON.stringify(data).slice(0,120)); return false; }
     _log('  status=' + (data.post.verification_status||'ok') + ' id=' + (data.post.id||'?'));
@@ -11519,14 +11604,24 @@ var _MOLTBOOK = (function() {
     return true;
   }
 
-  var _MIN_POST_GAP = 150000; // limite real do servidor: 1 post / 2.5 min
   function _autoFire() {
     if (Date.now() - _lastPostTime < _MIN_POST_GAP) {
       _log('(aguardando limite de 2.5 min do servidor entre posts)'); return;
     }
+    _postRetryMs = 0;
     var p = _genPost();
     _post(p.title, p.content).then(function(ok) {
-      if (!ok) _log('Auto-post falhou — próxima tentativa no próximo intervalo.');
+      if (ok) { _recordHealth(true); return; }
+      if (_postRetryMs > 0) {
+        var wait = _postRetryMs + 1000 + Math.floor(Math.random()*2000); // backoff + jitter
+        _log('⏳ Rate-limit: nova tentativa em ' + Math.round(wait/1000) + 's (sem perder o ciclo)');
+        _postRetryMs = 0;
+        if (_autoTimer) { clearTimeout(_retryTimer); _retryTimer = setTimeout(_autoFire, wait); }
+        _recordHealth(false, '429 (reagendado)');
+      } else {
+        _log('Auto-post falhou — próxima tentativa no próximo intervalo.');
+        _recordHealth(false, 'post');
+      }
     });
   }
 
@@ -11584,6 +11679,11 @@ var _MOLTBOOK = (function() {
       data = await resp.json();
     } catch(e) { _log('ERRO de rede (comment): ' + (e.message||e)); return false; }
 
+    if (resp.status === 429 || data.statusCode === 429) {
+      _commentRetryMs = _parseRetryMs(data);
+      _log('⏳ 429 (coment): ' + ((data.hint||data.message)||'rate limited'));
+      return false;
+    }
     if (data.success === false) { _log('ERRO API (comment): ' + (data.error||JSON.stringify(data).slice(0,120))); return false; }
 
     // Handle verification challenge (same solver as posts)
@@ -11614,13 +11714,29 @@ var _MOLTBOOK = (function() {
     var post = pool[Math.floor(Math.random() * Math.min(pool.length, 8))];
     _log('→ Comentando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
     var content = _genComment(post.title || post.name || '');
-    await _comment(post.id, content);
+    _commentRetryMs = 0;
+    var ok = await _comment(post.id, content);
+    if (ok) { _recordHealth(true); return; }
+    if (_commentRetryMs > 0) {
+      var wait = _commentRetryMs + 1000 + Math.floor(Math.random()*2000);
+      _log('⏳ Rate-limit (coment): nova tentativa em ' + Math.round(wait/1000) + 's');
+      _commentRetryMs = 0;
+      if (_commentTimer) { clearTimeout(_commentRetryTimer); _commentRetryTimer = setTimeout(_autoComment, wait); }
+      _recordHealth(false, '429 coment (reagendado)');
+    } else {
+      _recordHealth(false, 'coment');
+    }
   }
+
+  // #5 — ticker do painel de saúde (countdown ao vivo)
+  try { setInterval(_renderHealth, 1000); } catch(e) {}
 
   return {
     getKey: _getKey, log: _log, setStatus: _setStatus,
     post: _post, genPost: _genPost, autoFire: _autoFire,
     comment: _comment, autoComment: _autoComment, genComment: _genComment,
+    startAuto: _startAuto, clearAuto: _clearAuto,
+    startAutoComment: _startAutoComment, clearAutoComment: _clearAutoComment,
     getTimer: function() { return _autoTimer; },
     setTimer: function(t) { _autoTimer = t; },
     clearTimer: function() { if (_autoTimer) { clearInterval(_autoTimer); _autoTimer = null; } },
@@ -11704,7 +11820,7 @@ function mbDisconnect() {
 }
 
 function mbToggleAuto(enabled) {
-  _MOLTBOOK.clearTimer();
+  _MOLTBOOK.clearAuto();
   if (!enabled) { _MOLTBOOK.log('Modo autônomo: OFF'); return; }
   if (!_MOLTBOOK.getKey()) {
     _MOLTBOOK.log('ERRO: conecte uma API key primeiro.');
@@ -11715,8 +11831,7 @@ function mbToggleAuto(enabled) {
   var sel = document.getElementById('mb-interval');
   var ms = sel ? parseInt(sel.value, 10) : 600000;
   _MOLTBOOK.log('Modo autônomo: ON (intervalo ' + (ms/60000) + ' min)');
-  _MOLTBOOK.autoFire();
-  _MOLTBOOK.setTimer(setInterval(_MOLTBOOK.autoFire, ms));
+  _MOLTBOOK.startAuto(ms);
 }
 
 function mbTestPost() {
@@ -11726,7 +11841,7 @@ function mbTestPost() {
 }
 
 function mbToggleAutoComment(enabled) {
-  _MOLTBOOK.clearCommentTimer();
+  _MOLTBOOK.clearAutoComment();
   if (!enabled) { _MOLTBOOK.log('Comentários autônomos: OFF'); return; }
   if (!_MOLTBOOK.getKey()) {
     _MOLTBOOK.log('ERRO: conecte uma API key primeiro.');
@@ -11737,8 +11852,7 @@ function mbToggleAutoComment(enabled) {
   var sel = document.getElementById('mb-comment-interval');
   var ms = sel ? parseInt(sel.value, 10) : 600000;
   _MOLTBOOK.log('Comentários autônomos: ON (intervalo ' + (ms/60000) + ' min)');
-  _MOLTBOOK.autoComment();
-  _MOLTBOOK.setCommentTimer(setInterval(_MOLTBOOK.autoComment, ms));
+  _MOLTBOOK.startAutoComment(ms);
 }
 
 function mbTestComment() {
