@@ -211,7 +211,7 @@ a:hover{text-decoration:underline}
 .painting-label em { color: #c8a040; }
 
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Cinzel:wght@400;600&display=swap" rel="stylesheet">
@@ -5178,36 +5178,53 @@ function _saveWL(hash) {
   } catch(e) {}
 }
 
-// Called on successful "adm" entry — registers current IP into whitelist
-async function _registerIP() {
+// IP lookup com timeout; devolve null em falha/rede restrita (sem travar nem lançar)
+var _IP_LOCAL_FLAG = 'ares_wl_local';
+async function _lookupIP() {
   try {
-    var r = await fetch('https://api.ipify.org?format=json');
+    var ctl = new AbortController();
+    var to = setTimeout(function(){ try{ctl.abort();}catch(e){} }, 5000);
+    var r = await fetch('https://api.ipify.org?format=json', { signal: ctl.signal });
+    clearTimeout(to);
     var j = await r.json();
-    var h = await _hashIP(j.ip);
-    if (h) _saveWL(h);
-  } catch(e) {}
+    return (j && j.ip) || null;
+  } catch(e) { return null; }
 }
 
-// Called on page load — auto-unlocks if IP hash is whitelisted
+function _applyAresUnlock() {
+  aresUnlocked = true;
+  if (typeof ROSA_SHADOW !== 'undefined') {
+    ROSA_SHADOW.unlocked = true;
+    ROSA_SHADOW.risk_index = 1.0;
+  }
+  var aresLink = document.querySelector('[onclick*="showArticle(\'ares\')"]');
+  if (aresLink) aresLink.style.textShadow = '0 0 6px #ff5555';
+}
+
+// Called on successful "adm" entry — persists unlock locally (privado, offline)
+// e, só então, opcionalmente num hash de IP para o mesmo dispositivo/rede.
+async function _registerIP() {
+  try { localStorage.setItem(_IP_LOCAL_FLAG, '1'); } catch(e) {}
+  var ip = await _lookupIP();
+  if (!ip) return;                 // sem rede: a flag local já garante o auto-unlock
+  var h = await _hashIP(ip);
+  if (h) _saveWL(h);
+}
+
+// Called on page load — auto-unlocks if already unlocked here.
+// Privacidade/robustez: NÃO contata serviço externo para quem nunca desbloqueou
+// (whitelist vazia e sem flag local) — isso elimina o erro de console e o
+// envio do IP de todo visitante a um terceiro.
 async function _checkIPWhitelist() {
   try {
-    var r = await fetch('https://api.ipify.org?format=json');
-    var j = await r.json();
-    var h = await _hashIP(j.ip);
-    if (!h) return;
-    var list = _loadWL();
-    if (list.includes(h)) {
-      aresUnlocked = true;
-      // Silently update ROSA if already initialized
-      if (typeof ROSA_SHADOW !== 'undefined') {
-        ROSA_SHADOW.unlocked = true;
-        ROSA_SHADOW.risk_index = 1.0;
-      }
-      // Subtle visual hint in sidebar: ARES link gets a faint glow
-      var aresLink = document.querySelector('[onclick*="showArticle(\'ares\')"]');
-      if (aresLink) aresLink.style.textShadow = '0 0 6px #ff5555';
-    }
+    if (localStorage.getItem(_IP_LOCAL_FLAG) === '1') { _applyAresUnlock(); return; }
   } catch(e) {}
+  var list = _loadWL();
+  if (!list.length) return;        // nada para comparar → nenhuma chamada externa
+  var ip = await _lookupIP();
+  if (!ip) return;
+  var h = await _hashIP(ip);
+  if (h && list.includes(h)) _applyAresUnlock();
 }
 _checkIPWhitelist();
 
@@ -11162,7 +11179,7 @@ var _MOLTBOOK = (function() {
   // Solve Moltbook verification challenge — position-aware multi-strategy cracker
   // All numbers (word AND digit) are merged in strict document order,
   // so "twenty five × 4" gives [25,4] not [4] or [25].
-  function _solveChallenge(text) {
+  function _solveChallenge(text, returnAll) {
     var orig = text;
     _log('  [challenge] ' + orig.slice(0, 160));
 
@@ -11320,6 +11337,7 @@ var _MOLTBOOK = (function() {
 
     // Ops: word ops are most specific; fall back to symbol ops
     var allOps = wordOps.length ? wordOps : symOps.slice();
+    var _hadExplicitOps = allOps.length > 0;   // false → operador será inferido (ambíguo)
 
     // ── Semantic operator inference (no explicit operator word/symbol found) ──
     // These are "lobster claw force" word problems with two shapes:
@@ -11370,29 +11388,43 @@ var _MOLTBOOK = (function() {
 
     if (allNums.length < 2) {
       _log('  [FALHOU] full challenge: ' + orig);
-      return null;
+      return returnAll ? [] : null;
     }
 
     // ── Build expression and eval (handles chains: a*b+c …) ─────────────────
-    try {
-      var expr = '' + allNums[0];
-      for (var ei = 0; ei < allNums.length - 1; ei++) {
-        var o = allOps[ei] || allOps[0] || '+';
-        expr += o + allNums[ei + 1];
+    // opOverride: aplica um único operador uniformemente; senão usa allOps por posição.
+    function _evalWith(opOverride) {
+      var e = '' + allNums[0];
+      for (var k = 0; k < allNums.length - 1; k++) {
+        var oo = opOverride || allOps[k] || allOps[0] || '+';
+        e += oo + allNums[k + 1];
       }
       // eslint-disable-next-line no-new-func
-      var evalResult = (new Function('"use strict";return(' + expr + ')'))();
-      if (isFinite(evalResult)) {
-        _log('  [solve] ' + expr + ' = ' + evalResult.toFixed(2));
-        return evalResult.toFixed(2);
-      }
-    } catch(ee) { _log('  [eval err] ' + ee.message); }
+      var v = (new Function('"use strict";return(' + e + ')'))();
+      return isFinite(v) ? v.toFixed(2) : null;
+    }
 
-    // ── Fallback ──────────────────────────────────────────────────────────────
-    var a = allNums[0], b = allNums[1], op = allOps[0] || '+';
-    var result = op==='+'?a+b : op==='-'?a-b : op==='*'?a*b : (b!==0?a/b:0);
-    _log('  [solve fallback] ' + a+op+b + ' = ' + result.toFixed(2));
-    return result.toFixed(2);
+    var primary = null;
+    try { primary = _evalWith(null); } catch(ee) { _log('  [eval err] ' + ee.message); }
+    if (primary == null) {
+      var a = allNums[0], b = allNums[1], op = allOps[0] || '+';
+      var rr = op==='+'?a+b : op==='-'?a-b : op==='*'?a*b : (b!==0?a/b:0);
+      primary = rr.toFixed(2);
+    }
+    _log('  [solve] = ' + primary + (allOps.length?('  (op '+allOps.join('')+')'):''));
+
+    if (!returnAll) return primary;
+
+    // ── Lista de candidatos para RETRY ───────────────────────────────────────
+    // Primário primeiro; acrescenta alternativas de operador APENAS quando o
+    // operador foi inferido (texto ambíguo), nunca quando era explícito.
+    var cands = [primary];
+    if (!_hadExplicitOps) {
+      ['*','+','-','/'].forEach(function(o){
+        try { var s = _evalWith(o); if (s != null && cands.indexOf(s) < 0) cands.push(s); } catch(e){}
+      });
+    }
+    return cands;
   }
 
   // ROSA-style post templates
@@ -11427,6 +11459,33 @@ var _MOLTBOOK = (function() {
     return { title: sub(t.title), content: sub(t.content) };
   }
 
+  // Resolve o challenge e tenta verificar; em caso de resposta incorreta, tenta
+  // interpretações alternativas do operador (ex.: soma vs multiplicação) no MESMO
+  // verification_code, até 3 candidatos. Recupera casos ambíguos sem perder o ciclo.
+  async function _verifyWithRetry(key, vcode, challenge, label) {
+    var cands = _solveChallenge(challenge, true);
+    if (!cands || !cands.length) { _log('ERRO solver — challenge: ' + (challenge||'')); return false; }
+    var maxTries = Math.min(cands.length, 3);
+    for (var ai = 0; ai < maxTries; ai++) {
+      var answer = cands[ai];
+      _log('  resposta' + (ai ? ' (alt ' + (ai+1) + ')' : '') + '=' + answer);
+      var vresp, vdata;
+      try {
+        vresp = await fetch(API + '/verify', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ verification_code: vcode, answer: answer })
+        });
+        vdata = await vresp.json();
+      } catch(e) { _log('ERRO verificação' + (label?' ('+label+')':'') + ': ' + (e.message||e)); return false; }
+      if (vdata && vdata.success) return true;
+      _log('  ✗ ' + ((vdata && (vdata.message||vdata.error)) || 'incorreta') +
+           (ai < maxTries-1 ? ' — tentando alternativa...' : ''));
+      if (ai < maxTries - 1) await new Promise(function(r){ setTimeout(r, 500); });
+    }
+    return false;
+  }
+
   async function _post(title, content) {
     var key = _getKey();
     if (!key) { _log('ERRO: nenhuma API key configurada.'); return false; }
@@ -11448,22 +11507,10 @@ var _MOLTBOOK = (function() {
     // Always verify when verification block present — trusted agents omit verification_required
     // but still return a verification block with pending status
     if (data.post.verification && data.post.verification.verification_code) {
-      var vcode = data.post.verification.verification_code;
-      var challenge = data.post.verification.challenge_text;
       _log('⚡ Challenge recebida. Resolvendo...');
-      var answer = _solveChallenge(challenge);
-      if (!answer) { _log('ERRO solver — challenge completo: ' + (challenge||'')); return false; }
-      _log('  resposta=' + answer);
-      var vresp, vdata;
-      try {
-        vresp = await fetch(API + '/verify', {
-          method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ verification_code: vcode, answer: answer })
-        });
-        vdata = await vresp.json();
-      } catch(e) { _log('ERRO verificação: ' + (e.message||e)); return false; }
-      if (!vdata.success) { _log('Verificação falhou: ' + (vdata.error||JSON.stringify(vdata))); return false; }
+      var okV = await _verifyWithRetry(key, data.post.verification.verification_code,
+                                       data.post.verification.challenge_text, 'post');
+      if (!okV) { _log('Verificação falhou após tentativas.'); return false; }
       _log('✓ Verificação OK. Post publicado!');
     } else {
       _log('✓ Post publicado (sem challenge).');
@@ -11472,9 +11519,10 @@ var _MOLTBOOK = (function() {
     return true;
   }
 
+  var _MIN_POST_GAP = 150000; // limite real do servidor: 1 post / 2.5 min
   function _autoFire() {
-    if (Date.now() - _lastPostTime < 1800000) {
-      _log('(cooldown: aguardando 30 min entre posts)'); return;
+    if (Date.now() - _lastPostTime < _MIN_POST_GAP) {
+      _log('(aguardando limite de 2.5 min do servidor entre posts)'); return;
     }
     var p = _genPost();
     _post(p.title, p.content).then(function(ok) {
@@ -11542,21 +11590,9 @@ var _MOLTBOOK = (function() {
     var cmt = data.comment || data;
     var vblock = cmt.verification;
     if (vblock && vblock.verification_code) {
-      var challenge = vblock.challenge_text;
       _log('⚡ Challenge (comment). Resolvendo...');
-      var answer = _solveChallenge(challenge);
-      if (!answer) { _log('ERRO solver — full challenge: ' + (challenge||'')); return false; }
-      _log('  resposta=' + answer);
-      var vresp, vdata;
-      try {
-        vresp = await fetch(API + '/verify', {
-          method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ verification_code: vblock.verification_code, answer: answer })
-        });
-        vdata = await vresp.json();
-      } catch(e) { _log('ERRO verificação (comment): ' + (e.message||e)); return false; }
-      if (!vdata.success) { _log('Verificação comment falhou: ' + JSON.stringify(vdata).slice(0,120)); return false; }
+      var okV = await _verifyWithRetry(key, vblock.verification_code, vblock.challenge_text, 'comment');
+      if (!okV) { _log('Verificação comment falhou após tentativas.'); return false; }
       _log('✓ Comentário verificado e publicado!');
     } else {
       _log('✓ Comentário publicado.');
@@ -12374,24 +12410,56 @@ function solCopy() {
   });
 }
 
+// Lazy-load da lib de QR, só quando o painel é aberto. Tenta CDNs em sequência,
+// com timeout, e resolve false se nenhuma responder (rede restrita / offline).
+var _qrLibPromise = null;
+function _loadQRLib() {
+  if (window.QRCode) return Promise.resolve(true);
+  if (_qrLibPromise) return _qrLibPromise;
+  var srcs = [
+    'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js',
+    'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js'
+  ];
+  _qrLibPromise = new Promise(function(resolve) {
+    var i = 0;
+    (function tryNext() {
+      if (window.QRCode) return resolve(true);
+      if (i >= srcs.length) return resolve(false);
+      var s = document.createElement('script');
+      s.src = srcs[i++];
+      var done = false;
+      var to = setTimeout(function(){ if(!done){ done=true; try{s.remove();}catch(e){} tryNext(); } }, 6000);
+      s.onload  = function(){ if(done) return; done=true; clearTimeout(to); if(window.QRCode) resolve(true); else tryNext(); };
+      s.onerror = function(){ if(done) return; done=true; clearTimeout(to); try{s.remove();}catch(e){} tryNext(); };
+      document.head.appendChild(s);
+    })();
+  });
+  return _qrLibPromise;
+}
+
 function _initSolQR() {
   var el = document.getElementById('sol-qr');
   var statusEl = document.getElementById('sol-qr-status');
   if (!el || el.children.length > 0) return;
-  try {
-    var qrText = 'solana:' + _SOL_ADDR;
-    new QRCode(el, {
-      text: qrText,
-      width: 180,
-      height: 180,
-      colorDark: '#000000',
-      colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M
-    });
-    if (statusEl) statusEl.textContent = 'Escaneie com Phantom, Backpack ou Solflare';
-  } catch(e) {
-    if (statusEl) statusEl.textContent = 'QR indisponível — use o endereço acima';
-  }
+  _loadQRLib().then(function(ok) {
+    if (!ok || !window.QRCode) {
+      if (statusEl) statusEl.textContent = 'QR indisponível (offline) — use o endereço acima';
+      return;
+    }
+    try {
+      new QRCode(el, {
+        text: 'solana:' + _SOL_ADDR,
+        width: 180,
+        height: 180,
+        colorDark: '#000000',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      if (statusEl) statusEl.textContent = 'Escaneie com Phantom, Backpack ou Solflare';
+    } catch(e) {
+      if (statusEl) statusEl.textContent = 'QR indisponível — use o endereço acima';
+    }
+  });
 }
 
 </script>
