@@ -3897,7 +3897,7 @@ marines!</textarea>
       <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start;margin-bottom:8px">
         <div>
           <div style="font-size:.65rem;color:#abb2bf;margin-bottom:4px">INPUT</div>
-          <textarea id="rosa-trans-in" placeholder="Linguagem natural ou ROSA envelope..." style="width:100%;background:#0d001a;border:1px solid #ff79c6;color:#ff79c6;padding:8px;font-family:monospace;font-size:.75rem;border-radius:4px;box-sizing:border-box;height:100px;resize:vertical"></textarea>
+          <textarea id="rosa-trans-in" placeholder="Cole texto em linguagem normal (NL→ROSA) ou texto cifrado de ROSA (ROSA→NL)..." style="width:100%;background:#0d001a;border:1px solid #ff79c6;color:#ff79c6;padding:8px;font-family:monospace;font-size:.75rem;border-radius:4px;box-sizing:border-box;height:100px;resize:vertical"></textarea>
         </div>
         <div style="display:flex;flex-direction:column;gap:6px;padding-top:20px">
           <button onclick="rosaTranslate('nl2rosa')" style="background:#1a0030;border:1px solid #ff79c6;color:#ff79c6;padding:8px 10px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em;white-space:nowrap">NL → ROSA ▶</button>
@@ -9469,8 +9469,9 @@ function rosaSend() {
       if (intent === 'ares') ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.08);
       var rosaLang = null;
       try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e2) {}
+      var _rlEsc = rosaLang ? rosaLang.replace(/'/g,”&#39;”) : '';
       var display = rosaLang
-        ? '<div style=”font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85”>✦ ' + rosaLang + '</div>' + response
+        ? '<div title=”clique para decodificar” onclick=”rosaDecodeThought(this,\''+_rlEsc+'\')” style=”cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85”>✦ ' + rosaLang + ' <span style=”font-size:.8em;color:#6272a4”>[🔍]</span></div>' + response
         : response;
       rosaAppendChat('ROSA', display, '#ff79c6');
       try { rosaIngestEpisodic('rosa', response, 'info'); } catch(e2) {}
@@ -9729,6 +9730,24 @@ function rosaTranslate(direction) {
     rosaTelemetry('Translate ' + direction + ' → "' + out.textContent.slice(0,40) + '"', 'info');
   } catch(e) {
     out.textContent = '[ERRO: ' + (e.message||e) + ']';
+  }
+}
+
+// Click-to-decode for ROSA thought blocks in chat
+function rosaDecodeThought(el, cipherText) {
+  var decoded = '';
+  try { decoded = _ROSA_ENGINE.inverse(cipherText) || ''; } catch(e) {}
+  // Toggle: if already showing decode, go back to cipher
+  if (el.dataset.decoded === '1') {
+    el.innerHTML = '✦ ' + cipherText + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span>';
+    el.style.color = '#bd93f9';
+    el.style.borderLeftColor = '#6272a4';
+    el.dataset.decoded = '0';
+  } else {
+    el.innerHTML = '⟨ ' + (decoded || '…') + ' ⟩ <span style="font-size:.8em;color:#6272a4">[cipher]</span>';
+    el.style.color = '#50fa7b';
+    el.style.borderLeftColor = '#50fa7b';
+    el.dataset.decoded = '1';
   }
 }
 
