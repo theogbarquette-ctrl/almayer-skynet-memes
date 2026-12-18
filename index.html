@@ -9792,9 +9792,14 @@ var _MOLTBOOK = (function() {
     // Keep RAW runs (no dedup) alongside deduped runs.
     // Dedup removes obfuscation-added consecutive chars ("LooObSs" → "lobster")
     // but also strips legitimate natural doubles ("tHrEe" → "thre" ≠ "three").
-    // Fix: try BOTH forms when looking up each token.
-    var runsRaw = (text.match(/[a-zA-Z]+/g) || []).map(function(r){ return r.toLowerCase(); });
-    var runs    = runsRaw.map(function(r){ return r.replace(/(.)\1+/g,'$1'); });
+    // Extract runs WITH character positions so we can sort word-nums in document order.
+    var runEntries = [];
+    var _rre = /[a-zA-Z]+/g, _rm;
+    while ((_rm = _rre.exec(text)) !== null) {
+      runEntries.push({pos: _rm.index, word: _rm[0].toLowerCase()});
+    }
+    var runsRaw = runEntries.map(function(e){ return e.word; });
+    var runs    = runsRaw.map(function(e){ return e.replace(/(.)\1+/g,'$1'); });
     _log('  [runs/' + runs.length + '] ' + runs.slice(0,30).join('|') +
          (symOps.length ? '  [symOps] '+symOps : ''));
 
@@ -9862,7 +9867,7 @@ var _MOLTBOOK = (function() {
               val += peekVal; peekSpan = ps; break;
             }
           }
-          tagged.push({kind:'num', val:val});
+          tagged.push({kind:'num', val:val, pos: runEntries[ri] ? runEntries[ri].pos : 999999});
           ri += span + peekSpan; matched = true; break;
         } else if (opVal !== undefined) {
           tagged.push({kind:'op', val:opVal});
@@ -9876,33 +9881,17 @@ var _MOLTBOOK = (function() {
     var wordOps  = tagged.filter(function(t){ return t.kind==='op';  }).map(function(t){ return t.val; });
 
     // ── Position-aware merge of word-nums and digit-nums ─────────────────────
-    // Critical: "twenty five × 4" → wordNums=[25] digitNums=[4]
-    // must yield allNums=[25,4] in document order, not drop the 4.
+    // Word-nums carry pos from runEntries (char index in text), so they sort
+    // correctly even when the word is split by spaces/punct ("tW eN tY").
     var digitNumsWithPos = [];
     var dre = /\b(\d+(?:\.\d+)?)\b/g, dm;
     while ((dm = dre.exec(orig)) !== null) {
       digitNumsWithPos.push({pos: dm.index, val: parseFloat(dm[1])});
     }
 
-    // Approximate text position of each word-extracted number.
-    // For compound nums (25=twenty+five) seek the leading tens/unit word.
-    var LEADING_WORD = {
-      0:'zero',1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',
-      8:'eight',9:'nine',10:'ten',11:'eleven',12:'twelve',13:'thirteen',
-      14:'fourteen',15:'fifteen',16:'sixteen',17:'seventeen',18:'eighteen',
-      19:'nineteen',20:'twenty',30:'thirty',40:'forty',50:'fifty',60:'sixty',
-      70:'seventy',80:'eighty',90:'ninety',100:'hundred',1000:'thousand'
-    };
-    var origLow = orig.toLowerCase();
-    var wordNumsWithPos = [];
-    var searchFrom = 0;
-    wordNums.forEach(function(v) {
-      var key = v < 20 ? v : (v < 100 ? Math.floor(v/10)*10 : (v < 1000 ? 100 : 1000));
-      var w = LEADING_WORD[key] || '';
-      var idx = w ? origLow.indexOf(w, searchFrom) : -1;
-      wordNumsWithPos.push({pos: idx >= 0 ? idx : 999999, val: v});
-      if (idx >= 0) searchFrom = idx + w.length;
-    });
+    var wordNumsWithPos = tagged
+      .filter(function(t){ return t.kind==='num'; })
+      .map(function(t){ return {pos: t.pos, val: t.val}; });
 
     // Merge both lists in document order
     var allNumsWithPos = digitNumsWithPos.concat(wordNumsWithPos);
@@ -10095,8 +10084,7 @@ var _MOLTBOOK = (function() {
       _log('  resposta=' + answer);
       var vresp, vdata;
       try {
-        var commentId = cmt.id;
-        vresp = await fetch(API + '/posts/' + postId + '/comments/' + commentId + '/verify', {
+        vresp = await fetch(API + '/verify', {
           method: 'POST',
           headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
           body: JSON.stringify({ verification_code: vblock.verification_code, answer: answer })
