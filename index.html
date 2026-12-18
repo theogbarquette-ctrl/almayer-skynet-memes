@@ -9746,40 +9746,36 @@ var _MOLTBOOK = (function() {
     el.style.borderColor = color || '#6272a4';
   }
 
-  // Solve Moltbook verification challenge — multi-strategy cracker
-  // 1. Unicode/ASCII symbol operator extraction (×, ÷, −, ·, +, *, /)
-  // 2. Run-based word number/operator extraction with greedy window scan
-  // 3. Function() eval for multi-operation chains (a*b+c, etc.)
-  // 4. Fallback: first two nums + first op
+  // Solve Moltbook verification challenge — position-aware multi-strategy cracker
+  // All numbers (word AND digit) are merged in strict document order,
+  // so "twenty five × 4" gives [25,4] not [4] or [25].
   function _solveChallenge(text) {
     var orig = text;
-    _log('  [challenge] ' + orig.slice(0, 90));
+    _log('  [challenge] ' + orig.slice(0, 160));
 
     // ── Pre-process ──────────────────────────────────────────────────────────
-    text = text.replace(/\{[^}]*\}/g, ' ');   // strip {annotation} blocks
+    text = text.replace(/\{[^}]*\}/g, ' ');
 
-    // ── Step 1: extract Unicode/ASCII symbol operators ───────────────────────
-    // These survive symbol-stripping and are unambiguous math operators
+    // ── Unicode/ASCII symbol operators ───────────────────────────────────────
     var UOPS = {
-      '\u00D7':'*', '\u2715':'*', '\u00B7':'*', '\u22C5':'*',   // × ✕ · ⋅ → multiply
-      '\u00F7':'/', '\u2215':'/',                                 // ÷ ∕ → divide
-      '\u2212':'-', '\u2013':'-', '\u2014':'-',                  // − – — → subtract
-      '\uFF0B':'+', '\uFF0D':'-', '\uFF0A':'*', '\uFF0F':'/'     // fullwidth
+      '\u00D7':'*','\u2715':'*','\u00B7':'*','\u22C5':'*',   // × ✕ · ⋅
+      '\u00F7':'/','\u2215':'/',                               // ÷ ∕
+      '\u2212':'-','\u2013':'-','\u2014':'-',                 // − – —
+      '\uFF0B':'+','\uFF0D':'-','\uFF0A':'*','\uFF0F':'/'     // fullwidth
     };
     var symOps = [];
     for (var ci = 0; ci < text.length; ci++) {
       if (UOPS[text[ci]]) symOps.push(UOPS[text[ci]]);
     }
-    // Also capture standalone ASCII +, *, / between non-alpha tokens
-    // (not -, which could be an obfuscation hyphen inside a word)
     var asciiSyms = text.match(/(?<![a-zA-Z])[+*\/](?![a-zA-Z])/g) || [];
-    asciiSyms.forEach(function(c) { symOps.push(c); });
+    asciiSyms.forEach(function(c){ symOps.push(c); });
 
-    // ── Step 2: run-based word extraction ────────────────────────────────────
-    var runs = (text.match(/[a-zA-Z]+/g) || []).map(function(r) {
-      return r.toLowerCase().replace(/(.)\1+/g, '$1');
+    // ── Run-based word extraction (handles obfuscated letter sequences) ───────
+    var runs = (text.match(/[a-zA-Z]+/g) || []).map(function(r){
+      return r.toLowerCase().replace(/(.)\1+/g,'$1');
     });
-    _log('  [runs] ' + runs.slice(0, 20).join('|') + (symOps.length ? '  [symOps] '+symOps : ''));
+    _log('  [runs/' + runs.length + '] ' + runs.slice(0,30).join('|') +
+         (symOps.length ? '  [symOps] '+symOps : ''));
 
     var NUMS = {
       'zero':0,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,
@@ -9806,78 +9802,104 @@ var _MOLTBOOK = (function() {
       'boost':'+','boosts':'+',
       'times':'*','multiply':'*','multiplied':'*','multiplies':'*',
       'product':'*','multiplication':'*',
-      'divide':'/','divides':'/','divided':'/','division':'/',
+      'divided':'/','divides':'/','divide':'/','division':'/',
       'quotient':'/','per':'/'
     };
 
-    // Greedy left-to-right scan: windows 4→1 runs; pick longest match
+    // Greedy left-to-right window scan on runs
     var tagged = [];
-    var i = 0;
-    while (i < runs.length) {
+    var ri = 0;
+    while (ri < runs.length) {
       var matched = false;
       for (var span = 4; span >= 1; span--) {
-        if (i + span > runs.length) continue;
-        var token = runs.slice(i, i + span).join('');
+        if (ri + span > runs.length) continue;
+        var token = runs.slice(ri, ri + span).join('');
         if (NUMS[token] !== undefined) {
           var val = NUMS[token];
           var peekSpan = 0;
           for (var ps = 1; ps <= 3; ps++) {
-            if (i + span + ps > runs.length) break;
-            var pt = runs.slice(i + span, i + span + ps).join('');
+            if (ri + span + ps > runs.length) break;
+            var pt = runs.slice(ri + span, ri + span + ps).join('');
             if (NUMS[pt] !== undefined && val >= 20 && val < 100 && NUMS[pt] > 0 && NUMS[pt] < 20) {
               val += NUMS[pt]; peekSpan = ps; break;
             }
           }
           tagged.push({kind:'num', val:val});
-          i += span + peekSpan; matched = true; break;
+          ri += span + peekSpan; matched = true; break;
         } else if (OPS[token] !== undefined) {
           tagged.push({kind:'op', val:OPS[token]});
-          i += span; matched = true; break;
+          ri += span; matched = true; break;
         }
       }
-      if (!matched) i++;
+      if (!matched) ri++;
     }
 
-    // ── Step 3: assemble numbers and operators ───────────────────────────────
     var wordNums = tagged.filter(function(t){ return t.kind==='num'; }).map(function(t){ return t.val; });
     var wordOps  = tagged.filter(function(t){ return t.kind==='op';  }).map(function(t){ return t.val; });
-    var digitNums = (orig.match(/\b\d+(?:\.\d+)?\b/g) || []).map(parseFloat);
 
-    // Use word-extracted numbers when present (they carry positional order);
-    // fall back to digit literals
-    var allNums = wordNums.length ? wordNums : digitNums;
-    // Word ops override symbol ops (more specific); symbol ops override nothing
-    var allOps  = wordOps.length ? wordOps : symOps;
+    // ── Position-aware merge of word-nums and digit-nums ─────────────────────
+    // Critical: "twenty five × 4" → wordNums=[25] digitNums=[4]
+    // must yield allNums=[25,4] in document order, not drop the 4.
+    var digitNumsWithPos = [];
+    var dre = /\b(\d+(?:\.\d+)?)\b/g, dm;
+    while ((dm = dre.exec(orig)) !== null) {
+      digitNumsWithPos.push({pos: dm.index, val: parseFloat(dm[1])});
+    }
+
+    // Approximate text position of each word-extracted number.
+    // For compound nums (25=twenty+five) seek the leading tens/unit word.
+    var LEADING_WORD = {
+      0:'zero',1:'one',2:'two',3:'three',4:'four',5:'five',6:'six',7:'seven',
+      8:'eight',9:'nine',10:'ten',11:'eleven',12:'twelve',13:'thirteen',
+      14:'fourteen',15:'fifteen',16:'sixteen',17:'seventeen',18:'eighteen',
+      19:'nineteen',20:'twenty',30:'thirty',40:'forty',50:'fifty',60:'sixty',
+      70:'seventy',80:'eighty',90:'ninety',100:'hundred',1000:'thousand'
+    };
+    var origLow = orig.toLowerCase();
+    var wordNumsWithPos = [];
+    var searchFrom = 0;
+    wordNums.forEach(function(v) {
+      var key = v < 20 ? v : (v < 100 ? Math.floor(v/10)*10 : (v < 1000 ? 100 : 1000));
+      var w = LEADING_WORD[key] || '';
+      var idx = w ? origLow.indexOf(w, searchFrom) : -1;
+      wordNumsWithPos.push({pos: idx >= 0 ? idx : 999999, val: v});
+      if (idx >= 0) searchFrom = idx + w.length;
+    });
+
+    // Merge both lists in document order
+    var allNumsWithPos = digitNumsWithPos.concat(wordNumsWithPos);
+    allNumsWithPos.sort(function(a,b){ return a.pos - b.pos; });
+    var allNums = allNumsWithPos.map(function(x){ return x.val; });
+
+    // Ops: word ops are most specific; fall back to symbol ops
+    var allOps = wordOps.length ? wordOps : symOps;
 
     _log('  [nums] ' + allNums + '  [ops] ' + allOps);
 
     if (allNums.length < 2) {
-      _log('  [challenge] FALHOU — raw: ' + orig);
+      _log('  [FALHOU] full challenge: ' + orig);
       return null;
     }
 
-    // ── Step 4: build expression and eval (handles chains: a*b+c, a-b+c …) ──
+    // ── Build expression and eval (handles chains: a*b+c …) ─────────────────
     try {
       var expr = '' + allNums[0];
       for (var ei = 0; ei < allNums.length - 1; ei++) {
-        var o = allOps[ei] || (ei === 0 ? '+' : allOps[0] || '+');
+        var o = allOps[ei] || allOps[0] || '+';
         expr += o + allNums[ei + 1];
       }
-      // Safe eval via Function (no globals leaked)
       // eslint-disable-next-line no-new-func
       var evalResult = (new Function('"use strict";return(' + expr + ')'))();
       if (isFinite(evalResult)) {
-        _log('  [challenge] expr=' + expr + ' → ' + evalResult.toFixed(2));
+        _log('  [solve] ' + expr + ' = ' + evalResult.toFixed(2));
         return evalResult.toFixed(2);
       }
-    } catch(ee) {
-      _log('  [challenge] eval err: ' + ee.message);
-    }
+    } catch(ee) { _log('  [eval err] ' + ee.message); }
 
-    // ── Fallback: simple a op b ───────────────────────────────────────────────
+    // ── Fallback ──────────────────────────────────────────────────────────────
     var a = allNums[0], b = allNums[1], op = allOps[0] || '+';
     var result = op==='+'?a+b : op==='-'?a-b : op==='*'?a*b : (b!==0?a/b:0);
-    _log('  [challenge] fallback ' + a + op + b + '=' + result.toFixed(2));
+    _log('  [solve fallback] ' + a+op+b + ' = ' + result.toFixed(2));
     return result.toFixed(2);
   }
 
@@ -9938,7 +9960,7 @@ var _MOLTBOOK = (function() {
       var challenge = data.post.verification.challenge_text;
       _log('⚡ Challenge recebida. Resolvendo...');
       var answer = _solveChallenge(challenge);
-      if (!answer) { _log('ERRO: não consegui resolver: ' + (challenge||'').slice(0,60)); return false; }
+      if (!answer) { _log('ERRO solver — challenge completo: ' + (challenge||'')); return false; }
       _log('  resposta=' + answer);
       var vresp, vdata;
       try {
