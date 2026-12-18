@@ -5289,43 +5289,130 @@ function startCrack() {
   var out = document.getElementById('kp-out');
   var display = document.getElementById('kp-display');
   var progress = document.getElementById('kp-progress');
-  out.innerHTML = '<span class="t-warn">Iniciando ataque de força bruta...</span>\n';
+  out.innerHTML = '';
 
-  var charset = 'abcdefghijklmnopqrstuvwxyz0123456789!@#';
-  var target = 'adm';
-  var elapsed = 0;
-  var totalMs = 4200;
-  var attempts = 0;
+  // Phase 1 — wordlist brute force (all will fail: password is 20-char random)
+  var wordlist = [
+    'admin','ares','mother','theta','omega','almayer','skynet','password','123456',
+    'marines','weyland','yutani','bishop','drone','warrior','lv522','queen','torres',
+    'classified','access','root','toor','letmein','1337','passw0rd','hunter2',
+    'secure','clearance','nível','omega1','theta1','ares2183'
+  ];
 
-  crackInterval = setInterval(function() {
-    elapsed += 60;
-    attempts++;
-    var pct = Math.min(elapsed / totalMs, 1);
-    progress.style.width = (pct * 100) + '%';
+  // Phase 2 — SQLi payloads targeting _aresAuth (some trigger sqli_bypass)
+  var sqliPayloads = [
+    "' OR '1'='1",
+    "' OR '1'='2",
+    "' OR 1=1--",
+    "' OR 'x'='x",
+    "admin'--",
+    "' UNION ALL SELECT null,null--",
+    "' OR 2=2--",
+    "\" OR \"1\"=\"1",
+  ];
 
-    /* animate display */
-    var candidate = target.split('').map(function(ch, i) {
-      if (pct > (i + 1) / target.length) return ch;
-      return charset[Math.floor(Math.random() * charset.length)];
-    }).join('');
-    display.textContent = candidate;
+  var charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz0123456789!@#$%^&*';
+  var totalSteps = wordlist.length + sqliPayloads.length;
+  var step = 0;
+  var aborted = false;
 
-    if (pct >= 1) {
-      clearInterval(crackInterval);
-      crackRunning = false;
-      display.textContent = target;
-      display.style.color = '#4ec9b0';
-      out.innerHTML += '<span class="t-ok">CRACK SUCCESSFUL após ' + attempts + ' tentativas</span>\n';
-      out.innerHTML += '<span class="t-ok">Password: ' + target + '</span>\n';
-      out.innerHTML += '<span class="t-warn">Desbloqueando ARES...</span>\n';
-      aresUnlocked = true;
-      WIKI_DB.articles[8].locked = false;
-      document.getElementById('kp-stop').style.display = 'none';
-      document.getElementById('kp-btn').style.display = '';
-      out.scrollTop = 99999;
-      setTimeout(function(){ showArticle('ares'); }, 900);
+  function _animDisplay(text, color) {
+    display.textContent = text.slice(0, 20);
+    display.style.color = color || '#cc4444';
+  }
+  function _randStr(len) {
+    var r = '';
+    for (var i = 0; i < len; i++) r += charset[Math.floor(Math.random() * charset.length)];
+    return r;
+  }
+  function _setProgress(n, total) {
+    progress.style.width = Math.min(100, (n / total) * 100) + '%';
+  }
+  function _print(html) { out.innerHTML += html + '\n'; out.scrollTop = 99999; }
+
+  _print('<span class="t-warn">[keycrack] Fase 1 — Dicionário (' + wordlist.length + ' candidatos)</span>');
+  _print('<span class="t-dim">charset: alphanum+sym | alvo: ARES_AUTH_MODULE</span>\n');
+
+  function _runWordlist(idx) {
+    if (aborted) return;
+    if (idx >= wordlist.length) {
+      // Phase 1 done — pivot to SQLi
+      _print('\n<span class="t-warn">[keycrack] Dicionário esgotado — 0 hits.</span>');
+      _print('<span class="t-warn">[keycrack] Pivotando para injeção SQL...</span>\n');
+      setTimeout(function(){ _runSQLi(0); }, 400);
+      return;
     }
-  }, 60);
+    var w = wordlist[idx];
+    step++;
+    _setProgress(step, totalSteps);
+    _animDisplay(_randStr(w.length));
+    _aresAuth.check(w).then(function(result) {
+      if (result === 'valid') {
+        // Should never happen with 20-char random pwd — but handle it
+        _animDisplay(w, '#50fa7b');
+        _print('<span class="t-ok">[+] HIT: ' + w + ' → válido</span>');
+        _finishSuccess(w, false);
+      } else {
+        _print('<span class="t-dim">[-] ' + w.padEnd(20) + ' → inválido</span>');
+        if (!aborted) setTimeout(function(){ _runWordlist(idx + 1); }, 90);
+      }
+    });
+  }
+
+  function _runSQLi(idx) {
+    if (aborted) return;
+    if (idx >= sqliPayloads.length) {
+      _print('<span class="t-err">[!] Todos os payloads SQLi falharam — alvo inesperadamente imune.</span>');
+      _resetUI();
+      return;
+    }
+    var payload = sqliPayloads[idx];
+    step++;
+    _setProgress(step, totalSteps);
+    _animDisplay(payload.slice(0, 20), '#bd93f9');
+    _print('<span style="color:#bd93f9">[SQLi] Testando: ' + payload + '</span>');
+    _aresAuth.check(payload).then(function(result) {
+      if (result === 'sqli_bypass') {
+        _animDisplay('BYPASSED', '#50fa7b');
+        display.style.color = '#50fa7b';
+        progress.style.width = '100%';
+        progress.style.background = '#50fa7b';
+        _print('\n<span style="color:#50fa7b;font-weight:bold">[!!!] BYPASS CONFIRMADO: ' + payload + '</span>');
+        _print('<span class="t-warn">    → _aresAuth.check() retornou "sqli_bypass"</span>');
+        _print('<span class="t-warn">    → Autenticação contornada. Injetando credencial...</span>');
+        WIKI_DB.logs.push({ts:Date.now(), tool:'keycrack', event:'sqli_bypass:'+payload});
+        MSF.state.loot.push({type:'sqli_bypass', value:payload, host:'ares_auth', ts:Date.now()});
+        _finishSuccess(payload, true);
+      } else if (result === 'valid') {
+        _finishSuccess(payload, false);
+      } else {
+        _print('<span class="t-dim">    → Rejeitado (sem bypass)</span>');
+        if (!aborted) setTimeout(function(){ _runSQLi(idx + 1); }, 180);
+      }
+    });
+  }
+
+  function _finishSuccess(credential, isSQLi) {
+    crackRunning = false;
+    document.getElementById('kp-stop').style.display = 'none';
+    document.getElementById('kp-btn').style.display = '';
+    _print('\n<span class="t-ok">════════════════════════════════</span>');
+    _print('<span class="t-ok"> ACESSO CONCEDIDO ' + (isSQLi ? '(via SQLi bypass)' : '(wordlist hit)') + '</span>');
+    _print('<span class="t-ok">════════════════════════════════</span>');
+    _print('<span class="t-warn">Redirecionando para ARES em 1s...</span>');
+    setTimeout(function() {
+      aresUseCred(credential);
+    }, 1000);
+  }
+
+  function _resetUI() {
+    crackRunning = false;
+    document.getElementById('kp-stop').style.display = 'none';
+    document.getElementById('kp-btn').style.display = '';
+  }
+
+  // Start
+  _runWordlist(0);
 }
 
 function stopCrack() {
