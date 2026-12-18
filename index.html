@@ -2346,21 +2346,7 @@ button:hover,.btn:hover,.action-btn:hover{
                 else{inp.value+=k;_xtermInst.write(k);}
               });
             }
-            // patch innerHTML writes to also write to xterm
-            var origSetter = Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML').set;
-            Object.defineProperty(wrap,'innerHTML',{
-              set: function(v){
-                origSetter.call(wrap,v);
-                if(_xtermInst){
-                  var t=wrap.innerText||'';
-                  _xtermInst.clear();
-                  _xtermInst.write(t.replace(/\n/g,'\r\n'));
-                }
-              },
-              get: function(){ return Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML').get.call(wrap); }
-            });
-            var o = document.getElementById('msf-out');
-            if(o){o.innerHTML+='';} // trigger refresh
+            // minimal: just log to xterm when user sends a command (no property redefinition)
           });
         }
 
@@ -2374,8 +2360,7 @@ button:hover,.btn:hover,.action-btn:hover{
           });
         };
 
-        // Auto-load deps silently on page ready
-        (function(){ setTimeout(msfLoadDeps, 1500); })();
+        // deps loaded on demand via SETUP TERMINAL button
         </script>
       </div>
 
@@ -2571,7 +2556,7 @@ button:hover,.btn:hover,.action-btn:hover{
       <!-- ════ /KEYPAD CRACKER ════ -->
 
       <script>
-      (function(){
+      try{(function(){
         var _kInterval=null,_kRunning=false,_kAttempts=0,_kStart=0,_kInput='',_kTarget=null,_kList=[],_kIdx=0,_kTpsLast=0,_kTpsCnt=0,_kMode='auto';
 
         var CP4=['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321','1122','2211','1212','2121','0001','1000','0007','7000','1337','2401','1701','3141','0420','6969','1984','2525','1010','2020','1979','2000','2024','2025','5000','8008','8080','4848','5683','0123','3210','9876','6789','1357','2468','1470','7410','0852','2580'];
@@ -2682,8 +2667,8 @@ button:hover,.btn:hover,.action-btn:hover{
           window.kpadStopCrack();_kInput='';_kAttempts=0;_kTarget=null;_setPct(0);
           $id('kpad-display').textContent='_ _ _ _';$id('kpad-display').style.color='#50fa7b';$id('kpad-display').style.textShadow='0 0 10px #50fa7b';
           $id('kpad-attempts').textContent='0';$id('kpad-tps').textContent='0';$id('kpad-pct').textContent='0%';
-          $id('kpad-out').innerHTML='<span style="color:#3a4055">// configure o alvo e pressione ⚡ CRACK — ou ▶ DEMO para ver como funciona\n</span>';
-          $id('kpad-manual-log').innerHTML='<span style="color:#3a4055">// modo manual — use o teclado acima\n</span>';
+          var _ko=$id('kpad-out');if(_ko)_ko.innerHTML='<span style="color:#3a4055">// configure o alvo e pressione ⚡ CRACK — ou ▶ DEMO para ver como funciona\n</span>';
+          var _ml=$id('kpad-manual-log');if(_ml)_ml.innerHTML='<span style="color:#3a4055">// modo manual — use o teclado acima\n</span>';
           _setBadge('IDLE','#6272a4');_setMsg(' ','#8be9fd');
         };
 
@@ -2705,10 +2690,10 @@ button:hover,.btn:hover,.action-btn:hover{
           // flash border
           sel.style.borderColor='#50fa7b';setTimeout(function(){sel.style.borderColor='#3a4055';},400);
         });
-        $id('kpad-digits').addEventListener('change',function(){if(!_kRunning){var d=parseInt(this.value)||4,ph='';for(var i=0;i<d;i++)ph+='_'+(i<d-1?' ':'');$id('kpad-display').textContent=ph;}});
+        $id('kpad-digits').addEventListener('change',function(){if(!_kRunning){var d=parseInt(this.value)||4,ph='';for(var i=0;i<d;i++)ph+='_'+(i<d-1?' ':'');var disp=$id('kpad-display');if(disp)disp.textContent=ph;}});
         // init: pre-fill PIN for default target
-        (function(){var sel=$id('kpad-target-sel');if(!sel)return;var opt=sel.options[0];var pin=opt&&opt.getAttribute('data-pin')||'';$id('kpad-pin-target').value=pin;var h=$id('kpad-target-hint');if(h&&pin)h.textContent='🔒 '+opt.value+' — PIN configurado ('+pin.length+' dígitos)';})();
-      })();
+        try{var _sel=$id('kpad-target-sel');if(_sel&&_sel.options[0]){var _opt=_sel.options[0];var _pin=_opt.getAttribute('data-pin')||'';var _pt=$id('kpad-pin-target');if(_pt)_pt.value=_pin;var _h=$id('kpad-target-hint');if(_h&&_pin)_h.textContent='🔒 '+_opt.value+' — PIN configurado ('+_pin.length+' dígitos)';}}catch(e){}
+      })();}catch(e){console.warn('[kpad] init error:',e);}
       </script>
 
     <!-- ════════════════ /ARTICLE: MSF ════════════════ -->
