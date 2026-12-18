@@ -2079,6 +2079,7 @@ button:hover,.btn:hover,.action-btn:hover{
               <input id="msf-rpc-port" type="text" placeholder="55553" autocomplete="off" style="width:60px;background:#020a02;border:1px solid #3a5a3a;color:#50fa7b;padding:5px 7px;font-family:monospace;font-size:.7rem;outline:none">
               <button onclick="msfAutoConnect()" style="background:#041a04;border:2px solid #50fa7b;color:#50fa7b;padding:5px 14px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">🔄 AUTO-CONECTAR</button>
               <button onclick="msfBruteToggle()" id="msf-brute-btn" style="background:#1a0804;border:1px solid #ffb86c;color:#ffb86c;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer">🔑 BRUTE PASS</button>
+              <button onclick="msfDeepSyncKali()" style="background:#041414;border:1px solid #8be9fd;color:#8be9fd;padding:5px 11px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Baixa módulos, exploits, payloads e DB do Kali real">🔄 DEEP SYNC</button>
               <button onclick="msfKaliDisconnect()" style="background:#1a0404;border:1px solid #ff5555;color:#ff5555;padding:5px 10px;font-family:monospace;font-size:.7rem;cursor:pointer">✕</button>
             </div>
             <!-- brute force panel -->
@@ -2112,6 +2113,7 @@ button:hover,.btn:hover,.action-btn:hover{
             <button onclick="msfQuickLoot()" style="background:#04060a;border:1px solid #f1fa8c;color:#f1fa8c;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🏆 LOOT</button>
             <button onclick="msfQuickCreds()" style="background:#04060a;border:1px solid #ff79c6;color:#ff79c6;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem">🔐 CREDS</button>
             <button onclick="msfQuickAll()" style="background:#0a0a04;border:2px solid #f1fa8c;color:#f1fa8c;padding:4px 14px;font-family:monospace;cursor:pointer;font-size:.68rem;font-weight:bold">⚡ SYNC TUDO</button>
+            <button onclick="msfUpgradeTerminal()" style="background:#04060a;border:1px solid #bd93f9;color:#bd93f9;padding:4px 11px;font-family:monospace;cursor:pointer;font-size:.66rem" title="Carrega xterm.js e melhora o terminal">🔧 SETUP TERMINAL</button>
           </div>
         </div>
         <script>
@@ -2275,6 +2277,105 @@ button:hover,.btn:hover,.action-btn:hover{
           setTimeout(function(){var o=document.getElementById('msf-out');MSF.exec('hosts',o);},1400);
           setTimeout(function(){var o=document.getElementById('msf-out');MSF.exec('services',o);},1700);
         };
+
+        // ── DEPENDENCY AUTO-LOADER ──
+        var _msfDepsLoaded = false;
+        var _xtermInst = null;
+
+        function msfLoadDeps(cb) {
+          if (_msfDepsLoaded) { cb && cb(); return; }
+          var o = document.getElementById('msf-out');
+          function log(s){ if(o){o.innerHTML+=s;o.scrollTop=99999;} }
+          log('<span style="color:#8be9fd">[*] Carregando dependências do terminal...\n</span>');
+          var pending = 2;
+          function done(){ pending--; if(pending<=0){ _msfDepsLoaded=true; log('<span style="color:#50fa7b">[+] Dependências carregadas\n</span>'); cb&&cb(); } }
+          // xterm.js CSS
+          if (!document.getElementById('xterm-css')) {
+            var link = document.createElement('link');
+            link.id = 'xterm-css'; link.rel = 'stylesheet';
+            link.href = 'https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css';
+            document.head.appendChild(link);
+          }
+          // xterm.js
+          if (window.Terminal) { done(); } else {
+            var s1 = document.createElement('script');
+            s1.src = 'https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js';
+            s1.onload = function(){ log('<span style="color:#50fa7b">[+] xterm.js loaded\n</span>'); done(); };
+            s1.onerror = function(){ log('<span style="color:#ff5555">[-] xterm.js unavailable — using built-in terminal\n</span>'); done(); };
+            document.head.appendChild(s1);
+          }
+          // xterm fit addon
+          var s2 = document.createElement('script');
+          s2.src = 'https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js';
+          s2.onload = done; s2.onerror = done;
+          document.head.appendChild(s2);
+        }
+
+        function msfUpgradeTerminal() {
+          msfLoadDeps(function(){
+            if (!window.Terminal) return; // CDN unavailable — built-in terminal stays
+            var wrap = document.getElementById('msf-out');
+            if (!wrap || wrap.dataset.xterm) return;
+            var parent = wrap.parentNode;
+            var container = document.createElement('div');
+            container.id = 'msf-xterm-wrap';
+            container.style.cssText = 'height:320px;background:#000;border:1px solid #1a2235;';
+            parent.insertBefore(container, wrap);
+            wrap.style.display = 'none';
+            wrap.dataset.xterm = '1';
+            _xtermInst = new Terminal({
+              theme:{background:'#000',foreground:'#ce9178',cursor:'#50fa7b',selectionBackground:'#44475a'},
+              fontFamily:'\'JetBrains Mono\',\'Fira Code\',monospace', fontSize:12,
+              convertEol:true, scrollback:3000, cursorBlink:true
+            });
+            var fitAddon = window.FitAddon ? new FitAddon.FitAddon() : null;
+            if (fitAddon) _xtermInst.loadAddon(fitAddon);
+            _xtermInst.open(container);
+            if (fitAddon) fitAddon.fit();
+            // replay existing terminal history
+            var txt = wrap.innerText || wrap.textContent;
+            if (txt) _xtermInst.write(txt.replace(/\n/g,'\r\n'));
+            _xtermInst.write('\r\n\x1b[32m[+] Terminal xterm.js ativo\x1b[0m\r\n');
+            // route input
+            var inp = document.getElementById('msf-in');
+            if (inp) {
+              _xtermInst.onKey(function(ev){
+                var k = ev.key;
+                if(k==='\r'){inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));}
+                else if(k==='\x7f'){inp.value=inp.value.slice(0,-1);_xtermInst.write('\b \b');}
+                else{inp.value+=k;_xtermInst.write(k);}
+              });
+            }
+            // patch innerHTML writes to also write to xterm
+            var origSetter = Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML').set;
+            Object.defineProperty(wrap,'innerHTML',{
+              set: function(v){
+                origSetter.call(wrap,v);
+                if(_xtermInst){
+                  var t=wrap.innerText||'';
+                  _xtermInst.clear();
+                  _xtermInst.write(t.replace(/\n/g,'\r\n'));
+                }
+              },
+              get: function(){ return Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML').get.call(wrap); }
+            });
+            var o = document.getElementById('msf-out');
+            if(o){o.innerHTML+='';} // trigger refresh
+          });
+        }
+
+        window.msfDeepSyncKali=function(){
+          var o=document.getElementById('msf-out');
+          function log(s){if(o){o.innerHTML+=s;o.scrollTop=99999;}}
+          if(!_MSF_RPC.connected){log('<span style="color:#ff5555">[-] Conecte ao Kali real primeiro\n</span>');return;}
+          log('<span style="color:#8be9fd">[*] DEEP SYNC — baixando dados do Kali...\n</span>');
+          _MSF_RPC.syncDB(function(){
+            log('<span style="color:#50fa7b">[+] Deep sync completo — banco de dados atualizado\n</span>');
+          });
+        };
+
+        // Auto-load deps silently on page ready
+        (function(){ setTimeout(msfLoadDeps, 1500); })();
         </script>
       </div>
 
@@ -6291,6 +6392,11 @@ var _MSF_RPC = (function() {
       _api('console.create', [], function(cr) {
         if (!cr.error) { _cid=String(cr.id); localStorage.setItem(LS.cid, _cid); }
         _setStatus('CONECTADO','#50fa7b');
+        var out=document.getElementById('msf-out');
+        if(out){out.innerHTML+='<span style="color:#50fa7b">[*] Sincronizando banco de dados Kali...\n</span>';out.scrollTop=99999;}
+        setTimeout(function(){ syncDB(function(){
+          if(out){out.innerHTML+='<span style="color:#50fa7b">[+] Sync completo — terminal pronto\n</span>';out.scrollTop=99999;}
+        }); }, 300);
         cb && cb(true);
       });
     });
@@ -6319,20 +6425,67 @@ var _MSF_RPC = (function() {
     });
   }
 
-  function syncDB() {
+  function syncDB(deepCb) {
     if (!_connected) return;
     var out=document.getElementById('msf-out');
     function log(s){ if(out){out.innerHTML+=s;out.scrollTop=99999;} }
+    var done={};var total=6;
+    function tick(k){done[k]=1;if(deepCb&&Object.keys(done).length>=total)deepCb();}
+    // core version
+    _api('core.version',[], function(r){
+      if(!r.error&&r.version){
+        var banner=document.querySelector('.msf-banner-version');
+        if(banner)banner.textContent='Metasploit '+r.version+(r.ruby?' (Ruby '+r.ruby+')':'');
+        log('<span style="color:#8be9fd">[+] Framework: '+r.version+'</span>\n');
+      }tick('ver');
+    });
+    // modules
+    _api('module.exploits',[], function(r){
+      if(!r.error&&r.modules){
+        var cnt=r.modules.length;
+        MSF.state._realExploitCount=cnt;
+        // update banner line if present
+        var be=document.querySelector('.msf-banner-exploits');if(be)be.textContent=cnt+' exploits';
+        log('<span style="color:#50fa7b">[+] exploits: '+cnt+'</span>\n');
+      }tick('exp');
+    });
+    _api('module.payloads',[], function(r){
+      if(!r.error&&r.modules){
+        var cnt=r.modules.length;MSF.state._realPayloadCount=cnt;
+        var bp=document.querySelector('.msf-banner-payloads');if(bp)bp.textContent=cnt+' payloads';
+        log('<span style="color:#50fa7b">[+] payloads: '+cnt+'</span>\n');
+      }tick('pay');
+    });
+    _api('module.auxiliary',[], function(r){
+      if(!r.error&&r.modules){
+        var cnt=r.modules.length;MSF.state._realAuxCount=cnt;
+        var ba=document.querySelector('.msf-banner-auxiliary');if(ba)ba.textContent=cnt+' auxiliary';
+        log('<span style="color:#50fa7b">[+] auxiliary: '+cnt+'</span>\n');
+      }tick('aux');
+    });
+    // db
     _api('db.hosts',[], function(r){
-      if(!r.error&&r.hosts){ MSF.state.hosts=(r.hosts||[]).map(function(h){return{ip:h.address,hostname:h.name||h.address,os:h.os_name||'unknown',state:h.state||'alive'};}); log('<span style="color:#50fa7b">[*] hosts: '+r.hosts.length+'</span>\n'); }
+      if(!r.error&&r.hosts){
+        MSF.state.hosts=(r.hosts||[]).map(function(h){return{address:h.address,name:h.name||h.address,os:h.os_name||h.os_flavor||'unknown',state:h.state||'up'};});
+        log('<span style="color:#50fa7b">[+] hosts: '+r.hosts.length+'</span>\n');
+      }tick('hst');
     });
     _api('db.services',[], function(r){
-      if(!r.error&&r.services){ MSF.state.services=(r.services||[]).map(function(s){return{host:s.host||s.addresses,port:s.port,name:s.name||'unknown',state:s.state||'open'};}); log('<span style="color:#50fa7b">[*] services: '+r.services.length+'</span>\n'); }
+      if(!r.error&&r.services){
+        MSF.state.services=(r.services||[]).map(function(s){return{host:s.host,port:s.port,service:s.name||'unknown',version:s.info||s.version||'',state:s.state||'open'};});
+        log('<span style="color:#50fa7b">[+] services: '+r.services.length+'</span>\n');
+      }tick('svc');
     });
     _api('session.list',[], function(r){
-      if(!r.error&&r.sessions){MSF.state.sessions=Object.keys(r.sessions||{}).map(function(id){var s=r.sessions[id];return{id:parseInt(id),type:s.type,host:s.tunnel_peer||s.session_host||'?',arch:s.arch||'?',platform:s.platform||'?',user:s.username||'?',status:'active'};});log('<span style="color:#50fa7b">[*] sessions: '+Object.keys(r.sessions).length+'</span>\n');}
+      if(!r.error){
+        var sessions=r.sessions||r||{};
+        MSF.state.sessions=Object.keys(sessions).map(function(id){var s=sessions[id];return{id:parseInt(id),type:s.type||'shell',host:s.tunnel_peer||s.session_host||'?',arch:s.arch||'?',platform:s.platform||'?',user:s.username||'system',status:'active'};});
+        log('<span style="color:#50fa7b">[+] sessions: '+MSF.state.sessions.length+'</span>\n');
+      }
     });
-    _api('job.list',[], function(r){ if(!r.error&&r.jobs){MSF.state.jobs=r.jobs;log('<span style="color:#50fa7b">[*] jobs: '+Object.keys(r.jobs).length+'</span>\n');} });
+    _api('job.list',[], function(r){
+      if(!r.error){var jobs=r.jobs||r||{};MSF.state.jobs=jobs;log('<span style="color:#50fa7b">[+] jobs: '+Object.keys(jobs).length+'</span>\n');}
+    });
   }
 
   // Auto-load stored config
