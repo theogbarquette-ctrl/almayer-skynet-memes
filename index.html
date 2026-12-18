@@ -6616,9 +6616,14 @@ var MSF = {
       MSF.state.historyIdx = MSF.state.history.length;
       out.innerHTML += '<span class="t-dim">' + MSF.getPrompt() + ' </span><span style="color:#ce9178">' + cmd.replace(/</g,'&lt;') + '</span>\n';
       out.scrollTop = 99999;
-      _MSF_RPC.exec(cmd, function(html){ out.innerHTML += html; out.scrollTop = 99999; }, function(){
-        inp.disabled = false; inp.focus();
-        document.getElementById('msf-prompt').textContent = MSF.getPrompt();
+      var _finished = false;
+      function reEnable(){ if(_finished) return; _finished = true; inp.disabled = false; inp.focus(); var pe=document.getElementById('msf-prompt'); if(pe) pe.textContent = MSF.getPrompt(); }
+      // watchdog: never leave the input disabled, even if exec never calls back
+      var _wd = setTimeout(function(){ out.innerHTML += '<span style="color:#ff5555">[-] Sem resposta do servidor — terminal liberado\n</span>'; out.scrollTop=99999; reEnable(); }, 40000);
+      _MSF_RPC.exec(cmd, function(html){ out.innerHTML += html; out.scrollTop = 99999; }, function(err){
+        clearTimeout(_wd);
+        if (err && err !== 'timeout') { out.innerHTML += '<span style="color:#ff5555">[-] '+String(err).replace(/</g,'&lt;')+'\n</span>'; out.scrollTop=99999; }
+        reEnable();
       });
     } else {
       MSF.exec(cmd, out);
@@ -6647,12 +6652,21 @@ var _MSF_RPC = (function() {
     var body = [method];
     if (method !== 'auth.login' && _token) body.push(_token);
     if (args && args.length) body = body.concat(args);
-    fetch(endpoint, { method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(body) })
+    var done = false;
+    function finish(res){ if(done) return; done = true; cb(res); }
+    // hard timeout so a hanging server never freezes the terminal
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function(){
+      if (ctrl) try { ctrl.abort(); } catch(e){}
+      finish({ error:true, error_message:'timeout', timeout:true });
+    }, 8000);
+    fetch(endpoint, { method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'}, body:JSON.stringify(body), signal: ctrl?ctrl.signal:undefined })
       .then(function(r){ return r.json(); })
-      .then(cb)
+      .then(function(d){ clearTimeout(timer); finish(d); })
       .catch(function(e){
+        clearTimeout(timer);
         var msg = String(e.message||e);
-        cb({ error:true, error_message:msg, cors: msg.indexOf('fetch')>=0||msg.indexOf('NetworkError')>=0 });
+        finish({ error:true, error_message:msg, cors: msg.indexOf('fetch')>=0||msg.indexOf('NetworkError')>=0||msg.indexOf('Failed')>=0 });
       });
   }
 
@@ -6794,13 +6808,16 @@ var _MSF_RPC = (function() {
     });
   }
 
-  // Auto-load stored config
+  // Auto-load stored config — validate BEFORE marking connected
   (function(){
     var t=localStorage.getItem(LS.token), u=localStorage.getItem(LS.url), c=localStorage.getItem(LS.cid);
-    if(t&&u){ _token=t; _url=u; _connected=true; if(c) _cid=c;
+    if(t&&u){
+      // tentatively set url+token so _api can validate, but keep connected=false
+      _token=t; _url=u; if(c) _cid=c; _connected=false;
+      _setStatus('VALIDANDO...','#ffb86c');
       _api('core.version',[], function(r){
-        if(r.error){ _connected=false; _token=''; localStorage.removeItem(LS.token); _setStatus('SESSÃO EXPIRADA','#ff5555'); }
-        else { _setStatus('CONECTADO','#50fa7b'); }
+        if(r.error){ _connected=false; _token=''; _cid=null; localStorage.removeItem(LS.token); localStorage.removeItem(LS.cid); _setStatus('DESCONECTADO','#6272a4'); }
+        else { _connected=true; _setStatus('CONECTADO','#50fa7b'); }
       });
     }
   })();
