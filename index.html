@@ -11565,6 +11565,9 @@ var ROSA_TRUST = {
     if (!container) return;
     
     var t = ROSA_BRAIN.trust;
+    if (window.CAMPAIGN && CAMPAIGN.state) {
+      CAMPAIGN.state.rosaTrust = t;
+    }
     var tier = this.getTier();
     var hist = ROSA_BRAIN.trust_history.slice(-5).map(function(h){ 
       return '<span style="color:' + (h.delta>=0?'#50fa7b':'#ff5555') + '">' + h.cycle + ':' + h.trust + '%(' + (h.delta>=0?'+':'') + h.delta + ')' + '</span>';
@@ -14728,7 +14731,7 @@ var DYNAMIC_EVENTS = {
   check: function() {
     if (Math.random() > 0.15) return; // 15% chance per check
     var available = this.events.filter(function(e) {
-      var trustOk = (ROSA_TRUST.state && ROSA_TRUST.state.trust >= e.minTrust) || e.minTrust === 0;
+      var trustOk = (typeof ROSA_BRAIN !== 'undefined' && ROSA_BRAIN.trust >= e.minTrust) || e.minTrust === 0;
       var cdOk = !this.lastFired[e.id] || (Date.now() - this.lastFired[e.id] > e.cooldown);
       return trustOk && cdOk;
     }, this);
