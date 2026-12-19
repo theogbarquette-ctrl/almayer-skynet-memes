@@ -6760,7 +6760,7 @@ var MSF = {
       print(''); print(row('t-ok','Database Commands'));
       [['db_status','DB connection status'],['hosts','List hosts'],['services','List services'],['vulns','List vulns'],['creds','List credentials'],['loot','List loot'],['db_nmap <target>','Run nmap → DB'],['spool off|<file>','Log output to file']].forEach(function(c){print('  '+c[0].padEnd(22)+c[1]);});
       print(''); print(row('t-ok','Utility Commands (computação REAL no navegador)'));
-      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
+      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
       return;
     }
     if (cmd === 'clear') { out.innerHTML = ''; return; }
@@ -6975,6 +6975,40 @@ var MSF = {
         print(row('t-ok','[JSON valido]'));
         JSON.stringify(parsed,null,2).split('\n').forEach(function(ln){ print(row('t-dim', ln )); });
       } catch(e){ print(row('t-err','[-] JSON invalido: '+e.message)); }
+      return;
+    }
+
+    if (cmd === 'challenge') {
+      var ctext = restAfter(1);
+      if (!ctext) { print(row('t-err','[-] uso: challenge <texto do desafio moltbook>')); return; }
+      if (typeof _MOLTBOOK === 'undefined' || !_MOLTBOOK.solve) { print(row('t-err','[-] solver indisponivel')); return; }
+      try {
+        var cc = _MOLTBOOK.solve(ctext, true);
+        var cp = _MOLTBOOK.lastParse();
+        print(row('t-ok','[solver sandbox] ')+row('t-dim', ctext.slice(0,120) ));
+        print(row('t-dim','  nums       : ')+row('t-ok', JSON.stringify(cp.nums||[]) ));
+        print(row('t-dim','  ops        : ')+row('t-ok', JSON.stringify(cp.ops||[]) ));
+        print(row('t-dim','  cue        : ')+row('t-ok', (cp.cue||'-') ));
+        print(row('t-dim','  confianca  : ')+row((cp.confidence==='high'?'t-ok':cp.confidence==='none'?'t-err':'t-warn'), (cp.confidence||'-') ));
+        print(row('t-dim','  candidatos : ')+row('t-ok', JSON.stringify((cc||[]).slice(0,5)) ));
+        print(row('t-dim','  resposta   : ')+row('t-ok', (cp.answer==null?'(nenhuma)':cp.answer) ));
+      } catch(e){ print(row('t-err','[-] erro no solver: '+(e.message||e))); }
+      return;
+    }
+
+    if (cmd === 'mbfails') {
+      if (typeof _MOLTBOOK === 'undefined' || !_MOLTBOOK.getFails) { print(row('t-err','[-] telemetria indisponivel')); return; }
+      var sub = (parts[1]||'').trim().toLowerCase();
+      if (sub === 'clear') { _MOLTBOOK.clearFails(); print(row('t-ok','[+] log de falhas limpo')); return; }
+      var fails = _MOLTBOOK.getFails();
+      if (!fails.length) { print(row('t-ok','[+] nenhuma falha registrada')); return; }
+      print(row('t-ok','[mbfails] '+fails.length+' registro(s) — mais recentes primeiro:'));
+      fails.slice().reverse().slice(0,20).forEach(function(f,i){
+        print(row('t-warn','  #'+(i+1)+' ')+row('t-dim', (f.ts||'')+'  ['+(f.label||'?')+']  '+(f.reason||'?')+'  conf='+(f.confidence||'-') ));
+        if (f.challenge) print(row('t-dim','      desafio: '+String(f.challenge).slice(0,100) ));
+        if (f.nums)      print(row('t-dim','      nums='+JSON.stringify(f.nums)+' ops='+JSON.stringify(f.ops||[])+(f.tried?' tentou='+JSON.stringify(f.tried):'')+(f.verdict?' veredito='+f.verdict:'') ));
+      });
+      print(row('t-dim','  (use "mbfails clear" para limpar)'));
       return;
     }
 
@@ -7321,7 +7355,7 @@ var MSF = {
   },
 
   tabComplete: function(partial) {
-    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json'];
+    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails'];
     var allMods=Object.keys(this.exploits).map(function(k){return 'exploit/'+k;})
       .concat(Object.keys(this.auxiliary).map(function(k){return 'auxiliary/'+k;}))
       .concat(Object.keys(this.post).map(function(k){return 'post/'+k;}));
@@ -11788,6 +11822,21 @@ var _MOLTBOOK = (function() {
 
   // #5 — rastreador de saúde do motor autônomo
   var _health = { ok:0, fail:0, lastErr:'' };
+  // ── Telemetria de falhas + metadados do último parse (fecha o loop de qualidade) ──
+  var _lastParse = { answer:null, candidates:[], nums:[], ops:[], confidence:'none', cue:'' };
+  var _FAIL_KEY = 'mb_fail_log';
+  function _recordFail(label, challenge, info) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(_FAIL_KEY) || '[]');
+      arr.push({ t:new Date().toISOString(), label:label||'', challenge:String(challenge||'').slice(0,400),
+                 nums:(info&&info.nums)||[], ops:(info&&info.ops)||[], confidence:(info&&info.confidence)||'',
+                 tried:(info&&info.tried)||[], verdict:(info&&info.verdict)||'', reason:(info&&info.reason)||'' });
+      while (arr.length > 80) arr.shift();
+      localStorage.setItem(_FAIL_KEY, JSON.stringify(arr));
+    } catch(e){}
+  }
+  function _getFails(){ try { return JSON.parse(localStorage.getItem(_FAIL_KEY) || '[]'); } catch(e){ return []; } }
+  function _clearFails(){ try { localStorage.removeItem(_FAIL_KEY); } catch(e){} }
   function _recordHealth(success, err) {
     if (success) _health.ok++;
     else { _health.fail++; if (err) _health.lastErr = String(err).slice(0,80); }
@@ -12089,17 +12138,18 @@ var _MOLTBOOK = (function() {
     //                   cue: "each", "per", "uses N claws", "N claws"
     // Match cues on the deduped `runs` (obfuscation-tolerant: "ClAwWs"→"claws").
     // ── Semantic operator inference on `cat` (splits/doubles/punct removed) ──
+    var _cue = '';
     if (allOps.length === 0) {
       if (/shared|splitacross|divid|amongst?|perclawacross|acrosclaws?/.test(cat) || (/perclaw/.test(cat) && /across|shared|split|divid/.test(cat)))
-        allOps = ['/'];
+        { allOps = ['/']; _cue = 'div'; }
       else if (/otherclaws?|secondclaws?|firstclaws?|combined|together|altogether|sumof/.test(cat))
-        allOps = ['+'];
+        { allOps = ['+']; _cue = 'add'; }
       else if (/lost|leaked|drained|reduced|decreased|dropped|fell|remain|remaining|leftover|isleft|whatisleft|minus|subtract|takeaway|takenaway/.test(cat))
-        allOps = ['-'];
+        { allOps = ['-']; _cue = 'sub'; }
       else if (/uses?|each|apiece|twice|double|triple|permove|perstrike|torque|product/.test(cat) || /(two|thre|four|five|six|seven|eight|nine|ten)claws/.test(cat))
-        allOps = ['*'];
+        { allOps = ['*']; _cue = 'mul'; }
       else
-        allOps = ['+'];
+        { allOps = ['+']; _cue = 'default'; }
     }
 
     // ── Noise-number removal ────────────────────────────────────────────────
@@ -12132,6 +12182,7 @@ var _MOLTBOOK = (function() {
     _log('  [nums] ' + allNums + '  [ops] ' + allOps);
 
     if (allNums.length < 2) {
+      _lastParse = { answer:null, candidates:[], nums:allNums.slice(), ops:allOps.slice(), confidence:'none', cue:(_cue||'insuf') };
       _log('  [FALHOU] full challenge: ' + orig);
       return returnAll ? [] : null;
     }
@@ -12158,8 +12209,6 @@ var _MOLTBOOK = (function() {
     }
     _log('  [solve] = ' + primary + (allOps.length?('  (op '+allOps.join('')+')'):''));
 
-    if (!returnAll) return primary;
-
     // ── Lista de candidatos para RETRY ───────────────────────────────────────
     // Primário primeiro; acrescenta alternativas de operador APENAS quando o
     // operador foi inferido (texto ambíguo), nunca quando era explícito.
@@ -12169,7 +12218,16 @@ var _MOLTBOOK = (function() {
         try { var s = _evalWith(o); if (s != null && cands.indexOf(s) < 0) cands.push(s); } catch(e){}
       });
     }
-    return cands;
+    // Metadados do último parse — telemetria, sandbox e guard de confiança.
+    // Confiança: 'high' = operador explícito (símbolo/palavra); 'medium' = inferido
+    // por pista semântica (other claw/shared/lost/uses…); 'low' = additivo por padrão
+    // sem nenhuma pista (palpite mais arriscado).
+    _lastParse = {
+      answer: primary, candidates: cands.slice(), nums: allNums.slice(), ops: allOps.slice(),
+      confidence: _hadExplicitOps ? 'high' : (_cue && _cue !== 'default') ? 'medium' : 'low',
+      cue: _hadExplicitOps ? '(explicit)' : (_cue || '')
+    };
+    return returnAll ? cands : primary;
   }
 
   // ROSA-style post templates
@@ -12218,8 +12276,17 @@ var _MOLTBOOK = (function() {
   // verification_code, até 3 candidatos. Recupera casos ambíguos sem perder o ciclo.
   async function _verifyWithRetry(key, vcode, challenge, label) {
     var cands = _solveChallenge(challenge, true);
-    if (!cands || !cands.length) { _log('ERRO solver — challenge: ' + (challenge||'')); return false; }
+    var meta = _lastParse;
+    // Guard de confiança: parse insuficiente (<2 números) → não chuta, só registra.
+    if (!cands || !cands.length) {
+      _log('ERRO solver — challenge: ' + (challenge||''));
+      _recordFail(label, challenge, { reason:'parse', nums:meta.nums, ops:meta.ops, confidence:'none' });
+      return false;
+    }
+    _log('  [parse] nums=' + JSON.stringify(meta.nums) + ' ops=' + JSON.stringify(meta.ops) +
+         ' conf=' + meta.confidence + (meta.cue?(' cue='+meta.cue):''));
     var maxTries = Math.min(cands.length, 3);
+    var lastVerdict = '';
     for (var ai = 0; ai < maxTries; ai++) {
       var answer = cands[ai];
       _log('  resposta' + (ai ? ' (alt ' + (ai+1) + ')' : '') + '=' + answer);
@@ -12231,12 +12298,20 @@ var _MOLTBOOK = (function() {
           body: JSON.stringify({ verification_code: vcode, answer: answer })
         });
         vdata = await vresp.json();
-      } catch(e) { _log('ERRO verificação' + (label?' ('+label+')':'') + ': ' + (e.message||e)); return false; }
+      } catch(e) {
+        _log('ERRO verificação' + (label?' ('+label+')':'') + ': ' + (e.message||e));
+        _recordFail(label, challenge, { reason:'network', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:cands.slice(0,ai+1), verdict:(e.message||''+e) });
+        return false;
+      }
       if (vdata && vdata.success) return true;
-      _log('  ✗ ' + ((vdata && (vdata.message||vdata.error)) || 'incorreta') +
-           (ai < maxTries-1 ? ' — tentando alternativa...' : ''));
+      lastVerdict = (vdata && (vdata.message||vdata.error)) || 'incorreta';
+      // Após uma resposta errada o servidor marca "already answered" e queima o
+      // código: tentar alternativas é inútil, então abortamos imediatamente.
+      if (/already/i.test(lastVerdict)) { _log('  ✗ ' + lastVerdict + ' — código consumido, abortando retry'); break; }
+      _log('  ✗ ' + lastVerdict + (ai < maxTries-1 ? ' — tentando alternativa...' : ''));
       if (ai < maxTries - 1) await new Promise(function(r){ setTimeout(r, 500); });
     }
+    _recordFail(label, challenge, { reason:'verify', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:cands.slice(0,maxTries), verdict:lastVerdict });
     return false;
   }
 
@@ -12416,7 +12491,11 @@ var _MOLTBOOK = (function() {
     clearTimer: function() { if (_autoTimer) { clearInterval(_autoTimer); _autoTimer = null; } },
     getCommentTimer: function() { return _commentTimer; },
     setCommentTimer: function(t) { _commentTimer = t; },
-    clearCommentTimer: function() { if (_commentTimer) { clearInterval(_commentTimer); _commentTimer = null; } }
+    clearCommentTimer: function() { if (_commentTimer) { clearInterval(_commentTimer); _commentTimer = null; } },
+    solve: _solveChallenge,
+    lastParse: function() { return _lastParse; },
+    getFails: _getFails,
+    clearFails: _clearFails
   };
 })();
 

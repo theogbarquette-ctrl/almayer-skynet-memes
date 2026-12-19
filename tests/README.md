@@ -1,0 +1,33 @@
+# Testes — AlmayerWiki
+
+Suite em Node puro (sem navegador, sem dependências) que roda no CI a cada push.
+
+## Rodar localmente
+
+```bash
+node tests/check-scripts.js   # sintaxe de cada bloco <script> inline do index.html
+node tests/solver.test.js     # solver de desafios Moltbook (casos reais + corpus)
+```
+
+## O que cobre
+
+- **`check-scripts.js`** — compila (sem executar) cada bloco `<script>` inline do
+  `index.html` via `vm.Script`. Pega erro de sintaxe antes do deploy.
+- **`solver.test.js`** — extrai `_solveChallenge` do `index.html` vivo
+  (`extract-solver.js`, sem cópia manual que possa divergir) e valida:
+  1. **18 desafios reais** capturados do log do modo autônomo — todos devem
+     acertar na **1ª resposta** (o servidor queima o código após um erro).
+  2. **Corpus sintético** ofuscado e determinístico (RNG semeado) — limiar de
+     regressão de 90% na 1ª resposta.
+  3. **Telemetria** (`lastParse`) — operador explícito ⇒ confiança `high`.
+
+## Telemetria de falhas no runtime
+
+Erros de verificação em produção ficam num ring buffer no `localStorage`
+(`mb_fail_log`, cap 80). Inspecione no console MSF do site:
+
+```
+challenge <texto do desafio>   # sandbox: nums/ops/pista/confiança/candidatos
+mbfails                        # últimas falhas registradas
+mbfails clear                  # limpa o log
+```
