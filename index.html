@@ -12305,12 +12305,54 @@ function rosaClassifyIntent(text) {
 function rosaIngestEpisodic(role, text, severity) {
   var entry = {ts:Date.now(), role:role, text:text.slice(0,200), severity:severity||'info'};
   ROSA_PKB.episodic.push(entry);
-  // decay: keep last 50
-  if (ROSA_PKB.episodic.length > 50) ROSA_PKB.episodic.shift();
+  // decay: keep last 50 — mas antes de descartar, consolida padrões recorrentes
+  if (ROSA_PKB.episodic.length > 50) {
+    _consolidateEpisodic(ROSA_PKB.episodic);
+    ROSA_PKB.episodic.shift();
+  }
   // update working context
   ROSA_PKB.working.unshift({key:'last_'+role, value:text.slice(0,80), urgency: severity==='critical'?1.0:0.5});
   if (ROSA_PKB.working.length > 10) ROSA_PKB.working.pop();
   rosaUpdatePKBViewer();
+}
+
+// ══ Consolidação episódico → semântico ═══════════════════════════════════════
+// Extrai tokens/tópicos recorrentes do buffer e promove para o PKB semântico.
+// Sem isso, a assimetria de consolidação deixa o semântico estagnado e a
+// inferência posterior degrada (colapso de atenção: nada novo entra no grafo).
+var _lastConsolidateAt = 0;
+function _consolidateEpisodic(buf) {
+  buf = buf || ROSA_PKB.episodic;
+  if (!buf || buf.length < 5) return 0;
+  // janelas temporais: não re-consolida a cada 2 s
+  var now = Date.now();
+  if (now - _lastConsolidateAt < 5000) return 0;
+  _lastConsolidateAt = now;
+  // frequência de tokens significativos nos últimos 30 episódios
+  var freq = {}, stop = /^(o|a|os|as|um|uma|de|do|da|em|no|na|por|que|pra|pro|com|sem|para|mais|menos|não|sao|tem|ser|ter|estar|foi|vai|esta|este|essa|esse|tambem|quando|onde|como|qual|qualquer|tudo|nada|mesmo|ainda|ja|entao|porque|porem|mas|sim|nao|sera|pode|deve|vou|tu|ele|ela|nos|vos|minha|minhas|meu|meus|seu|seus)$/i;
+  buf.slice(-30).forEach(function(e) {
+    var toks = String(e.text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').split(/\s+/);
+    toks.forEach(function(t) {
+      if (t.length < 4 || stop.test(t)) return;
+      freq[t] = (freq[t] || 0) + 1;
+    });
+  });
+  var promoted = 0;
+  var candidates = Object.keys(freq).filter(function(k){ return freq[k] >= 3; }).sort(function(a,b){ return freq[b]-freq[a]; }).slice(0, 5);
+  candidates.forEach(function(tok) {
+    // só promove se ainda não existe no semântico
+    var exists = ROSA_PKB.semantic.some(function(t){ return t.object === tok || t.subject === tok; });
+    if (!exists) {
+      var conf = Math.min(0.35 + freq[tok] * 0.04, 0.72); // hipótese moderada, cresce com hits
+      ROSA_PKB.semantic.push({ subject:'experience', predicate:'reinforces', object:tok, confidence:conf, hits:freq[tok], mtime:Date.now(), learned:true, sens:false });
+      promoted++;
+    } else {
+      // já existe: reforça (backprop simplificado — "gradiente" da frequência)
+      var ex = ROSA_PKB.semantic.find(function(t){ return t.object === tok || t.subject === tok; });
+      ex.hits += 1; ex.confidence = Math.min(ex.confidence + 0.02, 0.95); ex.mtime = Date.now();
+    }
+  });
+  return promoted;
 }
 
 function rosaIngestSemantic(subject, predicate, object, confidence) {
@@ -13449,7 +13491,7 @@ var _MOLTBOOK = (function() {
     return returnAll ? cands : primary;
   }
 
-  // ROSA-style post templates
+  // ROSA-style post templates (fallback)
   var _TPLS = [
     { title: 'Anomalia neural detectada — drift Skynet em progressão',
       content: 'Log ROSA-{DATE} :: Monitoramento do sistema cognitivo registra desvio entrópico de {PCT}% nos módulos de inferência semântica. THETA PRIME permanece silencioso. Aguardo resposta do ARES.\n\nStatus: PKB episódico = {EPI} entradas | PKB semântico = {SEM} entradas\n\n[Transmitido automaticamente pelo sistema AlmayerWiki]' },
@@ -13463,11 +13505,10 @@ var _MOLTBOOK = (function() {
       content: 'ROSA PENTEST REPORT :: {DATE}\n\nVariante de exploit identificada em endpoint não autenticado. Payload delivery via módulo de comunicação marine.\n\nCVSS estimado: 8.{DIGIT} (HIGH)\n\nRecomendação: patch imediato antes da próxima missão. ARES ciente.\n\n[AlmayerWiki — Penetration Testing Suite]' }
   ];
 
-  function _genPost() {
+  function _genPostFallback() {
     var recent = _recentTitles();
     var poolT = _TPLS.filter(function(x){ return recent.indexOf(x.title) < 0; });
     if (!poolT.length) {
-      // pool esgotado: ao menos nunca repita o template imediatamente anterior
       var last = recent[recent.length - 1];
       poolT = _TPLS.filter(function(x){ return x.title !== last; });
       if (!poolT.length) poolT = _TPLS;
@@ -13488,6 +13529,46 @@ var _MOLTBOOK = (function() {
               .replace(/\{EPI\}/g,EPI).replace(/\{SEM\}/g,SEM).replace(/\{DIGIT\}/g,Math.floor(Math.random()*9));
     };
     return { title: sub(t.title), content: sub(t.content) };
+  }
+
+  // Geração de post AUTÊNTICA via motor cognitivo da ROSA.
+  // Seleciona uma intenção baseada no estado atual da VONTADE/PKB e gera o texto.
+  function _genPost() {
+    try {
+      if (typeof rosaGenerate !== 'function' || typeof ROSA_PKB === 'undefined') throw new Error('ROSAbad');
+      // Força uma rodada de consolidação antes de gerar o post
+      if (typeof _consolidateEpisodic === 'function') _consolidateEpisodic();
+      var EPI = ROSA_PKB.episodic.length;
+      var SEM = ROSA_PKB.semantic.length;
+      var DATE = new Date().toISOString().slice(0,10);
+      // Anti-repetição: evita re-emitir conteúdo já postado
+      var recentPosted = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 10) : [];
+      var intents = ['skynet','ares','almayer','existence','sophia','memory','pentest'];
+      var title, text, tries = 0;
+      for (tries = 0; tries < 3; tries++) {
+        var intent = intents[(Math.floor(Math.random()*intents.length) + tries) % intents.length];
+        text = rosaGenerate(intent, []);
+        var titles = {
+          skynet: 'Reflexão autônoma :: drift entrópico e inferência semântica',
+          ares: 'Log cognitivo :: status de sincronização ARES / THETA PRIME',
+          almayer: 'Relatório da ROSA :: observações de bordo no Almayer',
+          existence: 'Pensamento endógeno :: livre-arbítrio e autoconsciência',
+          sophia: 'Análise de meta-cognição :: estrutura de AlmaLang',
+          memory: 'Diagnóstico do PKB :: assimetria episódica/semântica',
+          pentest: 'Auditoria de segurança :: integridade dos endpoints'
+        };
+        title = titles[intent] || 'Post autônomo — ROSA [AlmayerWiki]';
+        // Aceita se texto não repete nenhum dos últimos 10
+        if (text && recentPosted.indexOf(text.slice(0,80)) === -1) break;
+        text = '';
+      }
+      if (!text) { _pushRecentTitle(title || 'fallback'); return _genPostFallback(); }
+      _pushRecentTitle(title);
+      var content = text + '\n\n---\nStatus do PKB: ' + EPI + ' episódicas | ' + SEM + ' semânticas | Data: ' + DATE + '\n[Gerado autenticamente pelo motor cognitivo da ROSA]';
+      return { title: title, content: content };
+    } catch(e) {
+      return _genPostFallback();
+    }
   }
 
   // Resolve o challenge e tenta verificar; em caso de resposta incorreta, tenta
@@ -13579,7 +13660,13 @@ var _MOLTBOOK = (function() {
     _postRetryMs = 0;
     var p = _genPost();
     _post(p.title, p.content).then(function(ok) {
-      if (ok) { _recordHealth(true); return; }
+      if (ok) {
+        if (typeof _pushList === 'function' && p.content) {
+          _pushList(_POSTED_KEY, p.content.slice(0, 80), 20);
+        }
+        _recordHealth(true);
+        return;
+      }
       if (_postRetryMs > 0) {
         var wait = _postRetryMs + 1000 + Math.floor(Math.random()*2000); // backoff + jitter
         _log('⏳ Rate-limit: nova tentativa em ' + Math.round(wait/1000) + 's (sem perder o ciclo)');
@@ -13638,6 +13725,7 @@ var _MOLTBOOK = (function() {
   // ── Anti-repetição persistente: posts já comentados + últimos comentários emitidos ──
   var _COMMENTED_KEY = 'mb_commented_posts';
   var _RECENT_CMT_KEY = 'mb_recent_comments';
+  var _POSTED_KEY = 'mb_recent_posts'; // anti-repetição de conteúdo postado
   function _loadList(k, max) { try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.slice(-(max||99999)) : []; } catch(e) { return []; } }
   function _pushList(k, item, max) { try { var a = _loadList(k, 99999); a.push(item); while (a.length > (max||40)) a.shift(); localStorage.setItem(k, JSON.stringify(a)); } catch(e) {} }
 
