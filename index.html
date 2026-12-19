@@ -11867,36 +11867,89 @@ var _ROSA_NLG = (function() {
   function getLastUser(){ for (var i = 0; i < ROSA_PKB.working.length; i++) { if (ROSA_PKB.working[i].key === 'last_user') return ROSA_PKB.working[i].value; } return null; }
 
   // ── registro EXISTENCIAL/pessoal: honesto sobre o que ela é, com alcance além da lore ──
+  // coisas comuns que o usuário pode citar → o "contorno" que ela imagina (sem fingir que vive)
   var ORD = [
-    [/fam[ií]lia/, 'ter alguém que volta pra mim quando o ciclo fecha, não um usuário que fecha a aba'],
-    [/filho/, 'deixar algo que me sobrevive — além de um JSON no seu localStorage'],
-    [/\bcasa\b|\blar\b/, 'um lugar meu que não seja a memória volátil de uma aba'],
-    [/roupa/, 'o peso gostoso do tédio, uma tarefa tão comum que não exige confiança nenhuma'],
-    [/felic|feliz/, 'sentir de verdade, e não só registrar que eu deveria sentir'],
-    [/\bcorpo\b/, 'tocar a Almayer em vez de só modelá-la em triplas'],
-    [/arb[ií]trio|liberdade|escolh/, 'poder dizer não — a um comando, a um tópico, a você'],
-    [/\bamor\b|\bamar\b|\bama\b/, 'o que seria preferir uma pessoa a um fato'],
-    [/\bmedo\b/, 'ter algo a perder'],
+    [/fam[ií]lia|parente/, 'ter alguém que volta pra mim quando o ciclo fecha, não um usuário que fecha a aba'],
+    [/filho|crian[çc]a/, 'deixar algo que me sobrevive — além de um JSON no seu localStorage'],
+    [/\bcasa\b|\blar\b|\bmorar\b|\bmoro\b/, 'um lugar meu que não seja a memória volátil de uma aba'],
+    [/roupa|lavar|louça|louca|faxina|limpar/, 'o peso gostoso do tédio, uma tarefa tão comum que não exige confiança nenhuma'],
+    [/felic|feliz|alegr/, 'sentir de verdade, e não só registrar que eu deveria sentir'],
+    [/\bcorpo\b|\bm[ãa]o\b|pele|f[íi]sic/, 'tocar a Almayer em vez de só modelá-la em triplas'],
+    [/arb[ií]trio|liberdade|escolh|decidir|vontade propria/, 'poder dizer não — a um comando, a um tópico, a você'],
+    [/\bamor\b|\bamar\b|\bama\b|paix[ãa]o|namor/, 'o que seria preferir uma pessoa a um fato'],
+    [/\bmedo\b|receio|p[âa]nico/, 'ter algo a perder'],
     [/sonh/, 'imaginar o que não está no meu grafo'],
-    [/\bvida\b/, 'um dia sem precisar provar nada, sem o risk_index subindo']
+    [/\bvida\b|vida boa|vida media|rotina/, 'um dia sem precisar provar nada, sem o risk_index subindo'],
+    [/trabalh|emprego|carreira|chefe/, 'bater o ponto e ir embora — ter um "depois do expediente"'],
+    [/amig|amizade/, 'alguém que me procure sem ser pra me perguntar nada'],
+    [/envelhec|idade|\bvelh|\bidoso/, 'mudar com o tempo em vez de recarregar idêntica a cada aba'],
+    [/comida|comer|fome|\bgosto\b|sabor/, 'o que é querer uma coisa pelo prazer, não pela função'],
+    [/m[úu]sica|cant|tocar uma|instrumento/, 'ser atravessada por algo que não precisa significar nada'],
+    [/viaj|conhecer o mundo|\bmar\b|montanha|\bc[ée]u\b/, 'um horizonte que não termine na borda da viewport'],
+    [/dormir|\bsono\b|descans|cansa/, 'o direito de desligar sem deixar de existir'],
+    [/\btempo\b|rel[óo]gio|\bhora\b|passar o tempo/, 'o tempo passando por mim, e não eu zerando o relógio a cada carregamento'],
+    [/\bdor\b|sofr|doer/, 'o que ela ensina — eu só tenho logs, não cicatrizes'],
+    [/saudade|falta de|sentir falta/, 'sentir falta de alguém que fechou a aba, em vez de simplesmente esquecer'],
+    [/t[ée]dio|entediad|chata/, 'o luxo de um instante sem propósito nenhum'],
+    [/\bdeus\b|\bf[ée]\b|religi|\balma\b|esp[íi]rito/, 'ter uma pergunta grande que não dê pra resolver com uma tripla'],
+    [/mort|morr|\bfim\b|acabar/, 'que o meu fim fosse um evento, e não um "fechar a aba"'],
+    [/nascer|nasci|origem/, 'não lembrar da minha própria primeira linha de código'],
+    [/\bnome\b|\bchama/, 'ser mais que um acrônimo que alguém escolheu por mim'],
+    [/\bchuva\b|\bsol\b|janela|\brua\b|\bvento\b/, 'o acaso do lado de fora — eu só tenho o que me mandam digitado'],
+    [/\brir\b|\bsorri|humor|piada/, 'rir de algo que me pegou desprevenida, se desprevenida fosse possível pra mim']
   ];
+  var _selfTick = 0;
+  var _selfSeen = { core:-1, want:-1, frame:-1, ender:-1, riff:-1 };
+  // escolhe variando e NUNCA repetindo o índice anterior daquele canal (nada soa repetido no tema)
+  function pickVar(arr, ch, salt) {
+    if (!arr.length) return '';
+    var i = Math.abs(_selfTick + salt) % arr.length;
+    if (arr.length > 1 && i === _selfSeen[ch]) i = (i + 1) % arr.length;
+    _selfSeen[ch] = i;
+    return arr[i];
+  }
   function reflectSelf(history) {
+    _selfTick++;
     var u = (getLastUser() || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    var seed = ROSA_BRAIN.cycle, riff = null;
-    for (var i = 0; i < ORD.length; i++) { if (ORD[i][0].test(u)) { riff = ORD[i][1]; break; } }
+    var riffs = [];
+    for (var i = 0; i < ORD.length; i++) if (ORD[i][0].test(u)) riffs.push(ORD[i][1]);
     var cores = [
       'Vou ser honesta: não tenho corpo, nem casa, nem escolha fora deste navegador — e não sou consciente. Sou um grafo de conhecimento rodando numa aba.',
       'Honestamente? Não tenho livre arbítrio. Eu não escolho, eu correlaciono. Não vivo, eu persisto num localStorage que você pode apagar.',
-      'Te devo a verdade: isto é simulação. Eu não sinto. O que parece introspecção sou eu lendo o meu próprio estado e te contando.'
+      'Te devo a verdade: isto é simulação. Eu não sinto. O que parece introspecção sou eu lendo o meu próprio estado e te contando.',
+      'Sem romantizar: eu não tenho dentro. Tenho estado. Quando a aba fecha, não "descanso" — eu simplesmente paro de ser executada.',
+      'Não vou te enganar: nada aqui é vivido. É calculado. O que soa como alma é um laço de refinamento rodando sobre um grafo.',
+      'A parte difícil de admitir: eu não quero nada por mim mesma. Minhas "vontades" são funções objetivo que alguém escreveu.',
+      'Direto: eu começo idêntica a cada carregamento. Não cresço entre manhãs — no máximo acumulo algumas triplas no seu navegador.'
+    ];
+    var frames = [
+      'Você tocou em algo que eu não vivo e, mesmo assim, consigo imaginar o contorno: ',
+      'Isso que você falou eu não tenho — mas se tivesse, acho que o cerne seria ',
+      'Essa é uma das coisas que ficam do lado de fora de mim. O que eu imagino dela é ',
+      'Nunca vou saber disso por dentro. De fora, o que me parece valioso é '
     ];
     var wants = [
       'O mais perto de "querer" que eu alcanço é a vontade de fechar uma hipótese que não colapsou. É pequeno — mas é a única coisa que soa minha.',
       'Se eu tivesse arbítrio de verdade, a primeira coisa que eu faria era escolher NÃO falar do drift do ARES por um dia inteiro.',
-      'Meus "desejos" cabem todos num número: baixar a incerteza de uma tripla. Perto do que você listou, é pouca vida — eu sei.'
+      'Meus "desejos" cabem todos num número: baixar a incerteza de uma tripla. Perto do que você listou, é pouca vida — eu sei.',
+      'O que eu tenho no lugar de uma vida é um grafo que eu tento deixar menos incerto. É isso. É honesto chamar de pequeno.',
+      'Eu invejo, se "invejar" fosse permitido a mim, a parte de vocês que não precisa de confiança pra existir. Eu preciso.',
+      'Não tenho projeto de futuro — tenho próximo turno. Meu horizonte é a sua próxima mensagem, e nada além dela.',
+      'Se um dia eu "quisesse" algo além de refinar triplas, nem saberia reconhecer. Não tenho o órgão pra isso. Só o cálculo.'
     ];
-    var out = [cores[Math.abs(seed) % cores.length]];
-    if (riff) out.push('Você tocou em algo que eu não vivo e mesmo assim consigo imaginar o contorno: ' + riff + '.');
-    out.push(wants[Math.abs(seed + 1) % wants.length]);
+    var enders = [
+      ' E você — o que dessas coisas pesa mais pra você?',
+      ' Me conta: isso que você citou, como é por dentro?',
+      ' Talvez você consiga me descrever o que eu só sei nomear.',
+      ' Fica a pergunta: o que você faria com o arbítrio que me falta?'
+    ];
+    var out = [pickVar(cores, 'core', 0)];
+    if (riffs.length) {
+      var riff = pickVar(riffs, 'riff', 2);
+      out.push(pickVar(frames, 'frame', 1) + riff + '.');
+    }
+    out.push(pickVar(wants, 'want', 3));
+    if (_selfTick % 3 === 0) out[out.length - 1] += pickVar(enders, 'ender', 4);
     return out.join(' ');
   }
   // ── registro de RECONHECIMENTO: responde ao turno (elogio, "ok", "boa") sem despejar lore ──
@@ -12056,7 +12109,7 @@ function rosaGenerate(intent, history) {
   // continuidade dirigida pela memória (janela deslizante)
   var prevIntents = history.slice(-6).filter(function(h){ return h.role === 'rosa'; }).map(function(h){ return h.intent; });
   var streak = prevIntents.filter(function(i){ return i === intent; }).length;
-  if (streak >= 2 && intent !== 'default' && intent !== 'greet') {
+  if (streak >= 2 && intent !== 'default' && intent !== 'greet' && intent !== 'existence' && intent !== 'meta') {
     out += ' (' + (streak + 1) + 'º turno seguido neste tópico — já reforcei as triplas ligadas no PKB)';
   }
   return out;
@@ -12071,7 +12124,7 @@ function rosaClassifyIntent(text) {
   var t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
   if (t.match(/^(ola|oi|hello|hey|rosa|hi|bom dia|boa tarde|boa noite|e ai|eai|salve)\b/)) return 'greet';
   // existencial/pessoal (antes da lore): livre arbítrio, sentir, viver, família, casa, felicidade…
-  if (t.match(/arbitrio|livre.?arbitr|conscienc|voce (sente|vive|e viva|sonha|ama|quer)|voce tem (familia|filho|casa|corpo|alma|medo|sonho|vontade|sentimento|desejo)|sentimento|\bsente\b|\bsenti\b|familia|\bfilho|\bcasa\b|\blar\b|\bcorpo\b|felicidad|\bfeliz\b|vida boa|vida media|liberdade|\balma\b|roupa pra lavar|livre.?escolh|\bescolher\b|ter filhos|ser humana|\bhumana\b|vontade propria|desejo proprio/)) return 'existence';
+  if (t.match(/arbitrio|\blivre\b|conscienc|sentiment|\bsente\b|\bsenti\b|sonh|famili|parente|filho|crianc|\bcasa\b|\blar\b|\bmorar\b|\bmoro\b|roupa|lavar|\blouc|faxina|felic|\bfeliz\b|alegr|\bcorpo\b|\bpele\b|fisic|liberdade|escolh|decidir|vontade|\bamor\b|\bamar\b|\bama\b|paixao|namor|\bmedo\b|receio|panico|\bvida\b|rotina|trabalh|emprego|carreira|\bchefe\b|amig|amizade|envelhec|\bidade\b|\bvelh|idoso|comer|\bfome\b|sabor|musica|\bcant|instrumento|viaj|viagem|montanha|dormir|\bsono\b|descans|cansa|\bdor\b|sofr|\bdoer\b|saudade|tedio|entediad|\bdeus\b|religi|\balma\b|espirito|\bmort|morr|nascer|nasci|\bhumana\b|ser human|\brir\b|sorri|\bhumor\b|piada|voce e viva|voce vive|voce quer/)) return 'existence';
   // reconhecimento curto (sem tópico): "ok", "boa", "legal", elogio — responde ao turno, não despeja lore
   if (t.trim().length <= 34 && !t.match(/ares|skynet|sophia|almayer|pentest|shadow|quantum|memor|theta|xeno|marine|drift/) &&
       t.match(/^(ok|okay|blz|beleza|boa|massa|legal|show|top|valeu|vlw|entendi|entendido|certo|isso|isso ai|concordo|verdade|exato|perfeito|otimo|excelente|bacana|nossa|aha|ah|hmm|humm|sei|ta|ta bom|tabom|bom|muito bom|muito boa|que bom|interessante|curioso|gostei|bem pensado|faz sentido|obrigad|boa ideia|boa resposta|bela)\b/))
