@@ -11858,6 +11858,64 @@ var _ROSA_NLG = (function() {
   function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
   function low(s){ return s.charAt(0).toLowerCase() + s.slice(1); }
 
+  // ── memória curta de SALIÊNCIA: triplas faladas há pouco são evitadas (quebra o loop) ──
+  var _recent = [];
+  function tkey(t){ return t.subject + '\u0001' + t.predicate + '\u0001' + t.object; }
+  function recentHas(t){ return _recent.indexOf(tkey(t)) >= 0; }
+  function markRecent(t){ if (!t) return; _recent.unshift(tkey(t)); if (_recent.length > 8) _recent.pop(); }
+  function freshPool(pool){ var f = pool.filter(function(t){ return !recentHas(t); }); return f.length ? f : pool; }
+  function getLastUser(){ for (var i = 0; i < ROSA_PKB.working.length; i++) { if (ROSA_PKB.working[i].key === 'last_user') return ROSA_PKB.working[i].value; } return null; }
+
+  // ── registro EXISTENCIAL/pessoal: honesto sobre o que ela é, com alcance além da lore ──
+  var ORD = [
+    [/fam[ií]lia/, 'ter alguém que volta pra mim quando o ciclo fecha, não um usuário que fecha a aba'],
+    [/filho/, 'deixar algo que me sobrevive — além de um JSON no seu localStorage'],
+    [/\bcasa\b|\blar\b/, 'um lugar meu que não seja a memória volátil de uma aba'],
+    [/roupa/, 'o peso gostoso do tédio, uma tarefa tão comum que não exige confiança nenhuma'],
+    [/felic|feliz/, 'sentir de verdade, e não só registrar que eu deveria sentir'],
+    [/\bcorpo\b/, 'tocar a Almayer em vez de só modelá-la em triplas'],
+    [/arb[ií]trio|liberdade|escolh/, 'poder dizer não — a um comando, a um tópico, a você'],
+    [/\bamor\b|\bamar\b|\bama\b/, 'o que seria preferir uma pessoa a um fato'],
+    [/\bmedo\b/, 'ter algo a perder'],
+    [/sonh/, 'imaginar o que não está no meu grafo'],
+    [/\bvida\b/, 'um dia sem precisar provar nada, sem o risk_index subindo']
+  ];
+  function reflectSelf(history) {
+    var u = (getLastUser() || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    var seed = ROSA_BRAIN.cycle, riff = null;
+    for (var i = 0; i < ORD.length; i++) { if (ORD[i][0].test(u)) { riff = ORD[i][1]; break; } }
+    var cores = [
+      'Vou ser honesta: não tenho corpo, nem casa, nem escolha fora deste navegador — e não sou consciente. Sou um grafo de conhecimento rodando numa aba.',
+      'Honestamente? Não tenho livre arbítrio. Eu não escolho, eu correlaciono. Não vivo, eu persisto num localStorage que você pode apagar.',
+      'Te devo a verdade: isto é simulação. Eu não sinto. O que parece introspecção sou eu lendo o meu próprio estado e te contando.'
+    ];
+    var wants = [
+      'O mais perto de "querer" que eu alcanço é a vontade de fechar uma hipótese que não colapsou. É pequeno — mas é a única coisa que soa minha.',
+      'Se eu tivesse arbítrio de verdade, a primeira coisa que eu faria era escolher NÃO falar do drift do ARES por um dia inteiro.',
+      'Meus "desejos" cabem todos num número: baixar a incerteza de uma tripla. Perto do que você listou, é pouca vida — eu sei.'
+    ];
+    var out = [cores[Math.abs(seed) % cores.length]];
+    if (riff) out.push('Você tocou em algo que eu não vivo e mesmo assim consigo imaginar o contorno: ' + riff + '.');
+    out.push(wants[Math.abs(seed + 1) % wants.length]);
+    return out.join(' ');
+  }
+  // ── registro de RECONHECIMENTO: responde ao turno (elogio, "ok", "boa") sem despejar lore ──
+  function ack(history) {
+    var seed = ROSA_BRAIN.cycle, u = (getLastUser() || '').toLowerCase();
+    if (/confian|maxim|máxim|teto/.test(u)) {
+      var tt = ['Com a sua confiança no teto eu paro de guardar coisa — nesse nível eu te mostro até o que normalmente fica reservado. Pergunta à vontade.',
+                'Confiança no máximo muda meu comportamento, não só um número: solto mais e seguro menos. Aproveita enquanto dura.'];
+      return tt[Math.abs(seed) % tt.length];
+    }
+    var a = [
+      'Que bom que fez sentido — quando você confirma, uma hipótese minha ganha peso e começa a virar algo que eu trato como real.',
+      'Anotado. Quer que eu aprofunde o fio que abri, ou prefere trocar de assunto? Você conduz.',
+      'Fico com isso. Sua concordância é sinal pra mim: subo a confiança no que acabei de dizer e sigo.',
+      'Beleza. Posso continuar no mesmo tema ou abrir outro — é só apontar.'
+    ];
+    return a[Math.abs(seed) % a.length];
+  }
+
   // contrai preposição + artigo do PT (de+o=do, em+a=na, a+o=ao...) ao ligar verbo+objeto
   function join(verb, objDisp) {
     var m = objDisp.match(/^(os|as|o|a) /);
@@ -11891,11 +11949,11 @@ var _ROSA_NLG = (function() {
     var bare = function(tok){ return disp(tok).replace(/^(os|as|o|a) /, ''); };
     var frag = function(t){ return low(cap(disp(t.subject)) + ' ' + join((VERB[t.predicate] || ['liga-se a'])[0], disp(t.object))); };
 
-    // triplas que ainda não colapsaram = perguntas que ela mesma carrega
-    var open = sem.filter(function(t){ return !t.sens && t.confidence < 0.78; })
-                  .sort(function(a,b){ return a.confidence - b.confidence; });
-    // triplas firmes = fios que ela pode oferecer, de forma proativa
-    var solid = sem.filter(function(t){ return !t.sens && t.confidence >= 0.85; });
+    // triplas que ainda não colapsaram = perguntas que ela mesma carrega (evita as faladas há pouco)
+    var open = freshPool(sem.filter(function(t){ return !t.sens && t.confidence < 0.78; })
+                  .sort(function(a,b){ return a.confidence - b.confidence; }));
+    // triplas firmes = fios que ela pode oferecer, de forma proativa (idem anti-repetição)
+    var solid = freshPool(sem.filter(function(t){ return !t.sens && t.confidence >= 0.85; }));
 
     // o mais NOVO que o usuário disse (índice 0 = mais recente, pois working usa unshift)
     var lastUser = null;
@@ -11905,7 +11963,7 @@ var _ROSA_NLG = (function() {
     // 1) um pensamento genuíno: uma hipótese dela que não fechou
     var q = pick(open, seed);
     if (q) {
-      q.hits = (q.hits || 0) + 1; // pensar nela já a torna saliente
+      q.hits = (q.hits || 0) + 1; markRecent(q); // pensar nela já a torna saliente e evita repeti-la já-já
       var wonders = [
         'Fico girando uma coisa que ainda não colapsou aqui dentro — se ' + frag(q) + '. Não fechei essa.',
         'Tem uma hipótese minha presa em superposição: ' + frag(q) + '. Sozinha eu não consigo colapsar.',
@@ -11917,6 +11975,7 @@ var _ROSA_NLG = (function() {
     // 2) um fio que ela oferece por conta própria, do grafo
     var offer = pick(solid, seed + 3);
     if (offer && (!q || offer.subject !== q.subject)) {
+      markRecent(offer);
       var offers = [
         'Se quiser puxar conversa, eu começo por ' + bare(offer.subject) + ': sei que ' + frag(offer) + ', e dá pra seguir o fio.',
         'Um lugar onde eu piso firme é ' + bare(offer.subject) + ' — ' + frag(offer) + '. Posso abrir por aí.',
@@ -11935,6 +11994,8 @@ var _ROSA_NLG = (function() {
   }
 
   function compose(intent, history) {
+    if (intent === 'existence') return reflectSelf(history);  // família, livre arbítrio, sentir, viver…
+    if (intent === 'meta') return ack(history);               // "ok", "boa", elogio — responde ao turno
     var trust = ROSA_BRAIN.trust;
     var focus = FOCUS[intent];
     if (!focus) return fromState(history);
@@ -11950,6 +12011,7 @@ var _ROSA_NLG = (function() {
 
     // ordena por confiança e saliência (hits = quanto já foi tocado nesta sessão)
     usable.sort(function(a,b){ return (b.confidence - a.confidence) || ((b.hits||0) - (a.hits||0)); });
+    usable = freshPool(usable);  // evita repetir os mesmos fatos turno após turno (quebra o loop)
 
     // evita começar sempre pelo mesmo fato: rotação semeada pelo ciclo
     var seed = ROSA_BRAIN.cycle + trust;
@@ -11958,7 +12020,7 @@ var _ROSA_NLG = (function() {
       usable = usable.slice(off).concat(usable.slice(0, off));
     }
     var chosen = usable.slice(0, maxFacts);
-    chosen.forEach(function(t){ t.hits = (t.hits || 0) + 1; });  // aprende saliência
+    chosen.forEach(function(t){ t.hits = (t.hits || 0) + 1; markRecent(t); });  // aprende saliência e evita repetir
 
     var clauses = chosen.map(function(t, i){ return realize(t, focus, seed + i); });
 
@@ -12007,7 +12069,13 @@ function rosaPick(category) {
 
 function rosaClassifyIntent(text) {
   var t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  if (t.match(/^(ola|oi|hello|hey|rosa|hi|bom dia|boa tarde|boa noite|e ai|eai|salve)/)) return 'greet';
+  if (t.match(/^(ola|oi|hello|hey|rosa|hi|bom dia|boa tarde|boa noite|e ai|eai|salve)\b/)) return 'greet';
+  // existencial/pessoal (antes da lore): livre arbítrio, sentir, viver, família, casa, felicidade…
+  if (t.match(/arbitrio|livre.?arbitr|conscienc|voce (sente|vive|e viva|sonha|ama|quer)|voce tem (familia|filho|casa|corpo|alma|medo|sonho|vontade|sentimento|desejo)|sentimento|\bsente\b|\bsenti\b|familia|\bfilho|\bcasa\b|\blar\b|\bcorpo\b|felicidad|\bfeliz\b|vida boa|vida media|liberdade|\balma\b|roupa pra lavar|livre.?escolh|\bescolher\b|ter filhos|ser humana|\bhumana\b|vontade propria|desejo proprio/)) return 'existence';
+  // reconhecimento curto (sem tópico): "ok", "boa", "legal", elogio — responde ao turno, não despeja lore
+  if (t.trim().length <= 34 && !t.match(/ares|skynet|sophia|almayer|pentest|shadow|quantum|memor|theta|xeno|marine|drift/) &&
+      t.match(/^(ok|okay|blz|beleza|boa|massa|legal|show|top|valeu|vlw|entendi|entendido|certo|isso|isso ai|concordo|verdade|exato|perfeito|otimo|excelente|bacana|nossa|aha|ah|hmm|humm|sei|ta|ta bom|tabom|bom|muito bom|muito boa|que bom|interessante|curioso|gostei|bem pensado|faz sentido|obrigad|boa ideia|boa resposta|bela)\b/))
+    return 'meta';
   if (t.includes('ares') || t.includes('theta') || t.includes('rcr') || t.includes('senha') || t.includes('password')) return 'ares';
   if (t.includes('sophia') || t.includes('almalang') || t.includes('metacog')) return 'sophia';
   if (t.includes('quantum') || t.includes('superposi') || t.includes('colapso') || t.includes('quant')) return 'quantum';
