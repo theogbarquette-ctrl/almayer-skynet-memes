@@ -12164,8 +12164,10 @@ var _ROSA_NLG = (function() {
         'Posso partir de ' + bare(offer.subject) + ', que eu conheço bem — ' + frag(offer) + '.'
       ], 'offer', 0));
     }
-    // 3) às vezes amarra no que o usuário ACABOU de dizer — com parcimônia (1 em 3 ciclos)
-    if (lastUser && (seed % 3 === 0)) {
+    // 3) às vezes amarra no que o usuário ACABOU de dizer — com parcimônia (1 em 2, e mais quando a
+    //    percepção é externa, ex.: um post do Moltbook que ela acabou de ler)
+    var external = lastUser && String(lastUser).indexOf('[moltbook]') === 0;
+    if (lastUser && ((external && seed % 2 === 0) || seed % 3 === 0)) {
       out.push(pickVar([
         'Você tocou em "' + lastUser.slice(0, 40).trim() + '" — ainda estou cruzando isso com o que eu sei.',
         'Fiquei com o seu "' + lastUser.slice(0, 40).trim() + '" na memória de trabalho, ainda procurando onde encaixa.',
@@ -13749,7 +13751,17 @@ var _MOLTBOOK = (function() {
       if (typeof rosaIngestEpisodic !== 'function' || typeof rosaGenerate !== 'function') throw new Error('ROSAbad');
       // 1) percepção: o post vira memória episódica dela
       rosaIngestEpisodic('moltbook', perceived, 'info');
-      // 2) ela lê o que percebeu e decide como responder
+      // 2) ANCORAGEM: o que ela acabou de LER entra na memória de trabalho (last_user).
+      //    Sem isso a fala dela só recita lore interna — com isso, a boca e a
+      //    VONTADE reagem a ESTE post em vez de monólogo solto.
+      try {
+        ROSA_PKB.working.unshift({ key:'last_user', value: perceived.slice(0,80), urgency: 0.6 });
+        if (ROSA_PKB.working.length > 10) ROSA_PKB.working.pop();
+      } catch (e2) {}
+      // 3) relógio de percepção avança → a semente da escolha de triplas muda a cada
+      //    comentário (quebra repetição do mesmo ângulo e alimenta o drift de autonomia)
+      try { ROSA_BRAIN.cycle = (ROSA_BRAIN.cycle || 0) + 1; } catch (e3) {}
+      // 4) ela lê o que percebeu e decide como responder
       var intent = (typeof rosaClassifyIntent === 'function') ? rosaClassifyIntent(perceived) : 'default';
       // histórico sintético: cada post é pensado do zero (sem streak inflado)
       var synth = [{ role:'user', text: perceived, intent: intent }];
