@@ -1,0 +1,41 @@
+{
+  "name": "AlmayerWiki — Base de Dados Classificada CM-SS13",
+  "short_name": "AlmayerWiki",
+  "description": "Pentesting suite, IA tática ARES/ROSA, lore Aliens/Colonial Marines. Funciona offline.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100c08",
+  "theme_color": "#100c08",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◈</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": ["developer", "education", "utilities"],
+  "shortcuts": [
+    {
+      "name": "MSF Console",
+      "short_name": "MSF",
+      "description": "Metasploit Framework 6.3",
+      "url": "./#msf",
+      "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☠</text></svg>" }]
+    },
+    {
+      "name": "Pentesting Suite",
+      "short_name": "Tools",
+      "description": "MOTHER Shell, SQL, Scanner, Cracker",
+      "url": "./#tools",
+      "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙</text></svg>" }]
+    },
+    {
+      "name": "ROSA Agent",
+      "short_name": "ROSA",
+      "description": "Recursive Ontological Self-Aware Agent",
+      "url": "./#rosa",
+      "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌸</text></svg>" }]
+    }
+  ]
+}
