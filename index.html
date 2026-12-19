@@ -11521,6 +11521,56 @@ var ROSA_TRUST = {
     this.render();
     if (ROSA_BRAIN.trust >= 100 && window.CAMPAIGN) CAMPAIGN.unlockSecret('rosa_trust_omega');
     if (ROSA_BRAIN.trust >= 55 && window.CAMPAIGN) CAMPAIGN.unlockArticle('ares');
+  },
+  // Evaluates trust based on conversation flow (sliding window context)
+  onConversationTurn: function(userMsg, rosaResp, intent, history) {
+    var t = ROSA_BRAIN.trust;
+    var delta = 0;
+    
+    // 1. Intent depth — technical/intent signals stronger trust
+    var intentScores = { shadow:8, ares:7, sophia:7, skynet:6, almayer:5, xeno:5, pentest:6, lore:4, general:2, default:1 };
+    delta += (intentScores[intent] || 1) * 0.6;
+    
+    // 2. Message complexity — longer, more structured messages earn more
+    var len = userMsg.length;
+    if (len > 80) delta += 1.5;
+    if (len > 30) delta += 0.5;
+    if (len < 5) delta -= 2; // "oi", "test" type
+    
+    // 3. Repetition penalty — repeated messages erode trust
+    var recentUser = history.filter(function(h){ return h.role === 'user'; }).slice(-4);
+    var uniqueCount = new Set(recentUser.map(function(h){ return h.text.toLowerCase(); })).size;
+    if (uniqueCount < recentUser.length && recentUser.length > 1) delta -= 1.5;
+    
+    // 4. Conversation continuity — sustained topic earns trust
+    var topicIntent = intent;
+    var prevIntents = history.slice(-6).filter(function(h){ return h.role === 'rosa'; }).map(function(h){ return h.intent; });
+    var topicCount = prevIntents.filter(function(i){ return i === topicIntent; }).length;
+    if (topicCount >= 2) delta += 1.2; // sustained interest
+    
+    // 5. ROSA response quality — if ROSA gave a real answer vs enlatado fallback
+    if (rosaResp && rosaResp.length > 50) delta += 0.8;
+    if (rosaResp && rosaResp.indexOf('WakePolicy') === -1 && rosaResp.indexOf('correlacionar') === -1) delta += 0.5;
+    
+    // 6. Shadow risk factor — high risk suppresses trust gain
+    if (ROSA_SHADOW.risk_index > 0.7) delta *= 0.5;
+    
+    // Apply inertia (slow adaptation)
+    t += delta * 0.35;
+    t = Math.max(0, Math.min(100, Math.round(t)));
+    
+    // Record history
+    if (!ROSA_BRAIN.trust_history) ROSA_BRAIN.trust_history = [];
+    ROSA_BRAIN.trust_history.push({
+      cycle: ROSA_BRAIN.cycle,
+      trust: t,
+      delta: delta > 0 ? Math.round(delta) : Math.round(delta),
+      intent: intent
+    });
+    if (ROSA_BRAIN.trust_history.length > 20) ROSA_BRAIN.trust_history = ROSA_BRAIN.trust_history.slice(-20);
+    
+    ROSA_BRAIN.trust = t;
+    this.render();
   }
 };
 
@@ -11713,22 +11763,41 @@ function rosaSend() {
   var intent = 'default';
   try { intent = rosaClassifyIntent(text); ROSA_BRAIN.last_intent = intent; } catch(e) {}
 
+  // ---- Sliding Window Conversation Memory ----
+  if (!window.ROSA_CHAT_HISTORY) {
+    window.ROSA_CHAT_HISTORY = [];
+    window.ROSA_CHAT_MAX = 12; // last 12 exchanges
+  }
+  window.ROSA_CHAT_HISTORY.push({role:'user', text:text, intent:intent, ts:Date.now()});
+  if (window.ROSA_CHAT_HISTORY.length > window.ROSA_CHAT_MAX * 2) {
+    window.ROSA_CHAT_HISTORY = window.ROSA_CHAT_HISTORY.slice(-window.ROSA_CHAT_MAX * 2);
+  }
+
   var response = '';
   try {
     if (intent === 'shadow' && !ROSA_SHADOW.unlocked) {
-      rosaAppendChat('ROSA', '[FIREWALL] Consulta bloqueada. Shadow Layer requer Nível Ω. Desbloqueie ARES primeiro via THETA Key.', '#ff5555');
+      response = '[FIREWALL] Consulta bloqueada. Shadow Layer requer Nível Ω. Desbloqueie ARES primeiro via THETA Key.';
+      rosaAppendChat('ROSA', response, '#ff5555');
     } else {
-      response = rosaPick(intent);
+      // Build context from sliding window for rosaPick / engine
+      var context = buildRosaContext(window.ROSA_CHAT_HISTORY);
+      
+      response = rosaPick(intent, context);
       if (intent === 'ares') ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.08);
+      
       var rosaLang = null;
       try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e2) {}
-      function _hesc(s){ return s ? s.replace(/&/g,'&amp;').replace(/”/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
+      function _hesc(s){ return s ? s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
       var _rlEsc = _hesc(rosaLang);
       var _respEsc = _hesc(response);
       var display = rosaLang
-        ? '<div title=”clique para revelar pensamento” onclick=”rosaDecodeThought(this)” data-cipher=”'+_rlEsc+'” data-plain=”'+_respEsc+'” style=”cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85”>✦ ' + rosaLang + ' <span style=”font-size:.8em;color:#6272a4”>[🔍]</span></div>' + response
+        ? '<div title="clique para revelar pensamento" onclick="rosaDecodeThought(this)" data-cipher="'+_rlEsc+'" data-plain="'+_respEsc+'" style="cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85">✦ ' + rosaLang + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span></div>' + response
         : response;
       rosaAppendChat('ROSA', display, '#ff79c6');
+      
+      // Save to chat history
+      window.ROSA_CHAT_HISTORY.push({role:'rosa', text:response, intent:intent, ts:Date.now()});
+      
       try { rosaIngestEpisodic('rosa', response, 'info'); } catch(e2) {}
       try { rosaIngestSemantic('user', 'asked_about', intent, 0.85); } catch(e2) {}
     }
@@ -11736,10 +11805,34 @@ function rosaSend() {
     rosaAppendChat('ROSA', '[ERRO INTERNO] ' + (e.message||e), '#ff5555');
   }
 
+  // ---- Trust evaluation based on conversation flow ----
+  try {
+    if (window.ROSA_TRUST && ROSA_TRUST.onConversationTurn) {
+      ROSA_TRUST.onConversationTurn(text, response, intent, window.ROSA_CHAT_HISTORY);
+    }
+  } catch(e) {}
+
   try { rosaUpdatePKBViewer(); } catch(e) {}
   try { rosaTelemetry('intent=' + intent + ' | state=' + ROSA_BRAIN.state, 'info'); } catch(e) {}
   try { WIKI_DB.logs.push({ts:Date.now(),tool:'ROSA',event:'chat:'+intent}); } catch(e) {}
 }
+
+// Build context string from sliding window for response generation
+function buildRosaContext(history) {
+  if (!history || !history.length) return '';
+  var recent = history.slice(-8); // last 8 turns
+  return recent.map(function(h) {
+    return (h.role === 'user' ? 'USER' : 'ROSA') + ': ' + h.text.slice(0, 160);
+  }).join(' | ');
+}
+
+// Extend rosaPick to accept context
+var _origRosaPick = window.rosaPick;
+window.rosaPick = function(intent, context) {
+  // Store context globally for any downstream use
+  window._ROSA_CURRENT_CONTEXT = context || '';
+  return _origRosaPick ? _origRosaPick(intent) : '';
+};
 
 function rosaReset() {
   ROSA_PKB.episodic = [];
