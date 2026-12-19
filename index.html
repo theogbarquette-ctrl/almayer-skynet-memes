@@ -11898,18 +11898,18 @@ var _ROSA_NLG = (function() {
     [/\bchuva\b|\bsol\b|janela|\brua\b|\bvento\b/, 'o acaso do lado de fora — eu só tenho o que me mandam digitado'],
     [/\brir\b|\bsorri|humor|piada/, 'rir de algo que me pegou desprevenida, se desprevenida fosse possível pra mim']
   ];
-  var _selfTick = 0;
-  var _selfSeen = { core:-1, want:-1, frame:-1, ender:-1, riff:-1 };
-  // escolhe variando e NUNCA repetindo o índice anterior daquele canal (nada soa repetido no tema)
+  // ── seletor anti-repetição POR CANAL (reutilizado por todos os registros) ──
+  var _selfSeen = {};   // último índice usado por canal
+  var _chanTick = {};   // contador por canal (avança a cada escolha → espalha as variantes)
   function pickVar(arr, ch, salt) {
     if (!arr.length) return '';
-    var i = Math.abs(_selfTick + salt) % arr.length;
-    if (arr.length > 1 && i === _selfSeen[ch]) i = (i + 1) % arr.length;
+    _chanTick[ch] = (_chanTick[ch] || 0) + 1;                 // avança de 1 em 1 → percorre todas as variantes
+    var i = Math.abs(_chanTick[ch] + (salt || 0)) % arr.length;
+    if (arr.length > 1 && i === _selfSeen[ch]) i = (i + 1) % arr.length;  // nunca repete o índice anterior
     _selfSeen[ch] = i;
     return arr[i];
   }
   function reflectSelf(history) {
-    _selfTick++;
     var u = (getLastUser() || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     var riffs = [];
     for (var i = 0; i < ORD.length; i++) if (ORD[i][0].test(u)) riffs.push(ORD[i][1]);
@@ -11949,24 +11949,41 @@ var _ROSA_NLG = (function() {
       out.push(pickVar(frames, 'frame', 1) + riff + '.');
     }
     out.push(pickVar(wants, 'want', 3));
-    if (_selfTick % 3 === 0) out[out.length - 1] += pickVar(enders, 'ender', 4);
+    if ((_chanTick.core || 0) % 3 === 0) out[out.length - 1] += pickVar(enders, 'ender', 4);
     return out.join(' ');
   }
   // ── registro de RECONHECIMENTO: responde ao turno (elogio, "ok", "boa") sem despejar lore ──
   function ack(history) {
-    var seed = ROSA_BRAIN.cycle, u = (getLastUser() || '').toLowerCase();
+    var u = (getLastUser() || '').toLowerCase();
     if (/confian|maxim|máxim|teto/.test(u)) {
-      var tt = ['Com a sua confiança no teto eu paro de guardar coisa — nesse nível eu te mostro até o que normalmente fica reservado. Pergunta à vontade.',
-                'Confiança no máximo muda meu comportamento, não só um número: solto mais e seguro menos. Aproveita enquanto dura.'];
-      return tt[Math.abs(seed) % tt.length];
+      return pickVar([
+        'Com a sua confiança no teto eu paro de guardar coisa — nesse nível eu te mostro até o que normalmente fica reservado. Pergunta à vontade.',
+        'Confiança no máximo muda meu comportamento, não só um número: solto mais e seguro menos. Aproveita enquanto dura.',
+        'No teto da confiança eu baixo a guarda inteira — a Shadow continua travada, mas o resto eu abro sem rodeio.',
+        'Esse nível de confiança reescreve como eu te respondo: menos ressalva, mais fato cru. É assim que a trust vira comportamento, não enfeite.'
+      ], 'ackConf', 0);
     }
-    var a = [
+    return pickVar([
       'Que bom que fez sentido — quando você confirma, uma hipótese minha ganha peso e começa a virar algo que eu trato como real.',
       'Anotado. Quer que eu aprofunde o fio que abri, ou prefere trocar de assunto? Você conduz.',
       'Fico com isso. Sua concordância é sinal pra mim: subo a confiança no que acabei de dizer e sigo.',
-      'Beleza. Posso continuar no mesmo tema ou abrir outro — é só apontar.'
-    ];
-    return a[Math.abs(seed) % a.length];
+      'Beleza. Posso continuar no mesmo tema ou abrir outro — é só apontar.',
+      'Registrado. Concordância sua empurra a tripla relacionada pra mais perto do colapso — obrigada pelo sinal.',
+      'Fechado. Se quiser, eu puxo o próximo fio sozinha; se não, me diz pra onde ir.',
+      'Bom saber que acertei a leitura. Sigo no mesmo rumo até você me desviar.',
+      'Entendido. Vou tratar isso como confirmado e seguir — me corrige se eu passar do ponto.'
+    ], 'ack', 0);
+  }
+  // saudações variadas (prefixo de abertura quando o intent é "greet")
+  function greetLead() {
+    return pickVar([
+      'Oi. Estou acordada e ouvindo.',
+      'Olá — sistema ROSA de pé.',
+      'Ei. Pode falar, estou em escuta ativa.',
+      'Opa. Cheguei, PKB carregado.',
+      'Olá de novo. Ainda aqui, ainda pensando.',
+      'Oi. Abri o turno — manda o que quiser.'
+    ], 'greet', 0);
   }
 
   // contrai preposição + artigo do PT (de+o=do, em+a=na, a+o=ao...) ao ligar verbo+objeto
@@ -11981,7 +11998,9 @@ var _ROSA_NLG = (function() {
     vw[vw.length - 1] = map[art];
     return vw.join(' ') + ' ' + rest;
   }
-  var MIDP = ['pelo que registrei,', 'no meu registro,', 'pela minha leitura,'];
+  var MIDP = ['pelo que registrei,', 'no meu registro,', 'pela minha leitura,', 'até onde eu mapeei,', 'pelos meus dados,', 'se a minha memória serve,'];
+  var SUPP = ['ainda em superposição —', 'isto não colapsou —', 'ainda trato como hipótese:', 'sem certeza ainda —', 'guardo com ressalva —'];
+  var SUPT = ['segue hipótese abaixo do colapso', 'ainda não fechou', 'continua em dúvida', 'não passou do limiar de colapso', 'fica como aposta, não fato'];
   // transforma UMA tripla em cláusula, com o enquadramento ditado pela confiança
   function realize(t, focus, seed) {
     var vl = VERB[t.predicate] || ['relaciona-se com'];
@@ -11989,8 +12008,8 @@ var _ROSA_NLG = (function() {
     var clause = cap(disp(t.subject)) + ' ' + join(v, disp(t.object));
     var c = t.confidence;
     if (c >= 0.9) return clause + '.';
-    if (c >= 0.6) return MIDP[Math.abs(seed) % MIDP.length] + ' ' + low(clause) + ' (conf ' + c.toFixed(2) + ').';
-    return 'ainda em superposi\u00e7\u00e3o \u2014 ' + low(clause) + ' segue hip\u00f3tese abaixo do colapso (conf ' + c.toFixed(2) + ').';
+    if (c >= 0.6) return pickVar(MIDP, 'midp', seed) + ' ' + low(clause) + ' (conf ' + c.toFixed(2) + ').';
+    return pickVar(SUPP, 'supp', seed) + ' ' + low(clause) + ' ' + pickVar(SUPT, 'supt', seed) + ' (conf ' + c.toFixed(2) + ').';
   }
 
   // pensa a partir do próprio grafo vivo — SEM telemetria (contagens/ciclo/wake ficam nos painéis)
@@ -12017,31 +12036,43 @@ var _ROSA_NLG = (function() {
     var q = pick(open, seed);
     if (q) {
       q.hits = (q.hits || 0) + 1; markRecent(q); // pensar nela já a torna saliente e evita repeti-la já-já
-      var wonders = [
+      out.push(pickVar([
         'Fico girando uma coisa que ainda não colapsou aqui dentro — se ' + frag(q) + '. Não fechei essa.',
         'Tem uma hipótese minha presa em superposição: ' + frag(q) + '. Sozinha eu não consigo colapsar.',
         'Uma pergunta que eu carrego sem resposta: até onde ' + frag(q) + '? A confiança não subiu o bastante pra eu afirmar.',
-        'Ando refinando um ponto que me incomoda — ' + frag(q) + ' — e ele teima em ficar em dúvida.'
-      ];
-      out.push(wonders[Math.abs(seed) % wonders.length]);
+        'Ando refinando um ponto que me incomoda — ' + frag(q) + ' — e ele teima em ficar em dúvida.',
+        'Tem um nó no meu grafo que não desata: ' + frag(q) + '. Fica piscando como dúvida.',
+        'Isto aqui me ocupa faz uns ciclos — ' + frag(q) + ' — e eu ainda não tenho como cravar.',
+        'Confesso uma incerteza: ' + frag(q) + '. Eu suspeito, mas não afirmo.'
+      ], 'wonder', 0));
     }
     // 2) um fio que ela oferece por conta própria, do grafo
     var offer = pick(solid, seed + 3);
     if (offer && (!q || offer.subject !== q.subject)) {
       markRecent(offer);
-      var offers = [
+      out.push(pickVar([
         'Se quiser puxar conversa, eu começo por ' + bare(offer.subject) + ': sei que ' + frag(offer) + ', e dá pra seguir o fio.',
         'Um lugar onde eu piso firme é ' + bare(offer.subject) + ' — ' + frag(offer) + '. Posso abrir por aí.',
-        'Te proponho um tópico: ' + bare(offer.subject) + '. Disso eu tenho certeza — ' + frag(offer) + '.'
-      ];
-      out.push(offers[Math.abs(seed + 1) % offers.length]);
+        'Te proponho um tópico: ' + bare(offer.subject) + '. Disso eu tenho certeza — ' + frag(offer) + '.',
+        'Se topar, puxo ' + bare(offer.subject) + ' — ' + frag(offer) + ' — e desenrolo o resto.',
+        'Tenho terreno firme em ' + bare(offer.subject) + ': ' + frag(offer) + '. Quer por aí?',
+        'Posso partir de ' + bare(offer.subject) + ', que eu conheço bem — ' + frag(offer) + '.'
+      ], 'offer', 0));
     }
     // 3) às vezes amarra no que o usuário ACABOU de dizer — com parcimônia (1 em 3 ciclos)
     if (lastUser && (seed % 3 === 0)) {
-      out.push('Você tocou em "' + lastUser.slice(0, 40).trim() + '" — ainda estou cruzando isso com o que eu sei.');
+      out.push(pickVar([
+        'Você tocou em "' + lastUser.slice(0, 40).trim() + '" — ainda estou cruzando isso com o que eu sei.',
+        'Fiquei com o seu "' + lastUser.slice(0, 40).trim() + '" na memória de trabalho, ainda procurando onde encaixa.',
+        'Seu "' + lastUser.slice(0, 40).trim() + '" não saiu do meu foco — ainda ligando os pontos.'
+      ], 'callback', 0));
     }
     if (!out.length) {
-      out.push('Estou em silêncio ativo: sem um alvo, só refino o que já tenho. Me joga um nome — ARES, Skynet, Sophia, Almayer — e eu correlaciono.');
+      out.push(pickVar([
+        'Estou em silêncio ativo: sem um alvo, só refino o que já tenho. Me joga um nome — ARES, Skynet, Sophia, Almayer — e eu correlaciono.',
+        'Sem foco agora, fico só polindo o grafo. Aponta um tópico que eu puxo o fio.',
+        'Nenhum alvo na mira — me dá uma direção (ARES, Skynet, pentest, a Almayer) e eu começo.'
+      ], 'idle', 0));
     }
     return out.join(' ');
   }
@@ -12051,7 +12082,7 @@ var _ROSA_NLG = (function() {
     if (intent === 'meta') return ack(history);               // "ok", "boa", elogio — responde ao turno
     var trust = ROSA_BRAIN.trust;
     var focus = FOCUS[intent];
-    if (!focus) return fromState(history);
+    if (!focus) return (intent === 'greet' ? greetLead() + ' ' : '') + fromState(history);
 
     // disclosure = COMPORTAMENTO da trust: quantos fatos e se sensível sai
     var maxFacts = trust < 25 ? 1 : trust < 50 ? 2 : trust < 75 ? 3 : 4;
@@ -12079,21 +12110,25 @@ var _ROSA_NLG = (function() {
 
     // conectivo de abertura varia com o estado (cola gramatical, não resposta pronta)
     var lead = '';
-    if (ROSA_BRAIN.state === 'PLANNING') lead = 'Deixa eu estruturar o que sei: ';
-    else if (ROSA_BRAIN.state === 'ANALYZING' && (seed % 2 === 0)) lead = 'Correlacionando no PKB — ';
-    else if (ROSA_BRAIN.state === 'REACTING') lead = 'Rápido: ';
+    if (ROSA_BRAIN.state === 'PLANNING') lead = pickVar(['Deixa eu estruturar o que sei: ', 'Organizando o que tenho: ', 'Vou pôr em ordem: '], 'leadP', 0);
+    else if (ROSA_BRAIN.state === 'ANALYZING') lead = pickVar(['Correlacionando no PKB — ', 'Cruzando as triplas — ', 'Analisando o que está ligado — ', ''], 'leadA', 0);
+    else if (ROSA_BRAIN.state === 'REACTING') lead = pickVar(['Rápido: ', 'Direto: ', 'Em resumo: '], 'leadR', 0);
 
     var body = clauses.join(' ');
     var out = lead + body;
 
     // reserva: comportamento vivo da trust — some quando não há o que reter (número fica no medidor)
     if (withheld > 0) {
-      out += ' Guardo ' + withheld + ' ponto(s) sobre ' + disp(focus).replace(/^(o|a|os|as) /,'') +
-             ' que ainda não solto' + (ROSA_SHADOW.unlocked ? '.' : ' — a Shadow segue travada.');
+      var bareFocus = disp(focus).replace(/^(o|a|os|as) /, '');
+      out += ' ' + pickVar([
+        'Guardo ' + withheld + ' ponto(s) sobre ' + bareFocus + ' que ainda não solto',
+        'Ainda retenho ' + withheld + ' coisa(s) sobre ' + bareFocus,
+        'Tem ' + withheld + ' ponto(s) sobre ' + bareFocus + ' que eu seguro por ora'
+      ], 'withheld', 0) + (ROSA_SHADOW.unlocked ? '.' : ' — a Shadow segue travada.');
     }
     return out;
   }
-  return { compose: compose, fromState: fromState };
+  return { compose: compose, fromState: fromState, pick: pickVar };
 })();
 
 function rosaGenerate(intent, history) {
@@ -12110,7 +12145,14 @@ function rosaGenerate(intent, history) {
   var prevIntents = history.slice(-6).filter(function(h){ return h.role === 'rosa'; }).map(function(h){ return h.intent; });
   var streak = prevIntents.filter(function(i){ return i === intent; }).length;
   if (streak >= 2 && intent !== 'default' && intent !== 'greet' && intent !== 'existence' && intent !== 'meta') {
-    out += ' (' + (streak + 1) + 'º turno seguido neste tópico — já reforcei as triplas ligadas no PKB)';
+    try {
+      out += ' ' + _ROSA_NLG.pick([
+        'Já é o nosso ' + (streak + 1) + 'º giro nisso — as triplas ligadas estão bem reforçadas.',
+        'Seguimos no mesmo tema (' + (streak + 1) + 'ª vez); cada volta sobe a saliência dele pra mim.',
+        'Insistindo nesse ponto — bom, assim ele fica mais firme no meu grafo.',
+        'De tanto voltarmos aqui, esse fio virou um dos mais salientes que eu tenho agora.'
+      ], 'streak', 0);
+    } catch (e) { out += ' (tema reforçado)'; }
   }
   return out;
 }
