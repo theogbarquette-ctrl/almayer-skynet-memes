@@ -11784,6 +11784,7 @@ var _MOLTBOOK = (function() {
     }
     var runsRaw = runEntries.map(function(e){ return e.word; });
     var runs    = runsRaw.map(function(e){ return e.replace(/(.)\1+/g,'$1'); });
+    var cat = runs.join('').replace(/(.)\1+/g,'$1');
     _log('  [runs/' + runs.length + '] ' + runs.slice(0,30).join('|') +
          (symOps.length ? '  [symOps] '+symOps : ''));
 
@@ -11815,15 +11816,20 @@ var _MOLTBOOK = (function() {
       'boost':'+','boosts':'+',
       'times':'*','multiply':'*','multiplied':'*','multiplies':'*',
       'product':'*','multiplication':'*',
-      'push':'*','pushes':'*','pushed':'*',
-      'divided':'/','divides':'/','divide':'/','division':'/',
-      'quotient':'/'
+      'divided':'/','divides':'/','divide':'/','division':'/','quotient':'/',
+      'shared':'/','share':'/','shares':'/','split':'/','splits':'/','among':'/','amongst':'/','halved':'/'
       // "per" intentionally omitted: causes false positives in rate phrases
       // ("meters per minute", "km/h") where the actual op is elsewhere in text
     };
 
+    // Fuzzy (Levenshtein) number recovery — tightly guarded against false positives.
+    var FUZZYNUM = {'zero':0,'one':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'eleven':11,'twelve':12,'thirteen':13,'fourteen':14,'fifteen':15,'sixteen':16,'seventeen':17,'eighteen':18,'nineteen':19,'twenty':20,'thirty':30,'forty':40,'fifty':50,'sixty':60,'seventy':70,'eighty':80,'ninety':90};
+    var FUZZYSTOP = {lobster:1,clamps:1,force:1,forces:1,newton:1,newtons:1,nootons:1,nooton:1,other:1,others:1,exerts:1,exert:1,total:1,shared:1,across:1,remains:1,remain:1,claws:1,claw:1,pincer:1,pincers:1,strike:1,strikes:1,power:1,pressure:1,crusher:1};
+    function _lev(a,b){ var m=a.length,n=b.length; if(Math.abs(m-n)>1) return 9; var d=[],i,j; for(i=0;i<=m;i++)d[i]=[i]; for(j=0;j<=n;j++)d[0][j]=j; for(i=1;i<=m;i++)for(j=1;j<=n;j++){var c=a[i-1]===b[j-1]?0:1; d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);} return d[m][n]; }
+    function _fuzzyNum(tok){ if(tok.length<5||FUZZYSTOP[tok]) return undefined; var best,bd=99,ties=0; for(var k in FUZZYNUM){ var dd=_lev(tok,k); if(dd<bd){bd=dd;best=FUZZYNUM[k];ties=0;} else if(dd===bd)ties++; } return (bd<=1&&ties===0)?best:undefined; }
+
     // Lookup helper: try deduped form first, then raw (preserves "three", "speed", etc.)
-    function _numLookup(deduped, raw, noDeletion) {
+    function _numLookup(deduped, raw, noDeletion, allowFuzzy) {
       if (NUMS[deduped] !== undefined) return NUMS[deduped];
       if (NUMS[raw]     !== undefined) return NUMS[raw];
       if (noDeletion) return undefined;
@@ -11836,6 +11842,7 @@ var _MOLTBOOK = (function() {
           if (NUMS[_dt] !== undefined) return NUMS[_dt];
         }
       }
+      if (allowFuzzy) { var _fz = _fuzzyNum(deduped); if (_fz === undefined) _fz = _fuzzyNum(raw); return _fz; }
       return undefined;
     }
     function _opLookup(deduped, raw) {
@@ -11844,44 +11851,86 @@ var _MOLTBOOK = (function() {
     }
 
     // Greedy left-to-right window scan on runs (tries deduped AND raw forms)
+    // Tiered matcher: prefer EXACT (dedup/raw) over deletion over fuzzy, longest span first.
+    // Prevents a deletion match on a multi-run join from eating the next word's leading
+    // char — e.g. runs "fi|fty|n|in|e" must match "fifty"(span2 exact), not "fiftyn"
+    // (deletion, which would steal the "n" and break "nine" into "ine").
+    function _delNum(tok){ if(tok.length<5) return undefined; for(var i=0;i<tok.length;i++){var t2=tok.slice(0,i)+tok.slice(i+1); if(NUMS[t2]!==undefined) return NUMS[t2];} return undefined; }
+    function _matchAt(ri){
+      for (var tier=0; tier<3; tier++){
+        for (var span=4; span>=1; span--){
+          if (ri+span>runs.length) continue;
+          var tk=runs.slice(ri,ri+span).join(''), tkR=runsRaw.slice(ri,ri+span).join('');
+          var nv=undefined, ov=undefined;
+          if (tier===0){ nv = NUMS[tk]!==undefined?NUMS[tk]:NUMS[tkR]; ov = OPS[tk]!==undefined?OPS[tk]:OPS[tkR]; }
+          else if (tier===1){ nv=_delNum(tk); if(nv===undefined)nv=_delNum(tkR); }
+          else { nv=_fuzzyNum(tk); if(nv===undefined)nv=_fuzzyNum(tkR); }
+          if (nv!==undefined) return {kind:'num', val:nv, span:span};
+          if (ov!==undefined) return {kind:'op',  val:ov, span:span};
+        }
+      }
+      return null;
+    }
     var tagged = [];
     var ri = 0;
     while (ri < runs.length) {
-      var matched = false;
-      for (var span = 4; span >= 1; span--) {
-        if (ri + span > runs.length) continue;
-        var token    = runs.slice(ri, ri + span).join('');
-        var tokenRaw = runsRaw.slice(ri, ri + span).join('');
-        // For span>1: if the first run alone is already a valid number, don't use
-        // deletion on the multi-run join — that would absorb the boundary character
-        // (e.g. "thirtyt" span=2 deletion → "thirty", eating the "t" of "three").
-        var _firstIsNum = span > 1 && _numLookup(runs[ri], runsRaw[ri]) !== undefined;
-        var numVal = _numLookup(token, tokenRaw, _firstIsNum);
-        var opVal  = _opLookup(token, tokenRaw);
-        if (numVal !== undefined) {
-          var val = numVal;
-          var peekSpan = 0;
-          for (var ps = 1; ps <= 3; ps++) {
-            if (ri + span + ps > runs.length) break;
-            var pt    = runs.slice(ri + span, ri + span + ps).join('');
-            var ptRaw = runsRaw.slice(ri + span, ri + span + ps).join('');
-            var peekVal = _numLookup(pt, ptRaw);
-            var _tenCompound = val === 10 && peekVal >= 1 && peekVal <= 9;
-            if (peekVal !== undefined && ((val >= 20 && val < 100 && peekVal > 0 && peekVal < 20) || _tenCompound)) {
-              val += peekVal; peekSpan = ps; break;
-            }
-          }
-          tagged.push({kind:'num', val:val, pos: runEntries[ri] ? runEntries[ri].pos : 999999});
-          ri += span + peekSpan; matched = true; break;
-        } else if (opVal !== undefined) {
-          tagged.push({kind:'op', val:opVal});
-          ri += span; matched = true; break;
+      var m = _matchAt(ri);
+      if (!m) { ri++; continue; }
+      if (m.kind === 'op') { tagged.push({kind:'op', val:m.val}); ri += m.span; continue; }
+      var val = m.val, span = m.span, peekSpan = 0;
+      // compound assembly: tens+unit / ten+unit (peek uses exact then deletion, never fuzzy)
+      for (var ps = 1; ps <= 3; ps++) {
+        if (ri + span + ps > runs.length) break;
+        var pt    = runs.slice(ri + span, ri + span + ps).join('');
+        var ptRaw = runsRaw.slice(ri + span, ri + span + ps).join('');
+        var peekVal = (NUMS[pt]!==undefined?NUMS[pt]:NUMS[ptRaw]);
+        if (peekVal===undefined) peekVal=_delNum(pt);
+        var _tenCompound = val === 10 && peekVal >= 1 && peekVal <= 9;
+        if (peekVal !== undefined && ((val >= 20 && val < 100 && peekVal > 0 && peekVal < 20) || _tenCompound)) {
+          val += peekVal; peekSpan = ps; break;
         }
       }
-      if (!matched) ri++;
+      // scale assembly: "<val> hundred/thousand [tens [unit]]" — windowed lookup so a
+      // split/garbled "hundred" still matches; stops at the next real number so it never
+      // skips a following operand.
+      if (val >= 1 && val < 100) {
+        var _base = ri + span + peekSpan, _sc, _scSpan = 0, q, jt, jtR, cand;
+        for (q = 1; q <= 3; q++) {
+          if (_base + q > runs.length) break;
+          jt = runs.slice(_base, _base + q).join(''); jtR = runsRaw.slice(_base, _base + q).join('');
+          cand = NUMS[jt]!==undefined?NUMS[jt]:NUMS[jtR]; if(cand===undefined)cand=_delNum(jt);
+          if (cand === 100 || cand === 1000) { _sc = cand; _scSpan = q; break; }
+          if (cand !== undefined && cand < 100) break; // hit a different number: not a scale
+        }
+        if (_sc) {
+          val = val * _sc; peekSpan += _scSpan;
+          // trailing tens[/unit] after the scale word (also windowed)
+          var _b2 = ri + span + peekSpan, tv, tvSpan = 0, q2, j2, j2R, c2;
+          for (q2 = 1; q2 <= 3; q2++) {
+            if (_b2 + q2 > runs.length) break;
+            j2 = runs.slice(_b2, _b2 + q2).join(''); j2R = runsRaw.slice(_b2, _b2 + q2).join('');
+            c2 = NUMS[j2]!==undefined?NUMS[j2]:NUMS[j2R]; if(c2===undefined)c2=_delNum(j2);
+            if (c2 !== undefined && c2 < 100) { tv = c2; tvSpan = q2; break; }
+            if (c2 === 100 || c2 === 1000) break;
+          }
+          if (tv !== undefined) {
+            val += tv; peekSpan += tvSpan;
+            if (tv >= 20 && tv % 10 === 0) {
+              var _b3 = ri + span + peekSpan, j3, j3R, c3;
+              for (var q3 = 1; q3 <= 3; q3++) {
+                if (_b3 + q3 > runs.length) break;
+                j3 = runs.slice(_b3, _b3 + q3).join(''); j3R = runsRaw.slice(_b3, _b3 + q3).join('');
+                c3 = NUMS[j3]!==undefined?NUMS[j3]:NUMS[j3R]; if(c3===undefined)c3=_delNum(j3);
+                if (c3 !== undefined && c3 < 10) { val += c3; peekSpan += q3; break; }
+                if (c3 !== undefined) break;
+              }
+            }
+          }
+        }
+      }
+      tagged.push({kind:'num', val:val, pos: runEntries[ri] ? runEntries[ri].pos : 999999});
+      ri += span + peekSpan;
     }
-
-    var wordNums = tagged.filter(function(t){ return t.kind==='num'; }).map(function(t){ return t.val; });
     var wordOps  = tagged.filter(function(t){ return t.kind==='op';  }).map(function(t){ return t.val; });
 
     // ── Position-aware merge of word-nums and digit-nums ─────────────────────
@@ -11913,21 +11962,24 @@ var _MOLTBOOK = (function() {
     //   multiplicative: ONE per-claw force applied across N claws → force × count
     //                   cue: "each", "per", "uses N claws", "N claws"
     // Match cues on the deduped `runs` (obfuscation-tolerant: "ClAwWs"→"claws").
-    var _rt = ' ' + runs.join(' ') + ' ';
-    var _otherClaw = / other claws? /.test(_rt) || / second claws? /.test(_rt) || / first claws? /.test(_rt);
-    var _mulCue = / each /.test(_rt) || / per /.test(_rt) || / apiece /.test(_rt) ||
-                  (/ uses? /.test(_rt) && / claws? /.test(_rt)) ||
-                  /( two| three| four| five| six| seven| eight| nine| ten) claws /.test(_rt);
+    // ── Semantic operator inference on `cat` (splits/doubles/punct removed) ──
     if (allOps.length === 0) {
-      if (_otherClaw)      allOps = ['+'];   // two distinct claw forces → add
-      else if (_mulCue)    allOps = ['*'];   // one force × claw-count → multiply
-      else                 allOps = ['+'];   // default: additive word problem
+      if (/shared|splitacross|divid|amongst?|perclawacross|acrosclaws?/.test(cat) || (/perclaw/.test(cat) && /across|shared|split|divid/.test(cat)))
+        allOps = ['/'];
+      else if (/otherclaws?|secondclaws?|firstclaws?|combined|together|altogether|sumof/.test(cat))
+        allOps = ['+'];
+      else if (/lost|leaked|drained|reduced|decreased|dropped|fell|remain|remaining|leftover|isleft|whatisleft|minus|subtract|takeaway|takenaway/.test(cat))
+        allOps = ['-'];
+      else if (/uses?|each|apiece|twice|double|triple|permove|perstrike/.test(cat) || /(two|thre|four|five|six|seven|eight|nine|ten)claws/.test(cat))
+        allOps = ['*'];
+      else
+        allOps = ['+'];
     }
 
     // ── Noise-number removal ────────────────────────────────────────────────
     // Obfuscation sprinkles stray quantifiers ("with ONE claw", a lone "one")
     // among the real operands. Trim to the operands the operator shape expects.
-    if (allOps[0] === '*' && allNums.length > 2) {
+    if ((allOps[0] === '*' || allOps[0] === '/') && allNums.length > 2) {
       // force × count: keep the force (first big value) and the trailing count
       allNums = [allNums[0], allNums[allNums.length - 1]];
     } else if (allNums.length > allOps.length + 1) {
@@ -11943,7 +11995,7 @@ var _MOLTBOOK = (function() {
     // BEFORE the first multi-digit number — noun-counts like "ONE claw has X".
     // Skipped for multiplication: there the leading count ("TWO claws × ten") is
     // a real operand, not noise.
-    if (allOps[0] !== '*' && allNums.length > 1) {
+    if (allOps[0] !== '*' && allOps[0] !== '/' && allNums.length > 1) {
       var _firstBig = -1;
       for (var _ni = 0; _ni < allNums.length; _ni++) {
         if (allNums[_ni] >= 10) { _firstBig = _ni; break; }
