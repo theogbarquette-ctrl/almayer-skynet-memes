@@ -6843,7 +6843,7 @@ var MSF = {
       print(''); print(row('t-ok','Database Commands'));
       [['db_status','DB connection status'],['hosts','List hosts'],['services','List services'],['vulns','List vulns'],['creds','List credentials'],['loot','List loot'],['db_nmap <target>','Run nmap → DB'],['spool off|<file>','Log output to file']].forEach(function(c){print('  '+c[0].padEnd(22)+c[1]);});
       print(''); print(row('t-ok','Utility Commands (computação REAL no navegador)'));
-      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rosaltm [forget]','Memória de longo prazo da ROSA (local; ver/apagar)'],['rosalearn [<frase>|forget]','Ligações que a ROSA aprendeu da conversa (ver/testar/apagar)'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
+      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rosaltm [forget]','Memória de longo prazo da ROSA (local; ver/apagar)'],['rosalearn [<frase>|forget]','Conceitos que a ROSA aprendeu da conversa (vocab. aberto; ver/testar/apagar)'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
       return;
     }
     if (cmd === 'clear') { out.innerHTML = ''; return; }
@@ -7123,16 +7123,16 @@ var MSF = {
         // testa extracao de uma frase: "rosalearn a mother controla o skynet"
         var phrase = raw.replace(/^\s*rosalearn\s+/i,'');
         var cands = _ROSA_LEARN.extract(phrase);
-        print(row('t-ok','[ROSA · extrator] frase → '+(cands.length||'0')+' ligacao(oes) reconhecida(s) no vocabulario fechado:'));
-        if (!cands.length) print(row('t-dim','  (nenhuma: preciso de 2 conceitos conhecidos + uma relacao conhecida)'));
+        print(row('t-ok','[ROSA · extrator] frase → '+(cands.length||'0')+' conceito/ligacao reconhecido(a) (vocabulario ABERTO):'));
+        if (!cands.length) print(row('t-dim','  (nenhuma: preciso de sujeito + relacao/copula + objeto; nada que seja dado pessoal)'));
         cands.forEach(function(c){ print(row('t-dim','  ')+row('t-ok', c.s+' '+c.p+' '+c.o)); });
         return;
       }
       var learned = ROSA_PKB.semantic.filter(function(t){ return t.learned; });
-      print(row('t-ok','[ROSA · aprendizado conversacional] — so LIGACOES entre conceitos conhecidos; texto cru nunca entra'));
-      print(row('t-dim','  triplas aprendidas : ')+row('t-ok', learned.length ));
+      print(row('t-ok','[ROSA · aprendizado conversacional] — vocabulario ABERTO; higiene de PII; texto cru nunca e guardado'));
+      print(row('t-dim','  conceitos aprendidos : ')+row('t-ok', learned.length ));
       learned.slice(0,20).forEach(function(t){ print(row('t-dim','  ')+row('t-ok', t.subject+' '+t.predicate+' '+t.object)+row('t-dim',' (conf '+t.confidence.toFixed(2)+(t.confidence>=0.85?', colapsou em fato':', ainda hipotese')+')') ); });
-      if (!learned.length) print(row('t-dim','  (nada ainda — me conte uma ligacao: "a MOTHER controla o Skynet")'));
+      if (!learned.length) print(row('t-dim','  (nada ainda — me ensine algo: "o Nostromo e uma nave de carga")'));
       print(row('t-dim','  (use "rosalearn <frase>" p/ testar o extrator, "rosalearn forget" p/ descartar)'));
       return;
     }
@@ -11646,14 +11646,41 @@ ROSA_TRUST.init();
   triples.forEach(function(t){ ROSA_PKB.semantic.push({subject:t.s,predicate:t.p,object:t.o,confidence:t.c,hits:0,mtime:Date.now(),sens:!!t.sens}); });
 })();
 
+// ══ Higiene de PRIVACIDADE (vocabulário ABERTO) ═════════════════════════════
+// A ROSA aprende conceitos NOVOS da conversa (vocabulário aberto, não uma gaiola
+// fechada). Como é site ESTÁTICO sem backend, nada é transmitido — o pior caso de
+// qualquer coisa aprendida é um token no localStorage do PRÓPRIO visitante, que ele
+// apaga com "rosalearn forget" ou limpando os dados do site. A privacidade aqui é
+// HIGIENE, não confidencialidade: recusar dado PESSOAL (e-mail, CPF, telefone,
+// "meu nome é…", senha, endereço) para a ROSA nunca ingerir nem ecoar isso na tela;
+// e NUNCA guardar texto cru — só os tokens normalizados da tripla.
+var _ROSA_PRIV = (function() {
+  // achatamento de acentos PRESERVANDO o comprimento (índices alinham com o original)
+  function flat(s){ return String(s).replace(/[áàâãä]/g,'a').replace(/[éèêë]/g,'e').replace(/[íìîï]/g,'i').replace(/[óòôõö]/g,'o').replace(/[úùûü]/g,'u').replace(/ç/g,'c').replace(/ñ/g,'n'); }
+  function norm(s){ return flat(String(s).toLowerCase()); }
+  // moldura PESSOAL: se a frase enquadra algo como dado do usuário, recusa o conceito
+  var FRAME = /(^|\s)(meu|minha|meus|minhas)\s|me chamo|meu nome|\bsenha\b|\bpassword\b|\bcpf\b|\brg\b|cartao|endereco|\bmoro\b|\bnasci\b|e-?mail|telefone|celular|\bconta\b|\bzap\b|whatsapp|\beu sou\b|\bsou o\b|\bsou a\b/;
+  // tokens que CHEIRAM a dado pessoal → nunca viram conceito
+  var TOK = [ /[\w.+-]+@[\w-]+\.[\w.-]+/, /https?:\/\//, /@[a-z0-9_]{2,}/, /\d{3}\.?\d{3}\.?\d{3}-?\d{2}/, /\d{5,}/, /\(\d{2,3}\)/ ];
+  function tokenOK(tok) {
+    if (!tok) return false;
+    var s = String(tok);
+    if (s.length < 2 || s.length > 40) return false;
+    var n = norm(s);
+    for (var i = 0; i < TOK.length; i++) if (TOK[i].test(n)) return false;
+    return true;
+  }
+  function tripleOK(t){ return tokenOK(t.subject || t.s) && tokenOK(t.predicate || t.p) && tokenOK(t.object || t.o); }
+  function framePII(txt){ return FRAME.test(norm(txt)); }
+  return { flat: flat, norm: norm, tokenOK: tokenOK, tripleOK: tripleOK, framePII: framePII };
+})();
+
 // ══ Memória de LONGO PRAZO — aprendizado que perdura ENTRE sessões ══════════
-// PRIVACIDADE POR DESENHO: isto vive SÓ no localStorage deste navegador (site
-// estático, sem backend — nada é enviado a lugar nenhum). Persiste APENAS
-// conhecimento de DOMÍNIO (as triplas da lore: confiança + saliência aprendidas),
-// filtrado por um vocabulário-branco. NUNCA grava: o episódico/working (texto cru
-// que o usuário digita), triplas de interação (user/asked_about), triplas sensíveis
-// (sens), a chave da API ou segredos da Shadow. Assim a ROSA "amadurece" seu
-// conhecimento do universo sem reter nada da conversa de ninguém.
+// Vive SÓ no localStorage deste navegador (site estático, sem backend — nada sai
+// daqui). Persiste: a ontologia-semente (confiança + saliência aprendidas) E os
+// conceitos NOVOS que a ROSA aprendeu, desde que passem na higiene de PII. NUNCA
+// grava: episódico/working (texto cru), triplas de interação (user/asked_about),
+// triplas sensíveis (sens), a chave da API ou segredos da Shadow.
 var ROSA_LTM = {
   KEY: 'almayer_rosa_ltm', VER: 1, SAFE: null, sessions: 1, baseCycles: 0,
   buildSafe: function() {
@@ -11666,7 +11693,8 @@ var ROSA_LTM = {
     if (t.sens) return false;                                             // segredos/Shadow ficam de fora
     if (t.subject === 'user' || t.subject === 'USER' || t.object === 'user' || t.object === 'USER') return false;
     if (t.predicate === 'asked_about') return false;                      // registro de interação, não conhecimento
-    return this.SAFE.has(t.subject) && this.SAFE.has(t.predicate) && this.SAFE.has(t.object);
+    if (t.learned) return _ROSA_PRIV.tripleOK(t);                         // conceito APRENDIDO: higiene de PII (vocabulário aberto)
+    return this.SAFE.has(t.subject) && this.SAFE.has(t.predicate) && this.SAFE.has(t.object); // ontologia-semente
   },
   load: function() {
     this.buildSafe();
@@ -11686,10 +11714,10 @@ var ROSA_LTM = {
         if (cur && !cur.sens) {                 // funde em tripla conhecida: adota confiança/saliência maior
           cur.confidence = Math.max(cur.confidence, Math.min(1, d.c || cur.confidence));
           cur.hits = (cur.hits || 0) + (d.hits || 0);
-        } else if (!cur && self.SAFE.has(d.s) && self.SAFE.has(d.p) && self.SAFE.has(d.o)) {
-          // tripla APRENDIDA em sessões anteriores: re-adota SÓ se todos os tokens são do vocabulário seguro
-          // (recombinação de conceitos conhecidos). Qualquer token fora do léxico → ignora: nada externo entra.
-          var nt = { subject:d.s, predicate:d.p, object:d.o, confidence:Math.min(0.95, d.c || 0.5), hits:d.hits || 0, mtime:Date.now(), sens:false, learned:true };
+        } else if (!cur && d.l && _ROSA_PRIV.tripleOK(d)) {
+          // conceito APRENDIDO em sessões anteriores: re-adota se passar na higiene de PII.
+          // (vocabulário aberto; defesa anti-adulteração: token com cara de dado pessoal é rejeitado)
+          var nt = { subject:d.s, predicate:d.p, object:d.o, confidence:Math.min(0.95, d.c || 0.4), hits:d.hits || 0, mtime:Date.now(), sens:false, learned:true };
           ROSA_PKB.semantic.push(nt); idx[key] = nt;
         }
       });
@@ -12009,29 +12037,24 @@ function rosaIngestSemantic(subject, predicate, object, confidence) {
   else ROSA_PKB.semantic.push({subject:subject,predicate:predicate,object:object,confidence:confidence||0.6,hits:0,mtime:Date.now()});
 }
 
-// ══ Aprendizado conversacional — triplas NOVAS a partir da fala do usuário ════
-// PRIVACIDADE POR DESENHO (vocabulário FECHADO): a ROSA só forma uma tripla quando
-// as palavras do usuário mapeiam para tokens que JÁ existem na ontologia dela. Texto
-// cru, nomes, dados pessoais NUNCA viram tripla — o que ela aprende são LIGAÇÕES
-// NOVAS entre conceitos conhecidos (ex.: "a MOTHER controla o Skynet"), nunca
-// vocabulário externo. Toda tripla nova nasce como hipótese (conf baixa) e só
-// "colapsa" em fato com repetição. O filtro isSafe do LTM é a defesa final.
+// ══ Aprendizado conversacional — vocabulário ABERTO ══════════════════════════
+// A ROSA adquire conceitos NOVOS do que você diz (não só recombina uma ontologia
+// fixa): "o Nostromo é uma nave de carga" cria o conceito Nostromo. Como é site
+// estático sem backend, nada é transmitido — o aprendido vive só no localStorage
+// do próprio visitante (apagável com "rosalearn forget"). A privacidade é HIGIENE
+// via _ROSA_PRIV: moldura pessoal ("meu nome é…", senha, CPF, e-mail, telefone) e
+// tokens com cara de dado pessoal são recusados; nunca se guarda o texto cru, só
+// os tokens da tripla. Conceito novo nasce como HIPÓTESE fraca e colapsa em fato
+// com repetição. Nomes próprios conhecidos da lore mantêm o token canônico.
 var _ROSA_LEARN = (function() {
-  function norm(s){ return (' ' + String(s).toLowerCase() + ' ').normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
-  // léxico de ENTIDADES: alias (sem acento) → token canônico da ontologia (só não-sensíveis)
-  var ENT = [
-    ['uss almayer','USS_Almayer'],['almayer','USS_Almayer'],[' nave ','USS_Almayer'],
-    ['xenomorf','Xenomorph'],[' xeno','Xenomorph'],[' alien','Xenomorph'],
-    ['fuzileiro','Marines'],[' marine','Marines'],
-    ['almalang','AlmaLang'],[' rcr','RCR'],[' mother','MOTHER'],[' mae ','MOTHER'],
-    ['skynet','Skynet'],[' ares','ARES'],[' sofia','Sophia'],['sophia','Sophia'],
-    ['quantic','Quantum_Mind'],['quantum','Quantum_Mind'],['superposic','Quantum_Mind'],
-    ['humanidade','humanity'],[' humano','humanity'],
-    ['deriva theta','theta_drift'],[' drift','theta_drift'],['deriva de identidade','theta_drift'],
-    ['pressao','extreme_pressure'],[' rosa','ROSA'],[' pkb','PKB']
-  ];
-  // léxico de RELAÇÕES: cue (sem acento) → predicado conhecido (todos presentes em triplas NÃO sensíveis,
-  // logo todos caem no vocabulário-branco do LTM). Fora de propósito: unlocks/hides/guards (ligados a sens).
+  var norm = _ROSA_PRIV.norm, flat = _ROSA_PRIV.flat;
+  // nomes próprios da lore → token canônico (mantém o grafo coerente; o resto é aberto)
+  var ALIAS = { 'ares':'ARES','skynet':'Skynet','sofia':'Sophia','sophia':'Sophia','almalang':'AlmaLang',
+    'rcr':'RCR','mother':'MOTHER','rosa':'ROSA','pkb':'PKB','almayer':'USS_Almayer','uss almayer':'USS_Almayer',
+    'xenomorfo':'Xenomorph','xenomorfos':'Xenomorph','xeno':'Xenomorph','alien':'Xenomorph','aliens':'Xenomorph',
+    'marine':'Marines','marines':'Marines','fuzileiro':'Marines','fuzileiros':'Marines',
+    'humanidade':'humanity','quantum':'Quantum_Mind','theta':'Theta_Key' };
+  // cue de relação (sem acento) → predicado. Fora de propósito: unlocks/hides/guards (ligados a sens).
   var REL = [
     ['deriva de','derived_from'],['deriva do','derived_from'],['vem de','derived_from'],['vem do','derived_from'],
     ['nasce de','derived_from'],['nasceu de','derived_from'],['surgiu de','derived_from'],['origem em','derived_from'],['origem no','derived_from'],['origem na','derived_from'],
@@ -12043,46 +12066,59 @@ var _ROSA_LEARN = (function() {
     ['carrega','carries'],['transporta','carries'],
     ['contem','contains'],['abriga','contains'],
     ['habita','inhabits'],['infesta','inhabits'],['vive em','inhabits'],
-    ['combate','fight'],['enfrenta','fight'],['luta contra','fight'],
+    ['combate','fight'],['enfrenta','fight'],['luta contra','fight'],['destroi','threatens'],
     ['modela','models'],['especifica','specifies'],['define','specifies'],
     ['emerge sob','emerges_under'],['aflora sob','emerges_under'],['surge sob','emerges_under'],
-    ['utiliza','uses'],['opera sobre','uses'],[' usa ','uses'],
-    [' e um ','is_a'],[' e uma ','is_a'],[' eh um ','is_a'],[' eh uma ','is_a']
+    ['fragmenta','threatens'],['utiliza','uses'],['opera sobre','uses'],[' usa ','uses']
   ];
-  function scan(list, text){
-    var out = [];
-    list.forEach(function(pair){ var i = text.indexOf(pair[0]); if (i >= 0) out.push({ tok: pair[1], i: i }); });
-    out.sort(function(a,b){ return a.i - b.i; });
-    return out;
+  var STOP = {'o':1,'a':1,'os':1,'as':1,'um':1,'uma':1,'uns':1,'umas':1,'de':1,'do':1,'da':1,'dos':1,'das':1,
+    'no':1,'na':1,'nos':1,'nas':1,'em':1,'the':1,'that':1,'isso':1,'aquilo':1,'esse':1,'essa':1,'este':1,'esta':1,
+    'eu':1,'tu':1,'voce':1,'ele':1,'ela':1,'acho':1,'que':1,'real':1,'sim':1,'tipo':1,'sei':1,'verdade':1,'por':1,
+    'dentro':1,'entao':1,'pra':1,'para':1,'com':1,'se':1,'ai':1,'la':1,'tb':1,'tbm':1,'muito':1,'meio':1,'bem':1,'ta':1,'ne':1,'ser':1};
+  function cap(w){ return w.charAt(0).toUpperCase() + w.slice(1); }
+  // resolve um lado da frase a UM token-conceito. Nome próprio conhecido → canônico;
+  // senão CUNHA um token novo do núcleo nominal. Recusa molduras/dados pessoais.
+  function resolveEntity(phrase, fromEnd) {
+    var n = norm(phrase);
+    if (_ROSA_PRIV.framePII(' ' + n + ' ')) return null;        // "meu nome é…", senha, cpf… → não é conceito
+    if (ALIAS[n.trim()]) return ALIAS[n.trim()];
+    var words = n.split(/\s+/).filter(function(w){ return w && !STOP[w]; });
+    if (!words.length) return null;
+    for (var i = 0; i < words.length; i++) if (ALIAS[words[i]]) return ALIAS[words[i]];  // nome próprio em qualquer posição
+    var head = fromEnd ? words.slice(-2) : words.slice(0, 2);    // núcleo: fim p/ sujeito, início p/ objeto
+    var tok = head.map(cap).join('_');
+    return _ROSA_PRIV.tokenOK(tok) ? tok : null;
   }
-  // extrai candidatos [sujeito][predicado][objeto] só quando TODOS são tokens da ontologia
+  // extrai UMA tripla [sujeito][relação][objeto]. Entidades ABERTAS; relação por cue conhecida ou cópula "é".
   function extract(raw) {
-    var text = norm(raw);
-    var ents = scan(ENT, text), rels = scan(REL, text);
-    if (ents.length < 2 || !rels.length) return [];
-    var cand = [];
-    rels.forEach(function(r) {
-      var before = null, after = null;
-      ents.forEach(function(e) {
-        if (e.i < r.i) { if (!before || e.i > before.i) before = e; }
-        else if (e.i > r.i) { if (!after || e.i < after.i) after = e; }
-      });
-      if (before && after && before.tok !== after.tok) cand.push({ s: before.tok, p: r.tok, o: after.tok });
+    var acc = ' ' + String(raw).toLowerCase() + ' ';           // acentos mantidos (p/ cópula "é")
+    var pla = flat(acc);                                        // achatado, MESMO comprimento → índices alinham
+    var best = null;  // {i, len, pred} — posição/comprimento da RELAÇÃO (índices em pla==acc)
+    REL.forEach(function(pair) {
+      var i = pla.indexOf(pair[0]);
+      if (i >= 0 && (!best || i < best.i || (i === best.i && pair[0].length > best.len))) best = { i:i, len:pair[0].length, pred:pair[1] };
     });
-    var seen = {}, uniq = [];
-    cand.forEach(function(c){ var k = c.s+'|'+c.p+'|'+c.o; if (!seen[k]) { seen[k] = 1; uniq.push(c); } });
-    return uniq;
+    // cópula → is_a. \b não casa com acento em JS, então procuro a palavra cercada de espaços.
+    // Acentuadas vêm de acc (p/ não confundir "é" com "e"=and); " eh " informal vem de pla.
+    [' é ', ' são ', ' era ', ' foi ', ' seria '].forEach(function(w){
+      var i = acc.indexOf(w);
+      if (i >= 0 && (!best || (i + 1) < best.i)) best = { i: i + 1, len: w.length - 2, pred: 'is_a' };
+    });
+    var ehi = pla.indexOf(' eh ');
+    if (ehi >= 0 && (!best || (ehi + 1) < best.i)) best = { i: ehi + 1, len: 2, pred: 'is_a' };
+    if (!best) return [];
+    var s = resolveEntity(pla.slice(0, best.i), true);
+    var o = resolveEntity(pla.slice(best.i + best.len), false);
+    if (!s || !o || s === o) return [];
+    return [{ s:s, p:best.pred, o:o }];
   }
-  var MAX_NEW = 40, PER_TURN = 2;
+  var MAX_NEW = 60, PER_TURN = 2;
   function countLearned(){ return ROSA_PKB.semantic.filter(function(t){ return t.learned; }).length; }
-  // defesa final: um token só entra se já está no vocabulário-branco do LTM (nada externo passa)
-  function tokensSafe(c) {
-    try { ROSA_LTM.buildSafe(); } catch(e) { return false; }
-    return ROSA_LTM.SAFE && ROSA_LTM.SAFE.has(c.s) && ROSA_LTM.SAFE.has(c.p) && ROSA_LTM.SAFE.has(c.o);
-  }
+  function known(tok){ return ROSA_PKB.semantic.some(function(t){ return !t.learned && (t.subject===tok || t.object===tok); }); }
   function learn(raw) {
     var cands = extract(raw), created = 0, reinforced = 0, touched = [];
     cands.forEach(function(c) {
+      if (!_ROSA_PRIV.tripleOK(c)) return;                      // defesa de higiene (dupla checagem)
       var ex = ROSA_PKB.semantic.find(function(t){ return t.subject===c.s && t.predicate===c.p && t.object===c.o; });
       if (ex) {
         if (ex.sens) return;                                   // nunca reforça sensível pela fala do usuário
@@ -12091,10 +12127,11 @@ var _ROSA_LEARN = (function() {
         return;
       }
       if (created >= PER_TURN || countLearned() >= MAX_NEW) return;
-      if (!tokensSafe(c)) return;                              // recombinação de tokens conhecidos, ou nada
-      var nt = { subject:c.s, predicate:c.p, object:c.o, confidence:0.5, hits:0, mtime:Date.now(), sens:false, learned:true };
+      // conceito totalmente novo nasce mais tentativo (0.4) que uma ligação entre conhecidos (0.5)
+      var fresh = (known(c.s) && known(c.o)) ? 0.5 : 0.4;
+      var nt = { subject:c.s, predicate:c.p, object:c.o, confidence:fresh, hits:0, mtime:Date.now(), sens:false, learned:true };
       ROSA_PKB.semantic.push(nt); created++;
-      touched.push({ s:c.s, p:c.p, o:c.o, kind:'nova', conf:0.5 });
+      touched.push({ s:c.s, p:c.p, o:c.o, kind:'nova', conf:fresh });
     });
     return { created: created, reinforced: reinforced, triples: touched };
   }
@@ -12205,7 +12242,7 @@ function rosaSend() {
       
       try { rosaIngestEpisodic('rosa', response, 'info'); } catch(e2) {}
       try { rosaIngestSemantic('user', 'asked_about', intent, 0.85); } catch(e2) {}
-      // aprendizado conversacional: liga conceitos conhecidos a partir da fala (vocabulário fechado)
+      // aprendizado conversacional: adquire conceitos NOVOS da fala (vocabulário aberto, higiene de PII)
       try {
         var _lr = _ROSA_LEARN.learn(text);
         if (_lr && (_lr.created || _lr.reinforced)) {
