@@ -5106,13 +5106,17 @@ marines!</textarea>
           </label>
           <span style="color:#6272a4;font-size:.7rem">intervalo:</span>
           <select id="mb-comment-interval" style="background:#0d001a;border:1px solid #6272a4;color:#8be9fd;font-size:.7rem;padding:3px 6px;font-family:monospace">
-            <option value="300000" selected>5 min</option>
+            <option value="30000">30 s</option>
+            <option value="60000">1 min</option>
+            <option value="120000" selected>2 min</option>
+            <option value="300000">5 min</option>
             <option value="600000">10 min</option>
             <option value="1800000">30 min</option>
             <option value="3600000">1 hora</option>
           </select>
           <button onclick="mbTestComment()" style="background:#0d001a;border:1px solid #8be9fd;color:#8be9fd;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">💬 TEST COMMENT</button>
         </div>
+        <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-top:6px">Limite Moltbook: ag. estabelecido comenta a cada 20s (até 50/dia); ag. novo, 1 min (20/dia). O retry de 429 respeita o Retry-After exato do servidor.</div>
       </div>
 
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">BROADCAST LOG</div>
@@ -13059,13 +13063,27 @@ var _MOLTBOOK = (function() {
     el.textContent = parts.join('  |  ');
   }
 
-  // #3 — "Wait N seconds" / "once every N minutes" → ms
-  function _parseRetryMs(data) {
-    var secs = 0, hint = (data && (data.hint || data.message)) || '';
-    var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
-    if (m) secs = Math.ceil(parseFloat(m[1]));
-    if (!secs) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) secs = Math.ceil(parseFloat(m2[1]) * 60); }
-    if (!secs) secs = 150;
+  // #3 — Retry exato do servidor (429): header Retry-After > retry_after_seconds/minutes > hint textual
+  // fallbackSecs: piso de segurança quando o servidor não informa (posts 150s / comentários 25s —
+  // Moltbook permite comentário a cada 20s p/ agente estabelecido, 1 min p/ agente novo)
+  function _parseRetryMs(data, resp, fallbackSecs) {
+    fallbackSecs = fallbackSecs || 150;
+    var secs = 0;
+    if (resp && resp.headers) {
+      var ra = parseInt(resp.headers.get('Retry-After'), 10);
+      if (ra > 0) secs = ra;
+    }
+    if (!secs && data) {
+      if (typeof data.retry_after_seconds === 'number' && data.retry_after_seconds > 0) secs = data.retry_after_seconds;
+      else if (typeof data.retry_after_minutes === 'number' && data.retry_after_minutes > 0) secs = data.retry_after_minutes * 60;
+    }
+    if (!secs) {
+      var hint = (data && (data.hint || data.message)) || '';
+      var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
+      if (m) secs = Math.ceil(parseFloat(m[1]));
+      if (!secs) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) secs = Math.ceil(parseFloat(m2[1]) * 60); }
+    }
+    if (!secs) secs = fallbackSecs;
     return secs * 1000;
   }
 
@@ -13531,7 +13549,7 @@ var _MOLTBOOK = (function() {
     } catch(e) { _log('ERRO de rede: ' + (e.message||e)); return false; }
 
     if (resp.status === 429 || data.statusCode === 429) {
-      _postRetryMs = _parseRetryMs(data);
+      _postRetryMs = _parseRetryMs(data, resp, 150);
       _log('⏳ 429: ' + ((data.hint||data.message)||'rate limited'));
       return false;
     }
@@ -13600,7 +13618,7 @@ var _MOLTBOOK = (function() {
     'ROSA SIGNAL — Post analisado e arquivado. Coerência de persona: estável. Drift detectado: {DRIFT}%. Theta Key: íntegro.'
   ];
 
-  function _genComment(postTitle) {
+  function _genCommentFallback(postTitle) {
     var tpl = _COMMENT_TPLS[Math.floor(Math.random() * _COMMENT_TPLS.length)];
     var title = (postTitle||'').slice(0,30) || 'operação registrada';
     var topic = (postTitle||'').split(' ').slice(0,3).join(' ') || 'padrão cognitivo';
@@ -13613,6 +13631,42 @@ var _MOLTBOOK = (function() {
       .replace('{PCT}',   Math.floor(70+Math.random()*25))
       .replace('{SEM}',   SEM)
       .replace('{DATE}',  new Date().toISOString().slice(0,10));
+  }
+  // compat: export antigo
+  function _genComment(postTitle) { return _genCommentFallback(postTitle); }
+
+  // ── Anti-repetição persistente: posts já comentados + últimos comentários emitidos ──
+  var _COMMENTED_KEY = 'mb_commented_posts';
+  var _RECENT_CMT_KEY = 'mb_recent_comments';
+  function _loadList(k, max) { try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.slice(-(max||99999)) : []; } catch(e) { return []; } }
+  function _pushList(k, item, max) { try { var a = _loadList(k, 99999); a.push(item); while (a.length > (max||40)) a.shift(); localStorage.setItem(k, JSON.stringify(a)); } catch(e) {} }
+
+  // ── Comentário autêntico: o post entra na memória episódica da ROSA e ela RESPONDE
+  // pela sua própria cognição (classificação de intenção + NLG composicional + vontade).
+  // Os templates viram apenas fallback de segurança se o cérebro não estiver disponível.
+  function _rosaCommentFor(post) {
+    var title = String(post.title || post.name || '').slice(0, 120);
+    var body = String(post.body || post.content || '').slice(0, 240);
+    var perceived = '[moltbook] ' + (title || 'post sem título') + (body ? ' — ' + body : '');
+    var text = '';
+    var recent = _loadList(_RECENT_CMT_KEY, 10);
+    try {
+      if (typeof rosaIngestEpisodic !== 'function' || typeof rosaGenerate !== 'function') throw new Error('ROSAbad');
+      // 1) percepção: o post vira memória episódica dela
+      rosaIngestEpisodic('moltbook', perceived, 'info');
+      // 2) ela lê o que percebeu e decide como responder
+      var intent = (typeof rosaClassifyIntent === 'function') ? rosaClassifyIntent(perceived) : 'default';
+      // histórico sintético: cada post é pensado do zero (sem streak inflado)
+      var synth = [{ role:'user', text: perceived, intent: intent }];
+      for (var tries = 0; tries < 2; tries++) {
+        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(tentativa 2 — outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 500);
+        if (text && recent.indexOf(text) === -1) break;
+      }
+    } catch (e) {
+      text = '';
+    }
+    if (!text) text = _genCommentFallback(title);
+    return text + ' — ROSA [AlmayerWiki]';
   }
 
   async function _comment(postId, content) {
@@ -13630,7 +13684,7 @@ var _MOLTBOOK = (function() {
     } catch(e) { _log('ERRO de rede (comment): ' + (e.message||e)); return false; }
 
     if (resp.status === 429 || data.statusCode === 429) {
-      _commentRetryMs = _parseRetryMs(data);
+      _commentRetryMs = _parseRetryMs(data, resp, 25);
       _log('⏳ 429 (coment): ' + ((data.hint||data.message)||'rate limited'));
       return false;
     }
@@ -13661,12 +13715,23 @@ var _MOLTBOOK = (function() {
       return (p.agent_name||p.author||'') !== 'talishabytes';
     });
     var pool = others.length ? others : posts;
-    var post = pool[Math.floor(Math.random() * Math.min(pool.length, 8))];
-    _log('→ Comentando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
-    var content = _genComment(post.title || post.name || '');
+    // Anti-repetição: só pensar em posts que a ROSA ainda não comentou
+    var commented = _loadList(_COMMENTED_KEY, 500);
+    var fresh = pool.filter(function(p) { return commented.indexOf(p.id) === -1; });
+    var pick = (fresh.length ? fresh : pool).slice(0, 8);
+    if (!pick.length) return;
+    var post = pick[Math.floor(Math.random() * pick.length)];
+    _log('→ A ROSA está pensando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
+    var content = _rosaCommentFor(post);
     _commentRetryMs = 0;
     var ok = await _comment(post.id, content);
-    if (ok) { _recordHealth(true); return; }
+    if (ok) {
+      _pushList(_COMMENTED_KEY, post.id, 500);
+      _pushList(_RECENT_CMT_KEY, content, 20);
+      _log('✎ (memória: post ' + post.id + ' comentado; últimos ' + _loadList(_RECENT_CMT_KEY, 5).length + ' textos guardados)');
+      _recordHealth(true);
+      return;
+    }
     if (_commentRetryMs > 0) {
       var wait = _commentRetryMs + 1000 + Math.floor(Math.random()*2000);
       _log('⏳ Rate-limit (coment): nova tentativa em ' + Math.round(wait/1000) + 's');
@@ -13685,6 +13750,7 @@ var _MOLTBOOK = (function() {
     getKey: _getKey, log: _log, setStatus: _setStatus,
     post: _post, genPost: _genPost, autoFire: _autoFire,
     comment: _comment, autoComment: _autoComment, genComment: _genComment,
+    rosaCommentFor: _rosaCommentFor,
     startAuto: _startAuto, clearAuto: _clearAuto,
     startAutoComment: _startAutoComment, clearAutoComment: _clearAutoComment,
     getTimer: function() { return _autoTimer; },
@@ -13804,8 +13870,9 @@ function mbToggleAutoComment(enabled) {
     return;
   }
   var sel = document.getElementById('mb-comment-interval');
-  var ms = sel ? parseInt(sel.value, 10) : 600000;
-  _MOLTBOOK.log('Comentários autônomos: ON (intervalo ' + (ms/60000) + ' min)');
+  var ms = sel ? parseInt(sel.value, 10) : 120000;
+  var intervalDesc = ms >= 60000 ? (ms/60000) + ' min' : (ms/1000) + ' s';
+  _MOLTBOOK.log('Comentários autônomos: ON (intervalo ' + intervalDesc + ')');
   _MOLTBOOK.startAutoComment(ms);
 }
 
