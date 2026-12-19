@@ -12488,7 +12488,7 @@ var ROSA_SOCIAL = {
   analyze: function(text, intent, history) {
     var n = this._norm(text);
     // (a) CORREÇÃO: nega/reformula premissa dela
-    if (n.match(/errad|corrig|nao concorda|nao e isso|nao representa|nao e uma|nao e um|nao e o|nao e a|nao funciona|nada a ver|ao inves|na verdade|mentira|falso|bobagem|redundan|exager|\bmito\b|voce ta fora|vc ta fora|nao e ameaca|nao ta certo/)) {
+    if (n.match(/errad|corrig|nao concorda|nao e isso|nao representa|nao e uma|nao e um|nao e o|nao e a|nao funciona|nada a ver|ao inves|na verdade|mentira|falso|bobagem|redundan|exager|\bmito\b|voce ta fora|vc ta fora|nao e ameaca|nao ta certo|nem (e|eh|era|foi|representa|chega|significa|serve)|pelo contrario|que nada|nada disso|nunca (foi|disse|teve)|voce (ta|esta) (errad|enganad|confund|preso|presa)|deixa de (achar|dizer)/)) {
       this.lastAct = 'correction'; return 'correction';
     }
     // (b) CANSAÇO/LOOP: cue explícita OU mesmo intent há 3+ turnos seguidos
@@ -12502,7 +12502,10 @@ var ROSA_SOCIAL = {
     // (c) NOVIDADE: cue de abertura ou asserção + token desconhecido no grafo
     var cue = n.match(/voce conhece|vc conhece|ja ouviu|sabia que|nunca ouviu|o que e|e o que|quao|existe|conceito|nova |novo |desconhec|fora do arquivo|fora do lore|horizonte/);
     var toks = this.unknownTokens(text);
-    if ((cue || n.match(/\b(e|sao|era|foi|existe um|existe uma)\b/)) && toks.length) {
+    // dispara por cue/cópula+token OU por DOMINÂNCIA de termos novos (asserção sem cue,
+    // ex.: "o X colidiu com uma anomalia Y") — menos p/ pergunta pessoal (existence segue pessoal)
+    var dominant = toks.length >= 2 && intent !== 'existence' && intent !== 'meta' && intent !== 'greet';
+    if (((cue || n.match(/\b(sao|era|foi|existe um|existe uma)\b/)) && toks.length) || dominant) {
       this.lastAct = 'novelty'; return 'novelty';
     }
     this.lastAct = 'none'; return 'none';
@@ -12527,7 +12530,13 @@ var ROSA_SOCIAL = {
   // (a) revisão de crença: rebaixa as triplas do tópico corrigido — elas voltam
   // a surfacear na NLG como hipóteses com enquadramento hesitante, não fatos.
   reviseBeliefs: function(intent, userText) {
-    var toks = this._relTokens(intent);
+    var toks = this._relTokens(intent).slice();
+    // correção multi-tópico: além do intent classificado, rebaixa QUALQUER entidade
+    // conhecida citada (ex.: "o ares... a skynet..." cai como existence mas fala de ambas)
+    var nu = this._norm(userText);
+    ['ares','skynet','drift','theta','rcr','almayer','sophia','almalang','marine','xeno','quantum','mother','pentest','pkb'].forEach(function(e){
+      if (nu.indexOf(e) >= 0 && toks.indexOf(e) < 0) toks.push(e);
+    });
     var revised = 0;
     ROSA_PKB.semantic.forEach(function(t){
       if (t.sens) return;
@@ -12586,7 +12595,14 @@ var ROSA_SOCIAL = {
   respond: function(act, intent, context) {
     var toks = this.unknownTokens((context || '').split('USER: ').pop() || '');
     var tok = toks[0] || 'isso';
-    var bare = (intent === 'default' || intent === 'greet') ? 'esse fio' : intent;
+    // nomeia o tópico REAL pela entidade citada (não o intent cru, que p/ correção
+    // multi-tópico pode cair em "existence" e soar como "rebaixei sobre existence")
+    var nuc = this._norm(context || '');
+    var ENTNAME = { ares:'o ARES', skynet:'o Skynet', drift:'o drift θ', theta:'a Theta Key', rcr:'o RCR',
+      almayer:'a Almayer', sophia:'a Sophia', almalang:'o AlmaLang', marine:'os marines', xeno:'os xenomorfos',
+      quantum:'a mente quântica', mother:'a MOTHER', pentest:'o pentest', pkb:'o PKB' };
+    var mentioned = null; for (var ek in ENTNAME) if (nuc.indexOf(ek) >= 0) { mentioned = ENTNAME[ek]; break; }
+    var bare = mentioned || ((intent === 'default' || intent === 'greet' || intent === 'existence' || intent === 'self') ? 'esse fio' : intent);
     var seed = ROSA_BRAIN.cycle;
     if (act === 'correction') {
       var pool = [
