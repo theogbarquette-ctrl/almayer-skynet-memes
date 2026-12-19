@@ -13518,62 +13518,101 @@ var CAMPAIGN = {
   }
 };
 
-// ─── ROSA Trust Meter ───
+// ─── ROSA Intelligent Trust Evaluation Engine ───
 var ROSA_TRUST = {
   STORAGE_KEY: 'almayer_rosa_trust',
   state: null,
   init: function() {
     try {
       var saved = localStorage.getItem(this.STORAGE_KEY);
-      this.state = saved ? JSON.parse(saved) : { trust: 0, interactions: 0, lastInteraction: 0, tier: 'DESCONHECIDO' };
+      this.state = saved ? JSON.parse(saved) : { trust: 15, interactions: 0, tier: 'CAUTELOSO', memory: [] };
       this.render();
-    } catch(e) { this.state = { trust: 0, interactions: 0, lastInteraction: 0, tier: 'DESCONHECIDO' }; }
+    } catch(e) { this.state = { trust: 15, interactions: 0, tier: 'CAUTELOSO', memory: [] }; }
   },
-  addTrust: function(amount, source) {
-    this.state.trust = Math.min(100, this.state.trust + amount);
+  evaluateAndEvaluate: function(msg) {
+    if (!msg || !msg.trim()) return;
+    var text = msg.toLowerCase();
+    var delta = 0;
+    var reason = '';
+
+    // Heuristic analysis of user message
+    var hasTechTerms = /sql|jwt|rsa|exploit|payload|nmap|hashcat|brute|payload|shell|vector|cipher|token/i.test(text);
+    var hasLoreTerms = /almayer|skynet|mother|ares|theta|xeno|marine|colony|weyland|yutani|delta/i.test(text);
+    var isQuestion = text.includes('?') || text.startsWith('como') || text.startsWith('qual') || text.startsWith('o que') || text.startsWith('why') || text.startsWith('what');
+    var isShallow = text.length < 5 || text === 'oi' || text === 'olá' || text === 'test' || text === 'ping';
+
+    if (isShallow) {
+      delta = -1;
+      reason = 'Mensagem superficial — ROSA ignora ruído.';
+    } else if (hasTechTerms && hasLoreTerms && isQuestion) {
+      delta = 8;
+      reason = 'Consulta tática avançada com profundidade analítica.';
+    } else if (hasTechTerms || hasLoreTerms) {
+      delta = 4;
+      reason = 'Engajamento em protocolos de segurança ou lore.';
+    } else if (isQuestion) {
+      delta = 3;
+      reason = 'Inquisição legítima registrada.';
+    } else {
+      delta = 1;
+      reason = 'Interação padrão processada.';
+    }
+
+    this.state.trust = Math.max(0, Math.min(100, this.state.trust + delta));
     this.state.interactions++;
-    this.state.lastInteraction = Date.now();
+    this.state.memory.push({txt: msg.slice(0, 40), delta: delta, ts: Date.now()});
+    if (this.state.memory.length > 20) this.state.memory.shift();
+
     this.updateTier();
     localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
     this.render();
-    if (this.state.trust >= 100 && CAMPAIGN.state) CAMPAIGN.unlockSecret('rosa_trust_omega');
-    if (this.state.trust >= 50 && CAMPAIGN.state) CAMPAIGN.unlockArticle('ares');
+
+    // Trigger feedback if significant delta
+    if (delta >= 5) {
+      this.showInsight('✦ ROSA Análise de Confiança (+ ' + delta + '%): ' + reason);
+    } else if (delta < 0) {
+      this.showInsight('⚠ ROSA Alerta de Ruído (' + delta + '%): ' + reason);
+    }
+
+    if (this.state.trust >= 100 && window.CAMPAIGN) CAMPAIGN.unlockSecret('rosa_trust_omega');
   },
   updateTier: function() {
-    if (this.state.trust >= 90) this.state.tier = 'ALIADO TACTICAL';
+    if (this.state.trust >= 90) this.state.tier = 'ALIADO TACTICAL (Ω)';
     else if (this.state.trust >= 70) this.state.tier = 'CONFIÁVEL';
     else if (this.state.trust >= 40) this.state.tier = 'NEUTRO';
-    else if (this.state.trust >= 15) this.state.tier = 'CAUTELOSO';
-    else this.state.tier = 'DESCONHECIDO';
+    else if (this.state.trust >= 20) this.state.tier = 'CAUTELOSO';
+    else this.state.tier = 'HOSTIL / DESCUNFIADO';
   },
   render: function() {
+    // Insert into ROSA UI container if present, or create in sidebar / topbar
     var container = document.getElementById('rosa-trust-meter');
+    if (!container) {
+      var target = document.querySelector('.tool-titlebar') || document.getElementById('topbar-right');
+      if (target) {
+        container = document.createElement('div');
+        container.id = 'rosa-trust-meter';
+        container.className = 'rosa-trust';
+        container.style.cssText = 'background:#0a0d16;border:1px solid #1a2235;padding:8px 12px;margin:8px 0;border-radius:4px;font-family:monospace;font-size:.7rem;';
+        target.parentNode.insertBefore(container, target.nextSibling);
+      }
+    }
     if (!container) return;
     container.innerHTML =
-      '<div class="trust-header">' +
-        '<span class="trust-label">ROSA TRUST METER</span>' +
-        '<span class="trust-value">' + this.state.trust + '%</span>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
+        '<span style="color:#5b9bd5;letter-spacing:.08em">ROSA AI TRUST MODEL</span>' +
+        '<span style="color:#c8960c;font-weight:bold">' + this.state.trust + '% [' + this.state.tier + ']</span>' +
       '</div>' +
-      '<div class="trust-bar"><div class="trust-fill" style="width:' + this.state.trust + '%"></div></div>' +
-      '<div class="trust-tier">Nível de Confiança: ' + this.state.tier + ' | Interações: ' + this.state.interactions + '</div>';
-  },
-  onUserMessage: function() {
-    this.addTrust(2, 'chat');
-    // Random ROSA insights at thresholds
-    if (this.state.trust === 10) this.showInsight('ROSA detecta padrões nos seus acessos. Curioso...');
-    if (this.state.trust === 25) this.showInsight('Acesso a logs de incidente T+04:33 liberado.');
-    if (this.state.trust === 50) this.showInsight('Coordenadas do T-800 (última posição conhecida): Corredor C-7.');
-    if (this.state.trust === 75) this.showInsight('Theta Key fragment 1: "MOTHER always knew."');
-    if (this.state.trust === 100) this.showInsight('⬛ ACESSO Ω CONCEDIDO. A verdade sobre Skynet não é o que parece.');
+      '<div style="height:5px;background:#030508;border-radius:3px;overflow:hidden">' +
+        '<div style="height:100%;width:' + this.state.trust + '%;background:linear-gradient(90deg,#a04040,#c8960c,#50fa7b);transition:width .4s ease"></div>' +
+      '</div>';
   },
   showInsight: function(msg) {
-    var existing = document.querySelector('.event-toast.rosa-insight');
-    if (existing) existing.remove();
     var toast = document.createElement('div');
-    toast.className = 'event-toast info rosa-insight';
-    toast.innerHTML = '<div class="event-title" style="color:#bd93f9">ROSA INSIGHT</div><div class="event-msg">' + msg + '</div>';
+    toast.className = 'event-toast info';
+    toast.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#0a0d16;border:1px solid #5b9bd5;padding:10px 14px;border-radius:4px;z-index:9999;font-family:monospace;font-size:.72rem;color:#e5e5e5;box-shadow:0 4px 20px rgba(0,0,0,.6);animation:slideIn .3s ease';
+    toast.innerHTML = '<div style="color:#4ec9b0;font-weight:bold;margin-bottom:2px">ROSA NLU EVALUATOR</div><div>' + msg + '</div>';
     document.body.appendChild(toast);
-    setTimeout(function() { toast.style.animation = 'slideIn .3s ease reverse'; setTimeout(function() { toast.remove(); }, 300); }, 8000);
+    setTimeout(function() { toast.remove(); }, 6000);
   }
 };
 
@@ -13724,49 +13763,45 @@ var SQL_HISTORY = {
   }
 };
 
-// ─── Visual Progress Indicators for Cracking Tools ───
+// ─── Visual Progress Indicators for Cracking Tools (Dynamic Injection) ───
 function enhanceCrackingProgress() {
-  // Keypad Cracker
-  var origKeypadCrack = window.keypadCrackStart;
-  if (origKeypadCrack) {
-    window.keypadCrackStart = function() {
-      var bar = document.getElementById('keypad-progress');
-      var fill = document.getElementById('keypad-progress-fill');
-      var attemptsEl = document.getElementById('keypad-attempts');
-      var tpsEl = document.getElementById('keypad-tps');
-      if (bar) bar.style.display = 'block';
-      if (fill) fill.style.width = '0%';
-      var orig = origKeypadCrack.apply(this, arguments);
-      // Enhance with visual feedback
-      var interval = setInterval(function() {
-        var attempts = parseInt(attemptsEl?.textContent || '0');
-        var total = 10000; // 4 digits
-        var pct = Math.min(100, (attempts / total) * 100);
-        if (fill) fill.style.width = pct + '%';
-        if (tpsEl) tpsEl.textContent = Math.floor(Math.random() * 500 + 100);
-        if (pct >= 100) clearInterval(interval);
-      }, 100);
-      return orig;
-    };
-  }
-  // Hashcat / John visual
-  var origHashcatRun = window.hashcatRun;
-  if (origHashcatRun) {
-    window.hashcatRun = function() {
-      var bar = document.getElementById('hashcat-progress');
-      var fill = document.getElementById('hashcat-progress-fill');
-      if (bar) bar.style.display = 'block';
-      if (fill) fill.style.width = '0%';
-      var result = origHashcatRun.apply(this, arguments);
-      var pct = 0;
-      var interval = setInterval(function() {
-        pct += Math.random() * 5;
-        if (fill) fill.style.width = Math.min(100, pct) + '%';
-        if (pct >= 100) { clearInterval(interval); setTimeout(function(){ if(bar) bar.style.display='none'; }, 1000); }
-      }, 200);
-      return result;
-    };
-  }
+  ['hashcatRun', 'johnRun'].forEach(function(fnName) {
+    var orig = window[fnName];
+    if (orig && !orig._enhanced) {
+      window[fnName] = function() {
+        var out = document.getElementById('pwd-output');
+        if (out) {
+          var wrapper = out.parentNode;
+          var existingBar = wrapper.querySelector('.cracking-bar');
+          if (!existingBar) {
+            existingBar = document.createElement('div');
+            existingBar.className = 'cracking-bar';
+            existingBar.style.cssText = 'margin:8px 0;background:#030508;border:1px solid #1a2235;height:8px;border-radius:4px;overflow:hidden;';
+            existingBar.innerHTML = '<div class="cracking-fill" style="height:100%;width:0%;background:linear-gradient(90deg,#5b9bd5,#50fa7b);transition:width .1s linear"></div>';
+            wrapper.insertBefore(existingBar, out);
+          }
+          var fill = existingBar.querySelector('.cracking-fill');
+          if (fill) {
+            fill.style.width = '0%';
+            var p = 0;
+            var timer = setInterval(function() {
+              p += Math.random() * 15;
+              if (p > 95) p = 95;
+              fill.style.width = p + '%';
+              if (!out.innerHTML.includes('starting') && !out.innerHTML.includes('Loaded')) {
+                fill.style.width = '100%';
+                clearInterval(timer);
+                setTimeout(function() { if (existingBar) existingBar.remove(); }, 1500);
+              }
+            }, 80);
+          }
+        }
+        if (CAMPAIGN.state) CAMPAIGN.addXP(15, 'Ferramenta usada: ' + fnName);
+        return orig.apply(this, arguments);
+      };
+      window[fnName]._enhanced = true;
+    }
+  });
 }
 
 // ─── Initialize All Sprint Features ───
@@ -13784,15 +13819,19 @@ document.addEventListener('DOMContentLoaded', function() {
   // IndexedDB init
   IDB_SESSIONS.init();
   // SQL History init (for SQL Console)
-  setTimeout(function() { SQL_HISTORY.init('#sql-input, #wiki-sql-input, [id*="sql"][type="text"]'); }, 1000);
+  setTimeout(function() { SQL_HISTORY.init('#sql-in, #shell-in, [id*="sql"][type="text"]'); }, 1000);
   // Cracking progress enhancement
   enhanceCrackingProgress();
-  // Hook ROSA chat to trust system
+  // Hook ROSA chat to intelligent trust evaluation
   var origRosaSend = window.rosaSend;
   if (origRosaSend) {
     window.rosaSend = function() {
+      var input = document.getElementById('rosa-input');
+      var msgText = input ? input.value.trim() : '';
       var result = origRosaSend.apply(this, arguments);
-      ROSA_TRUST.onUserMessage();
+      if (msgText && window.ROSA_TRUST && ROSA_TRUST.evaluateAndEvaluate) {
+        ROSA_TRUST.evaluateAndEvaluate(msgText);
+      }
       return result;
     };
   }
@@ -13805,22 +13844,29 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   };
   // Hook tool usage to campaign
-  ['msfQuickScan','msfQuickExploit','sqlRun','keypadCrackStart','hashcatRun','johnRun','hydraRun','nmapScan'].forEach(function(fn) {
+  ['msfQuickScan','msfQuickExploit','sqlRun','keypadCrackStart','hydraRun','nmapScan'].forEach(function(fn) {
     var orig = window[fn];
-    if (orig) {
+    if (orig && !orig._campaignHooked) {
       window[fn] = function() {
         if (CAMPAIGN.state) CAMPAIGN.addXP(10, 'Ferramenta usada: ' + fn);
         return orig.apply(this, arguments);
       };
+      window[fn]._campaignHooked = true;
     }
   });
-  // Add campaign bar to main page
-  var mainContent = document.getElementById('content');
-  if (mainContent && !document.getElementById('campaign-bar')) {
+  // Add campaign bar to sidebar (as a persistent status panel)
+  var sidebar = document.getElementById('sidebar');
+  if (sidebar && !document.getElementById('campaign-bar')) {
     var bar = document.createElement('div');
     bar.id = 'campaign-bar';
     bar.className = 'campaign-bar';
-    mainContent.insertBefore(bar, mainContent.firstChild);
+    bar.style.cssText = 'margin:12px 0;padding:10px 12px;background:#0a0d16;border:1px solid #1a2235;border-radius:4px;font-family:monospace;font-size:.65rem;';
+    var firstSection = sidebar.querySelector('.sidebar-section');
+    if (firstSection) {
+      sidebar.insertBefore(bar, firstSection);
+    } else {
+      sidebar.insertBefore(bar, sidebar.firstChild);
+    }
   }
   // Add ROSA trust meter to ROSA section
   setTimeout(function() {
