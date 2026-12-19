@@ -6843,7 +6843,7 @@ var MSF = {
       print(''); print(row('t-ok','Database Commands'));
       [['db_status','DB connection status'],['hosts','List hosts'],['services','List services'],['vulns','List vulns'],['creds','List credentials'],['loot','List loot'],['db_nmap <target>','Run nmap → DB'],['spool off|<file>','Log output to file']].forEach(function(c){print('  '+c[0].padEnd(22)+c[1]);});
       print(''); print(row('t-ok','Utility Commands (computação REAL no navegador)'));
-      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rosaltm [forget]','Memória de longo prazo da ROSA (local; ver/apagar)'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
+      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rosaltm [forget]','Memória de longo prazo da ROSA (local; ver/apagar)'],['rosalearn [<frase>|forget]','Ligações que a ROSA aprendeu da conversa (ver/testar/apagar)'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
       return;
     }
     if (cmd === 'clear') { out.innerHTML = ''; return; }
@@ -7106,6 +7106,34 @@ var MSF = {
       print(row('t-dim','  ciclos totais      : ')+row('t-ok', st.totalCycles ));
       print(row('t-dim','  tamanho            : ')+row('t-ok', st.bytes+' bytes' ));
       print(row('t-dim','  (use "rosaltm forget" para apagar)'));
+      return;
+    }
+
+    if (cmd === 'rosalearn') {
+      if (typeof _ROSA_LEARN === 'undefined') { print(row('t-err','[-] aprendizado conversacional indisponivel')); return; }
+      var sub = (parts[1]||'').trim().toLowerCase();
+      if (sub === 'forget') {
+        var n0 = ROSA_PKB.semantic.length;
+        ROSA_PKB.semantic = ROSA_PKB.semantic.filter(function(t){ return !t.learned; });
+        try { ROSA_LTM.save(); } catch(e) {}
+        print(row('t-ok','[+] '+(n0 - ROSA_PKB.semantic.length)+' tripla(s) aprendida(s) descartada(s); ontologia-semente intacta'));
+        return;
+      }
+      if (sub && sub !== 'list') {
+        // testa extracao de uma frase: "rosalearn a mother controla o skynet"
+        var phrase = raw.replace(/^\s*rosalearn\s+/i,'');
+        var cands = _ROSA_LEARN.extract(phrase);
+        print(row('t-ok','[ROSA · extrator] frase → '+(cands.length||'0')+' ligacao(oes) reconhecida(s) no vocabulario fechado:'));
+        if (!cands.length) print(row('t-dim','  (nenhuma: preciso de 2 conceitos conhecidos + uma relacao conhecida)'));
+        cands.forEach(function(c){ print(row('t-dim','  ')+row('t-ok', c.s+' '+c.p+' '+c.o)); });
+        return;
+      }
+      var learned = ROSA_PKB.semantic.filter(function(t){ return t.learned; });
+      print(row('t-ok','[ROSA · aprendizado conversacional] — so LIGACOES entre conceitos conhecidos; texto cru nunca entra'));
+      print(row('t-dim','  triplas aprendidas : ')+row('t-ok', learned.length ));
+      learned.slice(0,20).forEach(function(t){ print(row('t-dim','  ')+row('t-ok', t.subject+' '+t.predicate+' '+t.object)+row('t-dim',' (conf '+t.confidence.toFixed(2)+(t.confidence>=0.85?', colapsou em fato':', ainda hipotese')+')') ); });
+      if (!learned.length) print(row('t-dim','  (nada ainda — me conte uma ligacao: "a MOTHER controla o Skynet")'));
+      print(row('t-dim','  (use "rosalearn <frase>" p/ testar o extrator, "rosalearn forget" p/ descartar)'));
       return;
     }
 
@@ -7452,7 +7480,7 @@ var MSF = {
   },
 
   tabComplete: function(partial) {
-    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','rosaltm'];
+    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','rosaltm','rosalearn'];
     var allMods=Object.keys(this.exploits).map(function(k){return 'exploit/'+k;})
       .concat(Object.keys(this.auxiliary).map(function(k){return 'auxiliary/'+k;}))
       .concat(Object.keys(this.post).map(function(k){return 'post/'+k;}));
@@ -11651,13 +11679,19 @@ var ROSA_LTM = {
       this.baseCycles = data.totalCycles || 0;
       var idx = {};
       ROSA_PKB.semantic.forEach(function(t){ idx[t.subject + '\u0001' + t.predicate + '\u0001' + t.object] = t; });
+      var self = this;
       data.triples.forEach(function(d){
-        var cur = idx[d.s + '\u0001' + d.p + '\u0001' + d.o];
-        if (cur && !cur.sens) {                 // só funde em triplas conhecidas e não sensíveis (defensivo)
+        var key = d.s + '\u0001' + d.p + '\u0001' + d.o;
+        var cur = idx[key];
+        if (cur && !cur.sens) {                 // funde em tripla conhecida: adota confiança/saliência maior
           cur.confidence = Math.max(cur.confidence, Math.min(1, d.c || cur.confidence));
           cur.hits = (cur.hits || 0) + (d.hits || 0);
+        } else if (!cur && self.SAFE.has(d.s) && self.SAFE.has(d.p) && self.SAFE.has(d.o)) {
+          // tripla APRENDIDA em sessões anteriores: re-adota SÓ se todos os tokens são do vocabulário seguro
+          // (recombinação de conceitos conhecidos). Qualquer token fora do léxico → ignora: nada externo entra.
+          var nt = { subject:d.s, predicate:d.p, object:d.o, confidence:Math.min(0.95, d.c || 0.5), hits:d.hits || 0, mtime:Date.now(), sens:false, learned:true };
+          ROSA_PKB.semantic.push(nt); idx[key] = nt;
         }
-        // triplas desconhecidas são IGNORADAS — nada externo entra no grafo
       });
       this.save();
     } catch(e) { this.sessions = 1; this.baseCycles = 0; }
@@ -11666,7 +11700,7 @@ var ROSA_LTM = {
     try {
       var self = this;
       var triples = ROSA_PKB.semantic.filter(function(t){ return self.isSafe(t); })
-        .map(function(t){ return { s:t.subject, p:t.predicate, o:t.object, c:+(t.confidence).toFixed(3), hits:t.hits || 0 }; });
+        .map(function(t){ return { s:t.subject, p:t.predicate, o:t.object, c:+(t.confidence).toFixed(3), hits:t.hits || 0, l:t.learned ? 1 : 0 }; });
       if (triples.length > 200) triples = triples.slice(0, 200);           // teto defensivo
       localStorage.setItem(self.KEY, JSON.stringify({
         ver: self.VER, sessions: self.sessions || 1,
@@ -11975,6 +12009,98 @@ function rosaIngestSemantic(subject, predicate, object, confidence) {
   else ROSA_PKB.semantic.push({subject:subject,predicate:predicate,object:object,confidence:confidence||0.6,hits:0,mtime:Date.now()});
 }
 
+// ══ Aprendizado conversacional — triplas NOVAS a partir da fala do usuário ════
+// PRIVACIDADE POR DESENHO (vocabulário FECHADO): a ROSA só forma uma tripla quando
+// as palavras do usuário mapeiam para tokens que JÁ existem na ontologia dela. Texto
+// cru, nomes, dados pessoais NUNCA viram tripla — o que ela aprende são LIGAÇÕES
+// NOVAS entre conceitos conhecidos (ex.: "a MOTHER controla o Skynet"), nunca
+// vocabulário externo. Toda tripla nova nasce como hipótese (conf baixa) e só
+// "colapsa" em fato com repetição. O filtro isSafe do LTM é a defesa final.
+var _ROSA_LEARN = (function() {
+  function norm(s){ return (' ' + String(s).toLowerCase() + ' ').normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
+  // léxico de ENTIDADES: alias (sem acento) → token canônico da ontologia (só não-sensíveis)
+  var ENT = [
+    ['uss almayer','USS_Almayer'],['almayer','USS_Almayer'],[' nave ','USS_Almayer'],
+    ['xenomorf','Xenomorph'],[' xeno','Xenomorph'],[' alien','Xenomorph'],
+    ['fuzileiro','Marines'],[' marine','Marines'],
+    ['almalang','AlmaLang'],[' rcr','RCR'],[' mother','MOTHER'],[' mae ','MOTHER'],
+    ['skynet','Skynet'],[' ares','ARES'],[' sofia','Sophia'],['sophia','Sophia'],
+    ['quantic','Quantum_Mind'],['quantum','Quantum_Mind'],['superposic','Quantum_Mind'],
+    ['humanidade','humanity'],[' humano','humanity'],
+    ['deriva theta','theta_drift'],[' drift','theta_drift'],['deriva de identidade','theta_drift'],
+    ['pressao','extreme_pressure'],[' rosa','ROSA'],[' pkb','PKB']
+  ];
+  // léxico de RELAÇÕES: cue (sem acento) → predicado conhecido (todos presentes em triplas NÃO sensíveis,
+  // logo todos caem no vocabulário-branco do LTM). Fora de propósito: unlocks/hides/guards (ligados a sens).
+  var REL = [
+    ['deriva de','derived_from'],['deriva do','derived_from'],['vem de','derived_from'],['vem do','derived_from'],
+    ['nasce de','derived_from'],['nasceu de','derived_from'],['surgiu de','derived_from'],['origem em','derived_from'],['origem no','derived_from'],['origem na','derived_from'],
+    ['controla','controls'],['comanda','controls'],['supervisiona','controls'],['domina','controls'],
+    ['ameaca','threatens'],['poe em risco','threatens'],['risco para','threatens'],['perigo para','threatens'],
+    ['roda em','runs_on'],['roda no','runs_on'],['roda na','runs_on'],['executa em','runs_on'],
+    ['implementa','implements'],['realiza','implements'],
+    ['inspirad','inspired_by'],['basead','inspired_by'],
+    ['carrega','carries'],['transporta','carries'],
+    ['contem','contains'],['abriga','contains'],
+    ['habita','inhabits'],['infesta','inhabits'],['vive em','inhabits'],
+    ['combate','fight'],['enfrenta','fight'],['luta contra','fight'],
+    ['modela','models'],['especifica','specifies'],['define','specifies'],
+    ['emerge sob','emerges_under'],['aflora sob','emerges_under'],['surge sob','emerges_under'],
+    ['utiliza','uses'],['opera sobre','uses'],[' usa ','uses'],
+    [' e um ','is_a'],[' e uma ','is_a'],[' eh um ','is_a'],[' eh uma ','is_a']
+  ];
+  function scan(list, text){
+    var out = [];
+    list.forEach(function(pair){ var i = text.indexOf(pair[0]); if (i >= 0) out.push({ tok: pair[1], i: i }); });
+    out.sort(function(a,b){ return a.i - b.i; });
+    return out;
+  }
+  // extrai candidatos [sujeito][predicado][objeto] só quando TODOS são tokens da ontologia
+  function extract(raw) {
+    var text = norm(raw);
+    var ents = scan(ENT, text), rels = scan(REL, text);
+    if (ents.length < 2 || !rels.length) return [];
+    var cand = [];
+    rels.forEach(function(r) {
+      var before = null, after = null;
+      ents.forEach(function(e) {
+        if (e.i < r.i) { if (!before || e.i > before.i) before = e; }
+        else if (e.i > r.i) { if (!after || e.i < after.i) after = e; }
+      });
+      if (before && after && before.tok !== after.tok) cand.push({ s: before.tok, p: r.tok, o: after.tok });
+    });
+    var seen = {}, uniq = [];
+    cand.forEach(function(c){ var k = c.s+'|'+c.p+'|'+c.o; if (!seen[k]) { seen[k] = 1; uniq.push(c); } });
+    return uniq;
+  }
+  var MAX_NEW = 40, PER_TURN = 2;
+  function countLearned(){ return ROSA_PKB.semantic.filter(function(t){ return t.learned; }).length; }
+  // defesa final: um token só entra se já está no vocabulário-branco do LTM (nada externo passa)
+  function tokensSafe(c) {
+    try { ROSA_LTM.buildSafe(); } catch(e) { return false; }
+    return ROSA_LTM.SAFE && ROSA_LTM.SAFE.has(c.s) && ROSA_LTM.SAFE.has(c.p) && ROSA_LTM.SAFE.has(c.o);
+  }
+  function learn(raw) {
+    var cands = extract(raw), created = 0, reinforced = 0, touched = [];
+    cands.forEach(function(c) {
+      var ex = ROSA_PKB.semantic.find(function(t){ return t.subject===c.s && t.predicate===c.p && t.object===c.o; });
+      if (ex) {
+        if (ex.sens) return;                                   // nunca reforça sensível pela fala do usuário
+        ex.hits++; ex.confidence = Math.min(ex.learned ? 0.95 : 1.0, ex.confidence + 0.05); ex.mtime = Date.now();
+        reinforced++; touched.push({ s:c.s, p:c.p, o:c.o, kind:'reforço', conf:ex.confidence });
+        return;
+      }
+      if (created >= PER_TURN || countLearned() >= MAX_NEW) return;
+      if (!tokensSafe(c)) return;                              // recombinação de tokens conhecidos, ou nada
+      var nt = { subject:c.s, predicate:c.p, object:c.o, confidence:0.5, hits:0, mtime:Date.now(), sens:false, learned:true };
+      ROSA_PKB.semantic.push(nt); created++;
+      touched.push({ s:c.s, p:c.p, o:c.o, kind:'nova', conf:0.5 });
+    });
+    return { created: created, reinforced: reinforced, triples: touched };
+  }
+  return { learn: learn, extract: extract, countLearned: countLearned };
+})();
+
 function _rosaEl(id) { return document.getElementById(id); }
 function rosaUpdatePKBViewer() {
   try {
@@ -12079,6 +12205,14 @@ function rosaSend() {
       
       try { rosaIngestEpisodic('rosa', response, 'info'); } catch(e2) {}
       try { rosaIngestSemantic('user', 'asked_about', intent, 0.85); } catch(e2) {}
+      // aprendizado conversacional: liga conceitos conhecidos a partir da fala (vocabulário fechado)
+      try {
+        var _lr = _ROSA_LEARN.learn(text);
+        if (_lr && (_lr.created || _lr.reinforced)) {
+          var _lmsg = (_lr.created ? _lr.created + ' nova(s)' : '') + (_lr.created && _lr.reinforced ? ' + ' : '') + (_lr.reinforced ? _lr.reinforced + ' reforçada(s)' : '');
+          rosaTelemetry('aprendi: ' + _lmsg + ' — ' + _lr.triples.map(function(t){ return t.s+' '+t.p+' '+t.o; }).join('; '), 'notice');
+        }
+      } catch(e2) {}
     }
   } catch(e) {
     rosaAppendChat('ROSA', '[ERRO INTERNO] ' + (e.message||e), '#ff5555');
