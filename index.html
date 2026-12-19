@@ -11876,7 +11876,7 @@ var _MOLTBOOK = (function() {
     _log('  [challenge] ' + orig.slice(0, 160));
 
     // ── Pre-process ──────────────────────────────────────────────────────────
-    text = text.replace(/\{[^}]*\}/g, ' ');
+    text = text.replace(/[{}]/g, ' ');
 
     // ── Unicode/ASCII symbol operators ───────────────────────────────────────
     var UOPS = {
@@ -11921,7 +11921,8 @@ var _MOLTBOOK = (function() {
       'seventy':70,'eighty':80,'ninety':90,'hundred':100,'thousand':1000,
       // deduped forms for double-letter obfuscation (e.g. "tHrEe"→"thre", "fOoUrTeEn"→"fourten")
       'thre':3,'thirten':13,'fourten':14,'fiften':15,'sixten':16,
-      'seventen':17,'eighten':18,'nineten':19
+      'seventen':17,'eighten':18,'nineten':19,
+      'threty':30,'thrity':30,'twnety':20
     };
     var OPS = {
       'slow':'-','slows':'-','slowed':'-',
@@ -11982,7 +11983,7 @@ var _MOLTBOOK = (function() {
     // (deletion, which would steal the "n" and break "nine" into "ine").
     function _delNum(tok){ if(tok.length<5) return undefined; for(var i=0;i<tok.length;i++){var t2=tok.slice(0,i)+tok.slice(i+1); if(NUMS[t2]!==undefined) return NUMS[t2];} return undefined; }
     function _matchAt(ri){
-      for (var tier=0; tier<3; tier++){
+      for (var tier=0; tier<2; tier++){  /* tier2 (fuzzy) disabled: fight->eight etc. */
         for (var span=4; span>=1; span--){
           if (ri+span>runs.length) continue;
           var tk=runs.slice(ri,ri+span).join(''), tkR=runsRaw.slice(ri,ri+span).join('');
@@ -12095,7 +12096,7 @@ var _MOLTBOOK = (function() {
         allOps = ['+'];
       else if (/lost|leaked|drained|reduced|decreased|dropped|fell|remain|remaining|leftover|isleft|whatisleft|minus|subtract|takeaway|takenaway/.test(cat))
         allOps = ['-'];
-      else if (/uses?|each|apiece|twice|double|triple|permove|perstrike/.test(cat) || /(two|thre|four|five|six|seven|eight|nine|ten)claws/.test(cat))
+      else if (/uses?|each|apiece|twice|double|triple|permove|perstrike|torque|product/.test(cat) || /(two|thre|four|five|six|seven|eight|nine|ten)claws/.test(cat))
         allOps = ['*'];
       else
         allOps = ['+'];
