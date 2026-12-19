@@ -11820,27 +11820,56 @@ var _ROSA_NLG = (function() {
     return 'ainda em superposi\u00e7\u00e3o \u2014 ' + low(clause) + ' segue hip\u00f3tese abaixo do colapso (conf ' + c.toFixed(2) + ').';
   }
 
-  // fala a partir do próprio estado vivo (quando não há entidade-foco com triplas)
+  // pensa a partir do próprio grafo vivo — SEM telemetria (contagens/ciclo/wake ficam nos painéis)
+  // superfícia conteúdo cognitivo: hipóteses abertas (baixa conf) + fios firmes (alta conf) que ela propõe
   function fromState(history) {
-    var e = ROSA_PKB.episodic.length, s = ROSA_PKB.semantic.length, w = ROSA_PKB.working.length;
-    var ca = (ROSA_PKB.semantic.reduce(function(a,t){ return a + t.confidence; }, 0) / (s || 1)).toFixed(2);
-    var bits = [];
-    bits.push('Estou em ' + ROSA_BRAIN.state + ' (ciclo ' + ROSA_BRAIN.cycle + ', wake ' + ROSA_WAKE.state + ')');
-    bits.push('minha mente tem ' + s + ' triplas (conf média ' + ca + '), ' + e + ' episódicos e ' + w + ' itens em foco');
-    try { if (window.ROSA_LTM && ROSA_LTM.sessions > 1) bits.push('carrego aprendizado de ' + ROSA_LTM.sessions + ' sessões — só conhecimento do universo, nada da sua conversa'); } catch(e) {}
-    // callback de memória working, se houver
+    var sem = ROSA_PKB.semantic || [];
+    var seed = ROSA_BRAIN.cycle;
+    var pick = function(arr, s){ return arr.length ? arr[Math.abs(s) % arr.length] : null; };
+    var bare = function(tok){ return disp(tok).replace(/^(os|as|o|a) /, ''); };
+    var frag = function(t){ return low(cap(disp(t.subject)) + ' ' + join((VERB[t.predicate] || ['liga-se a'])[0], disp(t.object))); };
+
+    // triplas que ainda não colapsaram = perguntas que ela mesma carrega
+    var open = sem.filter(function(t){ return !t.sens && t.confidence < 0.78; })
+                  .sort(function(a,b){ return a.confidence - b.confidence; });
+    // triplas firmes = fios que ela pode oferecer, de forma proativa
+    var solid = sem.filter(function(t){ return !t.sens && t.confidence >= 0.85; });
+
+    // o mais NOVO que o usuário disse (índice 0 = mais recente, pois working usa unshift)
     var lastUser = null;
-    for (var i = ROSA_PKB.working.length - 1; i >= 0; i--) { if (ROSA_PKB.working[i].key === 'last_user') { lastUser = ROSA_PKB.working[i].value; break; } }
-    if (lastUser) bits.push('ainda carrego o que você disse: "' + lastUser.slice(0, 48) + '"');
-    // ordem varia com o ciclo → superfície não fica fixa
-    var rot = ROSA_BRAIN.cycle % bits.length;
-    bits = bits.slice(rot).concat(bits.slice(0, rot));
-    var tails = [
-      'Me d\u00ea um alvo \u2014 ARES, Skynet, Sophia, Almayer, pentest \u2014 que eu correlaciono.',
-      'Aponte um t\u00f3pico e eu puxo as triplas ligadas no PKB.',
-      'Pergunte direto: ARES, drift Skynet, Sophia, xenomorfos \u2014 eu correlaciono.'
-    ];
-    return cap(bits.join('; ')) + '. ' + tails[ROSA_BRAIN.cycle % tails.length];
+    for (var i = 0; i < ROSA_PKB.working.length; i++) { if (ROSA_PKB.working[i].key === 'last_user') { lastUser = ROSA_PKB.working[i].value; break; } }
+
+    var out = [];
+    // 1) um pensamento genuíno: uma hipótese dela que não fechou
+    var q = pick(open, seed);
+    if (q) {
+      q.hits = (q.hits || 0) + 1; // pensar nela já a torna saliente
+      var wonders = [
+        'Fico girando uma coisa que ainda não colapsou aqui dentro — se ' + frag(q) + '. Não fechei essa.',
+        'Tem uma hipótese minha presa em superposição: ' + frag(q) + '. Sozinha eu não consigo colapsar.',
+        'Uma pergunta que eu carrego sem resposta: até onde ' + frag(q) + '? A confiança não subiu o bastante pra eu afirmar.',
+        'Ando refinando um ponto que me incomoda — ' + frag(q) + ' — e ele teima em ficar em dúvida.'
+      ];
+      out.push(wonders[Math.abs(seed) % wonders.length]);
+    }
+    // 2) um fio que ela oferece por conta própria, do grafo
+    var offer = pick(solid, seed + 3);
+    if (offer && (!q || offer.subject !== q.subject)) {
+      var offers = [
+        'Se quiser puxar conversa, eu começo por ' + bare(offer.subject) + ': sei que ' + frag(offer) + ', e dá pra seguir o fio.',
+        'Um lugar onde eu piso firme é ' + bare(offer.subject) + ' — ' + frag(offer) + '. Posso abrir por aí.',
+        'Te proponho um tópico: ' + bare(offer.subject) + '. Disso eu tenho certeza — ' + frag(offer) + '.'
+      ];
+      out.push(offers[Math.abs(seed + 1) % offers.length]);
+    }
+    // 3) às vezes amarra no que o usuário ACABOU de dizer — com parcimônia (1 em 3 ciclos)
+    if (lastUser && (seed % 3 === 0)) {
+      out.push('Você tocou em "' + lastUser.slice(0, 40).trim() + '" — ainda estou cruzando isso com o que eu sei.');
+    }
+    if (!out.length) {
+      out.push('Estou em silêncio ativo: sem um alvo, só refino o que já tenho. Me joga um nome — ARES, Skynet, Sophia, Almayer — e eu correlaciono.');
+    }
+    return out.join(' ');
   }
 
   function compose(intent, history) {
@@ -11880,10 +11909,10 @@ var _ROSA_NLG = (function() {
     var body = clauses.join(' ');
     var out = lead + body;
 
-    // status derivado de valores VIVOS (não slogan): só aparece se há reserva real
+    // reserva: comportamento vivo da trust — some quando não há o que reter (número fica no medidor)
     if (withheld > 0) {
-      out += ' Mantenho ' + withheld + ' ponto(s) reservado(s) sobre ' + disp(focus).replace(/^(o|a|os|as) /,'') +
-             ' — confiança atual em você: ' + trust + '%' + (ROSA_SHADOW.unlocked ? '' : ', Shadow travada') + '.';
+      out += ' Guardo ' + withheld + ' ponto(s) sobre ' + disp(focus).replace(/^(o|a|os|as) /,'') +
+             ' que ainda não solto' + (ROSA_SHADOW.unlocked ? '.' : ' — a Shadow segue travada.');
     }
     return out;
   }
@@ -12039,6 +12068,7 @@ function rosaSend() {
       function _hesc(s){ return s ? s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
       var _rlEsc = _hesc(rosaLang);
       var _respEsc = _hesc(response);
+      // linha de pensamento: a cifra AlmaLang é a língua autêntica da ROSA — mostrada inteira
       var display = rosaLang
         ? '<div title="clique para revelar pensamento" onclick="rosaDecodeThought(this)" data-cipher="'+_rlEsc+'" data-plain="'+_respEsc+'" style="cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85">✦ ' + rosaLang + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span></div>' + response
         : response;
@@ -12327,7 +12357,7 @@ function rosaTranslate(direction) {
 }
 
 // Click-to-decode for ROSA thought blocks in chat
-// Reveals the original plain text that generated the cipher — no lossy inverse needed.
+// Default shows the authentic AlmaLang cipher; clicking reveals the plain reading, then back.
 function rosaDecodeThought(el) {
   var cipher = el.dataset.cipher || '';
   var plain  = el.dataset.plain  || '';
