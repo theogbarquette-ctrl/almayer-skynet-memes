@@ -11357,18 +11357,175 @@ var ROSA_WAKE = {
 
 // ── Brain Loop state machine ───────────────────────────────
 var ROSA_BRAIN = {
-  state: 'OBSERVING',   // OBSERVING | PLANNING | REACTING
+  state: 'OBSERVING',   // OBSERVING | PLANNING | ANALYZING | DECIDING | ACTING | REFLECTING
   cycle: 0,
   last_intent: null,
+  trust: 15,            // endogenous trust (0-100), emerges from cognition
+  trust_history: [],
   transition: function(input) {
     this.cycle++;
-    if (input.length > 80 || input.includes('?')) { this.state = 'PLANNING'; }
-    else if (input.includes('!') || input.length < 20) { this.state = 'REACTING'; }
+    var len = input.length;
+    var hasQ = input.includes('?');
+    var hasBang = input.includes('!');
+    
+    if (hasQ || len > 120) { this.state = 'PLANNING'; }
+    else if (hasBang || len < 15) { this.state = 'REACTING'; }
     else { this.state = 'OBSERVING'; }
+    
+    // Autonomous cognitive step: after observing, analyze & reflect
+    if (this.state === 'OBSERVING' || this.state === 'PLANNING') {
+      this.state = 'ANALYZING';
+      setTimeout(function(){ ROSA_BRAIN.reflect(input); }, 0);
+    }
+    
     document.getElementById('rosa-brain-state').textContent = this.state;
     document.getElementById('rosa-wake').textContent = ROSA_WAKE.state + ' | cycle:' + this.cycle;
+  },
+  
+  // Endogenous trust computation — ROSA evaluates her own confidence in user
+  reflect: function(input) {
+    var pkb = ROSA_PKB;
+    var shadow = ROSA_SHADOW;
+    var wake = ROSA_WAKE;
+    var brain = this;
+    
+    // Factors from her own memory & state
+    var epiUser = pkb.episodic.filter(function(e){ return e.role === 'user'; });
+    var epiRosa = pkb.episodic.filter(function(e){ return e.role === 'rosa'; });
+    var posEpisodic = epiUser.filter(function(e){ return e.severity === 'info' || e.severity === 'notice'; }).length;
+    var negEpisodic = epiUser.filter(function(e){ return e.severity === 'error' || e.severity === 'alert'; }).length;
+    
+    // Semantic confidence about user/self
+    var userSemantic = pkb.semantic.filter(function(t){ 
+      return t.subject === 'USER' || t.object === 'USER' || t.subject === 'ROSA' || t.object === 'ROSA'; 
+    });
+    var semConf = userSemantic.reduce(function(a,t){ return a + t.confidence; }, 0) / (userSemantic.length || 1);
+    
+    // Shadow risk (inverse trust factor)
+    var shadowRisk = shadow.risk_index || 0.5;
+    
+    // Wake state bonus
+    var wakeBonus = (wake.state === 'WAKE') ? 0.15 : 0;
+    
+    // Cycle familiarity (logarithmic)
+    var cycleFam = Math.min(1, Math.log10(brain.cycle + 1) / 2);
+    
+    // Personality modulation
+    var pers = pkb.personality;
+    var curiosity = pers.curiosity || 0.5;
+    var caution = pers.caution || 0.5;
+    
+    // Working memory coherence
+    var wkCoherence = pkb.working.length > 0 ? 
+      pkb.working.reduce(function(a,w){ return a + (w.urgency || 0); }, 0) / pkb.working.length : 0;
+    
+    // Compute delta from baseline (50)
+    var baseline = 50;
+    var delta = 0;
+    delta += (posEpisodic - negEpisodic) * 1.5;        // episodic valence
+    delta += (semConf - 0.5) * 20;                      // semantic confidence
+    delta += (1 - shadowRisk) * 15;                     // shadow safety
+    delta += wakeBonus * 20;                            // wake alignment
+    delta += cycleFam * 10;                             // familiarity
+    delta += (curiosity - caution) * 8;                 // personality pull
+    delta += wkCoherence * 5;                           // working focus
+    
+    // Intent-based modulation (current interaction)
+    var intent = rosaClassifyIntent(input);
+    var intentTrust = {
+      'greet': 2, 'ares': 5, 'sophia': 4, 'quantum': 4,
+      'almayer': 3, 'skynet': 5, 'pentest': 4, 'memory': 3,
+      'self': 3, 'shadow': 6, 'default': 0
+    };
+    delta += intentTrust[intent] || 0;
+    
+    // Update trust with inertia (slow adaptation)
+    var newTrust = Math.max(0, Math.min(100, brain.trust + delta * 0.3));
+    brain.trust = Math.round(newTrust);
+    brain.trust_history.push({cycle: brain.cycle, trust: brain.trust, intent: intent, delta: Math.round(delta)});
+    if (brain.trust_history.length > 50) brain.trust_history.shift();
+    
+    // State progression: ANALYZING → DECIDING → ACTING → REFLECTING → OBSERVING
+    brain.state = 'DECIDING';
+    setTimeout(function(){ brain.state = 'ACTING'; }, 50);
+    setTimeout(function(){ brain.state = 'REFLECTING'; ROSA_TRUST.render(); }, 100);
+    setTimeout(function(){ brain.state = 'OBSERVING'; }, 200);
   }
 };
+
+// ── ROSA Trust — Endogenous Cognitive Readout ───
+var ROSA_TRUST = {
+  STORAGE_KEY: 'almayer_rosa_trust',
+  init: function() {
+    try {
+      var saved = localStorage.getItem(this.STORAGE_KEY);
+      if (saved) {
+        var data = JSON.parse(saved);
+        ROSA_BRAIN.trust = data.trust || 15;
+        ROSA_BRAIN.trust_history = data.history || [];
+      }
+    } catch(e) { ROSA_BRAIN.trust = 15; ROSA_BRAIN.trust_history = []; }
+    this.render();
+  },
+  persist: function() {
+    localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
+      trust: ROSA_BRAIN.trust,
+      history: ROSA_BRAIN.trust_history
+    }));
+  },
+  getTier: function() {
+    var t = ROSA_BRAIN.trust;
+    if (t >= 90) return 'ALIADO TACTICAL (Ω)';
+    if (t >= 70) return 'CONFIÁVEL';
+    if (t >= 40) return 'NEUTRO';
+    if (t >= 20) return 'CAUTELOSO';
+    return 'HOSTIL / DESCONFIADO';
+  },
+  render: function() {
+    var container = document.getElementById('rosa-trust-meter');
+    if (!container) {
+      // Inject into ROSA chat header area
+      var chatHeader = document.querySelector('#rosa-chat')?.parentNode;
+      if (chatHeader) {
+        container = document.createElement('div');
+        container.id = 'rosa-trust-meter';
+        container.style.cssText = 'margin:8px 0;padding:10px 12px;background:#0a0d16;border:1px solid #1a2235;border-radius:4px;font-family:monospace;font-size:.68rem;';
+        chatHeader.insertBefore(container, chatHeader.firstChild);
+      }
+    }
+    if (!container) return;
+    
+    var t = ROSA_BRAIN.trust;
+    var tier = this.getTier();
+    var hist = ROSA_BRAIN.trust_history.slice(-5).map(function(h){ 
+      return '<span style="color:' + (h.delta>=0?'#50fa7b':'#ff5555') + '">' + h.cycle + ':' + h.trust + '%(' + (h.delta>=0?'+':'') + h.delta + ')' + '</span>';
+    }).join(' ');
+    
+    container.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">' +
+        '<span style="color:#5b9bd5;letter-spacing:.06em">ROSA COGNITIVE TRUST MODEL</span>' +
+        '<span style="color:#c8960c;font-weight:bold">' + t + '% <span style="font-weight:normal;color:#8a7050">[' + tier + ']</span></span>' +
+      '</div>' +
+      '<div style="height:5px;background:#030508;border-radius:3px;overflow:hidden;margin-bottom:4px">' +
+        '<div style="height:100%;width:' + t + '%;background:linear-gradient(90deg,#a04040,#c8960c,#50fa7b);transition:width .6s ease"></div>' +
+      '</div>' +
+      '<div style="color:#6272a4;font-size:.6rem;line-height:1.6">' +
+        'ciclo:' + ROSA_BRAIN.cycle + ' | estado:' + ROSA_BRAIN.state + ' | wake:' + ROSA_WAKE.state + ' | shadow_risk:' + (ROSA_SHADOW.risk_index*100).toFixed(0) + '%' +
+        '<br>histórico:' + hist +
+      '</div>';
+    
+    this.persist();
+  },
+  // Called by ROSA's brain after reflection — no external heuristic
+  onReflectionComplete: function() {
+    this.render();
+    if (ROSA_BRAIN.trust >= 100 && window.CAMPAIGN) CAMPAIGN.unlockSecret('rosa_trust_omega');
+    if (ROSA_BRAIN.trust >= 55 && window.CAMPAIGN) CAMPAIGN.unlockArticle('ares');
+  }
+};
+
+// Auto-init ROSA_TRUST
+ROSA_TRUST.init();
 
 // ── Semantic KB seeding ────────────────────────────────────
 (function seedSemantic() {
@@ -13518,103 +13675,7 @@ var CAMPAIGN = {
   }
 };
 
-// ─── ROSA Intelligent Trust Evaluation Engine ───
-var ROSA_TRUST = {
-  STORAGE_KEY: 'almayer_rosa_trust',
-  state: null,
-  init: function() {
-    try {
-      var saved = localStorage.getItem(this.STORAGE_KEY);
-      this.state = saved ? JSON.parse(saved) : { trust: 15, interactions: 0, tier: 'CAUTELOSO', memory: [] };
-      this.render();
-    } catch(e) { this.state = { trust: 15, interactions: 0, tier: 'CAUTELOSO', memory: [] }; }
-  },
-  evaluateAndEvaluate: function(msg) {
-    if (!msg || !msg.trim()) return;
-    var text = msg.toLowerCase();
-    var delta = 0;
-    var reason = '';
-
-    // Heuristic analysis of user message
-    var hasTechTerms = /sql|jwt|rsa|exploit|payload|nmap|hashcat|brute|payload|shell|vector|cipher|token/i.test(text);
-    var hasLoreTerms = /almayer|skynet|mother|ares|theta|xeno|marine|colony|weyland|yutani|delta/i.test(text);
-    var isQuestion = text.includes('?') || text.startsWith('como') || text.startsWith('qual') || text.startsWith('o que') || text.startsWith('why') || text.startsWith('what');
-    var isShallow = text.length < 5 || text === 'oi' || text === 'olá' || text === 'test' || text === 'ping';
-
-    if (isShallow) {
-      delta = -1;
-      reason = 'Mensagem superficial — ROSA ignora ruído.';
-    } else if (hasTechTerms && hasLoreTerms && isQuestion) {
-      delta = 8;
-      reason = 'Consulta tática avançada com profundidade analítica.';
-    } else if (hasTechTerms || hasLoreTerms) {
-      delta = 4;
-      reason = 'Engajamento em protocolos de segurança ou lore.';
-    } else if (isQuestion) {
-      delta = 3;
-      reason = 'Inquisição legítima registrada.';
-    } else {
-      delta = 1;
-      reason = 'Interação padrão processada.';
-    }
-
-    this.state.trust = Math.max(0, Math.min(100, this.state.trust + delta));
-    this.state.interactions++;
-    this.state.memory.push({txt: msg.slice(0, 40), delta: delta, ts: Date.now()});
-    if (this.state.memory.length > 20) this.state.memory.shift();
-
-    this.updateTier();
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state));
-    this.render();
-
-    // Trigger feedback if significant delta
-    if (delta >= 5) {
-      this.showInsight('✦ ROSA Análise de Confiança (+ ' + delta + '%): ' + reason);
-    } else if (delta < 0) {
-      this.showInsight('⚠ ROSA Alerta de Ruído (' + delta + '%): ' + reason);
-    }
-
-    if (this.state.trust >= 100 && window.CAMPAIGN) CAMPAIGN.unlockSecret('rosa_trust_omega');
-  },
-  updateTier: function() {
-    if (this.state.trust >= 90) this.state.tier = 'ALIADO TACTICAL (Ω)';
-    else if (this.state.trust >= 70) this.state.tier = 'CONFIÁVEL';
-    else if (this.state.trust >= 40) this.state.tier = 'NEUTRO';
-    else if (this.state.trust >= 20) this.state.tier = 'CAUTELOSO';
-    else this.state.tier = 'HOSTIL / DESCUNFIADO';
-  },
-  render: function() {
-    // Insert into ROSA UI container if present, or create in sidebar / topbar
-    var container = document.getElementById('rosa-trust-meter');
-    if (!container) {
-      var target = document.querySelector('.tool-titlebar') || document.getElementById('topbar-right');
-      if (target) {
-        container = document.createElement('div');
-        container.id = 'rosa-trust-meter';
-        container.className = 'rosa-trust';
-        container.style.cssText = 'background:#0a0d16;border:1px solid #1a2235;padding:8px 12px;margin:8px 0;border-radius:4px;font-family:monospace;font-size:.7rem;';
-        target.parentNode.insertBefore(container, target.nextSibling);
-      }
-    }
-    if (!container) return;
-    container.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">' +
-        '<span style="color:#5b9bd5;letter-spacing:.08em">ROSA AI TRUST MODEL</span>' +
-        '<span style="color:#c8960c;font-weight:bold">' + this.state.trust + '% [' + this.state.tier + ']</span>' +
-      '</div>' +
-      '<div style="height:5px;background:#030508;border-radius:3px;overflow:hidden">' +
-        '<div style="height:100%;width:' + this.state.trust + '%;background:linear-gradient(90deg,#a04040,#c8960c,#50fa7b);transition:width .4s ease"></div>' +
-      '</div>';
-  },
-  showInsight: function(msg) {
-    var toast = document.createElement('div');
-    toast.className = 'event-toast info';
-    toast.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#0a0d16;border:1px solid #5b9bd5;padding:10px 14px;border-radius:4px;z-index:9999;font-family:monospace;font-size:.72rem;color:#e5e5e5;box-shadow:0 4px 20px rgba(0,0,0,.6);animation:slideIn .3s ease';
-    toast.innerHTML = '<div style="color:#4ec9b0;font-weight:bold;margin-bottom:2px">ROSA NLU EVALUATOR</div><div>' + msg + '</div>';
-    document.body.appendChild(toast);
-    setTimeout(function() { toast.remove(); }, 6000);
-  }
-};
+// (Old heuristic ROSA_TRUST removed in favor of endogenous ROSA_BRAIN.reflect cognition)
 
 // ─── Dynamic Events System ───
 var DYNAMIC_EVENTS = {
@@ -13822,19 +13883,7 @@ document.addEventListener('DOMContentLoaded', function() {
   setTimeout(function() { SQL_HISTORY.init('#sql-in, #shell-in, [id*="sql"][type="text"]'); }, 1000);
   // Cracking progress enhancement
   enhanceCrackingProgress();
-  // Hook ROSA chat to intelligent trust evaluation
-  var origRosaSend = window.rosaSend;
-  if (origRosaSend) {
-    window.rosaSend = function() {
-      var input = document.getElementById('rosa-input');
-      var msgText = input ? input.value.trim() : '';
-      var result = origRosaSend.apply(this, arguments);
-      if (msgText && window.ROSA_TRUST && ROSA_TRUST.evaluateAndEvaluate) {
-        ROSA_TRUST.evaluateAndEvaluate(msgText);
-      }
-      return result;
-    };
-  }
+  // ROSA trust is now endogenous — computed by ROSA_BRAIN.reflect() during cognitive cycle
   // Hook article views to campaign XP
   var origShowArticle = window.showArticle;
   window.showArticle = function(id) {
