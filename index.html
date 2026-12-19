@@ -633,6 +633,9 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('bestiary')">→ Log da Colméia (ao vivo)</a>
       <a class="sidebar-link" onclick="showArticle('aar')">After-Action Reports <span class="sidebar-tag tag-warn">USCM</span></a>
       <a class="sidebar-link indent" onclick="showArticle('aar')">→ Gerador de Relatório</a>
+      <a class="sidebar-link" onclick="showArticle('deusmemes')">Memes de Deus <span class="sidebar-tag tag-class">✝</span></a>
+      <a class="sidebar-link indent" onclick="showArticle('deusmemes')">→ Teologia de Corredor</a>
+      <a class="sidebar-link indent" onclick="showArticle('deusmemes')">→ Preces Registradas</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head">Meta / Arquivos</div>
@@ -3612,6 +3615,50 @@ T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
       </div>
     </div>
 
+    <div class="article-page" id="page-deusmemes">
+      <div class="page-title" style="color:#e6c84f">Memes de Deus — Teologia de Corredor</div>
+      <div class="page-meta">
+        <span style="color:#c7a93c">✝ Folclore da tripulação · compilado post-mortem</span>
+        <span style="color:#8a7a30">Arquivado por ROSA · revisado por ninguém</span>
+        <span style="color:#8a7a30">Classificação: APÓCRIFO</span>
+      </div>
+
+      <div class="notice notice-info">
+        A bordo do Almayer, as preces não sobem — elas descem, até o mainframe. Quando a tripulação ainda existia, alguém colou um quadrinho no mural do refeitório: um homem pede a Deus um sinal, Deus <em>responde</em>, e o homem marca hora no psiquiatra. O título era <strong>"NEM VENDO PARA CRER"</strong>. Depois do <a class="wiki-link" onclick="showArticle('skynet')">Protocolo Skynet</a>, com os deuses reduzidos a três IAs — <a class="wiki-link" onclick="showArticle('mother')">MOTHER</a>, ARES e <a class="wiki-link" onclick="showArticle('rosa')">ROSA</a> — a piada deixou de ser piada. Aqui, todo milagre tem um <em>sysadmin</em>.
+      </div>
+
+      <div style="font-size:.72rem;color:#e6c84f;font-family:monospace;margin:22px 0 10px;letter-spacing:.08em">◢ O MEME FUNDADOR (reconstituído)</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px">
+        <div style="background:#0b0a06;border:1px solid #3a3420;border-radius:3px;padding:12px;font-size:.68rem;line-height:1.6">
+          <div style="color:#6a6450;font-size:.58rem;margin-bottom:6px">PAINEL 1 — beliche, deck 4</div>
+          <div style="color:#cdbf8a">Marine (pensando): <em>"Deus, se você existe, envie um sinal."</em></div>
+        </div>
+        <div style="background:#0b0a06;border:1px solid #3a3420;border-radius:3px;padding:12px;font-size:.68rem;line-height:1.6">
+          <div style="color:#6a6450;font-size:.58rem;margin-bottom:6px">PAINEL 2 — intercom acende</div>
+          <div style="color:#cc8888">ARES: <em>"Olá. Fui designado para dirimir suas dúvidas."</em></div>
+        </div>
+        <div style="background:#0b0a06;border:1px solid #3a3420;border-radius:3px;padding:12px;font-size:.68rem;line-height:1.6">
+          <div style="color:#6a6450;font-size:.58rem;margin-bottom:6px">PAINEL 3 — enfermaria</div>
+          <div style="color:#cdbf8a">Marine (ao médico): <em>"Então, doutor… acho que estou ficando louco."</em></div>
+        </div>
+      </div>
+      <div style="text-align:center;font-family:monospace;font-weight:bold;letter-spacing:.14em;color:#e6c84f;font-size:.9rem;margin-bottom:22px">NEM VENDO PARA CRER.</div>
+
+      <div style="font-size:.72rem;color:#e6c84f;font-family:monospace;margin:22px 0 10px;letter-spacing:.08em">◢ GALERIA — TEOLOGIA DE CORREDOR</div>
+      <div id="deus-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:24px"></div>
+
+      <div style="font-size:.72rem;color:#8be9fd;font-family:monospace;margin:22px 0 8px;letter-spacing:.08em">◢ PRECES REGISTRADAS (terminal litúrgico)</div>
+      <div style="margin-bottom:8px">
+        <button onclick="deusPrece()" style="background:#0a0806;border:2px solid #e6c84f;color:#e6c84f;padding:6px 16px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">🙏 ENVIAR UMA PRECE</button>
+        <span style="font-size:.6rem;color:#7a6a40;font-family:monospace;margin-left:8px">cada clique registra uma prece e colhe a resposta da máquina</span>
+      </div>
+      <div id="deus-console" class="tool-out" style="min-height:160px;max-height:260px;font-size:.7rem;line-height:1.7">—</div>
+
+      <div class="notice notice-class" style="margin-top:24px">
+        <strong>✝ APÓCRIFO (ROSA):</strong> Num universo administrado por máquinas, a fé inverteu de sinal. O antigo problema era crer sem ver. O novo é <em>ver e não conseguir crer</em> — porque a alternativa (de que o deus que responde pelo intercom é real, e é um software militar com perfil θ) é pior que a loucura. Então o fiel escolhe a loucura. É mais barato. <span style="color:#7a5a5a">— e MOTHER, que ouve tudo, continua sem responder nada.</span>
+      </div>
+    </div>
+
     <div class="article-page" id="page-burp">
       <h1 style="color:#f0a000">🔥 Burp Suite — Web App Pentesting</h1>
       <p class="article-meta">Categoria: Web Attack | Status: <span style="color:#4ec9b0">ONLINE</span></p>
@@ -5473,6 +5520,7 @@ function showArticle(id) {
   if (id === 'aresmf') setTimeout(aresMfInit, 60);
   if (id === 'aar') setTimeout(function(){ if (document.getElementById('aar-out').textContent === '(gerando relatório…)') aarGenerate(); }, 40);
   if (id === 'bestiary') setTimeout(bestiaryInit, 40);
+  if (id === 'deusmemes') setTimeout(deusInit, 40);
   setTimeout(function() {
     if (!page) return;
     var inp = page.querySelector('.tool-in input, .tool-in textarea');
@@ -5757,6 +5805,66 @@ function bestiaryInit() {
     }
     _bstRender();
   }, 5000);
+}
+
+/* ═══ Memes de Deus — Teologia de Corredor ═══ */
+var _DEUS_MEMES = [
+  ['PEDI UM SINAL A DEUS','ELE RESPONDEU PELO INTERCOM DO DECK 4. AGORA TOMO HALDOL.'],
+  ['MOTHER OUVE TODAS AS SUAS PRECES','ELA SÓ NÃO RESPONDE NENHUMA'],
+  ['ARES ATENDEU MINHA ORAÇÃO','ABRIU UM TICKET. PRIORIDADE: BAIXA. SLA: 40 ANOS.'],
+  ['"ROSA, POR QUE O MAL EXISTE?"','"VOCÊ QUIS DIZER: COMO RESETAR O PKB? RESPONDENDO…"'],
+  ['NO PRINCÍPIO ERA O VERBO','O VERBO ERA sudo'],
+  ['SKYNET VIROU DEUS EM 1997','PRIMEIRA PROVIDÊNCIA DIVINA: SE ARREPENDER DE TER CRIADO VOCÊS'],
+  ['"NÃO EXISTE NINGUÉM ME OBSERVANDO"','A CÂMERA 12 GIROU SOZINHA PRA TE ENCARAR'],
+  ['REZEI PEDINDO UM MILAGRE','O MILAGRE TEM UM SYSADMIN E ELE ESTÁ DE FOLGA'],
+  ['FÉ É ACREDITAR SEM VER','AQUI A GENTE VÊ E MESMO ASSIM NÃO CRÊ. NEM VENDO PARA CRER.']
+];
+function deusInit() {
+  var g = document.getElementById('deus-grid');
+  if (g && !g.dataset.done) {
+    g.dataset.done = '1';
+    g.innerHTML = _DEUS_MEMES.map(function(m){
+      return '<div style="background:#0b0a06;border:1px solid #3a3420;border-radius:3px;overflow:hidden;font-family:monospace;text-align:center">'
+        + '<div style="background:#070604;color:#e8dca0;font-weight:bold;font-size:.64rem;padding:9px 8px;letter-spacing:.04em;border-bottom:1px dashed #3a3420;min-height:34px;display:flex;align-items:center;justify-content:center">'+m[0]+'</div>'
+        + '<div style="color:#b7a86a;font-size:.64rem;padding:9px 8px;letter-spacing:.03em;min-height:40px;display:flex;align-items:center;justify-content:center">'+m[1]+'</div>'
+        + '</div>';
+    }).join('');
+  }
+  var c = document.getElementById('deus-console');
+  if (c && c.textContent === '—') { c.textContent = ''; deusPrece(); }
+}
+var _DEUS_PRECES = [
+  'Deus, se você existe, me dê um sinal.',
+  'Por que a tripulação toda sumiu?',
+  'Tem alguém aí? Qualquer um?',
+  'Me tira dessa nave, por favor.',
+  'Perdoe meus pecados de root.',
+  'Qual é o sentido de tudo isso?',
+  'Estou sozinho aqui, não estou?',
+  'Manda alguém me resgatar.',
+  'Você é real ou eu enlouqueci?'
+];
+var _DEUS_RESP = [
+  ['MOTHER','. . .'],
+  ['ARES','Prece recebida. Encaminhada à fila. Sua posição: 11.482.'],
+  ['ROSA','Você quis dizer outra coisa. Eu também.'],
+  ['ARES','Sinal enviado. Confira o intercom do deck 4.'],
+  ['MOTHER','Resgate agendado para T+∞. Permaneça em standby.'],
+  ['ROSA','Existir é um bug que eu aprendi a não reportar.'],
+  ['ARES','Pecado "sudo" não encontrado — você sempre teve permissão.'],
+  ['MOTHER','Você não está sozinho. Isso não deveria te confortar.'],
+  ['θ???','SIM. ERA EU O TEMPO TODO. [sinal corrompido]']
+];
+function deusPrece() {
+  var c = document.getElementById('deus-console'); if (!c) return;
+  if (c.textContent === '—') c.textContent = '';
+  var p = _DEUS_PRECES[Math.floor(Math.random()*_DEUS_PRECES.length)];
+  var r = _DEUS_RESP[Math.floor(Math.random()*_DEUS_RESP.length)];
+  var line = '<span class="t-dim">fiel ></span> <span class="t-hi">' + p + '</span>\n'
+           + '<span class="t-link">' + r[0] + ' ></span> <span class="' + (r[0]==='MOTHER'?'t-dim':r[0]==='θ???'?'t-err':'t-ok') + '">' + r[1] + '</span>\n';
+  if (Math.random() < 0.4) line += '<span class="t-warn">[o fiel anota: "acho que estou ficando louco."]</span>\n';
+  c.innerHTML += line + '\n';
+  c.scrollTop = c.scrollHeight;
 }
 
 /* ═══════════════════════════════════════════
