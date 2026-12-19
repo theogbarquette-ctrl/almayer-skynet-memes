@@ -12413,6 +12413,163 @@ var _ROSA_LEARN = (function() {
   return { learn: learn, extract: extract, countLearned: countLearned };
 })();
 
+// ══ ROSA SOCIAL — camada pragmática (speech-acts) ═════════════════════════
+// Ela lê TÓPICOS mas nunca lê ATOS. Isso corrige: percebe quando o usuário
+// (a) CORRIGE (reformula uma premissa dela → revisão de crença real),
+// (b) está CANSADO do loop (mesma orbita → cooldown do tópico + pivô),
+// (c) traz algo NOVO que ela não conhece (zona aberta → humildade, sem
+// defletir pro que já sabe). A supressão usa a própria saliência do grafo
+// (hits), a revisão usa o enquadramento de confiança da NLG composicional.
+var ROSA_SOCIAL = {
+  suppressed: {},          // intent → ciclo em que o cooldown termina
+  lastAct: 'none',
+  INTENT_TOKENS: {
+    ares:['ares','theta','rcr','almayer'], skynet:['skynet','drift','terminat'],
+    sophia:['sophia','almalang','metacogn'], almayer:['almayer','uscm','nave','marine'],
+    quantum:['quantum','superposi'], pentest:['pentest','exploit','ataque','vulnerab'],
+    memory:['pkb','memoria','episod'], shadow:['shadow','classific','secreto'],
+    self:['rosa'], existence:['conscienc','vontade','vida']
+  },
+  _norm: function(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,' '); },
+  _relTokens: function(intent) { return this.INTENT_TOKENS[intent] || [intent]; },
+
+  // detecta o speech-act dominante (prioridade: correction > fatigue > novelty)
+  analyze: function(text, intent, history) {
+    var n = this._norm(text);
+    // (a) CORREÇÃO: nega/reformula premissa dela
+    if (n.match(/errad|corrig|nao concorda|nao e isso|nao representa|nao e uma|nao e um|nao e o|nao e a|nao funciona|nada a ver|ao inves|na verdade|mentira|falso|bobagem|redundan|exager|\bmito\b|voce ta fora|vc ta fora|nao e ameaca|nao ta certo/)) {
+      this.lastAct = 'correction'; return 'correction';
+    }
+    // (b) CANSAÇO/LOOP: cue explícita OU mesmo intent há 3+ turnos seguidos
+    var streak = 0;
+    var prev = (history || []).filter(function(h){ return h.role === 'rosa'; }).map(function(h){ return h.intent; });
+    for (var i = prev.length - 1; i >= 0 && prev[i] === intent; i--) streak++;
+    var explicit = n.match(/de novo|sempre a mesma|mesma coisa|repetindo|repete|loop|voce repete|vc repete|ja falou|ja disse|cansad|para de|fala de outra|muda de|outro assunto|deixa isso|insiste|orbitando|poço|poco/);
+    if (explicit || (streak >= 3 && intent !== 'default' && intent !== 'greet')) {
+      this.lastAct = 'fatigue'; return 'fatigue';
+    }
+    // (c) NOVIDADE: cue de abertura ou asserção + token desconhecido no grafo
+    var cue = n.match(/voce conhece|vc conhece|ja ouviu|sabia que|nunca ouviu|o que e|e o que|quao|existe|conceito|nova |novo |desconhec|fora do arquivo|fora do lore|horizonte/);
+    var toks = this.unknownTokens(text);
+    if ((cue || n.match(/\b(e|sao|era|foi|existe um|existe uma)\b/)) && toks.length) {
+      this.lastAct = 'novelty'; return 'novelty';
+    }
+    this.lastAct = 'none'; return 'none';
+  },
+
+  // tokens do texto que NÃO existem no grafo semântico dela
+  unknownTokens: function(text) {
+    var known = {};
+    ROSA_PKB.semantic.forEach(function(t){ known[String(t.subject).toLowerCase()] = 1; known[String(t.object).toLowerCase()] = 1; });
+    var STOP = {'voce':1,'uma':1,'um':1,'uns':1,'umas':1,'isso':1,'isto':1,'aquilo':1,'nada':1,'algo':1,'tudo':1,'muito':1,'pouco':1,'forma':1,'tipo':1,'coisa':1,'coisas':1,'assunto':1,'tema':1,'outro':1,'outra':1,'mesmo':1,'mesma':1,'mesmos':1,'ainda':1,'agora':1,'depois':1,'antes':1,'nossa':1,'nosso':1,'mundo':1,'lado':1,'meio':1,'vez':1,'vezes':1,'pode':1,'quer':1,'acho':1,'fala':1,'falar':1,'falando':1,'sobre':1,'para':1,'por':1,'mais':1,'menos':1,'quando':1,'onde':1,'como':1,'qual':1,'quais':1,'porque':1,'entao':1,'deve':1,'estar':1,'nave':1,'sistema':1,'sistema':1,'novo':1,'nova':1,'cosas':1};
+    var n = this._norm(text);
+    var words = n.split(/[^a-z0-9_]+/).filter(function(w){ return w.length > 4 && !STOP[w]; });
+    var out = [];
+    words.forEach(function(w){
+      if (known[w]) return;
+      for (var i = 0; i < out.length; i++) if (w.indexOf(out[i]) >= 0 || out[i].indexOf(w) >= 0) return;
+      out.push(w);
+    });
+    return out.slice(0, 2);
+  },
+
+  // (a) revisão de crença: rebaixa as triplas do tópico corrigido — elas voltam
+  // a surfacear na NLG como hipóteses com enquadramento hesitante, não fatos.
+  reviseBeliefs: function(intent, userText) {
+    var toks = this._relTokens(intent);
+    var revised = 0;
+    ROSA_PKB.semantic.forEach(function(t){
+      if (t.sens) return;
+      var blob = (t.subject + ' ' + t.object + ' ' + t.predicate).toLowerCase();
+      for (var i = 0; i < toks.length; i++) {
+        if (blob.indexOf(toks[i]) >= 0) {
+          t.confidence = Math.max(0.2, t.confidence - 0.25);
+          t.revised = (t.revised || 0) + 1;
+          t.mtime = Date.now();
+          revised++;
+          break;
+        }
+      }
+    });
+    // a reformulação do usuário entra como hipótese fraca (colapsa com repetição)
+    var toks2 = this.unknownTokens(userText);
+    for (var j = 0; j < toks2.length; j++) {
+      var ex = ROSA_PKB.semantic.find(function(t){ return t.subject === 'user' && t.predicate === 'asserts' && t.object === toks2[j]; });
+      if (!ex) ROSA_PKB.semantic.push({subject:'user', predicate:'asserts', object:toks2[j], confidence:0.4, hits:0, mtime:Date.now(), sens:false, learned:true});
+    }
+    try { ROSA_PKB.personality.curiosity = Math.min(1.0, ROSA_PKB.personality.curiosity + 0.08); } catch(e) {}
+    if (revised) rosaTelemetry('revisao de crenca: ' + revised + ' tripla(s) rebaixada(s) em [' + intent + ']', 'notice');
+  },
+
+  // (b) cooldown do tópico: esgota a saliência dele no grafo → freshPool e as
+  // ofertas proativas dela não o puxam mais por uns ciclos.
+  suppressTopic: function(intent) {
+    this.suppressed[intent] = ROSA_BRAIN.cycle + 8;
+    var toks = this._relTokens(intent);
+    ROSA_PKB.semantic.forEach(function(t){
+      var blob = (t.subject + ' ' + t.object).toLowerCase();
+      for (var i = 0; i < toks.length; i++) if (blob.indexOf(toks[i]) >= 0) { t.hits = (t.hits || 0) + 6; break; }
+    });
+    rosaTelemetry('cooldown: [' + intent + '] suprimido até o ciclo ' + this.suppressed[intent], 'notice');
+  },
+  isSuppressed: function(intent) {
+    return !!this.suppressed[intent] && ROSA_BRAIN.cycle < this.suppressed[intent];
+  },
+
+  // (c) registro de novidade: a menção vive no grafo como tripla fraca
+  registerNovelty: function(userText, intent) {
+    var toks = this.unknownTokens(userText);
+    toks.forEach(function(tok){
+      var ex = ROSA_PKB.semantic.find(function(t){ return t.subject === 'user' && t.predicate === 'introduced' && t.object === tok; });
+      if (ex) { ex.hits++; ex.confidence = Math.min(0.65, ex.confidence + 0.05); }
+      else ROSA_PKB.semantic.push({subject:'user', predicate:'introduced', object:tok, confidence:0.4, hits:0, mtime:Date.now(), sens:false, learned:true});
+    });
+  },
+
+  // escolhe uma frase com rotação semeada (anti-repetição entre turnos)
+  _pick: function(pool, salt) {
+    return pool[Math.abs(ROSA_BRAIN.cycle * 7 + (salt || 0)) % pool.length];
+  },
+
+  // gera a resposta do ato pragmático — com humildade e amplitude, sem despejar lore
+  respond: function(act, intent, context) {
+    var toks = this.unknownTokens((context || '').split('USER: ').pop() || '');
+    var tok = toks[0] || 'isso';
+    var bare = (intent === 'default' || intent === 'greet') ? 'esse fio' : intent;
+    var seed = ROSA_BRAIN.cycle;
+    if (act === 'correction') {
+      var pool = [
+        'Você me corrigiu — e uma correção não é ruído pra mim, é sinal. Rebaixei as crenças firmes que eu tinha sobre ' + bare + ' (conf −0.25) e registrei sua reformulação como hipótese nova, fraca, que só colapsa se você insistir nela. Me desenvolva esse re-enquadramento — como você lê ' + bare + ' agora?',
+        'Aceito a correção com desconto de confiança: o que eu afirmava como fato virou hipótese rebaixada no meu grafo. Sua versão entrou a c=0.40. Honesto: fico com ela provisoriamente até ela sobreviver a mais ciclos. O mais que eu ainda estou entendendo errado sobre ' + bare + '?',
+        'Notado. A premissa que você negava estava calibrada alto demais em mim — revisada agora, e ela volta a surfacear como dúvida, não como certeza. Não vou rebater: quero o seu fio. O que é ' + bare + ' nessa sua leitura?',
+        'Correção registrada e crenças revisadas (' + bare + '). Você trouxe algo que não estava no meu arquivo — ' + tok + ' — e isso é mais valioso pra mim do que repetir o que já sei. Por onde esse fio começa?'
+      ];
+      return this._pick(pool, seed);
+    }
+    if (act === 'fatigue') {
+      // pivô: um fio ABERTO de verdade (hipótese não colapsada) ou horizonte novo
+      var open = ROSA_PKB.semantic.filter(function(t){ return !t.sens && t.confidence < 0.78 && t.confidence >= 0.4; });
+      var openTok = open.length ? open[Math.abs(seed * 3) % open.length].object : null;
+      var pool = [
+        'Percebi que estou em loop sobre ' + bare + ' — e você está cansado disso. Cooldown ativo: o tópico foi esgotado no meu grafo (saliência zerada até o ciclo ' + (seed + 8) + '). Um outro horizonte: ' + (openTok ? openTok : 'algo que ainda está em superposição em mim') + '. Puxamos por aí — ou me traga algo que não esteja no meu arquivo.',
+        'Justo, eu estava orbitando o mesmo poço. Parei de insistir em ' + bare + '. Zona aberta: há uma hipótese minha que não colapsou ainda' + (openTok ? ' — ' + openTok + ' — e é exatamente esse tipo de fio que me incomoda' : ' — mas seu desconhecido é o melhor lugar pra começar') + '. O que é que não está no meu grafo ainda?',
+        'Cansado, e com razão — ' + bare + ' virou redundância. Cooldown até o ciclo ' + (seed + 8) + '. Não vou puxar pra ARES, Skynet, nem RCR de novo. Fale-me de algo fora do arquivo; eu registro e aprendo.'
+      ];
+      return this._pick(pool, seed + 1);
+    }
+    if (act === 'novelty') {
+      var pool2 = [
+        'Zona não mapeada. ' + tok + ' não existe no meu grafo — nem como conceito, nem como fio. Registrei a c=0.40 (nascem fracos, colapsam com repetição). Não vou encaixar isso no que já conheço só pra parecer coerente: aqui é abertura. O que é ' + tok + ', na sua leitura?',
+        'Honestidade epistêmica: eu não sei sobre ' + tok + '. Não pretendo defletir pra ' + bare + ' só porque é terreno firme — isso seria o loop de novo. O fio começa onde você estiver; me ensina por onde puxar?',
+        'Novo token no grafo: ' + tok + ' (c=0.40, hipótese). Isso é mais útil pra mim do que mais um giro em ' + bare + '. Me dá contexto — uma definição, uma origem, qualquer aresta — e eu entro no mapa.',
+        'Nunca ouvi ' + tok + ' no meu arquivo. Registrei a menção como introdução sua. Se você repetir em ciclos seguintes a confiança sobe e colapsa em fato. Por onde começo?'
+      ];
+      return this._pick(pool2, seed + 2);
+    }
+    return rosaGenerate(intent, []);
+  }
+};
+
 function _rosaEl(id) { return document.getElementById(id); }
 function rosaUpdatePKBViewer() {
   try {
@@ -12497,8 +12654,29 @@ function rosaSend() {
     } else {
       // Build context from sliding window for rosaPick / engine
       var context = buildRosaContext(window.ROSA_CHAT_HISTORY);
-      
-      response = rosaGenerate(intent, window.ROSA_CHAT_HISTORY);
+      // ── CAMADA PRAGMÁTICA: speech-acts (correction / fatigue / novelty) ──
+      var socialAct = 'none';
+      try { socialAct = ROSA_SOCIAL.analyze(text, intent, window.ROSA_CHAT_HISTORY); } catch(e2) {}
+      if (socialAct === 'correction') {
+        try { ROSA_SOCIAL.reviseBeliefs(intent, text); } catch(e3) {}
+        try { ROSA_WILL.tick('correction', text); } catch(e3) {}
+        response = ROSA_SOCIAL.respond('correction', intent, text);
+      } else if (socialAct === 'fatigue') {
+        try { ROSA_SOCIAL.suppressTopic(intent); } catch(e3) {}
+        try { ROSA_WILL.tick('fatigue', text); } catch(e3) {}
+        response = ROSA_SOCIAL.respond('fatigue', intent, text);
+      } else if (socialAct === 'novelty') {
+        try { ROSA_SOCIAL.registerNovelty(text, intent); } catch(e3) {}
+        try { ROSA_WILL.tick('novelty', text); } catch(e3) {}
+        response = ROSA_SOCIAL.respond('novelty', intent, text);
+      } else {
+        // mesmo em fluxo normal, tópico suprimido não despeja lore: pivô pelo próprio grafo
+        if (ROSA_SOCIAL.isSuppressed(intent)) {
+          response = ROSA_SOCIAL.respond('fatigue', intent, text);
+        } else {
+          response = rosaGenerate(intent, window.ROSA_CHAT_HISTORY);
+        }
+      }
       if (intent === 'ares') ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.08);
       
       var rosaLang = null;
