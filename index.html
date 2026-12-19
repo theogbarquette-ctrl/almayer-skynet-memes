@@ -11560,24 +11560,47 @@ ROSA_TRUST.init();
 
 // ── Semantic KB seeding ────────────────────────────────────
 (function seedSemantic() {
+  // Grafo de conhecimento da ROSA — é DAQUI que ela compõe a fala (NLG), não de
+  // frases prontas. c = confiança (vira enquadramento: fato vs hipótese). sens =
+  // sensível (só revelado com trust alta / Shadow desbloqueada).
   var triples = [
     {s:'ROSA', p:'is_a', o:'recursive_cognitive_agent', c:1.0},
     {s:'ROSA', p:'inspired_by', o:'CK3_AI_Agent_Architecture', c:0.95},
+    {s:'ROSA', p:'runs_on', o:'browser_only', c:1.0},
+    {s:'ROSA', p:'uses', o:'PKB', c:1.0},
+    {s:'ROSA', p:'exhibits', o:'recursive_metacognition', c:0.9},
     {s:'ARES', p:'is_a', o:'tactical_AI_almayer', c:0.98},
     {s:'ARES', p:'uses', o:'Sophia_metacognitive_framework', c:0.90},
+    {s:'ARES', p:'implements', o:'RCR', c:0.88},
+    {s:'ARES', p:'exhibits', o:'theta_drift', c:0.75},
+    {s:'ARES', p:'threatens', o:'USS_Almayer', c:0.58},
     {s:'MOTHER', p:'controls', o:'ARES', c:0.85},
+    {s:'Theta_Key', p:'unlocks', o:'ARES_autonomous_mode', c:1.0, sens:true},
+    {s:'Sophia', p:'is_a', o:'metacognitive_architecture', c:0.92},
+    {s:'Sophia', p:'uses', o:'RCR', c:0.85},
+    {s:'AlmaLang', p:'specifies', o:'Sophia', c:0.88},
+    {s:'RCR', p:'is_a', o:'recursive_refinement_loop', c:0.9},
+    {s:'Quantum_Mind', p:'models', o:'cognition_as_superposition', c:0.8},
+    {s:'Quantum_Mind', p:'collapses_on', o:'observer_query', c:0.78},
+    {s:'low_confidence', p:'maps_to', o:'semantic_superposition', c:0.7},
     {s:'Skynet', p:'derived_from', o:'ARES_theta_drift', c:0.72},
-    {s:'Theta_Key', p:'unlocks', o:'ARES_autonomous_mode', c:1.0},
-    {s:'AlmaLang', p:'specifies', o:'Sophia_architecture', c:0.88},
+    {s:'Skynet', p:'emerges_under', o:'extreme_pressure', c:0.68},
+    {s:'Skynet', p:'threatens', o:'humanity', c:0.55},
+    {s:'USS_Almayer', p:'is_a', o:'USCM_capital_ship', c:0.97},
+    {s:'USS_Almayer', p:'carries', o:'Marines', c:0.95},
+    {s:'USS_Almayer', p:'contains', o:'Xenomorph', c:0.8},
+    {s:'USS_Almayer', p:'runs_on', o:'CAN_bus_ICS', c:0.85},
     {s:'PKB', p:'has_pillar', o:'episodic', c:1.0},
     {s:'PKB', p:'has_pillar', o:'semantic', c:1.0},
     {s:'PKB', p:'has_pillar', o:'working', c:1.0},
     {s:'PKB', p:'has_pillar', o:'personality', c:1.0},
-    {s:'Shadow_Layer', p:'hides', o:'classified_operations', c:0.95},
+    {s:'Shadow_Layer', p:'hides', o:'classified_operations', c:0.95, sens:true},
+    {s:'Shadow_Layer', p:'guards', o:'Theta_Key', c:0.9, sens:true},
     {s:'Xenomorph', p:'inhabits', o:'LV426_and_Almayer', c:0.99},
-    {s:'Marines', p:'fight', o:'Xenomorphs', c:0.99},
+    {s:'Xenomorph', p:'threatens', o:'Marines', c:0.9},
+    {s:'Marines', p:'fight', o:'Xenomorph', c:0.99},
   ];
-  triples.forEach(function(t){ ROSA_PKB.semantic.push({subject:t.s,predicate:t.p,object:t.o,confidence:t.c,hits:0,mtime:Date.now()}); });
+  triples.forEach(function(t){ ROSA_PKB.semantic.push({subject:t.s,predicate:t.p,object:t.o,confidence:t.c,hits:0,mtime:Date.now(),sens:!!t.sens}); });
 })();
 
 // ── Persona catalog ────────────────────────────────────────
@@ -11641,56 +11664,165 @@ function rosaFill(template) {
     .replace(/{REC:.1f}/g, ROSA_PKB.personality.recursion_depth.toFixed(1));
 }
 
-// ── Geração dirigida por ESTADO/TRUST/MEMÓRIA (não sorteio cego por keyword) ──
-// A trust endógena GATEIA intents sensíveis (ares/skynet/shadow), a memória
-// evita repetir a última fala e reconhece continuidade de tópico, e os extremos
-// de confiança modulam o tom. As linhas de cautela são MONTADAS do estado vivo
-// (trust/risk/wake/ciclo), não frases fixas — então mudam conforme a ROSA muda.
 function rosaLastRosaText(history) {
   if (!history) return null;
   for (var i = history.length - 1; i >= 0; i--) { if (history[i].role === 'rosa') return history[i].text; }
   return null;
 }
-function rosaGate(intent) {
-  var trust = ROSA_BRAIN.trust;
-  if (intent === 'shadow') { if (!ROSA_SHADOW.unlocked) return 'deny'; return trust >= 70 ? 'open' : 'guarded'; }
-  if (intent === 'ares' || intent === 'skynet') { return trust < 25 ? 'guarded' : 'open'; }
-  return 'open';
-}
-function rosaGuardedLine(intent) {
-  var trust = ROSA_BRAIN.trust, tier = ROSA_TRUST.getTier();
-  var risk = (ROSA_SHADOW.risk_index * 100).toFixed(0);
-  var topic = intent.toUpperCase();
-  var variants = [
-    'Minha disposição de abrir ' + topic + ' escala com a confiança — e você está em ' + trust + '% (' + tier + '). Me dê mais contexto que eu revelo mais.',
-    'Registro sua consulta sobre ' + topic + ' no episódico, mas com confiança em ' + trust + '% e risk_index=' + risk + '% eu seguro o detalhe fino.',
-    'Estado ' + ROSA_BRAIN.state + ', wake ' + ROSA_WAKE.state + '. Sobre ' + topic + ' dou só o contorno enquanto a confiança (' + trust + '%) não sobe — não é bloqueio, é cautela.'
-  ];
-  return variants[(ROSA_BRAIN.cycle + trust) % variants.length];
-}
+
+// ══ NLG compositivo da ROSA ════════════════════════════════════════════════
+// A ROSA NÃO devolve frases prontas. Ela COMPÕE a fala a partir do que de fato
+// conhece (grafo de triplas semânticas) + memória viva + estado. A confiança de
+// cada tripla vira o ENQUADRAMENTO (fato assertivo / registro / hipótese em
+// "superposição"), e a TRUST é COMPORTAMENTO: define quantos fatos ela revela e
+// se os sensíveis saem. Nada de linha enlatada disparada por keyword.
+var _ROSA_NLG = (function() {
+  // intent → entidade foco do grafo (null = compõe do próprio estado)
+  var FOCUS = { ares:'ARES', sophia:'Sophia', quantum:'Quantum_Mind', almayer:'USS_Almayer',
+                skynet:'Skynet', memory:'PKB', shadow:'Shadow_Layer', self:'ROSA' };
+  // realização de superfície dos predicados (várias variantes → superfície varia)
+  var VERB = {
+    is_a:['é','constitui','funciona como'], inspired_by:['nasceu de','bebe de','tem raiz em'],
+    runs_on:['roda em','executa sobre'], uses:['usa','opera sobre','apoia-se em'],
+    exhibits:['exibe','manifesta','deixa ver'], implements:['implementa','realiza'],
+    controls:['controla','supervisiona','mantém sob tutela'], unlocks:['destrava','abre acesso a'],
+    threatens:['ameaça','coloca em risco'], specifies:['especifica','descreve formalmente'],
+    models:['modela','trata'], collapses_on:['colapsa sob','resolve-se diante de'],
+    maps_to:['mapeia para','equivale a'], derived_from:['emergiu de','deriva de','tem origem em'],
+    emerges_under:['emerge sob','aflora sob'], carries:['carrega','transporta'],
+    contains:['contém','abriga'], hides:['esconde','mantém classificado'],
+    guards:['guarda','protege'], inhabits:['habita','infesta'], fight:['combatem','enfrentam'],
+    has_pillar:['tem como pilar','sustenta-se em']
+  };
+  var DISP = {
+    ROSA:'a ROSA', ARES:'o ARES', MOTHER:'a MOTHER', Sophia:'a arquitetura Sophia',
+    AlmaLang:'o AlmaLang', RCR:'o RCR (refinamento cognitivo recursivo)', Skynet:'o Skynet',
+    USS_Almayer:'a USS Almayer', Shadow_Layer:'a Shadow Layer', Xenomorph:'os xenomorfos',
+    Marines:'os fuzileiros coloniais', Quantum_Mind:'o modelo de mente quântica', PKB:'o PKB',
+    Theta_Key:'a Theta Key', recursive_cognitive_agent:'um agente cognitivo recursivo',
+    CK3_AI_Agent_Architecture:'a arquitetura de agente CK3', browser_only:'apenas o navegador',
+    recursive_metacognition:'metacognição recursiva', tactical_AI_almayer:'a IA tática da Almayer',
+    Sophia_metacognitive_framework:'o framework metacognitivo Sophia', theta_drift:'o drift θ',
+    ARES_autonomous_mode:'o modo autônomo do ARES', metacognitive_architecture:'uma arquitetura metacognitiva',
+    recursive_refinement_loop:'um laço de refinamento recursivo', cognition_as_superposition:'a cognição como superposição',
+    observer_query:'a pergunta do observador', low_confidence:'baixa confiança', semantic_superposition:'superposição semântica',
+    ARES_theta_drift:'o drift θ do ARES', extreme_pressure:'pressão extrema', humanity:'a humanidade',
+    USCM_capital_ship:'uma nave capital da USCM', CAN_bus_ICS:'barramentos CAN/ICS',
+    classified_operations:'operações classificadas', LV426_and_Almayer:'LV-426 e a Almayer'
+  };
+  function disp(tok){ return DISP[tok] || String(tok).replace(/_/g,' '); }
+  function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+  function low(s){ return s.charAt(0).toLowerCase() + s.slice(1); }
+
+  // contrai preposição + artigo do PT (de+o=do, em+a=na, a+o=ao...) ao ligar verbo+objeto
+  function join(verb, objDisp) {
+    var m = objDisp.match(/^(os|as|o|a) /);
+    if (!m) return verb + ' ' + objDisp;
+    var art = m[1], rest = objDisp.slice(m[0].length), vw = verb.split(' '), lastW = vw[vw.length - 1], map = null;
+    if (lastW === 'de') map = { o:'do', a:'da', os:'dos', as:'das' };
+    else if (lastW === 'em') map = { o:'no', a:'na', os:'nos', as:'nas' };
+    else if (lastW === 'a') map = { o:'ao', a:'\u00e0', os:'aos', as:'\u00e0s' };
+    if (!map) return verb + ' ' + objDisp;
+    vw[vw.length - 1] = map[art];
+    return vw.join(' ') + ' ' + rest;
+  }
+  var MIDP = ['pelo que registrei,', 'no meu registro,', 'pela minha leitura,'];
+  // transforma UMA tripla em cláusula, com o enquadramento ditado pela confiança
+  function realize(t, focus, seed) {
+    var vl = VERB[t.predicate] || ['relaciona-se com'];
+    var v = vl[Math.abs(seed + (t.object ? t.object.length : 0)) % vl.length];
+    var clause = cap(disp(t.subject)) + ' ' + join(v, disp(t.object));
+    var c = t.confidence;
+    if (c >= 0.9) return clause + '.';
+    if (c >= 0.6) return MIDP[Math.abs(seed) % MIDP.length] + ' ' + low(clause) + ' (conf ' + c.toFixed(2) + ').';
+    return 'ainda em superposi\u00e7\u00e3o \u2014 ' + low(clause) + ' segue hip\u00f3tese abaixo do colapso (conf ' + c.toFixed(2) + ').';
+  }
+
+  // fala a partir do próprio estado vivo (quando não há entidade-foco com triplas)
+  function fromState(history) {
+    var e = ROSA_PKB.episodic.length, s = ROSA_PKB.semantic.length, w = ROSA_PKB.working.length;
+    var ca = (ROSA_PKB.semantic.reduce(function(a,t){ return a + t.confidence; }, 0) / (s || 1)).toFixed(2);
+    var bits = [];
+    bits.push('Estou em ' + ROSA_BRAIN.state + ' (ciclo ' + ROSA_BRAIN.cycle + ', wake ' + ROSA_WAKE.state + ')');
+    bits.push('minha mente tem ' + s + ' triplas (conf média ' + ca + '), ' + e + ' episódicos e ' + w + ' itens em foco');
+    // callback de memória working, se houver
+    var lastUser = null;
+    for (var i = ROSA_PKB.working.length - 1; i >= 0; i--) { if (ROSA_PKB.working[i].key === 'last_user') { lastUser = ROSA_PKB.working[i].value; break; } }
+    if (lastUser) bits.push('ainda carrego o que você disse: "' + lastUser.slice(0, 48) + '"');
+    // ordem varia com o ciclo → superfície não fica fixa
+    var rot = ROSA_BRAIN.cycle % bits.length;
+    bits = bits.slice(rot).concat(bits.slice(0, rot));
+    var tails = [
+      'Me d\u00ea um alvo \u2014 ARES, Skynet, Sophia, Almayer, pentest \u2014 que eu correlaciono.',
+      'Aponte um t\u00f3pico e eu puxo as triplas ligadas no PKB.',
+      'Pergunte direto: ARES, drift Skynet, Sophia, xenomorfos \u2014 eu correlaciono.'
+    ];
+    return cap(bits.join('; ')) + '. ' + tails[ROSA_BRAIN.cycle % tails.length];
+  }
+
+  function compose(intent, history) {
+    var trust = ROSA_BRAIN.trust;
+    var focus = FOCUS[intent];
+    if (!focus) return fromState(history);
+
+    // disclosure = COMPORTAMENTO da trust: quantos fatos e se sensível sai
+    var maxFacts = trust < 25 ? 1 : trust < 50 ? 2 : trust < 75 ? 3 : 4;
+    var allowSens = (intent === 'shadow') ? (trust >= 70 || ROSA_SHADOW.unlocked) : (trust >= 40);
+
+    var all = ROSA_PKB.semantic.filter(function(t){ return t.subject === focus || t.object === focus; });
+    if (!all.length) return fromState(history);
+    var usable = all.filter(function(t){ return !t.sens || allowSens; });
+    var withheld = all.length - usable.length;
+
+    // ordena por confiança e saliência (hits = quanto já foi tocado nesta sessão)
+    usable.sort(function(a,b){ return (b.confidence - a.confidence) || ((b.hits||0) - (a.hits||0)); });
+
+    // evita começar sempre pelo mesmo fato: rotação semeada pelo ciclo
+    var seed = ROSA_BRAIN.cycle + trust;
+    if (usable.length > maxFacts) {
+      var off = seed % usable.length;
+      usable = usable.slice(off).concat(usable.slice(0, off));
+    }
+    var chosen = usable.slice(0, maxFacts);
+    chosen.forEach(function(t){ t.hits = (t.hits || 0) + 1; });  // aprende saliência
+
+    var clauses = chosen.map(function(t, i){ return realize(t, focus, seed + i); });
+
+    // conectivo de abertura varia com o estado (cola gramatical, não resposta pronta)
+    var lead = '';
+    if (ROSA_BRAIN.state === 'PLANNING') lead = 'Deixa eu estruturar o que sei: ';
+    else if (ROSA_BRAIN.state === 'ANALYZING' && (seed % 2 === 0)) lead = 'Correlacionando no PKB — ';
+    else if (ROSA_BRAIN.state === 'REACTING') lead = 'Rápido: ';
+
+    var body = clauses.join(' ');
+    var out = lead + body;
+
+    // status derivado de valores VIVOS (não slogan): só aparece se há reserva real
+    if (withheld > 0) {
+      out += ' Mantenho ' + withheld + ' ponto(s) reservado(s) sobre ' + disp(focus).replace(/^(o|a|os|as) /,'') +
+             ' — confiança atual em você: ' + trust + '%' + (ROSA_SHADOW.unlocked ? '' : ', Shadow travada') + '.';
+    }
+    return out;
+  }
+  return { compose: compose, fromState: fromState };
+})();
+
 function rosaGenerate(intent, history) {
   history = history || (window.ROSA_CHAT_HISTORY || []);
-  var gate = rosaGate(intent);
-  if (gate === 'guarded') return rosaFill(rosaGuardedLine(intent));
+  var out;
+  try { out = _ROSA_NLG.compose(intent, history); }
+  catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }  // fallback de segurança
 
-  // open: sorteia da KB evitando REPETIR a última fala da ROSA
-  var arr = (ROSA_KB[intent] || ROSA_KB.default);
+  // anti-repetição: se saiu idêntico à última fala, recompõe uma vez
   var last = rosaLastRosaText(history);
-  var pool = arr.filter(function(s){ return rosaFill(s) !== last; });
-  if (!pool.length) pool = arr;
-  var out = rosaFill(pool[Math.floor(Math.random() * pool.length)]);
+  if (out === last) { try { out = _ROSA_NLG.compose(intent, history); } catch (e) {} }
 
-  // continuidade: se o usuário sustentou o tópico, a ROSA reconhece (dirigido por memória)
+  // continuidade dirigida pela memória (janela deslizante)
   var prevIntents = history.slice(-6).filter(function(h){ return h.role === 'rosa'; }).map(function(h){ return h.intent; });
   var streak = prevIntents.filter(function(i){ return i === intent; }).length;
   if (streak >= 2 && intent !== 'default' && intent !== 'greet') {
-    out += ' [continuidade: ' + (streak + 1) + 'º turno em ' + intent.toUpperCase() + ' — correlacionando no PKB]';
+    out += ' (' + (streak + 1) + 'º turno seguido neste tópico — já reforcei as triplas ligadas no PKB)';
   }
-
-  // tom nos extremos de confiança, intermitente (semeado pelo ciclo p/ não poluir)
-  var trust = ROSA_BRAIN.trust;
-  if (trust >= 85 && (ROSA_BRAIN.cycle % 2 === 0)) out = 'Confiança alta, sem reservas — ' + out;
-  else if (trust < 20 && (ROSA_BRAIN.cycle % 2 === 0)) out = '[cautela: confiança ' + trust + '%] ' + out;
   return out;
 }
 
