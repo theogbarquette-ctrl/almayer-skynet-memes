@@ -248,6 +248,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   (`755 ⇄ rwxr-xr-x`, `644 ⇄ rw-r--r--`), com detecção automática do formato.
 - **Calculadora de sub-rede IPv4** (cyberchef) — de `IP/prefixo` calcula máscara, wildcard, rede,
   broadcast, primeiro/último host e total/utilizáveis (reusa `_ip2int`/`_int2ip`).
+- **MAC → EUI-64 / IPv6 link-local** (cyberchef) — converte um MAC no identificador EUI-64 e no
+  endereço `fe80::` (inverte o bit U/L, insere `ff:fe`); `00:11:22:33:44:55` → `fe80::211:22ff:fe33:4455`.
+- **Numerais romanos ⇄ inteiro** (cyberchef) — converte nos dois sentidos com validação
+  (`1994 ⇄ MCMXCIV`, 1–3999).
+- **Dígito verificador EAN-13/UPC-A/ISBN-13** (cyberchef) — calcula o check digit real
+  (`400638133393`→`...31`, `03600029145`→`...52`, `978030640615`→`...7`).
 
 ### Ponte Kali (msfrpcd real) — melhorias
 - **One-click install** — botão "⬇️ Baixar + instalar" gera e baixa `almayer-kali-bridge.sh`:
