@@ -4738,6 +4738,25 @@ marines!</textarea>
           <div id="nmap-hosts" style="background:#1e2030;border:1px solid #3c3c5c;padding:8px;height:200px;overflow-y:auto;font-family:monospace;font-size:.75em;color:#abb2bf;border-radius:4px"></div>
         </div>
       </div>
+      <h3 style="color:#569cd6;margin:14px 0 8px">🧰 Utilidades de recon (reais, puro cliente)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <h4 style="color:#4ec9b0;margin:0 0 6px">🧮 CIDR expander</h4>
+          <input id="cidr-in" value="10.1.33.0/24" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="cidrExpand()" style="width:100%;background:#002a26;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🧮 Expandir range</button>
+        </div>
+        <div>
+          <h4 style="color:#98c379;margin:0 0 6px">🌐 Subdomínios</h4>
+          <input id="subd-domain" value="api.almayer.local" placeholder="domínio" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="subd-words" value="dev,staging,admin,test,vpn" placeholder="palavras" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="subdomainGen()" style="width:100%;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🌐 Gerar candidatos</button>
+        </div>
+        <div>
+          <h4 style="color:#e06c75;margin:0 0 6px">🥷 IP obfuscation (SSRF)</h4>
+          <input id="ipobf-in" value="127.0.0.1" placeholder="IPv4" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="ipObfuscate()" style="width:100%;background:#2a0a0a;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🥷 Gerar formas</button>
+        </div>
+      </div>
       <div id="nmap-output" class="tool-out" style="min-height:200px;white-space:pre-wrap">Aguardando scan...</div>
     </div>
 
@@ -10157,6 +10176,90 @@ function maskGen() {
   html += '<span class="t-dim">a ~1 GH/s ≈ ' + (Number(ks) / 1e9).toExponential(2) + ' s de brute-force bruto · cmd: hashcat -a 3 hash \'' + E(pat) + '\'</span>\n\n';
   html += '<span class="t-dim">primeiras ' + limit + ' candidatas (ordem do radix misto):</span>\n';
   cands.forEach(function(c){ html += '<span style="color:#abb2bf">' + E(c) + '</span>\n'; });
+  out.innerHTML = html;
+}
+// ---- Utilidades de recon reais (IPv4 / subdomínios) ----
+function _ip2int(ip) {
+  var p = ip.split('.'); if (p.length !== 4) return null;
+  var n = 0; for (var i = 0; i < 4; i++) { if (!/^\d{1,3}$/.test(p[i])) return null; var o = parseInt(p[i], 10); if (o > 255) return null; n = n * 256 + o; }
+  return n >>> 0;
+}
+function _int2ip(n) { return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.'); }
+// Expande um CIDR IPv4: rede, broadcast, faixa utilizável, total e amostra de IPs.
+function cidrExpand() {
+  var out = document.getElementById('nmap-output');
+  var raw = (document.getElementById('cidr-in').value || '').trim();
+  var m = raw.match(/^(\d{1,3}(?:\.\d{1,3}){3})\/(\d{1,2})$/);
+  if (!m) { out.innerHTML = '<span class="t-err">Formato esperado: A.B.C.D/NN (ex.: 10.1.33.0/24).</span>'; return; }
+  var ipn = _ip2int(m[1]), bits = parseInt(m[2], 10);
+  if (ipn === null || bits > 32) { out.innerHTML = '<span class="t-err">IP ou máscara inválidos.</span>'; return; }
+  var size = Math.pow(2, 32 - bits);
+  var network = bits === 0 ? 0 : (ipn & ((0xffffffff << (32 - bits)) >>> 0)) >>> 0;
+  var broadcast = (network + size - 1) >>> 0;
+  var usable = size > 2 ? size - 2 : size;
+  var maskStr = _int2ip(bits === 0 ? 0 : ((0xffffffff << (32 - bits)) >>> 0));
+  var html = '<span class="t-ok">CIDR ' + raw + '  (máscara ' + maskStr + ')</span>\n';
+  html += '<span class="t-dim">rede: ' + _int2ip(network) + '   broadcast: ' + _int2ip(broadcast) + '</span>\n';
+  html += '<span class="t-dim">utilizáveis: ' + _int2ip((network + (size > 2 ? 1 : 0)) >>> 0) + ' – ' + _int2ip((broadcast - (size > 2 ? 1 : 0)) >>> 0) + '</span>\n';
+  html += '<span class="t-warn">total: ' + size + ' endereços · utilizáveis: ' + usable + '</span>\n\n';
+  var lim = Math.min(size, 256), i, list = [];
+  for (i = 0; i < lim; i++) list.push(_int2ip((network + i) >>> 0));
+  html += '<span class="t-dim">primeiros ' + lim + ' endereços:</span>\n<span style="color:#abb2bf">' + list.join('  ') + '</span>\n';
+  if (size > lim) html += '<span class="t-dim">... (+' + (size - lim) + ' endereços)</span>\n';
+  try { var b = new Blob([list.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="ips.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar ips.txt ('+lim+')</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+// Gera candidatos de subdomínio (permutações reais) para DNS brute-force / recon.
+function subdomainGen() {
+  var out = document.getElementById('nmap-output');
+  var dom = (document.getElementById('subd-domain').value || '').trim().toLowerCase().replace(/^\.*/, '');
+  var words = (document.getElementById('subd-words').value || '').split(',').map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean);
+  if (!dom || !words.length) { out.innerHTML = '<span class="t-err">Informe o domínio e ao menos uma palavra.</span>'; return; }
+  var parts = dom.split('.'), head = parts[0], tail = parts.slice(1).join('.') || dom;
+  var set = {};
+  words.forEach(function(w){
+    set[w + '.' + dom] = 1;                 // dev.api.almayer.local
+    if (tail && tail !== dom) {
+      set[w + '.' + tail] = 1;              // dev.almayer.local
+      set[head + '-' + w + '.' + tail] = 1; // api-dev.almayer.local
+      set[w + '-' + head + '.' + tail] = 1; // dev-api.almayer.local
+      set[head + w + '.' + tail] = 1;       // apidev.almayer.local
+    }
+  });
+  var cands = Object.keys(set).sort();
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">Subdomínios candidatos · ' + cands.length + ' (permutações de ' + words.length + ' palavras)</span>\n';
+  html += '<span class="t-dim">use com: dnsx/puredns/gobuster dns · resolva de verdade antes de concluir que existem</span>\n\n';
+  cands.forEach(function(c){ html += '<span style="color:#98c379">' + E(c) + '</span>\n'; });
+  try { var b = new Blob([cands.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="subdomains.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar subdomains.txt</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+// Gera formas ofuscadas de um IPv4 (estudo de bypass de SSRF/WAF).
+function ipObfuscate() {
+  var out = document.getElementById('nmap-output');
+  var ip = (document.getElementById('ipobf-in').value || '').trim();
+  var n = _ip2int(ip);
+  if (n === null) { out.innerHTML = '<span class="t-err">IPv4 inválido (ex.: 127.0.0.1).</span>'; return; }
+  var o = [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  var hexFull = '0x' + n.toString(16).padStart(8, '0');
+  var forms = [
+    ['decimal (dword)', String(n)],
+    ['hex (dword)', hexFull],
+    ['octal por octeto', o.map(function(x){ return '0' + x.toString(8); }).join('.')],
+    ['hex por octeto', o.map(function(x){ return '0x' + x.toString(16); }).join('.')],
+    ['classe A curta (a.d)', o[0] + '.' + ((o[1] << 16) + (o[2] << 8) + o[3])],
+    ['IPv4-mapeado IPv6', '::ffff:' + ip],
+    ['IPv6 hex', '::ffff:' + ((o[0] << 8) + o[1]).toString(16) + ':' + ((o[2] << 8) + o[3]).toString(16)],
+    ['URL com colchetes', 'http://[::ffff:' + ip + ']/'],
+    ['URL decimal', 'http://' + n + '/'],
+    ['URL hex', 'http://' + hexFull + '/']
+  ];
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-warn">Formas ofuscadas de ' + E(ip) + ' (dword=' + n + ') — estudo de bypass SSRF/WAF</span>\n';
+  html += '<span class="t-dim">todas resolvem para o MESMO IP · uso de sua responsabilidade</span>\n\n';
+  var lines = [];
+  forms.forEach(function(f){ html += '<span class="t-dim">' + E(f[0]) + ':</span>  <span style="color:#e06c75">' + E(f[1]) + '</span>\n'; lines.push(f[1]); });
+  try { var b = new Blob([lines.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="ip-bypass.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar ip-bypass.txt</a>\n'; } catch(e){}
   out.innerHTML = html;
 }
 

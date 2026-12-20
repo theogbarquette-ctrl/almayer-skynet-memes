@@ -145,6 +145,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   com exemplos de `curl -H` / `curl -u` e o comando de decodificação.
 - **Hashcat mask** — calcula o keyspace exato (BigInt) de uma máscara (`?l ?u ?d ?s ?a ?h ?H` +
   literais), estima o tempo de brute-force e gera as primeiras candidatas em ordem de radix misto.
+- **CIDR expander** (recon) — expande um CIDR IPv4 real: rede, broadcast, faixa utilizável,
+  total/utilizáveis e amostra de IPs com download (matemática conferida: /30→4/2, /24 alinha a rede).
+- **Subdomínios (permutações)** (recon) — gera candidatos reais para DNS brute-force a partir de um
+  domínio + palavras (prefixo, dash-join e concatenação), com download.
+- **IP obfuscation (SSRF)** (recon) — gera formas ofuscadas reais de um IPv4 (dword decimal/hex,
+  octal, hex por octeto, classe A curta, IPv4-mapeado IPv6, URLs) — todas resolvem para o mesmo IP.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
