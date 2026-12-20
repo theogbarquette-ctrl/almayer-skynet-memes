@@ -139,6 +139,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   base62 (40 chars), base64url (32 bytes) e API key com prefixo (`ak_live_…`).
 - **ULID** — 48 bits de timestamp + 80 bits CSPRNG em Crockford base32 (26 chars, ordenável por
   tempo); o timestamp codificado decodifica de volta para a hora real de geração.
+- **PBKDF2 (derivação)** — deriva e exibe a chave real via WebCrypto (`deriveBits`, SHA-1/256/512,
+  iterações configuráveis); confere com o vetor RFC 6070 (SHA-1, c=1) e vetores SHA-256 conhecidos.
+- **Basic Auth** — monta o header `Authorization: Basic` real (base64 de `user:pass`, UTF-8 seguro)
+  com exemplos de `curl -H` / `curl -u` e o comando de decodificação.
+- **Hashcat mask** — calcula o keyspace exato (BigInt) de uma máscara (`?l ?u ?d ?s ?a ?h ?H` +
+  literais), estima o tempo de brute-force e gera as primeiras candidatas em ordem de radix misto.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
