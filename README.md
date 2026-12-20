@@ -103,6 +103,11 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **Quebra por dicionário** — John e Hashcat conferem hashes reais contra uma mini-wordlist
   (`ROCKYOU_MINI`) usando WebCrypto.
 - **Forense local** — HexDump, Strings, hash (SHA-256/512) sobre a entrada dada.
+- **Crunch** — gerador de wordlist exaustivo (`?l ?u ?d ?s ?a` + literais), com contagem real e
+  download do `wordlist.txt`.
+- **CeWL** — extrai palavras de verdade de um texto colado ou de uma página (mesma origem/CORS),
+  com frequência e wordlist baixável.
+- **pwntools `cyclic`** — padrão De Bruijn real e busca de offset (`cyclic N` / `offset 0x…`).
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 
 ### 🧪 Novas implementações
@@ -112,14 +117,14 @@ o MSF já faz com o Kali):
 - **Recon/scan**: Nmap, Nikto, Gobuster, XSStrike, Wfuzz, theHarvester, Shodan, Recon-ng, Maltego,
   amass, subfinder, Nuclei, Arjun, Masscan.
 - **Web/exploração**: sqlmap, SSRF/XXE/SSTI/GraphQL, ffuf, Burp (intercept/intruder).
-- **Senhas (online)**: Hydra, CeWL. (Crunch — gerar wordlist — pode virar local.)
+- **Senhas (online)**: Hydra. (Crunch e CeWL já são funcionais — ver acima.)
 - **Rede/MITM**: Wireshark (captura), Responder, bettercap, hping, testssl, sslscan.
 - **Wireless/RF**: airodump/aireplay/handshake/aircrack, SDR, BLE.
 - **Active Directory**: mimikatz, Rubeus, PowerView, evil-winrm, Impacket, BloodHound, Empire,
   CrackMapExec.
 - **C2**: Havoc, Cobalt Strike, Sliver, Covenant.
 - **Pivot/evasão**: chisel, ligolo-ng, socat, proxychains, Veil, AMSI bypass, Shellter.
-- **Binário/RE**: pwntools, ROP, Ghidra.
+- **Binário/RE**: ROP chain, Ghidra. (pwntools `cyclic` já é funcional — ver acima.)
 - **Cloud/ICS/mobile**: Pacu, ScoutSuite, kube-hunter, docker escape; CAN/Modbus/DNP3/PLC;
   apktool, MobSF, Frida.
 - **Eng. social**: SET, GoPhish, evilginx, vishing.
