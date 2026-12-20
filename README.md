@@ -122,22 +122,23 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **ffuf** — real pela ponte Kali: `auxiliary/scanner/http/dir_scanner` (keyword `FUZZ` vira o PATH base).
 - **Nikto** — real pela ponte Kali: recon HTTP com `http_version` + `robots_txt` + `dir_scanner`
   (o msfrpcd não expõe o nikto; a saída é rotulada como tal).
+- **wfuzz** — real pela ponte Kali: `auxiliary/scanner/http/dir_scanner` (keyword `FUZZ` vira o PATH base).
 
 ### 🔌 Ponte "Kali real"
 As ferramentas que dependem de rede/SO **não têm como rodar dentro do navegador** (sem sockets
 crus, varredura ou acesso ao SO). Para executá-las de verdade, conecte um Metasploit/Kali seu
 pelo botão **🔌 KALI REAL** no MSF Console (um `msfrpcd` na sua máquina autorizada). Com a ponte
-ativa, Nmap, Hydra, Gobuster, testssl/sslscan, Masscan, CrackMapExec, Shodan, evil-winrm, ffuf e
-Nikto roteiam para o comando real (`db_nmap` e módulos `auxiliary/*`); sem ela, cada ferramenta
-mostra sua saída demonstrativa, rotulada como tal. A camada `KaliBridge` é reutilizável, então novas ferramentas
+ativa, Nmap, Hydra, Gobuster, testssl/sslscan, Masscan, CrackMapExec, Shodan, evil-winrm, ffuf,
+Nikto e wfuzz roteiam para o comando real (`db_nmap` e módulos `auxiliary/*`); sem ela, cada
+ferramenta mostra sua saída demonstrativa, rotulada como tal. A camada `KaliBridge` é reutilizável, então novas ferramentas
 podem ser ligadas à execução real aos poucos.
 
 ### 🧪 Novas implementações
 Saída demonstrativa por enquanto: estas dependem de rede, sistema operacional ou back-end para
 execução real; hoje mostram uma saída ilustrativa para estudo do fluxo. São candidatas a implementação real ou via ponte (como
 o MSF já faz com o Kali):
-- **Recon/scan**: XSStrike, Wfuzz, theHarvester, Recon-ng, Maltego, amass, subfinder, Nuclei,
-  Arjun. (Nmap, Gobuster, Masscan, Shodan e Nikto já são reais pela ponte Kali — ver acima.)
+- **Recon/scan**: XSStrike, theHarvester, Recon-ng, Maltego, amass, subfinder, Nuclei, Arjun.
+  (Nmap, Gobuster, Masscan, Shodan, Nikto e wfuzz já são reais pela ponte Kali — ver acima.)
 - **Web/exploração**: sqlmap, SSRF/XXE/SSTI/GraphQL, Burp (intercept/intruder). (ffuf já é real
   pela ponte Kali — ver acima.)
 - **Senhas**: Crunch, CeWL, Hydra já são funcionais — ver acima.
