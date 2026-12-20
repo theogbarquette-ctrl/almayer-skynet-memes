@@ -242,6 +242,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   `JSON.parse`/`stringify`, reportando o erro exato quando inválido.
 - **IPv6 (expand/comprimir)** (cyberchef) — expande para a forma completa de 8 grupos e comprime
   para a forma canônica RFC 5952 (`2001:db8::1` ⇄ `2001:0db8:0000:…:0001`).
+- **Base45 (RFC 9285)** (cyberchef) — codifica/decodifica Base45 real; confere o vetor `"AB"→"BB8"`
+  e o round-trip de `"Hello!!"→"%69 VD92EX0"`.
+- **chmod (octal⇄simbólico)** (cyberchef) — converte permissões reais nos dois sentidos
+  (`755 ⇄ rwxr-xr-x`, `644 ⇄ rw-r--r--`), com detecção automática do formato.
+- **Calculadora de sub-rede IPv4** (cyberchef) — de `IP/prefixo` calcula máscara, wildcard, rede,
+  broadcast, primeiro/último host e total/utilizáveis (reusa `_ip2int`/`_int2ip`).
 
 ### Ponte Kali (msfrpcd real) — melhorias
 - **One-click install** — botão "⬇️ Baixar + instalar" gera e baixa `almayer-kali-bridge.sh`:
