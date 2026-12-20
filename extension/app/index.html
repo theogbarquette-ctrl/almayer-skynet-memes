@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='a1a54a4';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='0fccbd2';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -9417,7 +9417,25 @@ function xsstrikeRun() {
 function wfuzzRun() {
   var url = document.getElementById('xss-url').value;
   var out = document.getElementById('web-output');
-  out.innerHTML = '<span class="t-dim">wfuzz -c -z range,1-20 --hc 404 "' + url + '"</span>\n\n';
+  // Ponte Kali real: fuzzing de caminho via auxiliary/scanner/http/dir_scanner (keyword FUZZ -> PATH base).
+  if (KaliBridge.connected()) {
+    var wurl = String(url).replace(/FUZZ/g, '');
+    var wm = wurl.match(/^(https?):\/\/([^\/:]+)(?::(\d+))?(\/.*)?$/i);
+    var wsch = wm ? wm[1].toLowerCase() : 'http';
+    var whost = wm ? wm[2] : wurl, wport = (wm && wm[3]) ? wm[3] : (wsch === 'https' ? '443' : '80');
+    var wpath = (wm && wm[4]) ? wm[4] : '/'; if (!/\/$/.test(wpath)) wpath = wpath.replace(/[^\/]*$/, '') || '/';
+    KaliBridge.realHeader(out, 'wfuzz → msf dir_scanner  RHOSTS=' + whost + '  PATH=' + wpath);
+    KaliBridge.runModule('auxiliary/scanner/http/dir_scanner', {
+      RHOSTS: whost, RPORT: wport, SSL: (wsch === 'https' ? 'true' : 'false'), PATH: wpath, THREADS: '10'
+    }, out, function(err){
+      out.innerHTML += err ? '<span class="t-err">[bridge] erro: ' + err + '</span>\n' : '<span class="t-ok">[KALI REAL] dir_scanner concluído.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'wfuzz',event:'real_dir_scanner:'+url});
+    return;
+  }
+  out.innerHTML = '<span class="t-dim">wfuzz -c -z range,1-20 --hc 404 "' + url + '"</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">********************************************************\n* Wfuzz 3.1.0 - The Web Fuzzer\n********************************************************</span>\n\n';
   out.innerHTML += '<span class="t-dim">Target: ' + url + '\nTotal requests: 20</span>\n\n';
   out.innerHTML += '<span class="t-dim">ID           Response   Lines    Word       Chars       Payload</span>\n';
