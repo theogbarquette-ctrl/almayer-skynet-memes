@@ -203,6 +203,11 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **strings** (forense) — extrai sequências ASCII imprimíveis (mín. 4) com offset, de texto ou bytes.
 - **Entropia (Shannon)** (forense) — calcula H em bits/byte + histograma dos bytes mais frequentes
   (0 p/ repetitivo, ~8 p/ cifrado/compactado); verificado contra os extremos.
+- **adb cheat-sheet** (mobile) — gera os comandos adb reais p/ um pacote (instalar, extrair APK,
+  permissões, logcat por PID, run-as, backup), com download.
+- **Frida hook** (mobile) — gera um `hook.js` real que intercepta todas as sobrecargas de uma
+  `Classe.metodo` (loga args e retorno) + comando de execução.
+- **APK recon** (mobile) — fluxo estático real (apktool/jadx/aapt + grep de segredos + libs `.so`).
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
