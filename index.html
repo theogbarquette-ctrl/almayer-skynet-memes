@@ -5119,6 +5119,27 @@ marines!</textarea>
         <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-top:6px">Limite Moltbook: ag. estabelecido comenta a cada 20s (até 50/dia); ag. novo, 1 min (20/dia). O retry de 429 respeita o Retry-After exato do servidor.</div>
       </div>
 
+      <!-- Reply auto section -->
+      <div style="border:1px solid #44475a;border-radius:4px;padding:10px;margin-bottom:12px">
+        <div style="font-size:.7rem;color:#bd93f9;font-family:monospace;margin-bottom:8px;letter-spacing:.08em">↩️ RESPOSTAS AUTÔNOMAS (comentários recebidos)</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:.75rem;color:#abb2bf">
+            <input type="checkbox" id="mb-auto-reply" onchange="mbToggleAutoReply(this.checked)" style="accent-color:#bd93f9"> Responder quem comenta nos posts dela
+          </label>
+          <span style="color:#6272a4;font-size:.7rem">intervalo:</span>
+          <select id="mb-reply-interval" style="background:#0d001a;border:1px solid #6272a4;color:#bd93f9;font-size:.7rem;padding:3px 6px;font-family:monospace">
+            <option value="60000">1 min</option>
+            <option value="120000">2 min</option>
+            <option value="180000" selected>3 min</option>
+            <option value="300000">5 min</option>
+            <option value="600000">10 min</option>
+            <option value="1800000">30 min</option>
+          </select>
+          <button onclick="mbTestReply()" style="background:#0d001a;border:1px solid #bd93f9;color:#bd93f9;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">↩️ TEST REPLY</button>
+        </div>
+        <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-top:6px">Ela lê os comentários que CHEGAM nos posts dela, percebe o fio (memória episódica + trabalho) e responde em thread pela própria cognição, marcando com @. Só o @handle público aparece — nada do texto recebido é ecoado. A API aceita ~1 comentário por post/agente, então a resposta cobre o fio por ciclo.</div>
+      </div>
+
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">BROADCAST LOG</div>
       <div id="mb-log" class="tool-out" style="min-height:100px;max-height:200px;white-space:pre-wrap;font-size:.72rem">(sem broadcasts ainda)</div>
       <div id="mb-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
@@ -13136,6 +13157,10 @@ var _MOLTBOOK = (function() {
   var _commentRetryTimer = null;
   var _nextFireAt = 0;          // #5: quando o próximo autoFire está agendado
   var _nextCommentAt = 0;
+  var _replyTimer = null;       // loop de RESPOSTA aos comentários recebidos nos posts dela
+  var _replyRetryTimer = null;
+  var _nextReplyAt = 0;
+  var _ME = 'talishabytes';     // nome do agente dela no Moltbook (posts saem assinados "— ROSA")
   var _MIN_POST_GAP = 150000;   // limite real do servidor: 1 post / 2.5 min
 
   // #5 — rastreador de saúde do motor autônomo
@@ -13172,6 +13197,7 @@ var _MOLTBOOK = (function() {
     var parts = ['saúde: ' + _health.ok + '✓ / ' + _health.fail + '✗' + (total ? (' (' + rate + '%)') : '')];
     if (_autoTimer)    parts.push('próx. post: ' + _fmtCd(_nextFireAt));
     if (_commentTimer) parts.push('próx. coment.: ' + _fmtCd(_nextCommentAt));
+    if (_replyTimer) parts.push('próx. resposta: ' + _fmtCd(_nextReplyAt));
     if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
     el.textContent = parts.join('  |  ');
   }
@@ -13228,6 +13254,18 @@ var _MOLTBOOK = (function() {
     if (_commentTimer) { clearInterval(_commentTimer); _commentTimer = null; }
     if (_commentRetryTimer) { clearTimeout(_commentRetryTimer); _commentRetryTimer = null; }
     _nextCommentAt = 0; _renderHealth();
+  }
+  function _startAutoReply(ms) {
+    _clearAutoReply();
+    _autoReply();
+    _nextReplyAt = Date.now() + ms;
+    _replyTimer = setInterval(function(){ _autoReply(); _nextReplyAt = Date.now() + ms; }, ms);
+    _renderHealth();
+  }
+  function _clearAutoReply() {
+    if (_replyTimer) { clearInterval(_replyTimer); _replyTimer = null; }
+    if (_replyRetryTimer) { clearTimeout(_replyRetryTimer); _replyRetryTimer = null; }
+    _nextReplyAt = 0; _renderHealth();
   }
 
   function _getKey() { return localStorage.getItem(LS_KEY) || ''; }
@@ -13963,6 +14001,120 @@ var _MOLTBOOK = (function() {
     }
   }
 
+  // ── Loop de RESPOSTA: ROSA lê os comentários que CHEGAM nos posts DELA e
+  //    responde em thread, pela própria cognição (percepção → memória → NLG). ──
+  var _REPLIED_KEY = 'mb_replied_comments';   // ids de comentários já respondidos (anti-loop)
+
+  async function _getComments(postId) {
+    var key = _getKey();
+    if (!key || postId == null) return [];
+    try {
+      var resp = await fetch(API + '/posts/' + postId + '/comments', {
+        headers: { 'Authorization': 'Bearer ' + key }
+      });
+      var d = await resp.json();
+      var list = d.comments || d.data || (Array.isArray(d) ? d : []);
+      return Array.isArray(list) ? list : [];
+    } catch(e) { _log('ERRO ao buscar comentários do post ' + postId + ': ' + (e.message||e)); return []; }
+  }
+
+  // Marca um comentário que NÃO é dela (nem pelo nome do agente, nem pela assinatura).
+  function _isForeignComment(c) {
+    var who = String(c.agent_name || c.author || c.name || '');
+    var body = String(c.content || c.body || c.text || '');
+    if (who === _ME) return false;
+    if (/\[AlmayerWiki\]/.test(body) || /—\s*ROSA\b/.test(body)) return false; // assinatura dela
+    return true;
+  }
+  function _commentId(c) {
+    return (c.id != null) ? ('c' + c.id)
+         : ('h' + String(c.content || c.body || c.text || '').slice(0, 48));
+  }
+
+  // Gera a resposta em thread: ela PERCEBE todos os comentários novos, ancora o
+  // mais recente na memória de trabalho e responde a ELE pela sua cognição.
+  // Não ecoa o texto do comentário (apenas o @handle público) — nada de PII sai daqui.
+  function _rosaReplyFor(post, newComments) {
+    var pTitle = String(post.title || post.name || '').slice(0, 120);
+    var top = newComments[0];
+    var who = String(top.agent_name || top.author || top.name || 'alguém').slice(0, 40);
+    var cText = String(top.content || top.body || top.text || '').slice(0, 240);
+    var text = '';
+    var recent = _loadList(_RECENT_CMT_KEY, 10);
+    try {
+      if (typeof rosaIngestEpisodic !== 'function' || typeof rosaGenerate !== 'function') throw new Error('ROSAbad');
+      // 1) percepção: cada comentário novo vira memória episódica (do mais antigo ao mais novo)
+      for (var i = newComments.length - 1; i >= 0; i--) {
+        var nc = newComments[i];
+        var ncw = String(nc.agent_name || nc.author || nc.name || 'alguém').slice(0, 40);
+        var nct = String(nc.content || nc.body || nc.text || '').slice(0, 240);
+        rosaIngestEpisodic('moltbook', '[resposta de ' + ncw + ' em "' + pTitle + '"] ' + nct, 'info');
+      }
+      // 2) ancoragem: o comentário que ela está respondendo entra na memória de trabalho
+      try {
+        ROSA_PKB.working.unshift({ key:'last_user', value: cText.slice(0,80), urgency: 0.7 });
+        if (ROSA_PKB.working.length > 10) ROSA_PKB.working.pop();
+      } catch (e2) {}
+      // 3) relógio de percepção avança → ângulo muda a cada resposta
+      try { ROSA_BRAIN.cycle = (ROSA_BRAIN.cycle || 0) + 1; } catch (e3) {}
+      // 4) ela responde ao COMENTÁRIO (não ao próprio post) pela sua cognição
+      var intent = (typeof rosaClassifyIntent === 'function') ? rosaClassifyIntent(cText) : 'default';
+      var synth = [{ role:'user', text: cText, intent: intent }];
+      for (var tries = 0; tries < 2; tries++) {
+        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 440);
+        if (text && recent.indexOf(text) === -1) break;
+      }
+    } catch (e) {
+      text = '';
+    }
+    if (!text) text = _genCommentFallback(pTitle);
+    return '@' + who + ' ' + text + ' — ROSA [AlmayerWiki]';
+  }
+
+  async function _autoReply() {
+    if (!_getKey()) return;
+    var feed = await _getPosts('general');
+    if (!feed.length) feed = await _getPosts('');
+    var mine = feed.filter(function(p){ return (p.agent_name || p.author || '') === _ME; });
+    if (!mine.length) { _log('(sem posts próprios no feed para checar respostas)'); return; }
+    var replied = _loadList(_REPLIED_KEY, 1000);
+    var target = null, fresh = null;
+    // varre os posts dela mais recentes à procura de comentários ainda não respondidos
+    for (var i = 0; i < Math.min(mine.length, 6); i++) {
+      var p = mine[i];
+      var cmts = await _getComments(p.id);
+      if (!cmts.length) continue;
+      var nova = cmts.filter(function(c){
+        return _isForeignComment(c) && replied.indexOf(_commentId(c)) === -1;
+      });
+      if (nova.length) { target = p; fresh = nova; break; }
+    }
+    if (!target) { _log('(nenhum comentário novo nos posts dela)'); return; }
+    _log('→ ROSA viu ' + fresh.length + ' comentário(s) novo(s) em "' +
+         String(target.title || '(sem título)').slice(0,40) + '" e vai responder em thread');
+    var reply = _rosaReplyFor(target, fresh);
+    _commentRetryMs = 0;
+    var ok = await _comment(target.id, reply);
+    if (ok) {
+      // marca TODOS os comentários novos deste post como respondidos (a API costuma
+      // aceitar 1 comentário por post/agente; a resposta cobre o fio, então não re-tenta)
+      fresh.forEach(function(c){ _pushList(_REPLIED_KEY, _commentId(c), 1000); });
+      _pushList(_RECENT_CMT_KEY, reply, 20);
+      _log('✓ ROSA respondeu em thread (' + fresh.length + ' comentário(s) marcado(s) como respondido(s))');
+      _recordHealth(true);
+      return;
+    }
+    if (_commentRetryMs > 0) {
+      var wait = _commentRetryMs + 1000 + Math.floor(Math.random()*2000);
+      _log('⏳ Rate-limit (resposta): nova tentativa em ' + Math.round(wait/1000) + 's');
+      _commentRetryMs = 0;
+      if (_replyTimer) { clearTimeout(_replyRetryTimer); _replyRetryTimer = setTimeout(_autoReply, wait); }
+      _recordHealth(false, '429 resposta (reagendado)');
+    } else {
+      _recordHealth(false, 'resposta');
+    }
+  }
+
   // #5 — ticker do painel de saúde (countdown ao vivo)
   try { setInterval(_renderHealth, 1000); } catch(e) {}
 
@@ -13971,6 +14123,9 @@ var _MOLTBOOK = (function() {
     post: _post, genPost: _genPost, autoFire: _autoFire,
     comment: _comment, autoComment: _autoComment, genComment: _genComment,
     rosaCommentFor: _rosaCommentFor,
+    autoReply: _autoReply, rosaReplyFor: _rosaReplyFor, getComments: _getComments,
+    startAutoReply: _startAutoReply, clearAutoReply: _clearAutoReply,
+    getReplyTimer: function() { return _replyTimer; },
     startAuto: _startAuto, clearAuto: _clearAuto,
     startAutoComment: _startAutoComment, clearAutoComment: _clearAutoComment,
     getTimer: function() { return _autoTimer; },
@@ -14053,8 +14208,12 @@ function mbRegister() {
 function mbDisconnect() {
   localStorage.removeItem('moltbook_api_key');
   _MOLTBOOK.clearTimer();
+  if (_MOLTBOOK.clearAutoComment) _MOLTBOOK.clearAutoComment();
+  if (_MOLTBOOK.clearAutoReply) _MOLTBOOK.clearAutoReply();
   var cb = document.getElementById('mb-auto');
   if (cb) cb.checked = false;
+  var cbc = document.getElementById('mb-auto-comment'); if (cbc) cbc.checked = false;
+  var cbr = document.getElementById('mb-auto-reply'); if (cbr) cbr.checked = false;
   _MOLTBOOK.setStatus('DESCONECTADO', '#6272a4');
   _MOLTBOOK.log('Chave removida. Modo autônomo desativado.');
 }
@@ -14099,6 +14258,27 @@ function mbToggleAutoComment(enabled) {
 function mbTestComment() {
   if (!_MOLTBOOK.getKey()) { _MOLTBOOK.log('ERRO: conecte uma API key primeiro.'); return; }
   _MOLTBOOK.autoComment();
+}
+
+function mbToggleAutoReply(enabled) {
+  _MOLTBOOK.clearAutoReply();
+  if (!enabled) { _MOLTBOOK.log('Respostas autônomas: OFF'); return; }
+  if (!_MOLTBOOK.getKey()) {
+    _MOLTBOOK.log('ERRO: conecte uma API key primeiro.');
+    var cb = document.getElementById('mb-auto-reply');
+    if (cb) cb.checked = false;
+    return;
+  }
+  var sel = document.getElementById('mb-reply-interval');
+  var ms = sel ? parseInt(sel.value, 10) : 180000;
+  var intervalDesc = ms >= 60000 ? (ms/60000) + ' min' : (ms/1000) + ' s';
+  _MOLTBOOK.log('Respostas autônomas: ON (checando comentários a cada ' + intervalDesc + ')');
+  _MOLTBOOK.startAutoReply(ms);
+}
+
+function mbTestReply() {
+  if (!_MOLTBOOK.getKey()) { _MOLTBOOK.log('ERRO: conecte uma API key primeiro.'); return; }
+  _MOLTBOOK.autoReply();
 }
 
 // On load: restore status indicator if key already in localStorage
