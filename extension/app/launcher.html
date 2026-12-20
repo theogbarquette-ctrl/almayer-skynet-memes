@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AlmayerWiki — Launcher</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #0a0d16; color: #c0c8d8;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  #ext-bar { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px;
+    background: linear-gradient(180deg,#120d08,#0d0905); border-bottom: 1px solid #3a2810;
+    font-size: 12px; color: #c9a227; letter-spacing: .04em; }
+  #ext-bar .sp { flex: 1; }
+  #ext-bar b { color: #e8d08a; font-weight: 600; }
+  #ext-bar .ver { color: #7a6030; }
+  #ext-bar button { background: #0a0d16; border: 1px solid #3a2810; color: #c9a227;
+    font: inherit; font-size: 11px; padding: 3px 9px; border-radius: 4px; cursor: pointer; }
+  #ext-bar button:hover { border-color: #c9a227; }
+  #ext-frame { border: 0; width: 100%; height: calc(100% - 34px); display: block; background: #0a0d16; }
+  #ext-screen { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    padding: 24px; text-align: center; }
+  #ext-screen .card { max-width: 520px; background: #0d0f18; border: 1px solid #2a3040;
+    border-radius: 8px; padding: 22px 26px; box-shadow: 0 8px 30px rgba(0,0,0,.6); }
+  #ext-screen h1 { font-size: 15px; color: #ff6b6b; margin: 0 0 10px; }
+  #ext-screen p { font-size: 12.5px; line-height: 1.6; color: #aab2c4; margin: 8px 0; }
+  #ext-screen code { color: #8be9fd; }
+  #ext-update { display: none; }
+  #ext-update.show { display: inline-block; }
+</style>
+</head>
+<body>
+  <div id="ext-bar">
+    <b>⚡ AlmayerWiki</b>
+    <span class="ver" id="ext-ver">—</span>
+    <span class="sp"></span>
+    <button id="ext-update" title="Atualização opcional">↑ atualização disponível</button>
+    <button id="ext-reload" title="Recarregar launcher">↺ recarregar</button>
+  </div>
+  <div id="ext-screen"><div class="card" id="ext-screen-card"></div></div>
+  <!-- O snapshot é carregado aqui. No Chromium é página sandbox (inline liberado);
+       no Firefox o launcher.js redireciona direto para index.html. -->
+  <iframe id="ext-frame" title="AlmayerWiki" style="display:none"></iframe>
+  <script src="../src/launcher.js"></script>
+</body>
+</html>

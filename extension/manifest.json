@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "AlmayerWiki Launcher",
+  "version": "1.0.0",
+  "description": "Launcher offline das ferramentas do AlmayerWiki (CM-SS13). Abre pelo ícone da barra, sem precisar do site aberto.",
+  "action": {
+    "default_title": "Abrir AlmayerWiki Launcher",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "sandbox": {
+    "pages": ["app/index.html"]
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; child-src 'self'; frame-src 'self'",
+    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-popups-to-escape-sandbox; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; child-src 'self' blob:; worker-src 'self' blob:"
+  }
+}
