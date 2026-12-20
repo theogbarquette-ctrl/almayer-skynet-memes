@@ -12254,18 +12254,23 @@ function rosaGenerate(intent, history) {
   var last = rosaLastRosaText(history);
   if (out === last) { try { out = _ROSA_NLG.compose(intent, history); } catch (e) {} }
 
-  // VONTADE na superfície: humor colore a abertura; iniciativa própria pode desviar/voltar/perguntar
+  // VONTADE na superfície — UMA interjeição por turno (evita o bloco denso de
+  // "humor + iniciativa" juntos): se a iniciativa dispara, ela já carrega a
+  // personalidade e dispensa o prefixo de humor; senão, o humor colore a abertura.
+  var surfaced = false;
   if (intent !== 'meta') {
     try {
-      if (intent !== 'existence' && intent !== 'greet') { var ml = _ROSA_NLG.moodLead(); if (ml) out = ml + out; }
-      out += _ROSA_NLG.initiative(intent);
+      var iv = _ROSA_NLG.initiative(intent);          // '' quando o gate interno não quer agir
+      if (iv) { out += iv; surfaced = true; }
+      else if (intent !== 'existence' && intent !== 'greet') { var ml = _ROSA_NLG.moodLead(); if (ml) out = ml + out; }
     } catch (e) {}
   }
 
-  // continuidade dirigida pela memória (janela deslizante)
+  // continuidade dirigida pela memória (janela deslizante) — não empilha sobre uma
+  // interjeição de vontade já posta neste turno, pra não voltar a adensar a fala
   var prevIntents = history.slice(-6).filter(function(h){ return h.role === 'rosa'; }).map(function(h){ return h.intent; });
   var streak = prevIntents.filter(function(i){ return i === intent; }).length;
-  if (streak >= 2 && intent !== 'default' && intent !== 'greet' && intent !== 'existence' && intent !== 'meta') {
+  if (!surfaced && streak >= 2 && intent !== 'default' && intent !== 'greet' && intent !== 'existence' && intent !== 'meta') {
     try {
       out += ' ' + _ROSA_NLG.pick([
         'Já é o nosso ' + (streak + 1) + 'º giro nisso — as triplas ligadas estão bem reforçadas.',
