@@ -5476,6 +5476,7 @@ async function _lookupIP() {
 
 function _applyAresUnlock() {
   aresUnlocked = true;
+  try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('ares_unlocked', 50, true); } catch(e) {}  // marco: ARES liberado (Nível Ω)
   if (typeof ROSA_SHADOW !== 'undefined') {
     ROSA_SHADOW.unlocked = true;
     ROSA_SHADOW.risk_index = 1.0;
@@ -5679,6 +5680,7 @@ document.getElementById('auth-input').addEventListener('keydown', function(e) {
     _aresAuth.check(val).then(function(result) {
       if (result === 'valid' || result === 'sqli_bypass') {
         aresUnlocked = true;
+        try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('ares_unlocked', 50, true); } catch(e) {}  // marco: ARES liberado via auth/bypass
         if (result === 'sqli_bypass') {
           err.textContent = '> BYPASS SQLi CONFIRMADO — acesso concedido via injeção.';
         }
@@ -7006,7 +7008,10 @@ var MSF = {
           _derive(rsalt,'decrypt').then(function(key){
             return crypto.subtle.decrypt({name:'AES-GCM', iv:riv}, key, rct);
           }).then(function(pt){
-            print(row('t-ok','[AES -> txt] ')+row('t-dim', adec.decode(pt) ));
+            var _plain = adec.decode(pt);
+            print(row('t-ok','[AES -> txt] ')+row('t-dim', _plain ));
+            // marco: decifrou um payload θ de verdade (cap 2 — θ-2/θ-3)
+            try { if (typeof _CAMPAIGN !== 'undefined' && _CAMPAIGN.thetaDecrypt(_plain)) print(row('t-ok','  [campanha] marco: payload θ decifrado (+30 XP de serviço)')); } catch(e2){}
           }).catch(function(e){ print(row('t-err','[-] falha ao decifrar (senha errada?): '+e.message)); });
           print(row('t-dim','[*] derivando chave e decifrando...'));
         } catch(e){ print(row('t-err','[-] base64 invalido: '+e.message)); }
@@ -7122,6 +7127,10 @@ var MSF = {
         print(row('t-dim','  confianca  : ')+row((cp.confidence==='high'?'t-ok':cp.confidence==='none'?'t-err':'t-warn'), (cp.confidence||'-') ));
         print(row('t-dim','  candidatos : ')+row('t-ok', JSON.stringify((cc||[]).slice(0,5)) ));
         print(row('t-dim','  resposta   : ')+row('t-ok', (cp.answer==null?'(nenhuma)':cp.answer) ));
+        // marco de campanha: desafio resolvido com confiança alta (solve genuíno)
+        if (cp.confidence === 'high' && cp.answer != null && typeof _CAMPAIGN !== 'undefined') {
+          if (_CAMPAIGN.award('challenge_solved', 40, true)) print(row('t-ok','  [campanha] marco: desafio resolvido (+40 XP de serviço)'));
+        }
       } catch(e){ print(row('t-err','[-] erro no solver: '+(e.message||e))); }
       return;
     }
@@ -7211,7 +7220,14 @@ var MSF = {
         print(row('t-dim','  próximo     : ')+row('t-warn', cr.next.usmc)+row('t-dim',' (faltam '+cr.toNext+' XP)'));
         print(row('t-dim','  progresso   : ')+row('t-ok','['+bb+'] '+cr.pct+'%'));
       } else { print(row('t-ok','  >>> posto máximo — comando da expedição <<<')); }
-      print(row('t-dim','  (XP: ler artigos, console MSF, falar c/ ROSA, decodificar cifras, conectar Moltbook — nada é bloqueado. "campanha reset" zera.)'));
+      if (_CAMPAIGN.milestones) {
+        print(row('t-dim','  ── marcos ──'));
+        _CAMPAIGN.milestones().forEach(function(m){
+          var mark = m.done ? '[x]' : '[ ]';
+          print(row(m.done?'t-ok':'t-dim', '   '+mark+' '+m.label+' ')+row('t-dim','(+'+m.pts+(m.partial&&!m.done?(' · '+m.partial):'')+')'));
+        });
+      }
+      print(row('t-dim','  (reler não repontua; nada é bloqueado. "campanha reset" zera.)'));
       return;
     }
 
@@ -13242,7 +13258,7 @@ function rosaTranslate(direction) {
 // Click-to-decode for ROSA thought blocks in chat
 // Default shows the authentic AlmaLang cipher; clicking reveals the plain reading, then back.
 function rosaDecodeThought(el) {
-  try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('decode_cipher', 5, true); } catch(e) {}  // XP por decodificar a cifra AlmaLang (1x)
+  try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('decode_cipher', 8, true); } catch(e) {}  // XP por decodificar a cifra AlmaLang (1x)
   // dataset decodifica as entidades do atributo → re-escapa antes de voltar ao innerHTML
   var esc = (typeof _rosaEsc === 'function') ? _rosaEsc : function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); };
   var cipher = esc(el.dataset.cipher || '');
@@ -14502,8 +14518,22 @@ var _MOLTBOOK = (function() {
 // ============================================================
 var _CAMPAIGN = (function() {
   var XP_KEY = 'almayer_campaign_xp', DONE_KEY = 'almayer_campaign_done', LOG_KEY = 'almayer_campaign_log';
-  // limiares de XP por posto — mesma escala de NOMES da USCM, calibrada p/ uso do site
-  var THRESH = [0, 15, 40, 80, 140, 220, 320, 450, 620, 850, 1150, 1550, 2100, 2850, 3800, 5000];
+  // ── Curva de postos (calibrada sobre a superfície REAL de XP do site) ──
+  // Pool único medido ≈ 423 XP (43 artigos×5 + marcos). Curva geométrica suave
+  // (razão ~1.3–1.5× por degrau): E1–E4 rápido (onboarding), E5–E9 = o miolo
+  // (completar o site leva ~até E9), WO/O1–O6 = prestígio de cauda longa (exige
+  // retorno/engajamento repetido — virar Comandante do Almayer é raro de propósito).
+  var THRESH = [0, 10, 25, 50, 90, 145, 215, 300, 410, 560, 760, 1040, 1450, 2050, 2950, 4200];
+  // Catálogo de marcos (p/ exibição e XP único). θ-payloads são dinâmicos (ver thetaDecrypt).
+  var MILESTONES = [
+    { id:'enlist',           label:'Alistamento na estação',           pts:5  },
+    { id:'first_msf',        label:'Primeiro comando no console MSF',   pts:15 },
+    { id:'first_rosa',       label:'Primeira conversa com a ROSA',      pts:10 },
+    { id:'decode_cipher',    label:'Decodificar a cifra AlmaLang',      pts:8  },
+    { id:'moltbook_connect', label:'Conectar o Moltbook',              pts:20 },
+    { id:'challenge_solved', label:'Resolver um desafio (solver)',      pts:40 },
+    { id:'ares_unlocked',    label:'Desbloquear o ARES (Nível Ω)',      pts:50 }
+  ];
   function _num(k){ var v = parseInt(localStorage.getItem(k) || '0', 10); return isFinite(v) ? v : 0; }
   function _done(){ try { return JSON.parse(localStorage.getItem(DONE_KEY) || '{}') || {}; } catch(e){ return {}; } }
   function _logList(){ try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
@@ -14528,7 +14558,7 @@ var _CAMPAIGN = (function() {
       var lg = _logList(); lg.push({ t: Date.now(), id: id, pts: pts || 0 }); while (lg.length > 40) lg.shift(); localStorage.setItem(LOG_KEY, JSON.stringify(lg));
       if (after.index > before) _promo(after);
       try { renderCampaign(); } catch(e){}
-      return after.index > before;
+      return true;   // XP aplicado (promoção é sinalizada pelo toast, não pelo retorno)
     } catch(e){ return false; }
   }
   function _promo(r){
@@ -14540,9 +14570,27 @@ var _CAMPAIGN = (function() {
       setTimeout(function(){ el.style.transition = 'opacity .6s'; el.style.opacity = '0'; setTimeout(function(){ el.remove(); }, 700); }, 3400);
     } catch(e){}
   }
+  // Marco dos payloads θ (θ-2/θ-3): recompensa por decifrar de verdade. Cap em 2
+  // (os dois canônicos) via contagem no DONE, à prova de farm com aes-enc próprio.
+  function thetaDecrypt(plain){
+    try {
+      var d = _done();
+      var count = Object.keys(d).filter(function(k){ return k.indexOf('theta_dec:') === 0; }).length;
+      if (count >= 2) return false;
+      return award('theta_dec:' + String(plain == null ? '' : plain).slice(0, 24), 30, true);
+    } catch(e){ return false; }
+  }
+  // Status dos marcos (p/ o comando de console mostrar ✓/✗).
+  function milestones(){
+    var d = _done();
+    var list = MILESTONES.map(function(m){ return { label: m.label, pts: m.pts, done: !!d[m.id] }; });
+    var tcount = Object.keys(d).filter(function(k){ return k.indexOf('theta_dec:') === 0; }).length;
+    list.push({ label: 'Payloads θ decifrados (θ-2/θ-3)', pts: 30, done: tcount >= 2, partial: tcount + '/2' });
+    return list;
+  }
   function reset(){ localStorage.removeItem(XP_KEY); localStorage.removeItem(DONE_KEY); localStorage.removeItem(LOG_KEY); try { renderCampaign(); } catch(e){} }
   function stats(){ return { xp: xp(), rank: rankFor(xp()), done: Object.keys(_done()).length, events: _logList().length }; }
-  return { award: award, rankFor: rankFor, xp: xp, reset: reset, stats: stats, log: _logList };
+  return { award: award, rankFor: rankFor, xp: xp, reset: reset, stats: stats, log: _logList, thetaDecrypt: thetaDecrypt, milestones: milestones };
 })();
 
 // Barra de progresso CSS (substitui os blocos █░ que renderizavam quebrados).
