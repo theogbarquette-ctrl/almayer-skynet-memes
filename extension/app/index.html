@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='1f113cc';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='770758a';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4307,6 +4307,12 @@ marines!</textarea>
           </div>
         </div>
       </div>
+      <h3 style="color:#c678dd;margin:14px 0 8px">🧰 WPA-PSK (PMK real, puro cliente)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:10px;align-items:end">
+        <div><div style="font-size:.78em;color:#abb2bf">passphrase</div><input id="wpa-pass" value="password" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box"></div>
+        <div><div style="font-size:.78em;color:#abb2bf">SSID (salt)</div><input id="wpa-ssid" value="IEEE" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box"></div>
+        <button onclick="wpaPsk()" style="background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:8px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🔑 Derivar PMK</button>
+      </div>
       <h3 style="color:#c678dd;margin-bottom:8px;margin-top:16px">📋 Output</h3>
       <div id="air-output" class="tool-out" style="min-height:160px;white-space:pre-wrap">Aguardando operação wireless...</div>
     </div>
@@ -4357,6 +4363,14 @@ marines!</textarea>
         <h3 style="color:#4ec9b0;margin-bottom:6px">🔬 Packet Detail</h3>
         <div id="ws-detail" class="tool-out" style="min-height:100px;white-space:pre-wrap;font-size:.8em">Clique em um pacote para detalhar...</div>
       </div>
+      <h3 style="color:#4ec9b0;margin:14px 0 8px">🧰 Gerador de filtros (tcpdump BPF + Wireshark)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end">
+        <div><div style="font-size:.78em;color:#abb2bf">host (opcional)</div><input id="flt-host" value="10.1.33.7" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box"></div>
+        <div><div style="font-size:.78em;color:#abb2bf">porta (opcional)</div><input id="flt-port" value="443" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box"></div>
+        <div><div style="font-size:.78em;color:#abb2bf">protocolo</div><select id="flt-proto" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box"><option value="">qualquer</option><option value="tcp">tcp</option><option value="udp">udp</option><option value="icmp">icmp</option></select></div>
+        <button onclick="filterGen()" style="background:#001a1a;border:1px solid #4ec9b0;color:#4ec9b0;padding:8px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🎚 Gerar filtros</button>
+      </div>
+      <div id="ws-filter-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Filtros aguardando...</div>
     </div>
 
     <!-- ===== BEEF PAGE ===== -->
@@ -4923,6 +4937,13 @@ marines!</textarea>
             <button onclick="sslscanRun()" style="flex:1;background:#1a1a2a;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">sslscan</button>
           </div>
         </div>
+      </div>
+      <h3 style="color:#569cd6;margin:14px 0 8px">🧰 Firewall (iptables + nftables, real)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:10px">
+        <div><div style="font-size:.78em;color:#abb2bf">ação</div><select id="fw-action" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box"><option value="allow">permitir (ACCEPT)</option><option value="drop">bloquear (DROP)</option></select></div>
+        <div><div style="font-size:.78em;color:#abb2bf">porta</div><input id="fw-port" value="22" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box"></div>
+        <div><div style="font-size:.78em;color:#abb2bf">origem (opcional)</div><input id="fw-src" value="10.0.0.0/8" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box"></div>
+        <button onclick="firewallGen()" style="background:#001a2a;border:1px solid #569cd6;color:#569cd6;padding:8px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🧱 Gerar regras</button>
       </div>
       <div id="netops-output" class="tool-out" style="min-height:180px;white-space:pre-wrap">Network ops aguardando...</div>
     </div>
@@ -11540,6 +11561,73 @@ function asnCertRecon() {
     'for ip in 203.0.113.{1..254}; do host "$ip" | grep -v "not found"; done'
   ];
   _emitBlock('recon2-output', 'WHOIS / ASN / Certificate Transparency — ' + d, 'mapeia organização, faixas de IP e subdomínios via certificados', lines.join('\n'), 'asn-cert-recon.sh', '#98c379');
+}
+
+// ---- WPA-PSK (PBKDF2-SHA1) · filtros BPF/Wireshark · firewall ----
+// PMK real = PBKDF2(HMAC-SHA1, passphrase, ssid, 4096, 256). Confere "password"/"IEEE".
+async function wpaPsk() {
+  var out = document.getElementById('air-output');
+  var pass = document.getElementById('wpa-pass').value || '', ssid = document.getElementById('wpa-ssid').value || '';
+  if (pass.length < 8 || pass.length > 63) { out.innerHTML = '<span class="t-err">Passphrase WPA deve ter 8–63 caracteres.</span>'; return; }
+  out.innerHTML = '<span class="t-dim">Derivando PMK (PBKDF2-SHA1, 4096 iterações)...</span>';
+  try {
+    var enc = new TextEncoder();
+    var base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+    var bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(ssid), iterations: 4096, hash: 'SHA-1' }, base, 256);
+    var hex = Array.from(new Uint8Array(bits)).map(function(x){ return x.toString(16).padStart(2, '0'); }).join('');
+    function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    var html = '<span class="t-ok">WPA/WPA2 PMK (PBKDF2-HMAC-SHA1, 4096, 256 bits)</span>\n';
+    html += '<span class="t-dim">passphrase="' + E(pass) + '"  SSID="' + E(ssid) + '"</span>\n\n';
+    html += '<span style="color:#c678dd;word-break:break-all">' + hex + '</span>\n';
+    if (pass === 'password' && ssid === 'IEEE') html += '\n<span class="t-warn">vetor IEEE 802.11i: "password"/"IEEE" = f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e ' + (hex === 'f42c6fc52df0ebef9ebb4b90b38a5f902e83fe1b135a70e23aed762e9710a12e' ? '✓' : '✗') + '</span>\n';
+    out.innerHTML = html;
+  } catch(e) { out.innerHTML = '<span class="t-err">Erro PBKDF2: ' + e.message + '</span>'; }
+}
+function filterGen() {
+  var out = document.getElementById('ws-filter-out');
+  var host = (document.getElementById('flt-host').value || '').trim();
+  var port = (document.getElementById('flt-port').value || '').trim();
+  var proto = document.getElementById('flt-proto').value;
+  if (host && !/^[0-9a-fA-F.:]+$/.test(host)) { out.innerHTML = '<span class="t-err">Host inválido (IP).</span>'; return; }
+  if (port && !/^\d{1,5}$/.test(port)) { out.innerHTML = '<span class="t-err">Porta inválida.</span>'; return; }
+  var bpf = [], disp = [];
+  if (proto) { bpf.push(proto); disp.push(proto); }
+  if (host) { bpf.push('host ' + host); disp.push('ip.addr == ' + host); }
+  if (port) { bpf.push('port ' + port); disp.push((proto === 'udp' ? 'udp' : proto === 'tcp' ? 'tcp' : 'tcp') + '.port == ' + port); }
+  if (!bpf.length) { bpf.push('ip'); disp.push('ip'); }
+  var bpfStr = bpf.join(' and '), dispStr = disp.join(' && ');
+  var lines = [
+    '# captura (tcpdump / BPF)',
+    'tcpdump -ni any ' + "'" + bpfStr + "'" + ' -w captura.pcap',
+    '',
+    '# Wireshark / tshark (display filter)',
+    'tshark -r captura.pcap -Y ' + "'" + dispStr + "'",
+    '# no Wireshark, cole no campo de filtro: ' + dispStr
+  ];
+  _emitBlock('ws-filter-out', 'Filtros de tráfego', 'BPF filtra na captura; display filter filtra na exibição', lines.join('\n'), 'filtros.txt', '#4ec9b0');
+}
+function firewallGen() {
+  var out = document.getElementById('netops-output');
+  var act = document.getElementById('fw-action').value;
+  var port = (document.getElementById('fw-port').value || '').trim();
+  var src = (document.getElementById('fw-src').value || '').trim();
+  if (!/^\d{1,5}$/.test(port) || +port < 1 || +port > 65535) { out.innerHTML = '<span class="t-err">Porta inválida (1–65535).</span>'; return; }
+  if (src && !/^[0-9.]+(\/\d{1,2})?$/.test(src)) { out.innerHTML = '<span class="t-err">Origem inválida (IP ou CIDR).</span>'; return; }
+  var ipTarget = act === 'allow' ? 'ACCEPT' : 'DROP', nftTarget = act === 'allow' ? 'accept' : 'drop';
+  var ipSrc = src ? ' -s ' + src : '', nftSrc = src ? 'ip saddr ' + src + ' ' : '';
+  var lines = [
+    '# iptables (IPv4) — ' + (act === 'allow' ? 'permitir' : 'bloquear') + ' TCP ' + port + (src ? ' de ' + src : ''),
+    'iptables -A INPUT -p tcp --dport ' + port + ipSrc + ' -j ' + ipTarget,
+    'iptables -L INPUT -n --line-numbers        # conferir',
+    'iptables-save > /etc/iptables/rules.v4      # persistir',
+    '',
+    '# nftables (equivalente)',
+    'nft add rule inet filter input tcp dport ' + port + ' ' + nftSrc + nftTarget,
+    '',
+    '# ufw (simples)',
+    'ufw ' + (act === 'allow' ? 'allow' : 'deny') + ' ' + (src ? 'from ' + src + ' to any port ' + port + ' proto tcp' : port + '/tcp')
+  ];
+  _emitBlock('netops-output', 'Regras de firewall — ' + ipTarget + ' tcp/' + port, 'revise antes de aplicar; uma regra errada pode te trancar para fora (SSH!)', lines.join('\n'), 'firewall.sh', '#569cd6');
 }
 
 // ============================================================
