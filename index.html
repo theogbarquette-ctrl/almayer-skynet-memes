@@ -12500,7 +12500,7 @@ var ROSA_SOCIAL = {
     var streak = 0;
     var prev = (history || []).filter(function(h){ return h.role === 'rosa'; }).map(function(h){ return h.intent; });
     for (var i = prev.length - 1; i >= 0 && prev[i] === intent; i--) streak++;
-    var explicit = n.match(/de novo|sempre a mesma|mesma coisa|repetindo|repete|loop|voce repete|vc repete|ja falou|ja disse|cansad|para de|fala de outra|muda de|outro assunto|deixa isso|insiste|orbitando|poço|poco/);
+    var explicit = n.match(/de novo|sempre a mesma|mesma coisa|repetindo|repete|loop|voce repete|vc repete|ja falou|ja disse|cansad|para de|fala de outra|muda de|troca(r)? (de|o) (assunto|tema|papo)|muda(r)? de (assunto|tema|papo)|outro (assunto|tema|papo)|deixa isso|deixa (o|a|esse|essa) |esquece (isso|esse|essa|o |a )|sai (desse|do) (tema|loop|assunto)|insiste|orbitando|poço|poco/);
     if (explicit || (streak >= 3 && intent !== 'default' && intent !== 'greet')) {
       this.lastAct = 'fatigue'; return 'fatigue';
     }
