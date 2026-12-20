@@ -122,6 +122,9 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   separadores, anos, leet e case numa wordlist dirigida, baixável.
 - **TOTP / 2FA** — gera o código TOTP real (RFC 6238, HMAC-SHA1 via WebCrypto) de um segredo
   base32, com código anterior/próximo e URI `otpauth://`. Confere com os vetores oficiais.
+- **JWT (HS256)** — além de decode e ataque `alg:none`, agora **assina de verdade** (HMAC-SHA256
+  via WebCrypto), **crackeia** o segredo HS256 por dicionário comparando a assinatura real, e faz
+  a confusion RS→HS256 assinando com a chave pública como segredo. Sem assinaturas fabricadas.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
