@@ -184,6 +184,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **Túnel SSH** (pivot) — gera comandos reais de port-forward `-L`/`-R`/`-D` + proxychains/chisel.
 - **PowerShell -EncodedCommand** (evasion) — base64 de UTF-16LE (confere `-enc` de `whoami` =
   `dwBoAG8AYQBtAGkA`).
+- **Buckets (permutações)** (cloud) — gera nomes candidatos (sufixos dev/prod/backup/…) e as URLs
+  S3/GCS/Azure de cada um, com download.
+- **Metadata (SSRF)** (cloud) — cheat-sheet real de endpoints IMDS (AWS v1/v2, GCP, Azure,
+  DigitalOcean, Alibaba, Oracle) com os headers obrigatórios, com download.
+- **Checar acesso público** (cloud) — gera os comandos reais (curl/aws/gsutil) para testar se um
+  bucket é listável, com a interpretação dos códigos 200/403/404.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
