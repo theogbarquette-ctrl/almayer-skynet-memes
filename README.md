@@ -236,6 +236,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   ROT13, ROT47, Atbash, Código Morse⇄texto, alfabeto fonético NATO, bases numéricas
   (bin/oct/dec/hex), Unix epoch⇄ISO 8601, UUID v7 (ordenável por tempo), Gzip/Deflate reais
   (`CompressionStream`, confere o magic `1f 8b` e round-trip), inverter string e conversão de caixa.
+- **HOTP (RFC 4226)** (cyberchef) — gera o código HOTP-6 real (segredo base32 + contador),
+  reusando `_b32decode`/`_hotp`; confere os vetores do apêndice D da RFC 4226 (`755224`, `287082`, …).
+- **JSON (format/minify/validar)** (cyberchef) — formata ou minifica e valida o JSON via
+  `JSON.parse`/`stringify`, reportando o erro exato quando inválido.
+- **IPv6 (expand/comprimir)** (cyberchef) — expande para a forma completa de 8 grupos e comprime
+  para a forma canônica RFC 5952 (`2001:db8::1` ⇄ `2001:0db8:0000:…:0001`).
 
 ### Ponte Kali (msfrpcd real) — melhorias
 - **One-click install** — botão "⬇️ Baixar + instalar" gera e baixa `almayer-kali-bridge.sh`:
