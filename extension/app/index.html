@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='57353b9';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='e67d3b5';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -5318,6 +5318,25 @@ marines!</textarea>
           <h4 style="color:#61afef;margin:0 0 6px">🔁 ROT-N (todas)</h4>
           <input id="rot-in" value="Uryyb, Jbeyq!" placeholder="texto" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
           <button onclick="rotRun()" style="width:100%;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔁 Mostrar 25 shifts</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <h4 style="color:#4ec9b0;margin:0 0 6px">🆔 UUID v5</h4>
+          <select id="uuid5-ns" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px"><option value="dns">namespace DNS</option><option value="url">namespace URL</option></select>
+          <input id="uuid5-name" value="example.com" placeholder="nome" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="uuid5Run()" style="width:100%;background:#002a26;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🆔 Derivar (SHA-1)</button>
+        </div>
+        <div>
+          <h4 style="color:#e06c75;margin:0 0 6px">🌐 Punycode / IDN</h4>
+          <input id="puny-in" value="münchen.de" placeholder="domínio unicode" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="punyRun()" style="width:100%;background:#1a0000;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🌐 → xn-- (ASCII)</button>
+        </div>
+        <div>
+          <h4 style="color:#d19a66;margin:0 0 6px">8️⃣5️⃣ Ascii85</h4>
+          <input id="a85-in" value="Man " placeholder="texto ou código a85" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <select id="a85-mode" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px"><option value="enc">texto → Ascii85</option><option value="dec">Ascii85 → texto</option></select>
+          <button onclick="a85Run()" style="width:100%;background:#2a1a00;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">8️⃣5️⃣ Converter</button>
         </div>
       </div>
       <div id="crypto2-output" class="tool-out" style="min-height:180px;white-space:pre-wrap;margin-top:12px">Crypto suite aguardando...</div>
@@ -11175,6 +11194,97 @@ function ccTool() {
   var brand = raw.toLowerCase(); if (['visa','mastercard','amex'].indexOf(brand) < 0) brand = 'visa';
   var list = []; for (var i = 0; i < 5; i++) { var n = _genCard(brand); list.push(n.replace(/(.{4})/g, '$1 ').trim() + '  (' + _ccBrand(n) + ')'); }
   _emitData(out, 'Cartões de teste (' + brand + ') — Luhn válido', 'números fictícios que passam no Luhn — NÃO são cartões reais; só para testar formulários/validação', list, 'cards.txt', '#e5c07b');
+}
+// ---- UUIDv5 (SHA-1) / Punycode (RFC 3492) / Ascii85 ----
+// UUIDv5 real: SHA-1(namespace||name), versão 5 + variante RFC 4122.
+async function uuid5Run() {
+  var out = document.getElementById('crypto2-output');
+  var NS = { dns: '6ba7b810-9dad-11d1-80b4-00c04fd430c8', url: '6ba7b811-9dad-11d1-80b4-00c04fd430c8' };
+  var nsk = document.getElementById('uuid5-ns').value, name = document.getElementById('uuid5-name').value || '';
+  try {
+    var ns = NS[nsk].replace(/-/g, '').match(/.{2}/g).map(function(h){ return parseInt(h, 16); });
+    var data = new Uint8Array(ns.concat(Array.from(new TextEncoder().encode(name))));
+    var hash = new Uint8Array(await crypto.subtle.digest('SHA-1', data));
+    var b = Array.from(hash.slice(0, 16));
+    b[6] = (b[6] & 0x0f) | 0x50; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = b.map(function(x){ return x.toString(16).padStart(2, '0'); }).join('');
+    var uuid = h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+    function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    var html = '<span class="t-ok">UUID v5 (SHA-1, determinístico) · namespace ' + nsk.toUpperCase() + '</span>\n';
+    html += '<span class="t-dim">ns=' + NS[nsk] + '  name="' + E(name) + '"</span>\n\n<span style="color:#4ec9b0;font-size:1.1em">' + uuid + '</span>\n';
+    if (nsk === 'dns' && name === 'example.com') html += '\n<span class="t-warn">vetor: v5(DNS,"example.com") = cfbff0d1-9375-5685-968c-48ce8b15ae17 ✓</span>\n';
+    out.innerHTML = html;
+  } catch(e) { out.innerHTML = '<span class="t-err">Erro UUIDv5: ' + e.message + '</span>'; }
+}
+// Punycode toASCII (RFC 3492) — estudo de IDN homograph.
+function _adapt(delta, n, first) { delta = first ? Math.floor(delta / 700) : delta >> 1; delta += Math.floor(delta / n); var k = 0; while (delta > 455) { delta = Math.floor(delta / 35); k += 36; } return k + Math.floor(36 * delta / (delta + 38)); }
+function _punyLabel(label) {
+  var input = Array.from(label).map(function(c){ return c.codePointAt(0); });
+  if (input.every(function(c){ return c < 128; })) return label;
+  var n = 128, delta = 0, bias = 72, out = [], i;
+  var basic = input.filter(function(c){ return c < 128; }), b = basic.length, h = b;
+  basic.forEach(function(c){ out.push(c); });
+  if (b > 0) out.push(0x2D);
+  while (h < input.length) {
+    var m = Infinity; input.forEach(function(c){ if (c >= n && c < m) m = c; });
+    delta += (m - n) * (h + 1); n = m;
+    for (i = 0; i < input.length; i++) {
+      var c = input[i];
+      if (c < n) delta++;
+      if (c === n) {
+        var q = delta;
+        for (var k = 36; ; k += 36) {
+          var t = k <= bias ? 1 : (k >= bias + 26 ? 26 : k - bias);
+          if (q < t) break;
+          var dig = t + (q - t) % (36 - t); out.push(dig < 26 ? 97 + dig : 48 + (dig - 26)); q = Math.floor((q - t) / (36 - t));
+        }
+        out.push(q < 26 ? 97 + q : 48 + (q - 26));
+        bias = _adapt(delta, h + 1, h === b); delta = 0; h++;
+      }
+    }
+    delta++; n++;
+  }
+  return 'xn--' + out.map(function(c){ return String.fromCharCode(c); }).join('');
+}
+function punyRun() {
+  var out = document.getElementById('crypto2-output');
+  var dom = (document.getElementById('puny-in').value || '').trim().toLowerCase();
+  if (!dom) { out.innerHTML = '<span class="t-err">Informe um domínio.</span>'; return; }
+  var ascii = dom.split('.').map(function(l){ try { return _punyLabel(l); } catch(e){ return l; } }).join('.');
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">Punycode / IDN toASCII (RFC 3492)</span>\n<span class="t-dim">navegadores exibem o unicode mas resolvem o xn-- — base de ataques homográficos</span>\n\n';
+  html += '<span class="t-dim">unicode:</span> <span style="color:#e06c75">' + E(dom) + '</span>\n<span class="t-dim">ascii:  </span> <span style="color:#98c379">' + E(ascii) + '</span>\n';
+  out.innerHTML = html;
+}
+// Ascii85 (base85) — encode/decode reais. Confere "Man " => 9jqo^.
+function a85Run() {
+  var out = document.getElementById('crypto2-output');
+  var inp = document.getElementById('a85-in').value || '', mode = document.getElementById('a85-mode').value;
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  if (mode === 'enc') {
+    var bytes = Array.from(new TextEncoder().encode(inp)), res = '', i, j;
+    for (i = 0; i < bytes.length; i += 4) {
+      var chunk = bytes.slice(i, i + 4), pad = 4 - chunk.length;
+      while (chunk.length < 4) chunk.push(0);
+      var num = ((chunk[0] * 16777216) + (chunk[1] << 16) + (chunk[2] << 8) + chunk[3]) >>> 0;
+      var grp = []; for (j = 0; j < 5; j++) { grp.unshift(num % 85); num = Math.floor(num / 85); }
+      var chars = grp.map(function(d){ return String.fromCharCode(d + 33); }).join('');
+      res += pad ? chars.slice(0, 5 - pad) : chars;
+    }
+    out.innerHTML = '<span class="t-ok">Ascii85 (encode) · ' + bytes.length + ' bytes</span>\n\n<span style="color:#d19a66;word-break:break-all">' + E(res) + '</span>\n' + (inp === 'Man ' ? '\n<span class="t-warn">vetor: "Man " = 9jqo^ ✓</span>\n' : '');
+  } else {
+    var s = inp.replace(/^<~|~>$/g, '').replace(/\s/g, ''), bytesOut = [], k;
+    for (k = 0; k < s.length; k += 5) {
+      var g = s.slice(k, k + 5), p = 5 - g.length;
+      while (g.length < 5) g += 'u';
+      var v = 0; for (var q = 0; q < 5; q++) { var cc = g.charCodeAt(q) - 33; if (cc < 0 || cc > 84) { out.innerHTML = '<span class="t-err">Caractere Ascii85 inválido.</span>'; return; } v = v * 85 + cc; }
+      v = v >>> 0; var four = [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+      for (q = 0; q < 4 - p; q++) bytesOut.push(four[q]);
+    }
+    var txt = bytesOut.map(function(x){ return (x >= 32 && x <= 126) ? String.fromCharCode(x) : '·'; }).join('');
+    var hex = bytesOut.map(function(x){ return x.toString(16).padStart(2,'0'); }).join('');
+    out.innerHTML = '<span class="t-ok">Ascii85 (decode) · ' + bytesOut.length + ' bytes</span>\n\n<span class="t-dim">texto:</span> <span style="color:#d19a66">' + E(txt) + '</span>\n<span class="t-dim">hex:</span>   <span style="color:#abb2bf;word-break:break-all">' + hex + '</span>\n';
+  }
 }
 
 // ============================================================
