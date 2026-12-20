@@ -1,13 +1,15 @@
 # AlmayerWiki — Base de Dados Classificada (CM-SS13)
 
 Uma **wiki interativa de ficção** no universo *Aliens / Colonial Marines* (CM-SS13),
-combinada com uma **suíte educacional de simulação de pentesting** que roda inteiramente
-no navegador, IAs de personagem (MOTHER, ARES, ROSA) e gamificação.
+combinada com uma **suíte educacional de pentesting** que roda no navegador, IAs de
+personagem (MOTHER, ARES, ROSA) e gamificação.
 
-> ⚠️ **Aviso de segurança & ética:** plataforma de **simulação educacional e ficção
-> interativa**. **Todas as "ferramentas de pentesting" são simuladas** e rodam localmente
-> no navegador, para fins de estudo e conscientização em segurança defensiva. Não executam
-> ataques reais, não acessam alvos externos e não enviam dados para lugar nenhum.
+> ⚠️ **Aviso — uso educacional e responsabilidade:** este projeto existe **para estudo e
+> aprendizado** de segurança. Muitas ferramentas fazem trabalho real (hashing, cifragem,
+> quebra de hash por dicionário, codificações, análise), outras ainda têm saída
+> demonstrativa (veja [Novas implementações](#-novas-implementações)). **O uso é de inteira
+> responsabilidade do usuário** — empregue apenas em sistemas e dados que você tem
+> autorização para testar.
 
 🔗 **No ar:** https://theogbarquette-ctrl.github.io/almayer-skynet-memes/ ·
 🪞 https://almayer-skynet-memes.netlify.app
@@ -20,7 +22,7 @@ O AlmayerWiki é um **site de página única (SPA) em um único `index.html`**, 
 dependências externas — funciona **100% offline** (PWA instalável). Ele reúne, no mesmo lugar:
 
 - **Lore** da nave USS Almayer, xenomorfos, marines, a IA MOTHER e o incidente "Skynet".
-- Uma **suíte de ~300 ferramentas de pentesting simuladas**, organizadas em ~45 páginas.
+- Uma **suíte de ~300 ferramentas de pentesting** para estudo, organizadas em ~45 páginas.
 - **Personagens de IA** que conversam e reagem (MOTHER, ARES, ROSA).
 - Um **launcher flutuante** (⚡) para achar e executar qualquer ferramenta rapidamente.
 - Uma **extensão de browser** opcional para usar as ferramentas sem abrir o site.
@@ -29,8 +31,10 @@ dependências externas — funciona **100% offline** (PWA instalável). Ele reú
 
 ## Funções principais
 
-### 🧰 Suíte de ferramentas (simuladas, educacionais)
-Cada ferramenta tem entrada, saída em "console" e comportamento realista — **sem rede real**:
+### 🧰 Suíte de ferramentas (para estudo)
+Cada ferramenta tem entrada e saída em "console". Muitas são **funcionais** (processam a
+entrada de verdade — ver abaixo); as que dependem de rede/SO têm, por ora, **saída
+demonstrativa** e estão listadas em [Novas implementações](#-novas-implementações):
 
 - **Recon / OSINT** — Nmap NSE, theHarvester, Shodan, Recon-ng, Maltego; `amass`, `subfinder`,
   `nuclei`, `arjun`, `masscan` (Recon Avançado).
@@ -57,7 +61,9 @@ Cada ferramenta tem entrada, saída em "console" e comportamento realista — **
 <details>
 <summary><b>📜 Catálogo completo de ferramentas (clique para expandir)</b></summary>
 
-> Todas simuladas, offline e educacionais. Também acessíveis pelo launcher ⚡ (`Ctrl+K`).
+> Para estudo. Também acessíveis pelo launcher ⚡ (`Ctrl+K`). Muitas processam a entrada de
+> verdade; as que dependem de rede/SO têm, por ora, saída demonstrativa — ver
+> [Novas implementações](#-novas-implementações).
 
 | Categoria | Ferramentas |
 |---|---|
@@ -86,6 +92,37 @@ Cada ferramenta tem entrada, saída em "console" e comportamento realista — **
 | **Lore / IA** | ARES Mainframe · ROSA (NL↔ROSA, Moltbook: post/comment/reply/rank) · gerador de AAR |
 
 </details>
+
+### ✅ Já funcionais (processam a entrada de verdade)
+Rodam 100% no navegador, sobre a entrada que você fornece:
+- **CyberChef** — base64/URL/hex/HTML, ROT13/47, reverse, maiúsc/minúsc, MD5/SHA-1/SHA-256/SHA-512,
+  XOR, binário, entropia, Magic (via WebCrypto).
+- **Hash & cripto utilitária** — SHA-256/512, HMAC, AES-GCM, base32, morse, ROT13, epoch, JSON,
+  gerador de senha/UUID/bytes (CSPRNG).
+- **JWT** — decode, ataque `alg:none`, forjar token admin (tokens reais).
+- **Quebra por dicionário** — John e Hashcat conferem hashes reais contra uma mini-wordlist
+  (`ROCKYOU_MINI`) usando WebCrypto.
+- **Forense local** — HexDump, Strings, hash (SHA-256/512) sobre a entrada dada.
+- **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
+
+### 🧪 Novas implementações
+Saída demonstrativa por enquanto: estas dependem de rede, sistema operacional ou back-end para
+execução real; hoje mostram uma saída ilustrativa para estudo do fluxo. São candidatas a implementação real ou via ponte (como
+o MSF já faz com o Kali):
+- **Recon/scan**: Nmap, Nikto, Gobuster, XSStrike, Wfuzz, theHarvester, Shodan, Recon-ng, Maltego,
+  amass, subfinder, Nuclei, Arjun, Masscan.
+- **Web/exploração**: sqlmap, SSRF/XXE/SSTI/GraphQL, ffuf, Burp (intercept/intruder).
+- **Senhas (online)**: Hydra, CeWL. (Crunch — gerar wordlist — pode virar local.)
+- **Rede/MITM**: Wireshark (captura), Responder, bettercap, hping, testssl, sslscan.
+- **Wireless/RF**: airodump/aireplay/handshake/aircrack, SDR, BLE.
+- **Active Directory**: mimikatz, Rubeus, PowerView, evil-winrm, Impacket, BloodHound, Empire,
+  CrackMapExec.
+- **C2**: Havoc, Cobalt Strike, Sliver, Covenant.
+- **Pivot/evasão**: chisel, ligolo-ng, socat, proxychains, Veil, AMSI bypass, Shellter.
+- **Binário/RE**: pwntools, ROP, Ghidra.
+- **Cloud/ICS/mobile**: Pacu, ScoutSuite, kube-hunter, docker escape; CAN/Modbus/DNP3/PLC;
+  apktool, MobSF, Frida.
+- **Eng. social**: SET, GoPhish, evilginx, vishing.
 
 ### 🤖 Sistemas de IA
 - **M.O.T.H.E.R.** — IA de bordo (lore + interface).
@@ -117,7 +154,7 @@ index.html                 O site inteiro (SPA de arquivo único): lore, ferrame
 manifest.json              Manifesto PWA (instalável/offline)
 sw.js                      Service worker (cache offline)
 netlify.toml               Config de deploy (headers de segurança)
-tests/                     Testes Node (CI): sintaxe dos scripts + solver de desafios
+tests/                     Testes do CI: sintaxe dos scripts, invariantes, solver e smoke (Playwright)
 extension/                 Extensão de browser (launcher offline das ferramentas)
 .github/workflows/ci.yml   CI (GitHub Actions)
 ```
@@ -131,10 +168,12 @@ python3 -m http.server 8000
 (ou abra o `index.html` direto no navegador).
 
 ## Testes
-Suíte em Node puro, sem navegador, executada no CI a cada push:
+Suíte executada no CI a cada push (checagens estáticas em Node + smoke em navegador headless):
 ```bash
 node tests/check-scripts.js   # valida a sintaxe de cada <script> inline do index.html
+node tests/invariants.test.js # garante que todo onclick aponta p/ função existente, IDs únicos etc.
 node tests/solver.test.js     # testa o solver de desafios (casos reais + corpus semeado)
+npm ci && npm run test:smoke  # smoke de ponta a ponta (Playwright): clica em todas as ferramentas
 ```
 Detalhes em [`tests/README.md`](tests/README.md).
 
@@ -146,5 +185,7 @@ Detalhes em [`tests/README.md`](tests/README.md).
 - **Deploy**: GitHub Pages e Netlify (publicam a partir da `main`).
 
 ## Licença / uso
-Projeto educacional e de ficção. As ferramentas são **simulações** para estudo de segurança
-defensiva — use de forma responsável.
+Projeto **educacional** e de ficção, para **estudo** de segurança. Parte das ferramentas processa
+a entrada de verdade; outras têm, por ora, saída demonstrativa (ver
+[🧪 Novas implementações](#-novas-implementações)). **O uso é de inteira responsabilidade do
+usuário** — empregue apenas em sistemas que você tem autorização para testar.
