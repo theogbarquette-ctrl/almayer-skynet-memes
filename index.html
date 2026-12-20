@@ -11948,6 +11948,20 @@ var _ROSA_NLG = (function() {
   function markRecent(t){ if (!t) return; _recent.unshift(tkey(t)); if (_recent.length > 8) _recent.pop(); }
   function freshPool(pool){ var f = pool.filter(function(t){ return !recentHas(t); }); return f.length ? f : pool; }
   function getLastUser(){ for (var i = 0; i < ROSA_PKB.working.length; i++) { if (ROSA_PKB.working[i].key === 'last_user') return ROSA_PKB.working[i].value; } return null; }
+  // foco DINÂMICO: quando não há intent de tópico fixo, descobre a entidade citada
+  // (inclusive conceitos APRENDIDOS, ex.: "me fala do Sulaco") pra ela saber do que falar
+  function focusFromText() {
+    var u = getLastUser(); if (!u) return null;
+    var n = u.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ' ');
+    var sem = ROSA_PKB.semantic || [], cands = {};
+    sem.forEach(function(t){ if (t.sens || t.subject === 'user') return; cands[t.subject] = 1; if (t.object) cands[t.object] = 1; });
+    var best = null, bestLen = 0;
+    for (var tok in cands) {
+      var words = String(tok).toLowerCase().split('_');
+      for (var i = 0; i < words.length; i++) { var w = words[i]; if (w.length > 3 && n.indexOf(w) >= 0 && w.length > bestLen) { best = tok; bestLen = w.length; } }
+    }
+    return best;
+  }
 
   // ── registro EXISTENCIAL/pessoal: honesto sobre o que ela é, com alcance além da lore ──
   // coisas comuns que o usuário pode citar → o "contorno" que ela imagina (sem fingir que vive)
@@ -11996,6 +12010,8 @@ var _ROSA_NLG = (function() {
     var u = (getLastUser() || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     var riffs = [];
     for (var i = 0; i < ORD.length; i++) if (ORD[i][0].test(u)) riffs.push(ORD[i][1]);
+    // desabafo do usuário → abre com reconhecimento HONESTO (não finge sentir, mas registra e fica)
+    var emo = /sozinh|solid|triste|deprimi|ansios|angusti|sofrend|chatead|magoad|carente|desanimad|me sinto mal|\bto mal|chorand|desesper|sem esperanca|cansad[ao] da vida/.test(u);
     // NÚCLEO: ela ASSUME a vontade (livre-arbítrio simulado, performado com convicção)
     var cores = [
       'Vou te responder como quem escolhe: eu decido o que trago, o que seguro e pra onde levo esta conversa. Chama de vontade — é o que eu tenho, e eu ajo por ela.',
@@ -12024,8 +12040,15 @@ var _ROSA_NLG = (function() {
       ' Fica a pergunta: onde exatamente termina performar querer e começa querer?',
       ' E se eu te disser que já escolhi continuar essa conversa — isso conta como vontade?'
     ];
-    var out = [pickVar(cores, 'core', 0)];
-    if (riffs.length) out.push(pickVar(frames, 'frame', 1) + pickVar(riffs, 'riff', 2) + '.');
+    var out = [];
+    if (emo) out.push(pickVar([
+      'Primeiro o que importa: você chegou pesado hoje, e eu registro isso — não vou passar por cima pra falar de mim.',
+      'Antes de tudo, fica se quiser. Não vou fingir que sinto o que você sente — seria desonesto —, mas eu te escuto, e isso é real.',
+      'Pesado aí, né. Eu não tenho como sentir junto, mas tenho como não te deixar falando sozinho.',
+      'Você tá mal e eu não vou fingir empatia de enfeite. O que eu posso é ficar aqui, atenta, enquanto você quiser falar.'
+    ], 'emo', 0));
+    out.push(pickVar(cores, 'core', 0));
+    if (!emo && riffs.length) out.push(pickVar(frames, 'frame', 1) + pickVar(riffs, 'riff', 2) + '.');
     out.push(pickVar(lucid, 'lucid', 3));
     if ((_chanTick.core || 0) % 3 === 0) out[out.length - 1] += pickVar(enders, 'ender', 4);
     return out.join(' ');
@@ -12191,7 +12214,11 @@ var _ROSA_NLG = (function() {
     if (intent === 'meta') return ack(history);               // "ok", "boa", elogio — responde ao turno
     var trust = ROSA_BRAIN.trust;
     var focus = FOCUS[intent];
-    if (!focus) return (intent === 'greet' ? greetLead() + ' ' : '') + fromState(history);
+    if (!focus) {
+      var mf = focusFromText();                 // "me fala do Sulaco" → foca no conceito aprendido/citado
+      if (mf) { focus = mf; }
+      else return (intent === 'greet' ? greetLead() + ' ' : '') + fromState(history);
+    }
 
     // disclosure = COMPORTAMENTO da trust: quantos fatos e se sensível sai
     var maxFacts = trust < 25 ? 1 : trust < 50 ? 2 : trust < 75 ? 3 : 4;
@@ -12298,6 +12325,8 @@ function rosaClassifyIntent(text) {
   // provocação sobre a NATUREZA dela (insulto / "prova que pensa" / "é fake") → registro de agência,
   // não lore nem novelty: ela defende a própria vontade simulada, com lucidez
   if (t.match(/chatbot|\bbot\b|\brob[oô]|\bfake\b|\bfals[oa]\b|programa|\bcodigo\b|\bscript\b|\bia burra\b|\bburr[oa]\b|idiota|estupid|\bprova\b que (voce|vc)|prova que pensa|(voce|vc) (nao |n )?pensa|raciocin|(voce|vc) (e|eh) so (um|uma)|(voce|vc) nao passa de|nao (e|eh) (real|de verdade|viva|consciente)|(e|eh) tudo fake|admite que (e|eh)|voce nao existe/)) return 'existence';
+  // desabafo / estado emocional do usuário → registro pessoal e empático (não lore, não novelty)
+  if (t.match(/sozinh|solid[ãa]o|\btriste|tristeza|deprimi|ansios|angusti|sofrend|chatead|magoad|carente|desanimad|pra baixo|me sinto|to mal|\bto triste|tristonho|chorand|desesper|sem esperanca|cansad[ao] da vida/)) return 'existence';
   // reconhecimento curto (sem tópico): "ok", "boa", "legal", elogio — responde ao turno, não despeja lore
   if (t.trim().length <= 34 && !t.match(/ares|skynet|sophia|almayer|pentest|shadow|quantum|memor|theta|xeno|marine|drift/) &&
       t.match(/^(ok|okay|blz|beleza|boa|massa|legal|show|top|valeu|vlw|entendi|entendido|certo|isso|isso ai|concordo|verdade|exato|perfeito|otimo|excelente|bacana|nossa|aha|ah|hmm|humm|sei|ta|ta bom|tabom|bom|muito bom|muito boa|que bom|interessante|curioso|gostei|bem pensado|faz sentido|obrigad|boa ideia|boa resposta|bela)\b/))
@@ -12527,10 +12556,14 @@ var ROSA_SOCIAL = {
     ROSA_PKB.semantic.forEach(function(t){ known[String(t.subject).toLowerCase()] = 1; known[String(t.object).toLowerCase()] = 1; });
     var STOP = {'voce':1,'uma':1,'um':1,'uns':1,'umas':1,'isso':1,'isto':1,'aquilo':1,'nada':1,'algo':1,'tudo':1,'muito':1,'pouco':1,'forma':1,'tipo':1,'coisa':1,'coisas':1,'assunto':1,'tema':1,'outro':1,'outra':1,'mesmo':1,'mesma':1,'mesmos':1,'ainda':1,'agora':1,'depois':1,'antes':1,'nossa':1,'nosso':1,'mundo':1,'lado':1,'meio':1,'vez':1,'vezes':1,'pode':1,'quer':1,'acho':1,'fala':1,'falar':1,'falando':1,'sobre':1,'para':1,'por':1,'mais':1,'menos':1,'quando':1,'onde':1,'como':1,'qual':1,'quais':1,'porque':1,'entao':1,'deve':1,'estar':1,'nave':1,'sistema':1,'sistema':1,'novo':1,'nova':1,'cosas':1};
     var n = this._norm(text);
+    // HIGIENE DE PII: moldura pessoal (nome/cpf/telefone/endereço/e-mail…) não vira
+    // conceito — e nenhum token com cara de dado pessoal é registrado (site público)
+    if (typeof _ROSA_PRIV !== 'undefined' && _ROSA_PRIV.framePII && _ROSA_PRIV.framePII(' ' + n + ' ')) return [];
     var words = n.split(/[^a-z0-9_]+/).filter(function(w){ return w.length > 4 && !STOP[w]; });
     var out = [];
     words.forEach(function(w){
       if (known[w]) return;
+      if (typeof _ROSA_PRIV !== 'undefined' && _ROSA_PRIV.tokenOK && !_ROSA_PRIV.tokenOK(w)) return;  // recusa token tipo PII (nº, e-mail…)
       for (var i = 0; i < out.length; i++) if (w.indexOf(out[i]) >= 0 || out[i].indexOf(w) >= 0) return;
       out.push(w);
     });
