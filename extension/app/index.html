@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='3a7613d';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='cba568a';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4164,6 +4164,11 @@ X-Frame-Options: DENY</textarea>
         <button onclick="hotpGen()" style="flex:1;min-width:120px;background:#2a1a00;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Segredo (base32) no campo chave, contador no campo texto. RFC 4226.">🔐 HOTP (RFC 4226)</button>
         <button onclick="jsonFmt()" style="flex:1;min-width:120px;background:#001a1a;border:1px solid #56b6c2;color:#56b6c2;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Formatar (codificar) / minificar (decodificar) + valida o JSON do campo texto.">🧾 JSON (format/min)</button>
         <button onclick="ipv6Tool()" style="flex:1;min-width:120px;background:#1a0a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Expandir (codificar) / comprimir (decodificar) endereço IPv6 do campo texto.">🌐 IPv6 (expand/comp)</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="base45Gen()" style="flex:1;min-width:120px;background:#0a2a1a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Base45 (RFC 9285) do campo texto. codificar/decodificar pelo seletor acima.">🔡 Base45 (RFC 9285)</button>
+        <button onclick="chmodTool()" style="flex:1;min-width:120px;background:#2a2000;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="chmod: octal (755) ⇄ simbólico (rwxr-xr-x) do campo texto.">🔑 chmod (octal⇄simb)</button>
+        <button onclick="subnetCalc()" style="flex:1;min-width:120px;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Calculadora de sub-rede IPv4: 192.168.1.10/24 no campo texto.">🖧 Sub-rede IPv4</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -12167,6 +12172,102 @@ function ipv6Tool() {
     out.innerHTML = '<span class="t-ok">IPv6 ' + (mode === 'dec' ? 'comprimido (RFC 5952)' : 'expandido') + '</span>\n\n'
       + '<span style="color:#c678dd;word-break:break-all">' + _ccxEsc(res) + '</span>';
   } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
+}
+
+// Base45 RFC 9285. Alfabeto de 45 símbolos. encode("AB")="BB8".
+var _B45 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+function _b45encode(bytes) {
+  var out = '';
+  for (var i = 0; i < bytes.length; i += 2) {
+    if (i + 1 < bytes.length) {
+      var n = bytes[i] * 256 + bytes[i + 1];
+      out += _B45[n % 45] + _B45[Math.floor(n / 45) % 45] + _B45[Math.floor(n / 2025) % 45];
+    } else {
+      var m = bytes[i];
+      out += _B45[m % 45] + _B45[Math.floor(m / 45) % 45];
+    }
+  }
+  return out;
+}
+function _b45decode(str) {
+  var vals = []; for (var i = 0; i < str.length; i++) { var idx = _B45.indexOf(str[i]); if (idx < 0) throw new Error('caractere fora do alfabeto Base45: ' + str[i]); vals.push(idx); }
+  var out = [];
+  for (var j = 0; j < vals.length; j += 3) {
+    if (j + 2 < vals.length) {
+      var n = vals[j] + vals[j + 1] * 45 + vals[j + 2] * 2025;
+      if (n > 0xffff) throw new Error('grupo inválido');
+      out.push((n >> 8) & 0xff, n & 0xff);
+    } else if (j + 1 < vals.length) {
+      var m = vals[j] + vals[j + 1] * 45;
+      if (m > 0xff) throw new Error('grupo final inválido');
+      out.push(m & 0xff);
+    } else { throw new Error('comprimento Base45 inválido'); }
+  }
+  return new Uint8Array(out);
+}
+function base45Gen() {
+  var out = document.getElementById('ccx-out');
+  var mode = document.getElementById('ccx-cmode').value;
+  var inp = document.getElementById('ccx-in').value || '';
+  try {
+    if (mode === 'dec') {
+      var bytes = _b45decode(inp);
+      var txt; try { txt = new TextDecoder('utf-8', {fatal:false}).decode(bytes); } catch (e) { txt = ''; }
+      out.innerHTML = '<span class="t-ok">Base45 decodificar (RFC 9285)</span>\n\n<span style="color:#98c379;word-break:break-all">' + _ccxEsc(txt) + '</span>\n\n'
+        + '<span class="t-dim">hex: ' + _bytesToHex(bytes) + '</span>';
+    } else {
+      var r = _b45encode(new TextEncoder().encode(inp));
+      var ok = (inp === 'AB' && r === 'BB8');
+      out.innerHTML = '<span class="t-ok">Base45 codificar (RFC 9285)</span>\n\n<span style="color:#98c379;word-break:break-all">' + _ccxEsc(r) + '</span>'
+        + (ok ? '\n\n<span class="t-dim">vetor "AB"→"BB8" confere ✓</span>' : '');
+    }
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
+}
+
+// chmod: octal (755) ⇄ simbólico (rwxr-xr-x). Autodetecta pela entrada.
+function chmodTool() {
+  var out = document.getElementById('ccx-out');
+  var inp = (document.getElementById('ccx-in').value || '').trim();
+  function toSym(d) { return (d & 4 ? 'r' : '-') + (d & 2 ? 'w' : '-') + (d & 1 ? 'x' : '-'); }
+  try {
+    if (/^[0-7]{3,4}$/.test(inp)) {
+      var oct = inp.length === 4 ? inp.slice(1) : inp;
+      var sym = toSym(+oct[0]) + toSym(+oct[1]) + toSym(+oct[2]);
+      out.innerHTML = '<span class="t-ok">chmod ' + inp + ' → simbólico</span>\n\n<span style="color:#e5c07b">' + sym + '</span>\n\n'
+        + '<span class="t-dim">u=' + toSym(+oct[0]) + ' g=' + toSym(+oct[1]) + ' o=' + toSym(+oct[2]) + '</span>';
+    } else if (/^[-rwx]{9}$/.test(inp)) {
+      function v(s) { return (s[0] === 'r' ? 4 : 0) + (s[1] === 'w' ? 2 : 0) + (s[2] === 'x' ? 1 : 0); }
+      var o = '' + v(inp.slice(0,3)) + v(inp.slice(3,6)) + v(inp.slice(6,9));
+      out.innerHTML = '<span class="t-ok">chmod ' + inp + ' → octal</span>\n\n<span style="color:#e5c07b;font-size:1.3em">' + o + '</span>';
+    } else {
+      out.innerHTML = '<span class="t-err">Entrada inválida. Use octal (ex: 755) ou simbólico de 9 chars (ex: rwxr-xr-x).</span>';
+    }
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
+}
+
+// Calculadora de sub-rede IPv4 (reusa _ip2int/_int2ip). Ex: 192.168.1.10/24.
+function subnetCalc() {
+  var out = document.getElementById('ccx-out');
+  var inp = (document.getElementById('ccx-in').value || '').trim();
+  var m = inp.match(/^(\d{1,3}(?:\.\d{1,3}){3})\s*\/\s*(\d{1,2})$/);
+  if (!m) { out.innerHTML = '<span class="t-err">Formato: IP/prefixo, ex: 192.168.1.10/24</span>'; return; }
+  var ipn = _ip2int(m[1]); var bits = parseInt(m[2], 10);
+  if (ipn === null || bits > 32) { out.innerHTML = '<span class="t-err">Endereço ou prefixo inválido.</span>'; return; }
+  var mask = bits === 0 ? 0 : ((0xffffffff << (32 - bits)) >>> 0);
+  var network = (ipn & mask) >>> 0;
+  var broadcast = (network | (~mask >>> 0)) >>> 0;
+  var size = Math.pow(2, 32 - bits);
+  var usable = size > 2 ? size - 2 : size;
+  var firstH = size > 2 ? (network + 1) >>> 0 : network;
+  var lastH = size > 2 ? (broadcast - 1) >>> 0 : broadcast;
+  out.innerHTML = '<span class="t-ok">Sub-rede ' + _ccxEsc(m[1]) + '/' + bits + '</span>\n\n'
+    + '<span style="color:#61afef">máscara:    ' + _int2ip(mask) + '</span>\n'
+    + '<span style="color:#61afef">wildcard:   ' + _int2ip(~mask >>> 0) + '</span>\n'
+    + '<span style="color:#61afef">rede:       ' + _int2ip(network) + '</span>\n'
+    + '<span style="color:#61afef">broadcast:  ' + _int2ip(broadcast) + '</span>\n'
+    + '<span style="color:#61afef">1º host:    ' + _int2ip(firstH) + '</span>\n'
+    + '<span style="color:#61afef">último host:' + _int2ip(lastH) + '</span>\n\n'
+    + '<span class="t-dim">total: ' + size.toLocaleString() + ' · utilizáveis: ' + usable.toLocaleString() + '</span>';
 }
 
 // ============================================================
