@@ -156,6 +156,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **Google dorks** (OSINT) — monta queries reais de recon para um domínio (site:, filetype:, inurl:,
   intitle:"index of", pastebin/github etc.), com download.
 - **Usernames** (OSINT) — formatos comuns derivados de um nome (sem acentos), com download.
+- **Reverse shell** (web) — substitui LHOST/LPORT em templates reais (bash, nc, python3, php, perl,
+  ruby, powershell, socat) + listener e variante base64; valida host/porta. Com download.
+- **CSRF PoC** (web) — gera um formulário HTML com auto-submit (artefato real), com os valores
+  escapados nos atributos. Com download `.html`.
+- **Security headers** (web) — gera o baseline de hardening (CSP, HSTS, X-Frame-Options, etc.) no
+  formato nginx / apache / raw. Com download.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
