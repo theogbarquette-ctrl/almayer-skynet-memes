@@ -151,6 +151,11 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   domínio + palavras (prefixo, dash-join e concatenação), com download.
 - **IP obfuscation (SSRF)** (recon) — gera formas ofuscadas reais de um IPv4 (dword decimal/hex,
   octal, hex por octeto, classe A curta, IPv4-mapeado IPv6, URLs) — todas resolvem para o mesmo IP.
+- **E-mails corporativos** (OSINT) — aplica formatos comuns a um nome (remove acentos) + domínio e
+  gera candidatos para verificação, com download. Não confirma existência.
+- **Google dorks** (OSINT) — monta queries reais de recon para um domínio (site:, filetype:, inurl:,
+  intitle:"index of", pastebin/github etc.), com download.
+- **Usernames** (OSINT) — formatos comuns derivados de um nome (sem acentos), com download.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
