@@ -111,6 +111,9 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **Geradores de payload** — SSRF (metadata/bypasses), XXE (file/OOB/billion laughs), SSTI
   (Jinja2/Twig), XSS (por contexto + codificações + polyglot) e GraphQL (introspecção/IDOR/batch).
   Produzem payloads reais, copiáveis e baixáveis em `.txt` — sem respostas fabricadas.
+- **msfvenom (reverse/bind shells)** — gera one-liners reais (bash, nc, Python, PHP, Perl,
+  PowerShell) por LHOST/LPORT, com download; para shellcode nativo, emite o comando `msfvenom`
+  exato + o handler `multi/handler` (o navegador não monta shellcode).
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
