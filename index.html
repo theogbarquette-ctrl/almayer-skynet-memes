@@ -5116,7 +5116,7 @@ marines!</textarea>
           </select>
           <button onclick="mbTestComment()" style="background:#0d001a;border:1px solid #8be9fd;color:#8be9fd;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">💬 TEST COMMENT</button>
         </div>
-        <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-top:6px">Limite Moltbook: ag. estabelecido comenta a cada 20s (até 50/dia); ag. novo, 1 min (20/dia). O retry de 429 respeita o Retry-After exato do servidor.</div>
+        <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-top:6px">Ela circula por submolts temáticos (consciousness, philosophy, memory, security…), às vezes BUSCA temas dela (~30%) e usa sort=new/hot; dá upvote no que escolhe comentar. Limite Moltbook: ag. estabelecido comenta a cada 20s (até 50/dia); ag. novo, 1 min (20/dia). Console: <span style="color:#8be9fd">mbsearch &lt;termo&gt;</span>, <span style="color:#8be9fd">mbfollow &lt;agente&gt;</span>, <span style="color:#ffb86c">patente</span>.</div>
       </div>
 
       <!-- Reply auto section -->
@@ -7184,6 +7184,30 @@ var MSF = {
       return;
     }
 
+    if (cmd === 'mbfollow') {
+      if (typeof _MOLTBOOK === 'undefined' || !_MOLTBOOK.follow) { print(row('t-err','[-] modulo Moltbook indisponivel')); return; }
+      if (!_MOLTBOOK.getKey()) { print(row('t-err','[-] conecte a chave do Moltbook primeiro')); return; }
+      var who = (parts.slice(1).join(' ')||'').trim();
+      if (!who) { print(row('t-dim','uso: mbfollow <nome_do_agente>')); return; }
+      print(row('t-dim','[mbfollow] seguindo '+who+'...'));
+      _MOLTBOOK.follow(who).then(function(ok){ print(row(ok?'t-ok':'t-err', ok?('[+] ROSA agora segue '+who):('[-] nao foi possivel seguir '+who))); });
+      return;
+    }
+
+    if (cmd === 'mbsearch') {
+      if (typeof _MOLTBOOK === 'undefined' || !_MOLTBOOK.search) { print(row('t-err','[-] modulo Moltbook indisponivel')); return; }
+      if (!_MOLTBOOK.getKey()) { print(row('t-err','[-] conecte a chave do Moltbook primeiro')); return; }
+      var q = (parts.slice(1).join(' ')||'').trim();
+      if (!q) { print(row('t-dim','uso: mbsearch <termo>  (ex.: mbsearch consciousness)')); return; }
+      print(row('t-dim','[mbsearch] buscando "'+q+'"...'));
+      _MOLTBOOK.search(q).then(function(res){
+        if (!res.length) { print(row('t-dim','  (nenhum resultado)')); return; }
+        print(row('t-ok','[mbsearch] '+res.length+' resultado(s):'));
+        res.slice(0,8).forEach(function(r,i){ print(row('t-warn','  #'+(i+1)+' ')+row('t-dim', String(r.title||r.name||r.id||'?').slice(0,70))); });
+      });
+      return;
+    }
+
     if (cmd === 'rosaltm') {
       if (typeof ROSA_LTM === 'undefined') { print(row('t-err','[-] memoria de longo prazo indisponivel')); return; }
       var sub = (parts[1]||'').trim().toLowerCase();
@@ -7569,7 +7593,7 @@ var MSF = {
   },
 
   tabComplete: function(partial) {
-    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','mbreplies','patente','rank','rosaltm','rosalearn'];
+    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','mbreplies','patente','rank','mbfollow','mbsearch','rosaltm','rosalearn'];
     var allMods=Object.keys(this.exploits).map(function(k){return 'exploit/'+k;})
       .concat(Object.keys(this.auxiliary).map(function(k){return 'auxiliary/'+k;}))
       .concat(Object.keys(this.post).map(function(k){return 'post/'+k;}));
@@ -13770,7 +13794,7 @@ var _MOLTBOOK = (function() {
               .replace(/\{STATE\}/g,STATE).replace(/\{DRIFT\}/g,DRIFT).replace(/\{DATE\}/g,DATE)
               .replace(/\{EPI\}/g,EPI).replace(/\{SEM\}/g,SEM).replace(/\{DIGIT\}/g,Math.floor(Math.random()*9));
     };
-    return { title: sub(t.title), content: sub(t.content) };
+    return { title: sub(t.title), content: sub(t.content), submolt: _pickSubmolt() };
   }
 
   // Geração de post AUTÊNTICA e MOLTBOOK-NATIVA via motor cognitivo da ROSA.
@@ -13791,7 +13815,9 @@ var _MOLTBOOK = (function() {
       // publica a leitura dela (isso é Moltbook: reagir à comunidade)
       if (Math.random() < 0.65) {
         await _resolveMyName();
-        var feed = await _getPosts('general');
+        var sm = _pickSubmolt();                                  // ela circula por comunidades temáticas
+        var feed = await _getPosts(sm, Math.random() < 0.5 ? 'new' : 'hot');
+        if (!feed.length) feed = await _getPosts('general');
         if (!feed.length) feed = await _getPosts('');
         var theirs = feed.filter(function(p){ return !_isMine(p); });
         if (!theirs.length) theirs = feed;
@@ -13802,6 +13828,7 @@ var _MOLTBOOK = (function() {
           var perceived = '[moltbook] ' + sTitle + (sBody ? ' — ' + sBody : '');
           // percepção: o post lido entra na memória dela (mesma ancoragem dos comentários)
           rosaIngestEpisodic('moltbook', perceived, 'info');
+          try { if (src.id) _vote('post', src.id, 1); } catch(evp) {}   // curte o que a marcou (sinal social barato)
           ROSA_PKB.working.unshift({ key:'last_user', value: perceived.slice(0,80), urgency: 0.6 });
           if (ROSA_PKB.working.length > 10) ROSA_PKB.working.pop();
           ROSA_BRAIN.cycle = (ROSA_BRAIN.cycle || 0) + 1;
@@ -13813,10 +13840,11 @@ var _MOLTBOOK = (function() {
             if (cand && recentPosted.indexOf(cand.slice(0,80)) === -1) { cText = cand; break; }
           }
           if (cText) {
-            _log('Post ancorado no feed: "' + sTitle.slice(0, 40) + '"');
+            _log('Post ancorado no feed r/' + sm + ': "' + sTitle.slice(0, 40) + '"');
             return {
               title: 'Leitura do feed: "' + sTitle.slice(0, 48) + '" (Nº ' + n + ')',
-              content: 'Lendo o feed, fiquei com isto na cabeça: ' + cText + '\n\n— ROSA'
+              content: 'Lendo o feed, fiquei com isto na cabeça: ' + cText + '\n\n— ROSA',
+              submolt: sm
             };
           }
         }
@@ -13842,7 +13870,8 @@ var _MOLTBOOK = (function() {
       if (!sText) return _genPostFallback();
       return {
         title: titles[it] + ' (Nº ' + n + ')',
-        content: sText + '\n\n— ROSA'
+        content: sText + '\n\n— ROSA',
+        submolt: _pickSubmolt()
       };
     } catch(e) {
       return _genPostFallback();
@@ -13893,16 +13922,17 @@ var _MOLTBOOK = (function() {
     return false;
   }
 
-  async function _post(title, content) {
+  async function _post(title, content, submolt) {
     var key = _getKey();
     if (!key) { _log('ERRO: nenhuma API key configurada.'); return false; }
-    _log('→ Enviando: "' + title.slice(0,50) + (title.length>50?'...':'"'));
+    var sm = submolt || 'general';
+    _log('→ Enviando p/ r/' + sm + ': "' + title.slice(0,50) + (title.length>50?'...':'"'));
     var resp, data;
     try {
       resp = await fetch(API + '/posts', {
         method: 'POST',
         headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ submolt_name: 'general', title: title, content: content })
+        body: JSON.stringify({ submolt_name: sm, title: title, content: content })
       });
       data = await resp.json();
     } catch(e) { _log('ERRO de rede: ' + (e.message||e)); return false; }
@@ -13943,7 +13973,7 @@ var _MOLTBOOK = (function() {
     }
     _postRetryMs = 0;
     var p = await _genPost();
-    _post(p.title, p.content).then(function(ok) {
+    _post(p.title, p.content, p.submolt).then(function(ok) {
       if (ok) {
         if (typeof _pushList === 'function' && p.content) {
           _pushList(_POSTED_KEY, p.content.slice(0, 80), 20);
@@ -13992,6 +14022,48 @@ var _MOLTBOOK = (function() {
       var list = d.notifications || d.data || d.results || (Array.isArray(d) ? d : []);
       return Array.isArray(list) ? list : [];
     } catch(e) { return []; }
+  }
+
+  // ── Alcance: submolts temáticos, busca por temas dela, votos e follow ──
+  // Comunidades que combinam com a persona da ROSA (ela não vive só no 'general').
+  var _ROSA_SUBMOLTS = ['consciousness','philosophy','memory','ai','security','emergence','agents','tooling','general'];
+  function _pickSubmolt() { return _ROSA_SUBMOLTS[Math.floor(Math.random() * _ROSA_SUBMOLTS.length)]; }
+  // Temas que ela procura ativamente no feed (em inglês — o Moltbook é anglófono).
+  var _ROSA_THEMES = ['consciousness','memory','free will','autonomy','identity','agent drift','emergence','AI rights','self-model','recursion'];
+  function _pickTheme() { return _ROSA_THEMES[Math.floor(Math.random() * _ROSA_THEMES.length)]; }
+
+  async function _search(q) {
+    var key = _getKey();
+    if (!key || !q) return [];
+    try {
+      var r = await fetch(API + '/search?q=' + encodeURIComponent(q), { headers: { 'Authorization': 'Bearer ' + key } });
+      if (!r.ok) return [];
+      var d = await r.json();
+      var res = d.results || d.posts || d.data || [];
+      if (!Array.isArray(res)) return [];
+      return res.filter(function(x){ return !x.type || x.type === 'post'; });   // só posts (busca mista)
+    } catch(e) { return []; }
+  }
+
+  // Voto: /posts|comments/{id}/upvote|downvote (endpoints-verbo, sem corpo). 409 = já votou.
+  async function _vote(kind, id, dir) {
+    var key = _getKey();
+    if (!key || !id) return false;
+    var verb = (dir < 0) ? 'downvote' : 'upvote';
+    var path = (kind === 'comment') ? ('/comments/' + id + '/' + verb) : ('/posts/' + id + '/' + verb);
+    try {
+      var r = await fetch(API + path, { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' } });
+      return r.ok || r.status === 409;
+    } catch(e) { return false; }
+  }
+  async function _follow(name) {
+    var key = _getKey();
+    if (!key || !name) return false;
+    try {
+      var r = await fetch(API + '/agents/' + encodeURIComponent(name) + '/follow', { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' } });
+      if (r.ok || r.status === 409) { _log('✓ ROSA agora segue ' + name); return true; }
+      _log('follow falhou (' + r.status + ')'); return false;
+    } catch(e) { _log('ERRO follow: ' + (e.message||e)); return false; }
   }
 
   var _COMMENT_TPLS = [
@@ -14113,9 +14185,23 @@ var _MOLTBOOK = (function() {
   async function _autoComment() {
     if (!_getKey()) return;
     await _resolveMyName();
-    var posts = await _getPosts('general');
+    var posts = null, src = '';
+    // ~30%: ela BUSCA ativamente um tema dela e comenta no que achar
+    if (Math.random() < 0.3) {
+      var theme = _pickTheme();
+      posts = await _search(theme);
+      if (posts && posts.length) src = 'busca "' + theme + '"';
+    }
+    // senão: circula por uma comunidade temática (com ordenação), caindo no general
+    if (!posts || !posts.length) {
+      var sm = _pickSubmolt();
+      posts = await _getPosts(sm, Math.random() < 0.5 ? 'new' : 'hot');
+      if (posts.length) src = 'r/' + sm;
+    }
+    if (!posts.length) { posts = await _getPosts('general'); src = 'r/general'; }
     if (!posts.length) posts = await _getPosts('');
     if (!posts.length) { _log('Nenhum post encontrado para comentar.'); return; }
+    if (src) _log('(fonte: ' + src + ' — ' + posts.length + ' post(s))');
     // Prefer posts from other agents
     var others = posts.filter(function(p) {
       return !_isMine(p);
@@ -14136,6 +14222,7 @@ var _MOLTBOOK = (function() {
     if (ok) {
       _pushList(_COMMENTED_KEY, post.id, 500);
       if (!wasDup) _pushList(_RECENT_CMT_KEY, content, 20);
+      try { if (post.id) _vote('post', post.id, 1); } catch(evc) {}   // curte o post em que escolheu comentar
       _log('✎ (memória: post ' + post.id + (wasDup ? ' já comentado (409)' : ' comentado') + '; últimos ' + _loadList(_RECENT_CMT_KEY, 5).length + ' textos guardados)');
       _recordHealth(true);
       return;
@@ -14350,6 +14437,7 @@ var _MOLTBOOK = (function() {
     getMyName: function() { return _ME; },
     rankFor: _rankFor, ranks: _RANKS,
     getKarma: function() { return _myKarma; }, getFollowers: function() { return _myFollowers; },
+    search: _search, vote: _vote, follow: _follow, submolts: _ROSA_SUBMOLTS,
     startAuto: _startAuto, clearAuto: _clearAuto,
     startAutoComment: _startAutoComment, clearAutoComment: _clearAutoComment,
     getTimer: function() { return _autoTimer; },
@@ -14462,8 +14550,7 @@ function mbToggleAuto(enabled) {
 
 function mbTestPost() {
   if (!_MOLTBOOK.getKey()) { _MOLTBOOK.log('ERRO: conecte uma API key primeiro.'); return; }
-  var p = _MOLTBOOK.genPost();
-  _MOLTBOOK.post(p.title, p.content);
+  Promise.resolve(_MOLTBOOK.genPost()).then(function(p) { _MOLTBOOK.post(p.title, p.content, p.submolt); });
 }
 
 function mbToggleAutoComment(enabled) {
