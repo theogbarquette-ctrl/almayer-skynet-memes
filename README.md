@@ -109,15 +109,26 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   com frequência e wordlist baixável.
 - **pwntools `cyclic`** — padrão De Bruijn real e busca de offset (`cyclic N` / `offset 0x…`).
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
+- **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
+- **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
+  mysql, http-get) para brute-force de verdade.
+
+### 🔌 Ponte "Kali real"
+As ferramentas que dependem de rede/SO **não têm como rodar dentro do navegador** (sem sockets
+crus, varredura ou acesso ao SO). Para executá-las de verdade, conecte um Metasploit/Kali seu
+pelo botão **🔌 KALI REAL** no MSF Console (um `msfrpcd` na sua máquina autorizada). Com a ponte
+ativa, Nmap e Hydra roteiam para o comando real (`db_nmap` e módulos `*_login`); sem ela, cada
+ferramenta mostra sua saída demonstrativa, rotulada como tal. A camada `KaliBridge` é reutilizável,
+então novas ferramentas podem ser ligadas à execução real aos poucos.
 
 ### 🧪 Novas implementações
 Saída demonstrativa por enquanto: estas dependem de rede, sistema operacional ou back-end para
 execução real; hoje mostram uma saída ilustrativa para estudo do fluxo. São candidatas a implementação real ou via ponte (como
 o MSF já faz com o Kali):
-- **Recon/scan**: Nmap, Nikto, Gobuster, XSStrike, Wfuzz, theHarvester, Shodan, Recon-ng, Maltego,
-  amass, subfinder, Nuclei, Arjun, Masscan.
+- **Recon/scan**: Nikto, Gobuster, XSStrike, Wfuzz, theHarvester, Shodan, Recon-ng, Maltego,
+  amass, subfinder, Nuclei, Arjun, Masscan. (Nmap já é real pela ponte Kali — ver acima.)
 - **Web/exploração**: sqlmap, SSRF/XXE/SSTI/GraphQL, ffuf, Burp (intercept/intruder).
-- **Senhas (online)**: Hydra. (Crunch e CeWL já são funcionais — ver acima.)
+- **Senhas**: Crunch, CeWL, Hydra já são funcionais — ver acima.
 - **Rede/MITM**: Wireshark (captura), Responder, bettercap, hping, testssl, sslscan.
 - **Wireless/RF**: airodump/aireplay/handshake/aircrack, SDR, BLE.
 - **Active Directory**: mimikatz, Rubeus, PowerView, evil-winrm, Impacket, BloodHound, Empire,
