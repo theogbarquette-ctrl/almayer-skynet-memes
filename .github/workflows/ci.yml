@@ -34,3 +34,11 @@ jobs:
 
       - name: Run solver test suite
         run: node tests/solver.test.js
+
+      - name: Install Playwright (Chromium) for smoke test
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Smoke test (todas as ferramentas, headless)
+        run: node tests/smoke.test.js

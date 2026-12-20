@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='007ce24';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='0865a14';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -16462,6 +16462,80 @@ window.SQL_HISTORY = SQL_HISTORY;
   window.FLAB = { open: open, close: close, render: render, rebuild: rebuild };
 })();
 
+// ─── Feedback de campo vazio ───────────────────────────────────────────────
+// Quando uma ferramenta é executada e NÃO produz saída alguma, e há um campo
+// de entrada vazio no mesmo grupo, destaca o campo e mostra um aviso — em vez
+// de "não acontecer nada". Genérico e conservador: só avisa no caso silencioso
+// (se a ferramenta gerou qualquer saída, fica quieto), sem tocar nas funções.
+(function () {
+  var style = document.createElement('style');
+  style.textContent = [
+    '@keyframes almayerFlash{0%,100%{box-shadow:0 0 0 0 rgba(255,85,85,0)}30%{box-shadow:0 0 0 3px rgba(255,85,85,.55)}}',
+    '.almayer-flash{animation:almayerFlash .6s ease 2;border-color:#ff5555!important;outline:1px solid #ff5555!important}',
+    '#almayer-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);z-index:100000;',
+    'background:#1a0d0d;border:1px solid #ff5555;color:#ffb3b3;font-family:monospace;font-size:.78rem;',
+    'padding:9px 16px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.6);opacity:0;pointer-events:none;',
+    'transition:opacity .18s ease,transform .18s ease}',
+    '#almayer-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}'
+  ].join('');
+  document.head.appendChild(style);
+
+  var toastEl, toastTimer;
+  function toast(msg) {
+    if (!toastEl) { toastEl = document.createElement('div'); toastEl.id = 'almayer-toast'; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+  }
+
+  function outLen(page) {
+    var n = 0;
+    page.querySelectorAll('[id*="out"],[id*="output"],.tool-out,[class*="output"],pre,[role="log"]').forEach(function (e) { n += e.textContent.length; });
+    return n;
+  }
+  // Procura um campo de entrada VISÍVEL e VAZIO no grupo local do botão (até 4 níveis acima).
+  function groupEmptyInput(btn) {
+    var el = btn, depth = 0;
+    while (el && depth < 4) {
+      if (el.querySelector) {
+        var ins = el.querySelectorAll('input[type=text],input[type=search],input[type=number],input[type=url],input:not([type]),textarea');
+        for (var i = 0; i < ins.length; i++) {
+          var inp = ins[i];
+          if (inp.offsetParent !== null && !String(inp.value).trim()) return inp;
+        }
+      }
+      el = el.parentElement; depth++;
+    }
+    return null;
+  }
+
+  document.addEventListener('click', function (ev) {
+    try {
+      var btn = ev.target.closest('button,[onclick]');
+      if (!btn) return;
+      var page = btn.closest('[id^="page-"]');
+      if (!page) return;
+      var oc = btn.getAttribute('onclick') || '';
+      if (/^\s*(showArticle|toggleSection)\b/.test(oc)) return;      // navegação não conta
+      var label = (btn.textContent || btn.value || '').trim();
+      if (/^[0-9*#]$/.test(label) || label.length === 0) return;      // teclas de keypad etc.
+      var before = outLen(page);
+      setTimeout(function () {
+        try {
+          if (outLen(page) > before) return;                         // gerou saída → tudo certo
+          var empty = groupEmptyInput(btn);
+          if (empty) {
+            empty.classList.add('almayer-flash');
+            setTimeout(function () { empty.classList.remove('almayer-flash'); }, 1300);
+            try { empty.focus(); } catch (e) {}
+            toast('⚠ Preencha o campo para executar.');
+          }
+        } catch (e) {}
+      }, 650);
+    } catch (e) {}
+  }, true);
+})();
 
 </script>
 </body>
