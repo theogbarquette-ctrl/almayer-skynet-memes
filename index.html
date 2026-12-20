@@ -12472,6 +12472,10 @@ var _ROSA_LEARN = (function() {
     var ehi = pla.indexOf(' eh ');
     if (ehi >= 0 && (!best || (ehi + 1) < best.i)) best = { i: ehi + 1, len: 2, pred: 'is_a' };
     if (!best) return [];
+    // NEGAÇÃO: "o ARES NÃO controla a Almayer", "o Skynet NUNCA foi terráqueo" não
+    // viram tripla POSITIVA — a asserção negada não ensina um fato afirmativo
+    var pre = pla.slice(Math.max(0, best.i - 16), best.i);
+    if (/\b(nao|nunca|nem|jamais|tampouco)\b/.test(pre)) return [];
     var s = resolveEntity(pla.slice(0, best.i), true);
     var o = resolveEntity(pla.slice(best.i + best.len), false);
     if (!s || !o || s === o) return [];
