@@ -118,6 +118,10 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   sha256/512crypt, MySQL, LM, LDAP, Django…) e sugere o modo do `hashcat -m` e o formato do John.
 - **Mutator de wordlist** — aplica regras reais (case, leet, reverse, prefixos/sufixos
   dígitos/anos/símbolos) sobre palavras-base e gera a wordlist baixável.
+- **CUPP** — perfilador de senha: combina dados pessoais (nomes, pet, empresa, anos) com
+  separadores, anos, leet e case numa wordlist dirigida, baixável.
+- **TOTP / 2FA** — gera o código TOTP real (RFC 6238, HMAC-SHA1 via WebCrypto) de um segredo
+  base32, com código anterior/próximo e URI `otpauth://`. Confere com os vetores oficiais.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,

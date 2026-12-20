@@ -4086,7 +4086,21 @@ skynet</textarea>
           <button onclick="mutateRun()" style="width:100%;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🧬 Mutar wordlist (regras)</button>
         </div>
       </div>
-      <h3 style="color:#c678dd;margin-bottom:8px">📋 Output</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <h3 style="color:#e5c07b;margin-bottom:8px">👤 CUPP — perfil de senha</h3>
+          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Dados (nome, apelido, parceiro(a), pet, empresa, anos) separados por vírgula:</div>
+          <input id="cupp-data" value="joao,jotinha,maria,rex,weyland,1990,2024" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="cuppRun()" style="width:100%;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">👤 Gerar wordlist CUPP</button>
+        </div>
+        <div>
+          <h3 style="color:#61afef;margin-bottom:8px">🔐 TOTP / 2FA</h3>
+          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Segredo base32 (ex.: JBSWY3DPEHPK3PXP):</div>
+          <input id="totp-secret" value="JBSWY3DPEHPK3PXP" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="totpRun()" style="width:100%;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🔐 Gerar código TOTP</button>
+        </div>
+      </div>
+      <h3 style="color:#c678dd;margin-bottom:8px;margin-top:12px">📋 Output</h3>
       <div id="pwd-output" class="tool-out" style="min-height:160px;white-space:pre-wrap">Aguardando ataque...</div>
     </div>
 
@@ -9718,6 +9732,77 @@ function mutateRun() {
     html += '\n<a href="' + URL.createObjectURL(blob) + '" download="mutated.txt" style="color:#e5c07b;text-decoration:underline">⬇ baixar mutated.txt (' + list.length + ')</a>\n';
   } catch(e){}
   out.innerHTML = html;
+}
+// CUPP REAL: perfilador de senha — combina dados pessoais, anos e variações em uma wordlist dirigida.
+function cuppRun() {
+  var raw = (document.getElementById('cupp-data').value || '').trim();
+  var out = document.getElementById('pwd-output');
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function cap(w){ return w.charAt(0).toUpperCase() + w.slice(1); }
+  function leet(w){ return w.replace(/a/g,'@').replace(/e/g,'3').replace(/i/g,'1').replace(/o/g,'0').replace(/s/g,'$'); }
+  var toks = raw.split(/[\s,;]+/).filter(Boolean);
+  if (!toks.length) { out.innerHTML = '<span class="t-err">Informe alguns dados pessoais (nome, pet, anos...).</span>'; return; }
+  var years = [], words = [];
+  toks.forEach(function(t){ if (/^\d{2,4}$/.test(t)) years.push(t); else words.push(t.toLowerCase()); });
+  var allYears = years.concat(['2023','2024','2025']).filter(function(v,i,a){ return a.indexOf(v)===i; });
+  var specials = ['', '1', '123', '12', '!', '@', '#', '01', '007', '.'];
+  var seps = ['', '_', '-', '.', '@'];
+  var set = {};
+  function push(w){ if (w && w.length >= 3 && w.length <= 24 && !(w in set)) set[w] = 1; }
+  function forms(w){ return [w, cap(w), w.toUpperCase(), leet(w), w.split('').reverse().join('')]; }
+  words.forEach(function(w){ forms(w).forEach(function(f){
+    specials.forEach(function(s){ push(f + s); });
+    allYears.forEach(function(y){ push(f + y); push(f + y.slice(-2)); });
+  }); });
+  words.forEach(function(a){ words.forEach(function(b){ if (a !== b) seps.forEach(function(sp){ push(a + sp + b); push(cap(a) + sp + cap(b)); }); }); });
+  words.forEach(function(w){ allYears.forEach(function(y){ seps.forEach(function(sp){ push(w + sp + y); }); }); });
+  var list = Object.keys(set);
+  var CAP = 100000; if (list.length > CAP) list = list.slice(0, CAP);
+  var html = '<span class="t-warn">CUPP — ' + words.length + ' palavra(s) + ' + allYears.length + ' ano(s) → ' + list.length + ' candidatos</span>\n';
+  html += '<span class="t-dim">combina dados pessoais, anos, separadores, leet e case · uso de sua responsabilidade</span>\n\n';
+  list.slice(0, 40).forEach(function(w){ html += '<span style="color:#abb2bf">' + E(w) + '</span>\n'; });
+  if (list.length > 40) html += '<span class="t-dim">... +' + (list.length-40) + '</span>\n';
+  try {
+    var blob = new Blob([list.join('\n') + '\n'], {type:'text/plain'});
+    html += '\n<a href="' + URL.createObjectURL(blob) + '" download="cupp.txt" style="color:#e5c07b;text-decoration:underline">⬇ baixar cupp.txt (' + list.length + ')</a>\n';
+  } catch(e){}
+  out.innerHTML = html;
+}
+// TOTP REAL (RFC 6238): HOTP/TOTP via WebCrypto HMAC-SHA1.
+function _b32decode(s) {
+  s = String(s).toUpperCase().replace(/[=\s]/g, '');
+  var alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', bits = 0, val = 0, out = [];
+  for (var i = 0; i < s.length; i++) {
+    var idx = alpha.indexOf(s[i]); if (idx < 0) continue;
+    val = (val << 5) | idx; bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 0xff); bits -= 8; }
+  }
+  return new Uint8Array(out);
+}
+async function _hotp(keyBytes, counter, digits) {
+  var buf = new ArrayBuffer(8), view = new DataView(buf);
+  view.setUint32(0, Math.floor(counter / 0x100000000));
+  view.setUint32(4, counter >>> 0);
+  var key = await crypto.subtle.importKey('raw', keyBytes, {name:'HMAC', hash:'SHA-1'}, false, ['sign']);
+  var sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new Uint8Array(buf)));
+  var off = sig[sig.length - 1] & 0x0f;
+  var bin = ((sig[off] & 0x7f) << 24) | ((sig[off+1] & 0xff) << 16) | ((sig[off+2] & 0xff) << 8) | (sig[off+3] & 0xff);
+  return (bin % Math.pow(10, digits)).toString().padStart(digits, '0');
+}
+async function totpRun() {
+  var out = document.getElementById('pwd-output');
+  var secret = (document.getElementById('totp-secret').value || '').trim();
+  var key = _b32decode(secret);
+  if (!key.length) { out.innerHTML = '<span class="t-err">Segredo base32 inválido (use A-Z e 2-7).</span>'; return; }
+  var step = 30, now = Math.floor(Date.now() / 1000), counter = Math.floor(now / step), rem = step - (now % step);
+  try {
+    var cur = await _hotp(key, counter, 6), prev = await _hotp(key, counter - 1, 6), next = await _hotp(key, counter + 1, 6);
+    var clean = secret.toUpperCase().replace(/[=\s]/g, '');
+    out.innerHTML = '<span class="t-warn">TOTP (RFC 6238 · SHA-1 · 6 dígitos · passo ' + step + 's)</span>\n\n'
+      + '<span class="t-ok" style="font-size:1.5em;letter-spacing:.2em">' + cur + '</span>  <span class="t-dim">expira em ' + rem + 's</span>\n\n'
+      + '<span class="t-dim">anterior: ' + prev + '   ·   próximo: ' + next + '</span>\n\n'
+      + '<span class="t-dim">otpauth://totp/AlmayerWiki?secret=' + clean + '&issuer=AlmayerWiki&algorithm=SHA1&digits=6&period=30</span>\n';
+  } catch(e) { out.innerHTML = '<span class="t-err">Erro TOTP: ' + e.message + '</span>'; }
 }
 
 // ============================================================
