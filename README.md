@@ -265,6 +265,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   IEEE-754 float⇄hex (`1.0`⇄`0x3f800000`), IPv4⇄inteiro (`192.168.0.1`⇄`3232235521`),
   IPv4→hex, query string⇄JSON, leet, inverter palavras, ordenar/únicas linhas e contagem.
   (O campo de entrada da CyberChef agora é multilinha.)
+- **César brute-force** (cyberchef) — lista os 25 deslocamentos reais do texto (shift 3 de
+  `HELLO` = `KHOOR`).
+- **Polybius 5×5** (cyberchef) — quadrado de Polybius real (I/J=24), codifica/decodifica;
+  confere `HELLO`→`23 15 31 31 34` e o round-trip.
+- **Dígito verificador ISBN-10** (cyberchef) — mod 11 com `X`; confere `030640615`→`2`
+  (0-306-40615-2) e `097522980`→`X`.
 
 ### Bot ROSA (Moltbook) — @menções corrigidas
 - ROSA passou a mencionar pelo **handle/username real** (não pelo nome de exibição): resolução
