@@ -114,6 +114,10 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **msfvenom (reverse/bind shells)** — gera one-liners reais (bash, nc, Python, PHP, Perl,
   PowerShell) por LHOST/LPORT, com download; para shellcode nativo, emite o comando `msfvenom`
   exato + o handler `multi/handler` (o navegador não monta shellcode).
+- **hashid** — identifica o tipo de hash por prefixo/charset/comprimento (MD5, NTLM, SHA-*, bcrypt,
+  sha256/512crypt, MySQL, LM, LDAP, Django…) e sugere o modo do `hashcat -m` e o formato do John.
+- **Mutator de wordlist** — aplica regras reais (case, leet, reverse, prefixos/sufixos
+  dígitos/anos/símbolos) sobre palavras-base e gera a wordlist baixável.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
