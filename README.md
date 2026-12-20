@@ -112,24 +112,29 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
   mysql, http-get) para brute-force de verdade.
+- **Gobuster** — real pela ponte Kali: `auxiliary/scanner/http/dir_scanner` (fuzzing de diretórios).
+- **testssl / sslscan** — real pela ponte Kali: `auxiliary/scanner/http/ssl_version` (versões TLS/SSL).
+- **Masscan** — real pela ponte Kali: varredura de todas as portas via `db_nmap -p-` (o msfrpcd
+  não expõe o masscan).
 
 ### 🔌 Ponte "Kali real"
 As ferramentas que dependem de rede/SO **não têm como rodar dentro do navegador** (sem sockets
 crus, varredura ou acesso ao SO). Para executá-las de verdade, conecte um Metasploit/Kali seu
 pelo botão **🔌 KALI REAL** no MSF Console (um `msfrpcd` na sua máquina autorizada). Com a ponte
-ativa, Nmap e Hydra roteiam para o comando real (`db_nmap` e módulos `*_login`); sem ela, cada
-ferramenta mostra sua saída demonstrativa, rotulada como tal. A camada `KaliBridge` é reutilizável,
-então novas ferramentas podem ser ligadas à execução real aos poucos.
+ativa, Nmap, Hydra, Gobuster, testssl/sslscan e Masscan roteiam para o comando real (`db_nmap` e
+módulos `auxiliary/scanner/*`); sem ela, cada ferramenta mostra sua saída demonstrativa, rotulada
+como tal. A camada `KaliBridge` é reutilizável, então novas ferramentas podem ser ligadas à
+execução real aos poucos.
 
 ### 🧪 Novas implementações
 Saída demonstrativa por enquanto: estas dependem de rede, sistema operacional ou back-end para
 execução real; hoje mostram uma saída ilustrativa para estudo do fluxo. São candidatas a implementação real ou via ponte (como
 o MSF já faz com o Kali):
-- **Recon/scan**: Nikto, Gobuster, XSStrike, Wfuzz, theHarvester, Shodan, Recon-ng, Maltego,
-  amass, subfinder, Nuclei, Arjun, Masscan. (Nmap já é real pela ponte Kali — ver acima.)
+- **Recon/scan**: Nikto, XSStrike, Wfuzz, theHarvester, Shodan, Recon-ng, Maltego, amass,
+  subfinder, Nuclei, Arjun. (Nmap, Gobuster e Masscan já são reais pela ponte Kali — ver acima.)
 - **Web/exploração**: sqlmap, SSRF/XXE/SSTI/GraphQL, ffuf, Burp (intercept/intruder).
 - **Senhas**: Crunch, CeWL, Hydra já são funcionais — ver acima.
-- **Rede/MITM**: Wireshark (captura), Responder, bettercap, hping, testssl, sslscan.
+- **Rede/MITM**: Wireshark (captura), Responder, bettercap, hping. (testssl/sslscan já reais pela ponte.)
 - **Wireless/RF**: airodump/aireplay/handshake/aircrack, SDR, BLE.
 - **Active Directory**: mimikatz, Rubeus, PowerView, evil-winrm, Impacket, BloodHound, Empire,
   CrackMapExec.

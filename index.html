@@ -9288,7 +9288,25 @@ function gobusterRun() {
   var url = document.getElementById('gob-url').value;
   var ext = document.getElementById('gob-ext').value;
   var out = document.getElementById('web-output');
-  out.innerHTML = '<span class="t-dim">gobuster dir -u ' + url + ' -w /usr/share/wordlists/dirb/common.txt -x ' + ext + '</span>\n\n';
+  // Ponte Kali real: módulo auxiliary/scanner/http/dir_scanner (fuzzing real de diretórios).
+  if (KaliBridge.connected()) {
+    var gm = String(url).match(/^(https?):\/\/([^\/:]+)(?::(\d+))?(\/.*)?$/i);
+    var gscheme = gm ? gm[1].toLowerCase() : 'http';
+    var ghost = gm ? gm[2] : url, gport = (gm && gm[3]) ? gm[3] : (gscheme === 'https' ? '443' : '80');
+    var gpath = (gm && gm[4]) ? gm[4] : '/';
+    KaliBridge.realHeader(out, 'gobuster → msf dir_scanner  RHOSTS=' + ghost + '  PATH=' + gpath);
+    KaliBridge.runModule('auxiliary/scanner/http/dir_scanner', {
+      RHOSTS: ghost, RPORT: gport, SSL: (gscheme === 'https' ? 'true' : 'false'), PATH: gpath, THREADS: '10'
+    }, out, function(err){
+      if (err) { out.innerHTML += '<span class="t-err">[bridge] erro: ' + err + '</span>\n'; return; }
+      out.innerHTML += '\n<span class="t-ok">[KALI REAL] dir_scanner concluído.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'gobuster',event:'real_dir_scanner:'+url});
+    return;
+  }
+  out.innerHTML = '<span class="t-dim">gobuster dir -u ' + url + ' -w /usr/share/wordlists/dirb/common.txt -x ' + ext + '</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">===============================================================\nGobuster v3.5\nby OJ Reeves (@TheColonial)\n===============================================================</span>\n';
   out.innerHTML += '<span class="t-dim">Url: ' + url + '\nThreads: 10\nWordlist: /usr/share/wordlists/dirb/common.txt</span>\n\n';
   var dirs = [
@@ -10939,10 +10957,24 @@ function hpingRun() {
     for (var j = 0; j < 6; j++) out.innerHTML += '<span style="color:#abb2bf">len=46 ip=' + target + ' ttl=64 id=' + Math.floor(Math.random()*65535) + ' sport=0 flags=' + mode.toUpperCase().slice(0,2) + ' seq=' + j + '</span>\n';
   }
 }
+function _sslBridge(host, out, toolLabel) {
+  var hm = String(host).match(/^([^:\/]+)(?::(\d+))?/);
+  var shost = hm ? hm[1] : host, sport = (hm && hm[2]) ? hm[2] : '443';
+  KaliBridge.realHeader(out, toolLabel + ' → msf ssl_version  RHOSTS=' + shost + '  RPORT=' + sport);
+  KaliBridge.runModule('auxiliary/scanner/http/ssl_version', { RHOSTS: shost, RPORT: sport }, out, function(err){
+    if (err) { out.innerHTML += '<span class="t-err">[bridge] erro: ' + err + '</span>\n'; return; }
+    out.innerHTML += '\n<span class="t-ok">[KALI REAL] varredura TLS/SSL concluída.</span>\n';
+  });
+  WIKI_DB.logs.push({ts:Date.now(),tool:toolLabel,event:'real_ssl_version:'+host});
+}
 function testsslRun() {
   var host = document.getElementById('ssl-host').value;
   var out = document.getElementById('netops-output');
-  out.innerHTML = '<span class="t-dim">testssl.sh ' + host + '</span>\n\n';
+  // Ponte Kali real: auxiliary/scanner/http/ssl_version (enumera versões TLS/SSL e certificado de verdade).
+  if (KaliBridge.connected()) { _sslBridge(host, out, 'testssl'); return; }
+  out.innerHTML = '<span class="t-dim">testssl.sh ' + host + '</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">###########################################################\n    testssl.sh 3.0.8 from https://testssl.sh\n###########################################################</span>\n\n';
   out.innerHTML += '<span class="t-dim">Testing ' + host + '...</span>\n\n';
   var issues = [
@@ -10962,7 +10994,10 @@ function testsslRun() {
 function sslscanRun() {
   var host = document.getElementById('ssl-host').value;
   var out = document.getElementById('netops-output');
-  out.innerHTML = '<span class="t-dim">sslscan ' + host + '</span>\n\n';
+  if (KaliBridge.connected()) { _sslBridge(host, out, 'sslscan'); return; }
+  out.innerHTML = '<span class="t-dim">sslscan ' + host + '</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">Version: 2.0.15\nTesting ' + host + '</span>\n\n';
   [['SSLv2','disabled','t-ok'],['SSLv3','disabled','t-ok'],['TLSv1.0','enabled','t-err'],['TLSv1.1','enabled','t-warn'],['TLSv1.2','enabled','t-ok'],['TLSv1.3','enabled','t-ok']].forEach(function(r){
     out.innerHTML += '<span class="' + r[2] + '">' + r[0].padEnd(10) + r[1] + '</span>\n';
@@ -15407,7 +15442,20 @@ function masscanRun() {
   var range = document.getElementById('masscan-range').value;
   var rate = document.getElementById('masscan-rate').value;
   var out = document.getElementById('recon2-output');
-  out.innerHTML = '<span class="t-dim">masscan -p0-65535 ' + range + ' --rate=' + rate + ' -oG masscan.out</span>\n\n';
+  // Ponte Kali real: masscan não tem módulo no msfrpcd; faz uma varredura real de todas as portas via db_nmap.
+  if (KaliBridge.connected()) {
+    var mcmd = 'db_nmap -p- -T4 -Pn -n --min-rate ' + (parseInt(rate,10)||1000) + ' ' + range;
+    KaliBridge.realHeader(out, 'masscan (sem módulo MSF) → db_nmap todas as portas: ' + mcmd);
+    KaliBridge.exec(mcmd, out, function(err){
+      if (err) { out.innerHTML += '<span class="t-err">[bridge] erro: ' + err + '</span>\n'; return; }
+      out.innerHTML += '\n<span class="t-ok">[KALI REAL] varredura de portas concluída — resultados no banco do MSF.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'masscan',event:'real_db_nmap_allports:'+range});
+    return;
+  }
+  out.innerHTML = '<span class="t-dim">masscan -p0-65535 ' + range + ' --rate=' + rate + ' -oG masscan.out</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">Starting masscan 1.3.2 at 2179-07-04 03:14:07\n -- forced options: -sS -Pn -n --randomize-hosts -v --send-eth\n</span>';
   out.innerHTML += '<span class="t-ok">Scanning ' + range + ' [65536 ports/host]\n</span>';
   var results = [];
