@@ -9,7 +9,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      # fetch-depth: 0 busca as refs por nome (refs/heads/*), em vez de pedir o
+      # commit pelo SHA exato. O repo usa formato de objeto SHA-256, e o fetch
+      # por SHA (padrao do checkout com depth 1) falha nos servidores do GitHub
+      # com "couldn't find remote ref <sha>", travando o job antes dos testes.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
