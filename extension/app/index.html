@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='a6c8ab0';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='57353b9';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -5025,6 +5025,24 @@ marines!</textarea>
             <button onclick="gqlAttack('inject')" style="flex:1;background:#001a2a;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">Injection</button>
             <button onclick="gqlAttack('batch')" style="flex:1;background:#001a2a;border:1px solid #f0a000;color:#f0a000;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">Batch</button>
           </div>
+        </div>
+      </div>
+      <h3 style="color:#98c379;margin:14px 0 8px">🧰 Dados de teste válidos (reais, puro cliente)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <h4 style="color:#98c379;margin:0 0 6px">🇧🇷 CPF</h4>
+          <input id="cpf-in" value="" placeholder="validar (vazio = gerar)" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="cpfTool()" style="width:100%;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🇧🇷 Gerar / validar</button>
+        </div>
+        <div>
+          <h4 style="color:#61afef;margin:0 0 6px">🏢 CNPJ</h4>
+          <input id="cnpj-in" value="" placeholder="validar (vazio = gerar)" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="cnpjTool()" style="width:100%;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🏢 Gerar / validar</button>
+        </div>
+        <div>
+          <h4 style="color:#e5c07b;margin:0 0 6px">💳 Cartão (Luhn)</h4>
+          <input id="cc-in" value="visa" placeholder="visa|mastercard|amex ou nº" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="ccTool()" style="width:100%;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">💳 Gerar / validar</button>
         </div>
       </div>
       <div id="web2-output" class="tool-out" style="min-height:200px;white-space:pre-wrap">Web Suite II aguardando...</div>
@@ -11069,6 +11087,94 @@ function bucketCheck() {
   html += '<span style="color:#98c379">' + E(lines.join('\n')) + '</span>\n';
   try { var b = new Blob([lines.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="bucket-check.sh" style="color:#4ec9b0;text-decoration:underline">⬇ baixar bucket-check.sh</a>\n'; } catch(e){}
   out.innerHTML = html;
+}
+// ---- Dados de teste com dígitos verificadores reais (CPF / CNPJ / cartão Luhn) ----
+function _genCPF() {
+  var d = [], i; for (i = 0; i < 9; i++) d.push(_randInt(10));
+  var s1 = 0; for (i = 0; i < 9; i++) s1 += d[i] * (10 - i); var r1 = s1 % 11; d.push(r1 < 2 ? 0 : 11 - r1);
+  var s2 = 0; for (i = 0; i < 10; i++) s2 += d[i] * (11 - i); var r2 = s2 % 11; d.push(r2 < 2 ? 0 : 11 - r2);
+  return d.join('');
+}
+function _validCPF(str) {
+  var d = (str || '').replace(/\D/g, ''); if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  var a = d.split('').map(Number), s1 = 0, s2 = 0, i;
+  for (i = 0; i < 9; i++) s1 += a[i] * (10 - i); var r1 = s1 % 11, dv1 = r1 < 2 ? 0 : 11 - r1;
+  for (i = 0; i < 10; i++) s2 += a[i] * (11 - i); var r2 = s2 % 11, dv2 = r2 < 2 ? 0 : 11 - r2;
+  return a[9] === dv1 && a[10] === dv2;
+}
+function _fmtCPF(d){ return d.slice(0,3)+'.'+d.slice(3,6)+'.'+d.slice(6,9)+'-'+d.slice(9); }
+function _genCNPJ() {
+  var d = [], i; for (i = 0; i < 8; i++) d.push(_randInt(10)); d.push(0,0,0,1);
+  var w1 = [5,4,3,2,9,8,7,6,5,4,3,2], s1 = 0; for (i = 0; i < 12; i++) s1 += d[i] * w1[i]; var r1 = s1 % 11; d.push(r1 < 2 ? 0 : 11 - r1);
+  var w2 = [6,5,4,3,2,9,8,7,6,5,4,3,2], s2 = 0; for (i = 0; i < 13; i++) s2 += d[i] * w2[i]; var r2 = s2 % 11; d.push(r2 < 2 ? 0 : 11 - r2);
+  return d.join('');
+}
+function _validCNPJ(str) {
+  var d = (str || '').replace(/\D/g, ''); if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
+  var a = d.split('').map(Number), i;
+  var w1 = [5,4,3,2,9,8,7,6,5,4,3,2], s1 = 0; for (i = 0; i < 12; i++) s1 += a[i] * w1[i]; var r1 = s1 % 11, dv1 = r1 < 2 ? 0 : 11 - r1;
+  var w2 = [6,5,4,3,2,9,8,7,6,5,4,3,2], s2 = 0; for (i = 0; i < 13; i++) s2 += a[i] * w2[i]; var r2 = s2 % 11, dv2 = r2 < 2 ? 0 : 11 - r2;
+  return a[12] === dv1 && a[13] === dv2;
+}
+function _fmtCNPJ(d){ return d.slice(0,2)+'.'+d.slice(2,5)+'.'+d.slice(5,8)+'/'+d.slice(8,12)+'-'+d.slice(12); }
+function _luhnSum(digits) { var sum = 0, alt = false; for (var i = digits.length - 1; i >= 0; i--) { var d = digits[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } sum += d; alt = !alt; } return sum; }
+function _luhnCheck(partial) { return (10 - (_luhnSum(partial.concat([0])) % 10)) % 10; }
+function _luhnValid(digits) { return _luhnSum(digits) % 10 === 0; }
+function _ccBrand(d) {
+  if (/^4/.test(d) && (d.length === 13 || d.length === 16)) return 'Visa';
+  if (/^(5[1-5]|2[2-7])/.test(d) && d.length === 16) return 'Mastercard';
+  if (/^3[47]/.test(d) && d.length === 15) return 'Amex';
+  return 'desconhecida';
+}
+function _genCard(brand) {
+  var pre, len, d = [], i;
+  if (brand === 'amex') { pre = [3, (_randInt(2) ? 7 : 4)]; len = 15; }
+  else if (brand === 'mastercard') { pre = [5, 1 + _randInt(5)]; len = 16; }
+  else { pre = [4]; len = 16; }
+  d = pre.slice(); while (d.length < len - 1) d.push(_randInt(10));
+  d.push(_luhnCheck(d));
+  return d.join('');
+}
+function _emitData(out, title, note, items, filename, color) {
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">' + E(title) + '</span>\n';
+  if (note) html += '<span class="t-dim">' + E(note) + '</span>\n';
+  html += '\n';
+  items.forEach(function(x){ html += '<span style="color:' + color + '">' + E(x) + '</span>\n'; });
+  try { var b = new Blob([items.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="'+filename+'" style="color:#4ec9b0;text-decoration:underline">⬇ baixar '+filename+'</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+function cpfTool() {
+  var out = document.getElementById('web2-output'), raw = (document.getElementById('cpf-in').value || '').trim();
+  if (raw.replace(/\D/g, '')) {
+    var ok = _validCPF(raw);
+    out.innerHTML = '<span class="' + (ok ? 't-ok' : 't-err') + '">CPF ' + raw + ' → ' + (ok ? 'VÁLIDO ✓' : 'INVÁLIDO ✗') + '</span>\n<span class="t-dim">dígitos verificadores conferidos por módulo 11</span>';
+    return;
+  }
+  var list = []; for (var i = 0; i < 5; i++) list.push(_fmtCPF(_genCPF()));
+  _emitData(out, 'CPFs válidos (dados de teste)', 'gerados com DV real (mód 11) — apenas para testes/fuzzing, não pertencem a ninguém', list, 'cpfs.txt', '#98c379');
+}
+function cnpjTool() {
+  var out = document.getElementById('web2-output'), raw = (document.getElementById('cnpj-in').value || '').trim();
+  if (raw.replace(/\D/g, '')) {
+    var ok = _validCNPJ(raw);
+    out.innerHTML = '<span class="' + (ok ? 't-ok' : 't-err') + '">CNPJ ' + raw + ' → ' + (ok ? 'VÁLIDO ✓' : 'INVÁLIDO ✗') + '</span>\n<span class="t-dim">dígitos verificadores conferidos por módulo 11</span>';
+    return;
+  }
+  var list = []; for (var i = 0; i < 5; i++) list.push(_fmtCNPJ(_genCNPJ()));
+  _emitData(out, 'CNPJs válidos (dados de teste)', 'gerados com DV real (mód 11) · matriz 0001 — apenas para testes', list, 'cnpjs.txt', '#61afef');
+}
+function ccTool() {
+  var out = document.getElementById('web2-output'), raw = (document.getElementById('cc-in').value || '').trim();
+  var digits = raw.replace(/\D/g, '');
+  if (digits.length >= 12) {
+    var ok = _luhnValid(digits.split('').map(Number));
+    out.innerHTML = '<span class="' + (ok ? 't-ok' : 't-err') + '">' + digits + ' → ' + (ok ? 'Luhn VÁLIDO ✓' : 'Luhn INVÁLIDO ✗') + '</span>\n<span class="t-dim">bandeira provável: ' + _ccBrand(digits) + '</span>';
+    return;
+  }
+  var brand = raw.toLowerCase(); if (['visa','mastercard','amex'].indexOf(brand) < 0) brand = 'visa';
+  var list = []; for (var i = 0; i < 5; i++) { var n = _genCard(brand); list.push(n.replace(/(.{4})/g, '$1 ').trim() + '  (' + _ccBrand(n) + ')'); }
+  _emitData(out, 'Cartões de teste (' + brand + ') — Luhn válido', 'números fictícios que passam no Luhn — NÃO são cartões reais; só para testar formulários/validação', list, 'cards.txt', '#e5c07b');
 }
 
 // ============================================================
