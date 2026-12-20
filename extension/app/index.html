@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='6412d8b';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='10fa9c6';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -5435,6 +5435,18 @@ marines!</textarea>
             <input id="frida-repl" placeholder="frida> " style="flex:1;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px">
             <button onclick="fridaREPL()" style="background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:6px 10px;font-family:monospace;cursor:pointer;border-radius:4px">▶</button>
           </div>
+        </div>
+      </div>
+      <h3 style="color:#4ec9b0;margin:14px 0 8px">🧰 Geradores Android (reais, puro cliente)</h3>
+      <div style="margin-bottom:8px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+          <input id="andr-pkg" value="com.weyland.almayer" placeholder="pacote (com.exemplo.app)" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box">
+          <input id="andr-method" value="com.weyland.crypto.Keys.getKey" placeholder="Classe.metodo (p/ Frida)" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box">
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button onclick="adbGen()" style="flex:1;min-width:110px;background:#001a1a;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">📲 adb cheat-sheet</button>
+          <button onclick="fridaGen()" style="flex:1;min-width:110px;background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🪝 Frida hook</button>
+          <button onclick="apkReconGen()" style="flex:1;min-width:110px;background:#1a1a00;border:1px solid #f0a000;color:#f0a000;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔎 APK recon</button>
         </div>
       </div>
       <div id="mobile-output" class="tool-out" style="min-height:200px;white-space:pre-wrap">Mobile suite aguardando...</div>
@@ -11357,6 +11369,91 @@ function entropyRun() {
     html += '<span class="t-dim">0x' + x.b.toString(16).padStart(2, '0') + " '" + _fEsc(ch) + "'</span> <span style=\"color:#e5c07b\">" + bar + '</span> <span class="t-dim">' + x.c + '</span>\n';
   });
   out.innerHTML = html;
+}
+
+// ---- Geradores Android reais (adb / Frida / APK recon) ----
+function _emitBlock(outId, title, note, text, filename, color) {
+  var out = document.getElementById(outId);
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">' + E(title) + '</span>\n';
+  if (note) html += '<span class="t-dim">' + E(note) + '</span>\n';
+  html += '\n<span style="color:' + (color || '#abb2bf') + '">' + E(text) + '</span>\n';
+  try { var b = new Blob([text + '\n'], {type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="'+filename+'" style="color:#4ec9b0;text-decoration:underline">⬇ baixar '+filename+'</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+function _validPkg(p){ return /^[a-zA-Z][A-Za-z0-9_]*(\.[a-zA-Z][A-Za-z0-9_]*)+$/.test(p); }
+function adbGen() {
+  var pkg = (document.getElementById('andr-pkg').value || '').trim();
+  if (!_validPkg(pkg)) { document.getElementById('mobile-output').innerHTML = '<span class="t-err">Pacote inválido (ex.: com.exemplo.app).</span>'; return; }
+  var lines = [
+    '# dispositivos e instalação',
+    'adb devices -l',
+    'adb install app.apk',
+    '',
+    '# localizar e extrair o APK instalado',
+    'adb shell pm list packages | grep ' + pkg,
+    'adb shell pm path ' + pkg,
+    'adb pull "$(adb shell pm path ' + pkg + " | sed 's/package://' | tr -d '\\r')\" " + pkg + '.apk',
+    '',
+    '# permissões / componentes / início',
+    'adb shell dumpsys package ' + pkg + ' | grep -A2 permission',
+    'adb shell am start -n ' + pkg + '/.MainActivity',
+    '',
+    '# logs e dados (se debuggable / allowBackup)',
+    'adb logcat --pid=$(adb shell pidof -s ' + pkg + ')',
+    'adb shell run-as ' + pkg + ' ls -la /data/data/' + pkg + '/',
+    'adb backup -f backup.ab ' + pkg
+  ];
+  _emitBlock('mobile-output', 'adb cheat-sheet — ' + pkg, 'use só em dispositivos/apps que você pode testar', lines.join('\n'), 'adb-' + pkg + '.sh', '#4ec9b0');
+}
+function fridaGen() {
+  var pkg = (document.getElementById('andr-pkg').value || '').trim();
+  var fqmn = (document.getElementById('andr-method').value || '').trim();
+  if (!_validPkg(pkg)) { document.getElementById('mobile-output').innerHTML = '<span class="t-err">Pacote inválido.</span>'; return; }
+  var dot = fqmn.lastIndexOf('.');
+  if (dot < 1) { document.getElementById('mobile-output').innerHTML = '<span class="t-err">Informe Classe.metodo (ex.: com.app.Crypto.getKey).</span>'; return; }
+  var cls = fqmn.slice(0, dot), method = fqmn.slice(dot + 1);
+  var js = [
+    "// hook.js — Frida: intercepta " + cls + '.' + method,
+    "Java.perform(function () {",
+    "  var C = Java.use(" + JSON.stringify(cls) + ");",
+    "  C." + method + ".overloads.forEach(function (ov) {",
+    "    ov.implementation = function () {",
+    "      var args = Array.prototype.slice.call(arguments);",
+    "      console.log('[+] " + cls + '.' + method + " args=' + JSON.stringify(args));",
+    "      var ret = ov.apply(this, arguments);",
+    "      console.log('[+] -> ' + ret);",
+    "      return ret;",
+    "    };",
+    "  });",
+    "});"
+  ].join('\n');
+  var run = '# rodar:\nfrida -U -f ' + pkg + ' -l hook.js --no-pause\n# ou anexar ao processo em execução:\nfrida -U -n ' + pkg + ' -l hook.js';
+  _emitBlock('mobile-output', 'Frida hook — ' + cls + '.' + method, 'intercepta todas as sobrecargas; loga argumentos e retorno', js + '\n\n' + run, 'hook.js', '#c678dd');
+}
+function apkReconGen() {
+  var pkg = (document.getElementById('andr-pkg').value || '').trim();
+  if (!_validPkg(pkg)) { document.getElementById('mobile-output').innerHTML = '<span class="t-err">Pacote inválido.</span>'; return; }
+  var lines = [
+    '# 1) obter o APK',
+    'adb shell pm path ' + pkg,
+    'adb pull "$(adb shell pm path ' + pkg + " | sed 's/package://' | tr -d '\\r')\" target.apk",
+    '',
+    '# 2) decompilar',
+    'apktool d target.apk -o target_src',
+    'jadx -d target_jadx target.apk',
+    '',
+    '# 3) manifest e metadados',
+    'aapt dump badging target.apk',
+    'aapt dump xmltree target.apk AndroidManifest.xml | grep -Ei "permission|exported|debuggable|allowBackup"',
+    '',
+    '# 4) caçar segredos e endpoints',
+    'grep -rEi "api[_-]?key|secret|password|token|firebase|s3\\.amazonaws|https?://" target_src/ target_jadx/',
+    '',
+    '# 5) libs nativas',
+    'unzip -l target.apk | grep "\\.so"'
+  ];
+  _emitBlock('mobile-output', 'APK recon — ' + pkg, 'fluxo estático: extrair → decompilar → manifest → segredos → libs', lines.join('\n'), 'apk-recon.sh', '#f0a000');
 }
 
 // ============================================================
