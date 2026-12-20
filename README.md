@@ -225,6 +225,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   (poly `0x1021`, init `0xffff`); confere `Adler-32("Wikipedia")=0x11e60398` e `CRC-16("123456789")=0x29b1`.
 - **Vigenère** (cyberchef) — cifra/decifra de Vigenère real, preservando maiúsculas e não-letras;
   confere o vetor clássico `"ATTACKATDAWN"`/`"LEMON"` = `"LXFOPVEFRNHR"`.
+- **MD5** (cyberchef) — hash MD5 real do zero (RFC 1321); confere `MD5("abc")=900150983cd24fb0d6963f7d28e17f72`
+  e `MD5("")=d41d8cd98f00b204e9800998ecf8427e`. Também substitui o antigo `[MD5-sim]` da receita.
+- **SHA digest** (cyberchef) — SHA-1/256/384/512 reais via WebCrypto; confere
+  `SHA-256("abc")=ba7816bf…20015ad` e `SHA-1("abc")=a9993e36…`.
+- **Base32 (RFC 4648)** (cyberchef) — codifica/decodifica Base32 real; confere
+  `base32("foobar")=MZXW6YTBOI======` e o round-trip de volta a `foobar`.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,

@@ -4008,6 +4008,13 @@ X-Frame-Options: DENY</textarea>
         <select id="ccx-vig" style="background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px"><option value="enc">cifrar</option><option value="dec">decifrar</option></select>
         <button onclick="vigenere()" style="flex:1;min-width:100px;background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔡 Vigenère</button>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="md5Gen()" style="flex:1;min-width:90px;background:#2a001a;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🧬 MD5</button>
+        <select id="ccx-sha" style="background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px"><option>SHA-256</option><option>SHA-1</option><option>SHA-384</option><option>SHA-512</option></select>
+        <button onclick="shaGen()" style="flex:1;min-width:100px;background:#002a26;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔢 SHA digest</button>
+        <select id="ccx-b32" style="background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px"><option value="enc">codificar</option><option value="dec">decodificar</option></select>
+        <button onclick="b32Gen()" style="flex:1;min-width:110px;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔤 Base32 (RFC 4648)</button>
+      </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
 
@@ -9505,9 +9512,7 @@ async function ccBake() {
       } else if (op === 'magic') {
         val = 'Detectado: ' + (val.match(/^[A-Za-z0-9+/]+=*$/) ? 'Base64' : val.match(/^[0-9a-f]+$/i) ? 'Hex' : val.match(/^.{32}$/) ? 'MD5 hash' : 'Texto simples') + '\nValor: ' + val.slice(0,80);
       } else if (op === 'md5') {
-        var enc = new TextEncoder().encode(val);
-        var buf = await crypto.subtle.digest('SHA-1', enc);
-        val = '[MD5-sim] ' + Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0');}).join('').slice(0,32);
+        val = _md5(new TextEncoder().encode(val));
       } else if (op === 'sha1') {
         var enc = new TextEncoder().encode(val);
         var buf = await crypto.subtle.digest('SHA-1', enc);
@@ -11640,6 +11645,103 @@ function vigenere() {
   }
   function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
   out.innerHTML = '<span class="t-ok">Vigenère (' + (mode === 'dec' ? 'decifrar' : 'cifrar') + ') · chave "' + E(key) + '"</span>\n\n<span style="color:#c678dd;word-break:break-all">' + E(res) + '</span>\n';
+}
+
+// MD5 real do zero (RFC 1321). MD5("abc")=900150983cd24fb0d6963f7d28e17f72, MD5("")=d41d8cd98f00b204e9800998ecf8427e.
+function _md5(bytes) {
+  function rol(x, c) { return (x << c) | (x >>> (32 - c)); }
+  function add(a, b) { return (a + b) & 0xffffffff; }
+  var S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,
+           5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+           4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,
+           6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  var K = [];
+  for (var i = 0; i < 64; i++) K[i] = (Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296)) & 0xffffffff;
+  var msg = Array.prototype.slice.call(bytes);
+  var origLenBits = msg.length * 8;
+  msg.push(0x80);
+  while (msg.length % 64 !== 56) msg.push(0);
+  for (var b = 0; b < 4; b++) msg.push((origLenBits >>> (8 * b)) & 0xff);  // low 32 bits (LE)
+  for (var hb = 0; hb < 4; hb++) msg.push(0);  // high 32 bits ~0 for our input sizes
+  var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  for (var off = 0; off < msg.length; off += 64) {
+    var M = [];
+    for (var j = 0; j < 16; j++) {
+      M[j] = msg[off + j*4] | (msg[off + j*4 + 1] << 8) | (msg[off + j*4 + 2] << 16) | (msg[off + j*4 + 3] << 24);
+    }
+    var A = a0, B = b0, C = c0, D = d0;
+    for (var k = 0; k < 64; k++) {
+      var F, g;
+      if (k < 16) { F = (B & C) | (~B & D); g = k; }
+      else if (k < 32) { F = (D & B) | (~D & C); g = (5*k + 1) % 16; }
+      else if (k < 48) { F = B ^ C ^ D; g = (3*k + 5) % 16; }
+      else { F = C ^ (B | ~D); g = (7*k) % 16; }
+      F = add(add(add(F, A), K[k]), M[g]);
+      A = D; D = C; C = B; B = add(B, rol(F, S[k]));
+    }
+    a0 = add(a0, A); b0 = add(b0, B); c0 = add(c0, C); d0 = add(d0, D);
+  }
+  function le(x) { var s = ''; for (var i = 0; i < 4; i++) s += ((x >>> (8*i)) & 0xff).toString(16).padStart(2, '0'); return s; }
+  return le(a0) + le(b0) + le(c0) + le(d0);
+}
+
+// Base32 encode RFC 4648 (reusa _b32decode para decodificar). base32("foobar")=MZXW6YTBOI======.
+function _b32encode(bytes) {
+  var alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', out = '', bits = 0, val = 0;
+  for (var i = 0; i < bytes.length; i++) {
+    val = (val << 8) | bytes[i]; bits += 8;
+    while (bits >= 5) { out += alpha[(val >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits > 0) out += alpha[(val << (5 - bits)) & 31];
+  while (out.length % 8 !== 0) out += '=';
+  return out;
+}
+
+function _ccxEsc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// MD5 real sobre #ccx-in.
+function md5Gen() {
+  var out = document.getElementById('ccx-out');
+  var enc = new TextEncoder().encode(document.getElementById('ccx-in').value || '');
+  var h = _md5(enc);
+  var ok = (h === '900150983cd24fb0d6963f7d28e17f72' && (document.getElementById('ccx-in').value || '') === 'abc');
+  out.innerHTML = '<span class="t-ok">MD5 (RFC 1321, real)</span>\n\n<span style="color:#e06c75;word-break:break-all">' + h + '</span>\n\n'
+    + '<span class="t-dim">' + enc.length + ' byte(s)' + (ok ? ' · vetor "abc" confere ✓' : '') + '</span>';
+}
+
+// SHA digest (SHA-1/256/384/512) via WebCrypto sobre #ccx-in.
+async function shaGen() {
+  var out = document.getElementById('ccx-out');
+  var algo = document.getElementById('ccx-sha').value;
+  var inp = document.getElementById('ccx-in').value || '';
+  var enc = new TextEncoder().encode(inp);
+  var buf = await crypto.subtle.digest(algo, enc);
+  var h = Array.from(new Uint8Array(buf)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+  var vec = { 'SHA-256':'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'SHA-1':'a9993e364706816aba3e25717850c26c9cd0d89d' };
+  var ok = (inp === 'abc' && vec[algo] && h === vec[algo]);
+  out.innerHTML = '<span class="t-ok">' + algo + ' (WebCrypto, real)</span>\n\n<span style="color:#4ec9b0;word-break:break-all">' + h + '</span>\n\n'
+    + '<span class="t-dim">' + enc.length + ' byte(s)' + (ok ? ' · vetor "abc" confere ✓' : '') + '</span>';
+}
+
+// Base32 RFC 4648 encode/decode sobre #ccx-in.
+function b32Gen() {
+  var out = document.getElementById('ccx-out');
+  var mode = document.getElementById('ccx-b32').value;
+  var inp = document.getElementById('ccx-in').value || '';
+  if (mode === 'enc') {
+    var enc = new TextEncoder().encode(inp);
+    var r = _b32encode(enc);
+    var ok = (inp === 'foobar' && r === 'MZXW6YTBOI======');
+    out.innerHTML = '<span class="t-ok">Base32 codificar (RFC 4648)</span>\n\n<span style="color:#e5c07b;word-break:break-all">' + r + '</span>\n\n'
+      + '<span class="t-dim">' + enc.length + ' byte(s)' + (ok ? ' · vetor "foobar" confere ✓' : '') + '</span>';
+  } else {
+    var bytes = _b32decode(inp);
+    var txt; try { txt = new TextDecoder('utf-8', {fatal:false}).decode(bytes); } catch (e) { txt = ''; }
+    var hex = Array.from(bytes).map(function(x){return x.toString(16).padStart(2,'0');}).join('');
+    out.innerHTML = '<span class="t-ok">Base32 decodificar (RFC 4648)</span>\n\n'
+      + '<span style="color:#e5c07b;word-break:break-all">' + _ccxEsc(txt) + '</span>\n\n'
+      + '<span class="t-dim">hex: ' + hex + ' · ' + bytes.length + ' byte(s)</span>';
+  }
 }
 
 // ============================================================
