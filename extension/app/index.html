@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='0865a14';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='3f35526';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4123,7 +4123,7 @@ skynet</textarea>
         </div>
         <div>
           <h3 style="color:#98c379;margin-bottom:8px">📝 Crunch / CeWL</h3>
-          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">CeWL — URL para wordlist:</div>
+          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">CeWL — URL (mesma origem/CORS) ou cole um texto:</div>
           <input id="cewl-url" value="http://almayer.local/wiki" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
           <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Crunch — padrão (charset):</div>
           <input id="crunch-pattern" value="?l?l?d?d?s" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
@@ -4877,7 +4877,7 @@ marines!</textarea>
         <div>
           <h3 style="color:#f0a000;margin-bottom:8px">🔗 ROPgadget</h3>
           <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Buscar gadgets:</div>
-          <input id="rop-search" value="pop rdi" placeholder="ex: pop rdi ; ret" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="rop-search" value="pop rdi" placeholder="gadget · ou 'cyclic 200' · ou 'offset 0x6161616c'" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
           <div style="display:flex;gap:6px;margin-bottom:6px">
             <button onclick="ropRun('search')" style="flex:1;background:#2a1a00;border:1px solid #f0a000;color:#f0a000;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🔍 Search</button>
             <button onclick="ropRun('chain')" style="flex:1;background:#2a1a00;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🔗 Build Chain</button>
@@ -9501,35 +9501,86 @@ function hydraRun() {
     }, 1500);
   }
 }
+// CeWL — extração REAL de palavras (roda no navegador, sobre a entrada do usuário).
+// Se o campo contém texto, extrai dele; se é uma URL de mesma origem/CORS, faz fetch real;
+// senão cai no corpus local do site (rotulado). Gera wordlist baixável de verdade.
 function cewlRun() {
-  var url = document.getElementById('cewl-url').value;
+  var raw = (document.getElementById('cewl-url').value || '').trim();
   var out = document.getElementById('pwd-output');
-  var words = [];
-  WIKI_DB.articles.forEach(function(a) {
-    if (a.title) a.title.split(/\s+/).forEach(function(w) { if (w.length > 3) words.push(w.toLowerCase()); });
-  });
-  words = [...new Set(words)];
-  out.innerHTML = '<span class="t-dim">cewl ' + url + ' -d 3 -m 4 -w wordlist.txt</span>\n\n';
-  out.innerHTML += '<span class="t-warn">CeWL 6.1 (Max Spencer) Robin Wood (robin@digi.ninja)</span>\n\n';
-  out.innerHTML += '<span class="t-dim">Found ' + words.length + ' palavras únicas</span>\n\n';
-  words.forEach(function(w) { out.innerHTML += '<span style="color:#abb2bf">' + w + '</span>\n'; });
-}
-function crunchRun() {
-  var pat = document.getElementById('crunch-pattern').value;
-  var out = document.getElementById('pwd-output');
-  out.innerHTML = '<span class="t-dim">crunch 8 8 -t ' + pat + ' -o wordlist.txt</span>\n\n';
-  out.innerHTML += '<span class="t-warn">Crunch will now generate the following amount of data...</span>\n';
-  var sample = [];
-  var chars = {l:'abcdefghijklmnopqrstuvwxyz',u:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',d:'0123456789',s:'!@#$%^&*'};
-  for (var i = 0; i < 20; i++) {
-    var word = pat.replace(/\?[luds]/g, function(m) {
-      var set = chars[m[1]] || m[1];
-      return set[Math.floor(Math.random()*set.length)];
-    });
-    sample.push(word);
-    out.innerHTML += '<span style="color:#abb2bf">' + word + '</span>\n';
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function render(text, src) {
+    var clean = text
+      .replace(/<script[\s\S]*?<\/script>/gi,' ').replace(/<style[\s\S]*?<\/style>/gi,' ')
+      .replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/gi,' ');
+    var toks = clean.toLowerCase().match(/[a-zà-ÿ0-9][a-zà-ÿ0-9'_-]{2,}/gi) || [];
+    var freq = {};
+    toks.forEach(function(w){ if (w.length > 3) freq[w] = (freq[w]||0) + 1; });
+    var list = Object.keys(freq).sort(function(a,b){ return freq[b]-freq[a] || a.localeCompare(b); });
+    out.innerHTML  = '<span class="t-dim">cewl ' + E(raw) + ' -d 2 -m 4 -w wordlist.txt</span>\n\n';
+    out.innerHTML += '<span class="t-warn">CeWL — extração real no navegador (' + E(src) + ')</span>\n';
+    out.innerHTML += '<span class="t-dim">' + list.length + ' palavras únicas (≥4 car.) de ' + toks.length + ' tokens</span>\n\n';
+    list.slice(0,120).forEach(function(w){ out.innerHTML += '<span style="color:#abb2bf">' + E(w) + '</span> <span class="t-dim">(' + freq[w] + ')</span>\n'; });
+    if (list.length > 120) out.innerHTML += '<span class="t-dim">... +' + (list.length-120) + ' palavras</span>\n';
+    try {
+      var blob = new Blob([list.join('\n')+'\n'], {type:'text/plain'});
+      out.innerHTML += '\n<a href="' + URL.createObjectURL(blob) + '" download="wordlist.txt" style="color:#98c379;text-decoration:underline">⬇ baixar wordlist.txt (' + list.length + ' palavras)</a>\n';
+    } catch(e){}
   }
-  out.innerHTML += '\n<span class="t-dim">... (amostra de 20 / ~1M total)</span>\n';
+  function corpus(reason) {
+    var text = (WIKI_DB.articles || []).map(function(a){
+      return [a.title, a.body, a.content, a.text, a.summary].filter(Boolean).join(' ');
+    }).join(' ');
+    render(text, 'corpus local do site — ' + reason);
+  }
+  var isUrl = /^https?:\/\/\S+$/i.test(raw);
+  if (raw && !isUrl) { render(raw, 'texto fornecido'); return; }
+  if (!raw) { corpus('campo vazio'); return; }
+  out.innerHTML = '<span class="t-dim">cewl ' + E(raw) + ' ...</span>\n<span class="t-warn">Buscando conteúdo (fetch real)...</span>\n';
+  var done = false, timer = setTimeout(function(){ if(done) return; done=true; corpus('timeout de rede'); }, 6000);
+  try {
+    fetch(raw, {mode:'cors'})
+      .then(function(r){ return r.text(); })
+      .then(function(t){ if(done) return; done=true; clearTimeout(timer); render(t, 'fetch ' + raw); })
+      .catch(function(){ if(done) return; done=true; clearTimeout(timer); corpus('rede/CORS bloqueado'); });
+  } catch(e){ if(!done){ done=true; clearTimeout(timer); corpus('fetch indisponível'); } }
+}
+// Crunch — gerador de wordlist REAL (combinação exaustiva, ordem lexicográfica, download .txt).
+// Padrão: ?l minúsculas ?u maiúsculas ?d dígitos ?s símbolos ?a tudo — demais caracteres são literais.
+function crunchRun() {
+  var pat = (document.getElementById('crunch-pattern').value || '').trim();
+  var out = document.getElementById('pwd-output');
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var sets = {
+    l:'abcdefghijklmnopqrstuvwxyz', u:'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    d:'0123456789', s:'!@#$%^&*',
+    a:'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+  };
+  var slots = [], i = 0;
+  while (i < pat.length) {
+    if (pat[i] === '?' && i+1 < pat.length) { slots.push(sets[pat[i+1]] || pat[i+1]); i += 2; }
+    else { slots.push(pat[i]); i += 1; }
+  }
+  if (!slots.length) { out.innerHTML = '<span class="t-err">Padrão vazio. Use ?l ?u ?d ?s ?a ou literais (ex: ?l?l?d?d?s).</span>'; return; }
+  var total = 1, overflow = false;
+  for (var k = 0; k < slots.length; k++) { total *= slots[k].length; if (total > 1e15) { overflow = true; break; } }
+  var CAP = 200000;
+  var genCount = overflow ? CAP : Math.min(total, CAP);
+  var words = [], idx = new Array(slots.length).fill(0);
+  for (var n = 0; n < genCount; n++) {
+    var w = '';
+    for (var p = 0; p < slots.length; p++) w += slots[p][idx[p]];
+    words.push(w);
+    for (var q = slots.length-1; q >= 0; q--) { if (++idx[q] < slots[q].length) break; idx[q] = 0; }
+  }
+  out.innerHTML  = '<span class="t-dim">crunch ' + slots.length + ' ' + slots.length + ' -t ' + E(pat) + ' -o wordlist.txt</span>\n\n';
+  out.innerHTML += '<span class="t-warn">Crunch — motor real no navegador</span>\n';
+  out.innerHTML += '<span class="t-dim">Combinações totais: ' + (overflow ? '> 1 quatrilhão' : total.toLocaleString('pt-BR')) + '</span>\n\n';
+  words.slice(0,20).forEach(function(w){ out.innerHTML += '<span style="color:#abb2bf">' + E(w) + '</span>\n'; });
+  if (words.length > 20) out.innerHTML += '<span class="t-dim">... ' + words.length.toLocaleString('pt-BR') + ' geradas' + ((overflow || total > CAP) ? ' (truncado em ' + CAP.toLocaleString('pt-BR') + ')' : '') + '</span>\n';
+  try {
+    var blob = new Blob([words.join('\n')+'\n'], {type:'text/plain'});
+    out.innerHTML += '\n<a href="' + URL.createObjectURL(blob) + '" download="wordlist.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar wordlist.txt (' + words.length.toLocaleString('pt-BR') + ' linhas)</a>\n';
+  } catch(e){}
 }
 
 // ============================================================
@@ -11133,9 +11184,55 @@ function pwnRun(mode) {
     out.innerHTML += '<span style="color:#abb2bf">   0x00400100 &lt;+0&gt;:   push   rbp\n   0x00400101 &lt;+1&gt;:   mov    rbp,rsp\n   0x00400104 &lt;+4&gt;:   sub    rsp,0x50\n   0x00400108 &lt;+8&gt;:   lea    rax,[rbp-0x40]\n   0x0040010c &lt;+12&gt;:  mov    rdi,rax\n   0x0040010f &lt;+15&gt;:  call   0x401030 &lt;gets@plt&gt;   ← VULN!</span>\n';
   }
 }
+// De Bruijn B(k,n) como índices — base do pwntools cyclic.
+function _deBruijn(k, n) {
+  var a = new Array(k*n).fill(0), seq = [];
+  (function db(t, p) {
+    if (t > n) { if (n % p === 0) for (var j = 1; j <= p; j++) seq.push(a[j]); }
+    else { a[t] = a[t-p]; db(t+1, p); for (var j = a[t-p]+1; j < k; j++) { a[t] = j; db(t+1, t); } }
+  })(1, 1);
+  return seq;
+}
+function _cyclic(length, alphabet) {
+  alphabet = alphabet || 'abcdefghijklmnopqrstuvwxyz';
+  var seq = _deBruijn(alphabet.length, 4), s = '';
+  for (var i = 0; i < seq.length && s.length < length; i++) s += alphabet[seq[i]];
+  return s.slice(0, length);
+}
+function _cyclicFind(sub, alphabet) {
+  alphabet = alphabet || 'abcdefghijklmnopqrstuvwxyz';
+  if (/^0x[0-9a-f]+$/i.test(sub)) {           // valor de registrador little-endian → bytes
+    var hex = sub.slice(2); if (hex.length % 2) hex = '0' + hex;
+    var bytes = []; for (var i = 0; i < hex.length; i += 2) bytes.push(parseInt(hex.substr(i,2),16));
+    bytes.reverse(); sub = bytes.map(function(b){ return String.fromCharCode(b); }).join('');
+  }
+  var full = _cyclic(alphabet.length*alphabet.length*alphabet.length*alphabet.length, alphabet);
+  return full.indexOf(sub.slice(0,4));
+}
 function ropRun(mode) {
-  var search = document.getElementById('rop-search').value;
+  var search = (document.getElementById('rop-search').value || '').trim();
   var out = document.getElementById('binexp-output');
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  // pwntools cyclic — geração/busca REAL de padrão (overflow de buffer).
+  var mc = search.match(/^cyclic\s+(\d+)$/i);
+  var mf = search.match(/^(?:find|offset)\s+(\S+)$/i);
+  if (mode === 'search' && mc) {
+    var len = Math.min(parseInt(mc[1],10)||0, 26*26*26*26);
+    var pat = _cyclic(len);
+    out.innerHTML  = '<span class="t-dim">python3 -c "from pwn import *; print(cyclic(' + len + '))"</span>\n\n';
+    out.innerHTML += '<span class="t-warn">pwntools cyclic — padrão real (De Bruijn, n=4):</span>\n\n';
+    out.innerHTML += '<span style="color:#abb2bf">' + E(pat) + '</span>\n\n';
+    out.innerHTML += '<span class="t-ok">Comprimento: ' + pat.length + '. Rode o alvo com esse padrão, pegue o valor de EIP/RIP e use "offset 0x...".</span>\n';
+    return;
+  }
+  if (mode === 'search' && mf) {
+    var off = _cyclicFind(mf[1]);
+    out.innerHTML  = '<span class="t-dim">python3 -c "from pwn import *; print(cyclic_find(' + E(mf[1]) + '))"</span>\n\n';
+    if (off < 0) { out.innerHTML += '<span class="t-err">Subsequência não encontrada no padrão cyclic padrão (a-z, n=4).</span>\n'; return; }
+    out.innerHTML += '<span class="t-ok">Offset real até o controle: ' + off + ' bytes</span>\n';
+    out.innerHTML += '<span class="t-dim">payload = b"A"*' + off + ' + p64(endereço_alvo)</span>\n';
+    return;
+  }
   if (mode === 'search') {
     out.innerHTML = '<span class="t-dim">ROPgadget --binary ares_core.elf --string "' + search + '"</span>\n\n';
     var matches = ropGadgets.filter(function(g){ return !search || g.gadget.toLowerCase().includes(search.toLowerCase()); });
