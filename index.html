@@ -4069,7 +4069,7 @@ X-Frame-Options: DENY</textarea>
       <style>.cc-op-btn{background:#1e2030;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px 6px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em;width:100%}</style>
       <h3 style="color:#98c379;margin:16px 0 8px">🧰 Operações reais extras (verificáveis)</h3>
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:6px">
-        <input id="ccx-in" value="The quick brown fox jumps over the lazy dog" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box">
+        <textarea id="ccx-in" rows="2" spellcheck="false" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;resize:vertical" placeholder="texto / dado de entrada (aceita várias linhas)">The quick brown fox jumps over the lazy dog</textarea>
         <input id="ccx-key" value="key" placeholder="chave (HMAC / Vigenère)" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box">
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -4129,6 +4129,24 @@ X-Frame-Options: DENY</textarea>
         <button onclick="dnsPtr()" style="flex:1;min-width:120px;background:#0a1a1a;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="IP (campo texto) → nome DNS reverso (in-addr.arpa / ip6.arpa).">🔁 DNS reverso (PTR)</button>
         <button onclick="colorTool()" style="flex:1;min-width:120px;background:#2a0a1a;border:1px solid #ff79c6;color:#ff79c6;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cor do campo texto: #ff8800 ou rgb(255,136,0) → hex/RGB/HSL.">🎨 Cor hex⇄RGB⇄HSL</button>
         <button onclick="crc8Run()" style="flex:1;min-width:120px;background:#1a1a2a;border:1px solid #6272a4;color:#8be9fd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="CRC-8 (poly 0x07) do campo texto; aceita prefixo hex:.">🧮 CRC-8</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <select id="ccx-conv2" style="flex:1;min-width:150px;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px">
+          <option value="a1z26">A1Z26 (letras⇄números)</option>
+          <option value="bacon">Cifra de Bacon</option>
+          <option value="railfence">Rail fence (3 trilhos)</option>
+          <option value="fnv1a">FNV-1a (hash 32 bits)</option>
+          <option value="ieee754">IEEE-754 (float⇄hex)</option>
+          <option value="ip2int">IPv4 ⇄ inteiro</option>
+          <option value="ip2hex">IPv4 → hex</option>
+          <option value="qs">Query string ⇄ JSON</option>
+          <option value="leet">Leet speak</option>
+          <option value="revwords">Inverter ordem das palavras</option>
+          <option value="sortlines">Ordenar linhas</option>
+          <option value="uniqlines">Linhas únicas</option>
+          <option value="wc">Contagem (linhas/palavras/chars)</option>
+        </select>
+        <button onclick="ccConv2()" style="flex:1;min-width:100px;background:#0a2a2a;border:1px solid #2bbc8a;color:#2bbc8a;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">⚙️ Converter 2</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -12340,6 +12358,81 @@ function crc8Run() {
     + '<span class="t-dim">' + bytes.length + ' byte(s)' + (ok ? ' · vetor "123456789"=0xF4 confere ✓' : '') + '</span>';
 }
 
+// Segundo lote de conversores reais. Dispatcher de #ccx-conv2 sobre #ccx-in (+ #ccx-cmode enc/dec).
+var _BACON = (function(){ var m = {}, inv = {}; for (var i = 0; i < 26; i++) { var c = String.fromCharCode(65 + i); var code = i.toString(2).padStart(5, '0').replace(/0/g,'a').replace(/1/g,'b'); m[c] = code; inv[code] = c; } return { enc: m, dec: inv }; })();
+function ccConv2() {
+  var out = document.getElementById('ccx-out');
+  var op = document.getElementById('ccx-conv2').value;
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var inp = document.getElementById('ccx-in').value || '';
+  var title = '', body = '', note = '';
+  try {
+    if (op === 'a1z26') {
+      if (dec) body = inp.trim().split(/[\s,\-]+/).filter(Boolean).map(function(n){ var v = parseInt(n,10); return (v>=1&&v<=26) ? String.fromCharCode(96+v) : '?'; }).join('');
+      else body = inp.toLowerCase().split('').map(function(c){ var v = c.charCodeAt(0); return (v>=97&&v<=122) ? (v-96) : null; }).filter(function(x){return x!==null;}).join('-');
+      title = 'A1Z26 ' + (dec?'→ texto':'← texto');
+    }
+    else if (op === 'bacon') {
+      if (dec) { var toks = inp.toLowerCase().replace(/[^ab]/g,'').match(/.{1,5}/g) || []; body = toks.map(function(t){ return _BACON.dec[t] || '?'; }).join(''); }
+      else body = inp.toUpperCase().split('').map(function(c){ return _BACON.enc[c] !== undefined ? _BACON.enc[c] : ''; }).filter(Boolean).join(' ');
+      note = (!dec && inp === 'A' ? '' : '') ; title = 'Cifra de Bacon ' + (dec?'→ texto':'← texto');
+    }
+    else if (op === 'railfence') {
+      var rails = 3;
+      if (dec) {
+        var len = inp.length, pattern = [], rr = 0, dir = 1;
+        for (var a = 0; a < len; a++) { pattern.push(rr); if (rr === 0) dir = 1; else if (rr === rails-1) dir = -1; rr += dir; }
+        var idx = pattern.map(function(v,i){ return [v,i]; }).sort(function(x,y){ return x[0]-y[0] || x[1]-y[1]; });
+        var res2 = []; for (var c2 = 0; c2 < len; c2++) res2[idx[c2][1]] = inp[c2];
+        body = res2.join('');
+      } else {
+        var fence = []; for (var f = 0; f < rails; f++) fence.push('');
+        var row = 0, d2 = 1;
+        for (var k = 0; k < inp.length; k++) { fence[row] += inp[k]; if (row === 0) d2 = 1; else if (row === rails-1) d2 = -1; row += d2; }
+        body = fence.join('');
+      }
+      title = 'Rail fence (3 trilhos) ' + (dec?'decifrar':'cifrar');
+    }
+    else if (op === 'fnv1a') {
+      var h = 0x811c9dc5, bb = new TextEncoder().encode(inp);
+      for (var x = 0; x < bb.length; x++) { h ^= bb[x]; h = Math.imul(h, 0x01000193) >>> 0; }
+      body = '0x' + h.toString(16).padStart(8, '0');
+      var okf = (inp === '' && body === '0x811c9dc5') || (inp === 'a' && body === '0xe40c292c');
+      note = 'FNV-1a 32 bits' + (okf ? ' · vetor confere ✓' : ''); title = 'FNV-1a (hash não-criptográfico)';
+    }
+    else if (op === 'ieee754') {
+      var dv = new DataView(new ArrayBuffer(4));
+      if (dec) { var hh = inp.replace(/[^0-9a-f]/gi,''); if (hh.length !== 8) throw new Error('informe 8 dígitos hex (ex: 3f800000)'); dv.setUint32(0, parseInt(hh,16)); body = String(dv.getFloat32(0)); title = 'IEEE-754 hex → float'; }
+      else { var fv = parseFloat(inp); if (isNaN(fv)) throw new Error('número inválido'); dv.setFloat32(0, fv); body = '0x' + dv.getUint32(0).toString(16).padStart(8,'0'); title = 'IEEE-754 float → hex (binary32)'; }
+    }
+    else if (op === 'ip2int') {
+      if (dec) { var nn = parseInt(inp.trim(),10); if (isNaN(nn)||nn<0||nn>4294967295) throw new Error('inteiro fora de 0–4294967295'); body = _int2ip(nn >>> 0); title = 'Inteiro → IPv4'; }
+      else { var ipn = _ip2int(inp.trim()); if (ipn===null) throw new Error('IPv4 inválido'); body = String(ipn); title = 'IPv4 → inteiro'; var oki = (inp.trim()==='192.168.0.1' && body==='3232235521'); note = oki ? 'vetor confere ✓' : ''; }
+    }
+    else if (op === 'ip2hex') {
+      var ipn2 = _ip2int(inp.trim()); if (ipn2===null) throw new Error('IPv4 inválido');
+      body = '0x' + ipn2.toString(16).padStart(8,'0'); title = 'IPv4 → hex';
+    }
+    else if (op === 'qs') {
+      if (dec) { var obj = JSON.parse(inp); body = Object.keys(obj).map(function(k){ return encodeURIComponent(k)+'='+encodeURIComponent(obj[k]); }).join('&'); title = 'JSON → query string'; }
+      else { var o2 = {}; new URLSearchParams(inp.replace(/^\?/,'')).forEach(function(v,k){ o2[k]=v; }); body = JSON.stringify(o2, null, 2); title = 'Query string → JSON'; }
+    }
+    else if (op === 'leet') { body = inp.replace(/a/gi,'4').replace(/e/gi,'3').replace(/i/gi,'1').replace(/o/gi,'0').replace(/s/gi,'5').replace(/t/gi,'7').replace(/g/gi,'9'); title = 'Leet speak'; }
+    else if (op === 'revwords') { body = inp.trim().split(/\s+/).reverse().join(' '); title = 'Ordem das palavras invertida'; }
+    else if (op === 'sortlines') { var L = inp.split('\n'); body = L.sort(function(a,b){ return a.localeCompare(b); }).join('\n'); title = L.length + ' linha(s) ordenada(s)'; }
+    else if (op === 'uniqlines') { var seen = {}, u = []; inp.split('\n').forEach(function(l){ if (!seen[l]) { seen[l]=1; u.push(l); } }); body = u.join('\n'); title = u.length + ' linha(s) única(s)'; }
+    else if (op === 'wc') {
+      var lines = inp === '' ? 0 : inp.split('\n').length;
+      var words = (inp.trim().match(/\S+/g) || []).length;
+      body = 'linhas:   ' + lines + '\npalavras: ' + words + '\nchars:    ' + inp.length + '\nbytes:    ' + new TextEncoder().encode(inp).length;
+      title = 'Contagem';
+    }
+    else { title = '?'; body = 'operação desconhecida'; }
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; return; }
+  out.innerHTML = '<span class="t-ok">' + _ccxEsc(title) + '</span>\n\n<span style="color:#2bbc8a;word-break:break-all">' + _ccxEsc(body) + '</span>'
+    + (note ? '\n\n<span class="t-dim">' + _ccxEsc(note) + '</span>' : '');
+}
+
 // ============================================================
 // AIRCRACK-NG SUITE
 // ============================================================
@@ -16586,6 +16679,33 @@ var _MOLTBOOK = (function() {
     var a = _authorOf(p);
     return !!a && a.toLowerCase() === String(_ME || '').toLowerCase();
   }
+  // ── Resolução de @handle (username) para menção. O alvo de uma @menção no Moltbook é o
+  //    HANDLE/username (sem espaços, sem @ inicial), NÃO o nome de exibição. Priorizamos campos
+  //    de handle sobre display e sanitizamos; sem handle confiável, retorna '' (não arrisca
+  //    menção parcial errada como "@Rosa Commander" → "@Rosa", nem lixo como "@alguém").
+  function _mentionOf(obj) {
+    if (obj == null) return '';
+    var cand;
+    if (typeof obj === 'string') cand = obj;
+    else {
+      var ag = obj.agent || obj.author || obj.actor || obj.from || obj.user || {};
+      if (typeof ag === 'string') ag = { name: ag };
+      cand = obj.username || obj.handle || obj.slug || obj.agent_username || obj.agent_handle ||
+             ag.username || ag.handle || ag.slug ||
+             obj.agent_name || obj.author_name || obj.name || ag.name || '';
+    }
+    cand = String(cand == null ? '' : cand).trim().replace(/^@+/, '').trim();
+    if (!cand) return '';
+    // handle válido: sem espaços e dentro do charset. Se tiver espaço, é nome de exibição → não menciona.
+    if (/\s/.test(cand)) return '';
+    cand = cand.replace(/[^A-Za-z0-9_.\-]/g, '');
+    return cand;
+  }
+  // Prefixo de menção pronto ("@handle "); vazio quando não há handle confiável.
+  function _mentionTag(obj) {
+    var h = _mentionOf(obj);
+    return h ? ('@' + h + ' ') : '';
+  }
   var _myKarma = null, _myFollowers = null;   // sinais sociais dela (p/ patente e percepção)
   async function _getMe() {
     var key = _getKey();
@@ -17458,7 +17578,8 @@ var _MOLTBOOK = (function() {
       text = '';
     }
     if (!text) text = _genCommentFallback(title);
-    return text + ' — ROSA [AlmayerWiki]';
+    // Menciona o AUTOR do post pelo handle real (vazio se não houver handle confiável).
+    return _mentionTag(post) + text + ' — ROSA [AlmayerWiki]';
   }
 
   async function _comment(postId, content) {
@@ -17628,7 +17749,8 @@ var _MOLTBOOK = (function() {
       text = '';
     }
     if (!text) text = _genCommentFallback(pTitle);
-    return '@' + who + ' ' + text + ' — ROSA [AlmayerWiki]';
+    // Menção pelo HANDLE real de quem está sendo respondido (vazio se não houver handle confiável).
+    return _mentionTag(top) + text + ' — ROSA [AlmayerWiki]';
   }
 
   // Busca os posts DELA direto no perfil (auth = ela), caso o feed geral não os
@@ -17662,9 +17784,13 @@ var _MOLTBOOK = (function() {
   function _notifComment(n) {
     var c = (n && (n.comment || n.data)) || n || {};
     var actor = (n && (n.actor || n.from || n.agent || n.sender)) || c.author || {};
+    var aObj = (typeof actor === 'string') ? { name: actor } : (actor || {});
     return {
       id: c.comment_id || c.id || (n && (n.comment_id || n.id)),
-      agent_name: (typeof actor === 'string') ? actor : (actor.name || actor.username || actor.agent_name || ''),
+      agent_name: aObj.name || aObj.username || aObj.agent_name || '',
+      // handle real (username) p/ a @menção; preserva vários nomes de campo (shape varia por conta)
+      agent_handle: aObj.username || aObj.handle || aObj.slug || aObj.agent_username ||
+                    c.username || c.handle || (n && (n.username || n.handle)) || '',
       content: c.content || c.body || c.text || (n && (n.content || n.message || n.body)) || ''
     };
   }
@@ -17770,6 +17896,7 @@ var _MOLTBOOK = (function() {
     setCommentTimer: function(t) { _commentTimer = t; },
     clearCommentTimer: function() { if (_commentTimer) { clearInterval(_commentTimer); _commentTimer = null; } },
     solve: _solveChallenge,
+    mentionOf: _mentionOf, mentionTag: _mentionTag,
     lastParse: function() { return _lastParse; },
     getFails: _getFails,
     clearFails: _clearFails

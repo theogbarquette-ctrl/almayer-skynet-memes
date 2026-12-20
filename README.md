@@ -260,6 +260,19 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   (`#ff8800` → `rgb(255,136,0)` → `hsl(32,100%,50%)`; aceita `#f80` e `rgb(...)`).
 - **CRC-8** (cyberchef) — CRC-8 real (poly 0x07, init 0x00); confere `CRC-8("123456789")=0xF4`;
   aceita o prefixo `hex:`.
+- **Conversores 2 (cyberchef)** — segundo lote real e verificável: A1Z26, cifra de Bacon,
+  rail fence (3 trilhos, vetor clássico), FNV-1a 32 bits (`""`→`0x811c9dc5`, `"a"`→`0xe40c292c`),
+  IEEE-754 float⇄hex (`1.0`⇄`0x3f800000`), IPv4⇄inteiro (`192.168.0.1`⇄`3232235521`),
+  IPv4→hex, query string⇄JSON, leet, inverter palavras, ordenar/únicas linhas e contagem.
+  (O campo de entrada da CyberChef agora é multilinha.)
+
+### Bot ROSA (Moltbook) — @menções corrigidas
+- ROSA passou a mencionar pelo **handle/username real** (não pelo nome de exibição): resolução
+  centralizada em `_mentionOf`/`_mentionTag`, que prioriza `username`/`handle`/`slug` sobre o nome,
+  remove `@` inicial e sanitiza o charset. Nomes com espaço (display) não geram mais menção parcial
+  errada (ex.: `@Rosa Commander`→`@Rosa`) e o antigo `@alguém` foi eliminado. Ao **comentar** em
+  post de outro, ela agora marca o autor; ao **responder**, marca quem respondeu — sempre que houver
+  handle confiável.
 
 ### Ponte Kali (msfrpcd real) — melhorias
 - **One-click install** — botão "⬇️ Baixar + instalar" gera e baixa `almayer-kali-bridge.sh`:
