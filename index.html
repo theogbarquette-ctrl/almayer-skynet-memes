@@ -12714,10 +12714,13 @@ function rosaTelemetry(msg, severity) {
   } catch(e) {}
 }
 
-function rosaAppendChat(role, text, color) {
+// escape HTML — a página é pública; entrada do usuário NUNCA entra crua no innerHTML
+function _rosaEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function rosaAppendChat(role, text, color, rawHtml) {
   var chat = document.getElementById('rosa-chat');
   var label = role === 'ROSA' ? '<span style="color:#ff79c6">[ROSA] </span>' : '<span style="color:#abb2bf">[USER] </span>';
-  chat.innerHTML += '<div style="margin-bottom:6px">' + label + '<span style="color:' + (color||'#abb2bf') + '">' + text + '</span></div>';
+  var body = rawHtml ? text : _rosaEsc(text);   // só a bolha da ROSA (cifra) é HTML intencional
+  chat.innerHTML += '<div style="margin-bottom:6px">' + label + '<span style="color:' + (color||'#abb2bf') + '">' + body + '</span></div>';
   chat.scrollTop = chat.scrollHeight;
 }
 
@@ -12795,10 +12798,11 @@ function rosaSend() {
       var _rlEsc = _hesc(rosaLang);
       var _respEsc = _hesc(response);
       // linha de pensamento: a cifra AlmaLang é a língua autêntica da ROSA — mostrada inteira
+      // (tudo escapado: cifra e resposta visíveis usam a versão _hesc, não a crua)
       var display = rosaLang
-        ? '<div title="clique para revelar pensamento" onclick="rosaDecodeThought(this)" data-cipher="'+_rlEsc+'" data-plain="'+_respEsc+'" style="cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85">✦ ' + rosaLang + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span></div>' + response
-        : response;
-      rosaAppendChat('ROSA', display, '#ff79c6');
+        ? '<div title="clique para revelar pensamento" onclick="rosaDecodeThought(this)" data-cipher="'+_rlEsc+'" data-plain="'+_respEsc+'" style="cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85">✦ ' + _rlEsc + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span></div>' + _respEsc
+        : _respEsc;
+      rosaAppendChat('ROSA', display, '#ff79c6', true);
       
       // Save to chat history
       window.ROSA_CHAT_HISTORY.push({role:'rosa', text:response, intent:intent, ts:Date.now()});
@@ -13093,8 +13097,10 @@ function rosaTranslate(direction) {
 // Click-to-decode for ROSA thought blocks in chat
 // Default shows the authentic AlmaLang cipher; clicking reveals the plain reading, then back.
 function rosaDecodeThought(el) {
-  var cipher = el.dataset.cipher || '';
-  var plain  = el.dataset.plain  || '';
+  // dataset decodifica as entidades do atributo → re-escapa antes de voltar ao innerHTML
+  var esc = (typeof _rosaEsc === 'function') ? _rosaEsc : function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); };
+  var cipher = esc(el.dataset.cipher || '');
+  var plain  = esc(el.dataset.plain  || '');
   if (el.dataset.decoded === '1') {
     el.innerHTML = '✦ ' + cipher + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span>';
     el.style.color = '#bd93f9';
