@@ -173,6 +173,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **RC4** (crypto) — cifra de fluxo real (KSA+PRGA), cifrar/decifrar; confere os vetores
   `Key`/`Plaintext` → `BBF316E8D940AF0AD3` e `Wiki`/`pedia` → `1021BF0420`.
 - **ROT-N** (crypto) — mostra os 25 deslocamentos de César e destaca o ROT13.
+- **Request → código** (Burp) — converte a requisição do Proxy (método/URL/headers/body) em `curl`,
+  `fetch` (JS) ou `requests` (Python), com download.
+- **Set-Cookie audit** (Burp) — analisa as flags de um ou mais cookies (Secure, HttpOnly, SameSite,
+  Domain amplo) e aponta os riscos (XSS/CSRF/HTTP puro).
+- **Audit headers** (Burp) — avalia a presença dos security headers numa resposta (CSP, HSTS,
+  nosniff, X-Frame-Options, Referrer/Permissions-Policy), aponta `Server`/`X-Powered-By` e dá nota A–F.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,

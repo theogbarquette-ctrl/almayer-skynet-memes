@@ -3924,6 +3924,26 @@ skynet</textarea>
           <button onclick="burpIntruder()" style="margin-top:6px;width:100%;background:#2a0010;border:1px solid #e06c75;color:#e06c75;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px">💥 Launch Intruder</button>
         </div>
       </div>
+      <h3 style="color:#f0a000;margin:14px 0 8px">🧰 Utilidades HTTP (reais, puro cliente)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <h4 style="color:#569cd6;margin:0 0 6px">➡ Request → código</h4>
+          <div style="font-size:.8em;color:#abb2bf;margin-bottom:4px">usa método/URL/headers/body do Proxy acima</div>
+          <select id="r2c-lang" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px"><option value="curl">curl</option><option value="fetch">JS fetch</option><option value="python">Python requests</option></select>
+          <button onclick="req2code()" style="width:100%;background:#001a2a;border:1px solid #569cd6;color:#569cd6;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">➡ Converter</button>
+        </div>
+        <div>
+          <h4 style="color:#d19a66;margin:0 0 6px">🍪 Set-Cookie audit</h4>
+          <textarea id="cookie-in" rows="2" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;resize:vertical;margin-bottom:4px">session=abc123; Path=/; Domain=.alvo.local</textarea>
+          <button onclick="cookieAudit()" style="width:100%;background:#2a1a00;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🍪 Analisar flags</button>
+        </div>
+        <div>
+          <h4 style="color:#98c379;margin:0 0 6px">🛡 Audit headers</h4>
+          <textarea id="resph-in" rows="2" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;resize:vertical;margin-bottom:4px">Content-Type: text/html
+X-Frame-Options: DENY</textarea>
+          <button onclick="headerAudit()" style="width:100%;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🛡 Avaliar segurança</button>
+        </div>
+      </div>
       <h3 style="color:#f0a000;margin-bottom:8px">📡 Response</h3>
       <div id="burp-response" class="tool-out" style="min-height:160px;white-space:pre-wrap">Aguardando requisição...</div>
     </div>
@@ -10666,6 +10686,97 @@ function rotRun() {
     var mark = n === 13 ? '#c678dd' : '#abb2bf';
     html += '<span class="t-dim">ROT' + String(n).padStart(2,'0') + ':</span> <span style="color:' + mark + '">' + E(rot(inp, n)) + '</span>' + (n === 13 ? '  <span class="t-dim">(ROT13)</span>' : '') + '\n';
   }
+  out.innerHTML = html;
+}
+// ---- Utilidades HTTP reais (request→código / Set-Cookie / headers) ----
+function _esc2(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function _parseHeaderLines(raw) {
+  var map = [];
+  (raw || '').split(/\r?\n/).forEach(function(line){
+    line = line.replace(/^\s*(set-cookie|cookie)\s*:/i, function(m){ return m; });
+    var i = line.indexOf(':'); if (i < 0) return;
+    var k = line.slice(0, i).trim(), v = line.slice(i + 1).trim();
+    if (k) map.push([k, v]);
+  });
+  return map;
+}
+// Converte a requisição do Proxy (método/URL/headers/body) em curl, fetch ou Python requests.
+function req2code() {
+  var out = document.getElementById('burp-response');
+  var method = (document.getElementById('burp-method').value || 'GET').toUpperCase();
+  var url = (document.getElementById('burp-url').value || '').trim();
+  var hdrs = _parseHeaderLines(document.getElementById('burp-headers').value);
+  var body = (document.getElementById('burp-body').value || '').trim();
+  var host = ''; hdrs.forEach(function(h){ if (h[0].toLowerCase() === 'host') host = h[1]; });
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + (host || 'alvo.local') + (url.charAt(0) === '/' ? '' : '/') + url;
+  var hasBody = body && method !== 'GET' && method !== 'HEAD';
+  var lang = document.getElementById('r2c-lang').value, code, fname;
+  if (lang === 'curl') {
+    var L = ["curl -X " + method + " '" + url.replace(/'/g, "'\\''") + "'"];
+    hdrs.forEach(function(h){ if (h[0].toLowerCase() !== 'host') L.push("  -H '" + (h[0] + ': ' + h[1]).replace(/'/g, "'\\''") + "'"); });
+    if (hasBody) L.push("  --data '" + body.replace(/'/g, "'\\''") + "'");
+    code = L.join(' \\\n'); fname = 'request.sh';
+  } else if (lang === 'fetch') {
+    var ho = {}; hdrs.forEach(function(h){ if (h[0].toLowerCase() !== 'host') ho[h[0]] = h[1]; });
+    var opt = { method: method, headers: ho }; if (hasBody) opt.body = body;
+    code = "fetch(" + JSON.stringify(url) + ", " + JSON.stringify(opt, null, 2) + ")\n  .then(r => r.text())\n  .then(console.log);"; fname = 'request.js';
+  } else {
+    var po = {}; hdrs.forEach(function(h){ if (h[0].toLowerCase() !== 'host') po[h[0]] = h[1]; });
+    code = "import requests\n\nr = requests.request(\n    " + JSON.stringify(method) + ", " + JSON.stringify(url) + ",\n    headers=" + JSON.stringify(po) + (hasBody ? ",\n    data=" + JSON.stringify(body) : "") + "\n)\nprint(r.status_code, r.text)"; fname = 'request.py';
+  }
+  var html = '<span class="t-ok">Requisição → ' + lang + '</span>\n<span class="t-dim">' + _esc2(method + ' ' + url) + '</span>\n\n<span style="color:#569cd6">' + _esc2(code) + '</span>\n';
+  try { var b = new Blob([code + '\n'], {type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="'+fname+'" style="color:#4ec9b0;text-decoration:underline">⬇ baixar '+fname+'</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+// Analisa flags de segurança de um ou mais Set-Cookie.
+function cookieAudit() {
+  var out = document.getElementById('burp-response');
+  var raw = (document.getElementById('cookie-in').value || '').trim();
+  if (!raw) { out.innerHTML = '<span class="t-err">Cole um ou mais Set-Cookie (um por linha).</span>'; return; }
+  var html = '<span class="t-ok">Set-Cookie — auditoria de flags</span>\n';
+  raw.split(/\r?\n/).filter(function(l){ return l.trim(); }).forEach(function(line){
+    line = line.replace(/^\s*set-cookie\s*:/i, '').trim();
+    var parts = line.split(';').map(function(s){ return s.trim(); });
+    var nv = parts[0] || '', name = nv.split('=')[0] || '(?)';
+    var attrs = parts.slice(1).map(function(s){ return s.toLowerCase(); });
+    var has = function(a){ return attrs.some(function(x){ return x === a || x.indexOf(a + '=') === 0; }); };
+    var ssRaw = parts.slice(1).filter(function(x){ return /^samesite=/i.test(x); })[0];
+    var ss = ssRaw ? ssRaw.toLowerCase() : null;
+    html += '\n<span class="t-warn">🍪 ' + _esc2(name) + '</span>\n';
+    html += (has('secure') ? '<span class="t-ok">  ✓ Secure</span>\n' : '<span class="t-err">  ✗ Secure ausente — cookie trafega em HTTP puro</span>\n');
+    html += (has('httponly') ? '<span class="t-ok">  ✓ HttpOnly</span>\n' : '<span class="t-err">  ✗ HttpOnly ausente — acessível a JS (roubo via XSS)</span>\n');
+    if (ss) {
+      var v = ss.split('=')[1], vRaw = ssRaw.split('=')[1];
+      html += '<span class="t-ok">  ✓ SameSite=' + _esc2(vRaw) + '</span>\n';
+      if (v === 'none' && !has('secure')) html += '<span class="t-err">    ⚠ SameSite=None exige Secure</span>\n';
+    } else html += '<span class="t-warn">  ⚠ SameSite ausente — risco de CSRF (padrão do browser varia)</span>\n';
+    var dom = parts.filter(function(s){ return /^domain=/i.test(s); })[0];
+    if (dom && /^domain=\./.test(dom.toLowerCase())) html += '<span class="t-warn">  ⚠ ' + _esc2(dom) + ' — escopo amplo (subdomínios)</span>\n';
+  });
+  out.innerHTML = html;
+}
+// Avalia a presença de headers de segurança numa resposta e dá uma nota.
+function headerAudit() {
+  var out = document.getElementById('burp-response');
+  var map = {}; _parseHeaderLines(document.getElementById('resph-in').value).forEach(function(h){ map[h[0].toLowerCase()] = h[1]; });
+  var checks = [
+    ['content-security-policy', 'Content-Security-Policy', 'controla fontes de script/estilo (anti-XSS)'],
+    ['strict-transport-security', 'Strict-Transport-Security', 'força HTTPS (HSTS)'],
+    ['x-content-type-options', 'X-Content-Type-Options', 'impede MIME sniffing (nosniff)'],
+    ['x-frame-options', 'X-Frame-Options', 'anti-clickjacking (ou use CSP frame-ancestors)'],
+    ['referrer-policy', 'Referrer-Policy', 'controla o header Referer'],
+    ['permissions-policy', 'Permissions-Policy', 'restringe APIs do browser']
+  ];
+  var present = 0, html = '<span class="t-ok">Auditoria de security headers</span>\n\n';
+  checks.forEach(function(c){
+    if (map[c[0]] != null) { present++; html += '<span class="t-ok">  ✓ ' + c[1] + ':</span> <span class="t-dim">' + _esc2(map[c[0]]) + '</span>\n'; }
+    else html += '<span class="t-err">  ✗ ' + c[1] + '</span> <span class="t-dim">— ' + c[2] + '</span>\n';
+  });
+  if (map['server']) html += '\n<span class="t-warn">  ⚠ Server: ' + _esc2(map['server']) + ' — expõe versão (reduza o fingerprint)</span>\n';
+  if (map['x-powered-by']) html += '<span class="t-warn">  ⚠ X-Powered-By: ' + _esc2(map['x-powered-by']) + ' — remova</span>\n';
+  var pct = Math.round(present / checks.length * 100);
+  var grade = pct >= 90 ? 'A' : pct >= 70 ? 'B' : pct >= 50 ? 'C' : pct >= 30 ? 'D' : 'F';
+  html += '\n<span class="t-warn">Nota: ' + grade + ' (' + present + '/' + checks.length + ' headers · ' + pct + '%)</span>\n';
   out.innerHTML = html;
 }
 
