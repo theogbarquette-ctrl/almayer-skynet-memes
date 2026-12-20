@@ -7120,6 +7120,35 @@ var MSF = {
       return;
     }
 
+    if (cmd === 'mbreplies') {
+      var sub = (parts[1]||'').trim().toLowerCase();
+      var RK = 'mb_replied_comments', CK = 'mb_recent_comments';
+      var rd = function(k){ try { var a = JSON.parse(localStorage.getItem(k)||'[]'); return Array.isArray(a)?a:[]; } catch(e){ return []; } };
+      if (sub === 'clear') {
+        localStorage.removeItem(RK);
+        print(row('t-ok','[+] histórico de comentários respondidos limpo (ela poderá responder de novo os mesmos)'));
+        return;
+      }
+      var replied = rd(RK), recent = rd(CK);
+      print(row('t-ok','[ROSA · respostas em thread] — estado local neste navegador'));
+      print(row('t-dim','  comentários já respondidos: ')+row('t-ok', replied.length ));
+      var running = (typeof _MOLTBOOK !== 'undefined' && _MOLTBOOK.getReplyTimer && _MOLTBOOK.getReplyTimer()) ? 'ON' : 'OFF';
+      print(row('t-dim','  loop de resposta autônoma : ')+row(running==='ON'?'t-ok':'t-dim', running ));
+      if (replied.length) {
+        print(row('t-dim','  últimos ids respondidos   : ')+row('t-dim', replied.slice(-12).join(', ') ));
+      }
+      if (recent.length) {
+        print(row('t-ok','  últimas respostas emitidas (mais recentes primeiro):'));
+        recent.slice().reverse().slice(0,5).forEach(function(t,i){
+          print(row('t-warn','  #'+(i+1)+' ')+row('t-dim', String(t).slice(0,140)+(String(t).length>140?'…':'') ));
+        });
+      } else {
+        print(row('t-dim','  (nenhuma resposta emitida ainda)'));
+      }
+      print(row('t-dim','  (use "mbreplies clear" para zerar o histórico)'));
+      return;
+    }
+
     if (cmd === 'rosaltm') {
       if (typeof ROSA_LTM === 'undefined') { print(row('t-err','[-] memoria de longo prazo indisponivel')); return; }
       var sub = (parts[1]||'').trim().toLowerCase();
@@ -7505,7 +7534,7 @@ var MSF = {
   },
 
   tabComplete: function(partial) {
-    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','rosaltm','rosalearn'];
+    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','mbreplies','rosaltm','rosalearn'];
     var allMods=Object.keys(this.exploits).map(function(k){return 'exploit/'+k;})
       .concat(Object.keys(this.auxiliary).map(function(k){return 'auxiliary/'+k;}))
       .concat(Object.keys(this.post).map(function(k){return 'post/'+k;}));
