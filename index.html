@@ -4122,6 +4122,28 @@ skynet</textarea>
           <button onclick="keygenRun()" style="width:100%;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🔑 Gerar chave + PEM real</button>
         </div>
       </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <h3 style="color:#c678dd;margin-bottom:8px">🔑 Gerador de senhas</h3>
+          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Tamanho / classes (U=maiús L=minús D=dígito S=símbolo):</div>
+          <input id="pw-len" value="20" style="width:30%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="pw-classes" value="ULDS" style="width:66%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px;margin-left:4%">
+          <label style="font-size:.8em;color:#abb2bf;display:block;margin-bottom:4px"><input type="checkbox" id="pw-noamb" checked> excluir ambíguos (0O1lI|)</label>
+          <button onclick="passGen()" style="width:100%;background:#2a002a;border:1px solid #c678dd;color:#c678dd;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🔑 Gerar senhas</button>
+        </div>
+        <div>
+          <h3 style="color:#4ec9b0;margin-bottom:8px">🎟 Token / API key</h3>
+          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Formato:</div>
+          <select id="tok-fmt" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px"><option value="uuid">UUID v4</option><option value="hex">Hex (32 bytes)</option><option value="b62">Base62 (40 chars)</option><option value="b64">Base64url (32 bytes)</option><option value="api">API key (ak_live_…)</option></select>
+          <button onclick="tokenGen()" style="width:100%;background:#002a26;border:1px solid #4ec9b0;color:#4ec9b0;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🎟 Gerar tokens</button>
+        </div>
+        <div>
+          <h3 style="color:#d19a66;margin-bottom:8px">🆔 ULID</h3>
+          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Quantidade (timestamp + 80 bits CSPRNG):</div>
+          <input id="ulid-n" value="6" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="ulidGen()" style="width:100%;background:#2a1a00;border:1px solid #d19a66;color:#d19a66;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🆔 Gerar ULIDs</button>
+        </div>
+      </div>
       <h3 style="color:#c678dd;margin-bottom:8px;margin-top:12px">📋 Output</h3>
       <div id="pwd-output" class="tool-out" style="min-height:160px;white-space:pre-wrap">Aguardando ataque...</div>
     </div>
@@ -9945,6 +9967,96 @@ async function keygenRun() {
     html += '<span class="t-dim">Confira: openssl pkey -in private.pem -noout -text — e combine com o gerador de CSR acima.</span>\n';
     out.innerHTML = html;
   } catch(e) { out.innerHTML = '<span class="t-err">Erro ao gerar chave: ' + e.message + '</span>'; }
+}
+// Embaralhamento Fisher-Yates com CSPRNG sem viés.
+function _shuffle(arr) {
+  for (var i = arr.length - 1; i > 0; i--) { var j = _randInt(i + 1), t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+  return arr;
+}
+// Gerador de senhas REAL: CSPRNG, garante ≥1 char de cada classe pedida, entropia honesta.
+function passGen() {
+  var out = document.getElementById('pwd-output');
+  var len = Math.max(4, Math.min(128, parseInt(document.getElementById('pw-len').value, 10) || 20));
+  var cls = (document.getElementById('pw-classes').value || 'ULDS').toUpperCase();
+  var noAmb = document.getElementById('pw-noamb').checked;
+  var sets = { U: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', L: 'abcdefghijklmnopqrstuvwxyz', D: '0123456789', S: '!@#$%^&*()-_=+[]{};:,.?/' };
+  var amb = '0O1lI|';
+  var active = [];
+  ['U','L','D','S'].forEach(function(k){
+    if (cls.indexOf(k) >= 0) {
+      var chars = sets[k];
+      if (noAmb) chars = chars.split('').filter(function(c){ return amb.indexOf(c) < 0; }).join('');
+      if (chars) active.push(chars);
+    }
+  });
+  if (!active.length) { out.innerHTML = '<span class="t-err">Escolha ao menos uma classe (U/L/D/S).</span>'; return; }
+  var pool = active.join(''), bits = Math.round(len * Math.log2(pool.length) * 10) / 10;
+  var pws = [], i, k, c;
+  for (i = 0; i < 6; i++) {
+    var ch = [];
+    for (k = 0; k < active.length && ch.length < len; k++) ch.push(active[k][_randInt(active[k].length)]); // ≥1 de cada classe
+    while (ch.length < len) ch.push(pool[_randInt(pool.length)]);
+    pws.push(_shuffle(ch).join(''));
+  }
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">Senhas reais · CSPRNG · pool de ' + pool.length + ' símbolos</span>\n';
+  html += '<span class="t-dim">' + len + ' chars ≈ <b>' + bits + ' bits</b> de entropia · ≥1 char de cada classe</span>\n\n';
+  pws.forEach(function(p){ html += '<span style="color:#c678dd;font-size:1.05em">' + E(p) + '</span>\n'; });
+  try { var b = new Blob([pws.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="senhas.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar senhas.txt</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+// UUID v4 real (randomUUID quando disponível, senão bits de versão/variante na mão).
+function _uuid4() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  var b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  var h = Array.from(b).map(function(x){ return x.toString(16).padStart(2,'0'); }).join('');
+  return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+function _b62(n) {
+  var A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', s = '';
+  for (var i = 0; i < n; i++) s += A[_randInt(62)];
+  return s;
+}
+// Gerador de tokens / API keys REAL (CSPRNG, vários formatos).
+function tokenGen() {
+  var out = document.getElementById('pwd-output');
+  var fmt = document.getElementById('tok-fmt').value, toks = [], i;
+  function hex(nbytes){ return Array.from(crypto.getRandomValues(new Uint8Array(nbytes))).map(function(x){return x.toString(16).padStart(2,'0');}).join(''); }
+  function b64url(nbytes){ var by=crypto.getRandomValues(new Uint8Array(nbytes)),s=''; for(var j=0;j<by.length;j++) s+=String.fromCharCode(by[j]); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+  var label;
+  for (i = 0; i < 8; i++) {
+    if (fmt === 'uuid') { toks.push(_uuid4()); label = 'UUID v4 (RFC 4122)'; }
+    else if (fmt === 'hex') { toks.push(hex(32)); label = 'Hex · 32 bytes (256 bits)'; }
+    else if (fmt === 'b62') { toks.push(_b62(40)); label = 'Base62 · 40 chars (≈238 bits)'; }
+    else if (fmt === 'b64') { toks.push(b64url(32)); label = 'Base64url · 32 bytes (256 bits)'; }
+    else { toks.push('ak_live_' + _b62(32)); label = 'API key · prefixo + 32 chars base62'; }
+  }
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">Tokens reais · CSPRNG · ' + E(label) + '</span>\n\n';
+  toks.forEach(function(t){ html += '<span style="color:#4ec9b0">' + E(t) + '</span>\n'; });
+  try { var b = new Blob([toks.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="tokens.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar tokens.txt</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+// ULID real: 48 bits de timestamp (ms) + 80 bits CSPRNG, Crockford base32 (26 chars).
+var _CROCK = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function _ulidTime(ms) { var s = ''; for (var i = 0; i < 10; i++) { s = _CROCK[ms % 32] + s; ms = Math.floor(ms / 32); } return s; }
+function _ulidDecodeTime(str) { var t = 0; for (var i = 0; i < 10; i++) t = t * 32 + _CROCK.indexOf(str[i]); return t; }
+function ulidGen() {
+  var out = document.getElementById('pwd-output');
+  var n = Math.max(1, Math.min(20, parseInt(document.getElementById('ulid-n').value, 10) || 6));
+  var now = Date.now(), ids = [], i, k;
+  for (i = 0; i < n; i++) {
+    var rnd = ''; for (k = 0; k < 16; k++) rnd += _CROCK[_randInt(32)];
+    ids.push(_ulidTime(now) + rnd);
+  }
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var check = new Date(_ulidDecodeTime(ids[0].slice(0,10))).toISOString();
+  var html = '<span class="t-ok">ULID real · 48b timestamp + 80b CSPRNG · Crockford base32 (26 chars)</span>\n';
+  html += '<span class="t-dim">ordenável por tempo · timestamp do 1º decodifica para ' + E(check) + '</span>\n\n';
+  ids.forEach(function(u){ html += '<span style="color:#d19a66">' + E(u.slice(0,10)) + '</span><span style="color:#abb2bf">' + E(u.slice(10)) + '</span>\n'; });
+  try { var b = new Blob([ids.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="ulids.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar ulids.txt</a>\n'; } catch(e){}
+  out.innerHTML = html;
 }
 
 // ============================================================

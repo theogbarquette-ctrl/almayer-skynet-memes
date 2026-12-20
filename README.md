@@ -133,6 +133,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **Par de chaves (WebCrypto)** — gera um par de chaves **real** no navegador
   (`crypto.subtle.generateKey`: RSA-2048 ou EC P-256) e exporta PEM PKCS#8/SPKI (os PEMs
   re-importam como chaves válidas). Combina com o gerador de CSR acima.
+- **Gerador de senhas** — CSPRNG real (rejection sampling), classes configuráveis (U/L/D/S),
+  exclusão de ambíguos, garante ≥1 char de cada classe, entropia honesta e download `.txt`.
+- **Token / API key** — CSPRNG real em vários formatos: UUID v4 (RFC 4122), hex (32 bytes),
+  base62 (40 chars), base64url (32 bytes) e API key com prefixo (`ak_live_…`).
+- **ULID** — 48 bits de timestamp + 80 bits CSPRNG em Crockford base32 (26 chars, ordenável por
+  tempo); o timestamp codificado decodifica de volta para a hora real de geração.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
