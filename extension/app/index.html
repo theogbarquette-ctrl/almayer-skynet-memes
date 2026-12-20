@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='d816964';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='3a7613d';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4159,6 +4159,11 @@ X-Frame-Options: DENY</textarea>
         </select>
         <select id="ccx-cmode" style="background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px"><option value="enc">codificar / →</option><option value="dec">decodificar / ←</option></select>
         <button onclick="ccConv()" style="flex:1;min-width:100px;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">⚙️ Converter</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="hotpGen()" style="flex:1;min-width:120px;background:#2a1a00;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Segredo (base32) no campo chave, contador no campo texto. RFC 4226.">🔐 HOTP (RFC 4226)</button>
+        <button onclick="jsonFmt()" style="flex:1;min-width:120px;background:#001a1a;border:1px solid #56b6c2;color:#56b6c2;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Formatar (codificar) / minificar (decodificar) + valida o JSON do campo texto.">🧾 JSON (format/min)</button>
+        <button onclick="ipv6Tool()" style="flex:1;min-width:120px;background:#1a0a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Expandir (codificar) / comprimir (decodificar) endereço IPv6 do campo texto.">🌐 IPv6 (expand/comp)</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -12088,6 +12093,80 @@ async function ccConv() {
   } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; return; }
   out.innerHTML = '<span class="t-ok">' + _ccxEsc(title) + '</span>\n\n<span style="color:#61afef;word-break:break-all">' + _ccxEsc(body) + '</span>'
     + (note ? '\n\n<span class="t-dim">' + _ccxEsc(note) + '</span>' : '');
+}
+
+// HOTP RFC 4226 (reusa _b32decode + _hotp). secret base32="GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ" c=0 -> 755224.
+async function hotpGen() {
+  var out = document.getElementById('ccx-out');
+  var secret = (document.getElementById('ccx-key').value || '').replace(/\s/g,'');
+  var counter = parseInt((document.getElementById('ccx-in').value || '0').trim(), 10) || 0;
+  if (!secret) { out.innerHTML = '<span class="t-err">Informe o segredo (base32) no campo chave.</span>'; return; }
+  try {
+    var keyBytes = _b32decode(secret);
+    var code = await _hotp(keyBytes, counter, 6);
+    var vecSecret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+    var vecTable = ['755224','287082','359152','969429','338314','254676','287922','162583','399871','520489'];
+    var ok = (secret.toUpperCase() === vecSecret && counter < 10 && code === vecTable[counter]);
+    out.innerHTML = '<span class="t-ok">HOTP-6 (RFC 4226)</span>\n\n<span style="color:#d19a66;font-size:1.4em;letter-spacing:.15em">' + code + '</span>\n\n'
+      + '<span class="t-dim">contador=' + counter + ' · ' + keyBytes.length + ' byte(s) de chave' + (ok ? ' · vetor RFC 4226 confere ✓' : '') + '</span>';
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
+}
+
+// JSON: formatar (enc) / minificar (dec) + validar. Puro JSON.parse/stringify.
+function jsonFmt() {
+  var out = document.getElementById('ccx-out');
+  var mode = document.getElementById('ccx-cmode').value;
+  var inp = document.getElementById('ccx-in').value || '';
+  var obj;
+  try { obj = JSON.parse(inp); }
+  catch (e) { out.innerHTML = '<span class="t-err">JSON inválido: ' + _ccxEsc(e.message) + '</span>'; return; }
+  var res = (mode === 'dec') ? JSON.stringify(obj) : JSON.stringify(obj, null, 2);
+  out.innerHTML = '<span class="t-ok">JSON ' + (mode === 'dec' ? 'minificado' : 'formatado') + ' · válido ✓</span>\n\n'
+    + '<span style="color:#56b6c2;word-break:break-all">' + _ccxEsc(res) + '</span>\n\n'
+    + '<span class="t-dim">' + res.length + ' char(es)</span>';
+}
+
+// IPv6: expandir (enc) para forma completa / comprimir (dec) para forma canônica RFC 5952.
+function _ipv6Expand(s) {
+  s = String(s).trim();
+  if (s.indexOf('::') >= 0) {
+    var parts = s.split('::');
+    var left = parts[0] ? parts[0].split(':') : [];
+    var right = parts[1] ? parts[1].split(':') : [];
+    var missing = 8 - left.length - right.length;
+    if (missing < 0) throw new Error('grupos demais');
+    var mid = []; for (var i = 0; i < missing; i++) mid.push('0');
+    var all = left.concat(mid, right);
+    if (all.length !== 8) throw new Error('endereço inválido');
+    return all.map(function(g){ return (g || '0').padStart(4, '0'); }).join(':');
+  }
+  var g2 = s.split(':');
+  if (g2.length !== 8) throw new Error('endereço inválido (esperado 8 grupos ou ::)');
+  return g2.map(function(g){ return g.padStart(4, '0'); }).join(':');
+}
+function _ipv6Compress(s) {
+  var full = _ipv6Expand(s);
+  var groups = full.split(':').map(function(g){ return g.replace(/^0+/, '') || '0'; });
+  // acha a maior sequência de "0" para substituir por ::
+  var best = {start: -1, len: 0}, cur = {start: -1, len: 0};
+  for (var i = 0; i < 8; i++) {
+    if (groups[i] === '0') { if (cur.start < 0) cur = {start: i, len: 1}; else cur.len++; if (cur.len > best.len) best = {start: cur.start, len: cur.len}; }
+    else cur = {start: -1, len: 0};
+  }
+  if (best.len < 2) return groups.join(':');
+  var head = groups.slice(0, best.start).join(':');
+  var tail = groups.slice(best.start + best.len).join(':');
+  return head + '::' + tail;
+}
+function ipv6Tool() {
+  var out = document.getElementById('ccx-out');
+  var mode = document.getElementById('ccx-cmode').value;
+  var inp = document.getElementById('ccx-in').value || '';
+  try {
+    var res = (mode === 'dec') ? _ipv6Compress(inp) : _ipv6Expand(inp);
+    out.innerHTML = '<span class="t-ok">IPv6 ' + (mode === 'dec' ? 'comprimido (RFC 5952)' : 'expandido') + '</span>\n\n'
+      + '<span style="color:#c678dd;word-break:break-all">' + _ccxEsc(res) + '</span>';
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
 }
 
 // ============================================================
