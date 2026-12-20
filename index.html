@@ -2798,9 +2798,8 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
           <div class="tool-out" id="venom-out" style="color:#4ec9b0;min-height:120px"><span class="t-dim">Pronto. Configure o payload e clique GENERATE.</span></div>
         </div>
       </div>
-    </div>
 
-      <!-- ════ KEYPAD CRACKER ════ -->
+      <!-- ════ KEYPAD CRACKER (escopo: somente page-msf — versão completa) ════ -->
       <div style="margin-top:28px" id="kpad-root">
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
           <span style="font-size:.72rem;color:#8be9fd;font-family:monospace;letter-spacing:.12em;border-bottom:1px solid #8be9fd;padding-bottom:3px">🔢 KEYPAD CRACKER — ARES / ALMAYER DOOR ACCESS</span>
@@ -3089,6 +3088,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
         try{var _sel=$id('kpad-target-sel');if(_sel&&_sel.options[0]){var _opt=_sel.options[0];var _pin=_opt.getAttribute('data-pin')||'';var _pt=$id('kpad-pin-target');if(_pt)_pt.value=_pin;var _h=$id('kpad-target-hint');if(_h&&_pin)_h.textContent='🔒 '+_opt.value+' — PIN configurado ('+_pin.length+' dígitos)';}}catch(e){}
       })();}catch(e){console.warn('[kpad] init error:',e);}
       </script>
+    </div>
 
     <!-- ════════════════ /ARTICLE: MSF ════════════════ -->
 
@@ -3157,6 +3157,130 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
           </div>
         </div>
       </div>
+
+      <div class="wiki-section">
+        <h2 class="section-head" style="color:#cc4444">4.5 — Keypad Cracker (Compact)</h2>
+        <p>Versão compacta do quebra-senhas de portas. A versão completa está disponível no <a href="#msf" onclick="showArticle('msf');return false;" style="color:#8be9fd">MSF Console</a>.</p>
+        <div class="tool-window" id="kpc-root">
+          <div class="tool-titlebar"><span class="tool-dot" style="background:#ff5f56"></span><span class="tool-dot" style="background:#ffbd2e"></span><span class="tool-dot" style="background:#27c93f"></span><span style="margin-left:8px">keypad-compact v2.0 — ARES/ALMAYER door access</span><span id="kpc-badge" style="margin-left:auto;font-size:.6rem;padding:1px 8px;background:#020408;border:1px solid #6272a4;color:#6272a4;font-family:monospace">IDLE</span></div>
+          <div style="display:flex;gap:0">
+            <button id="kpc-tab-auto" onclick="kpcTab('auto')" style="flex:1;background:#041420;border:1px solid #8be9fd;border-bottom:none;border-right:none;color:#8be9fd;padding:6px;font-family:monospace;font-size:.68rem;cursor:pointer;font-weight:bold">⚡ AUTO</button>
+            <button id="kpc-tab-manual" onclick="kpcTab('manual')" style="flex:1;background:#02080e;border:1px solid #3a4055;border-bottom:none;color:#3a4055;padding:6px;font-family:monospace;font-size:.68rem;cursor:pointer">🔑 MANUAL</button>
+          </div>
+          <div style="border:1px solid #3a4055;background:#04070f;padding:10px">
+            <div id="kpc-display" style="font-family:monospace;font-size:1.6rem;letter-spacing:.4em;color:#50fa7b;text-shadow:0 0 8px #50fa7b;min-height:2rem">_ _ _ _</div>
+            <div id="kpc-msg" style="font-size:.6rem;color:#8be9fd;font-family:monospace;min-height:1.2em;margin-top:2px"> </div>
+            <div id="kpc-panel-auto">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+                <select id="kpc-mode" style="background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:4px 6px;font-family:monospace;font-size:.66rem;outline:none">
+                  <option value="smart">Smart (common)</option>
+                  <option value="brute">Full Brute</option>
+                </select>
+                <select id="kpc-digits" style="background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:4px 6px;font-family:monospace;font-size:.66rem;outline:none">
+                  <option>3</option><option selected>4</option><option>5</option>
+                </select>
+                <select id="kpc-speed" style="background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:4px 6px;font-family:monospace;font-size:.66rem;outline:none">
+                  <option value="2">2×</option><option value="3" selected>3×</option><option value="5">5× turbo</option>
+                </select>
+                <button onclick="kpcDemo()" style="background:#020a06;border:1px solid #50fa7b;color:#50fa7b;padding:4px 12px;font-family:monospace;font-size:.66rem;cursor:pointer">▶ DEMO</button>
+                <button onclick="kpcStart()" style="background:#041420;border:1px solid #8be9fd;color:#8be9fd;padding:4px 12px;font-family:monospace;font-size:.66rem;cursor:pointer">⚡ CRACK</button>
+                <button onclick="kpcStop()" id="kpc-stop" style="display:none;background:#1a0808;border:1px solid #ff5555;color:#ff5555;padding:4px 12px;font-family:monospace;font-size:.66rem;cursor:pointer">■ STOP</button>
+              </div>
+              <div style="height:6px;background:#030508;border-radius:3px;overflow:hidden;margin-top:8px"><div id="kpc-pbar" style="height:100%;width:0%;background:#8be9fd;transition:width .15s"></div></div>
+              <div id="kpc-out" style="margin-top:8px;background:#000;border:1px solid #1a2235;padding:6px;font-family:monospace;font-size:.62rem;color:#8be9fd;min-height:44px;max-height:90px;overflow-y:auto;white-space:pre-wrap"><span style="color:#3a4055">// modo auto compacto — clique ⚡ CRACK ou ▶ DEMO</span></div>
+            </div>
+            <div id="kpc-panel-manual" style="display:none">
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px">
+                <button onclick="kpcKey('1')" class="kpc-btn">1</button>
+                <button onclick="kpcKey('2')" class="kpc-btn">2</button>
+                <button onclick="kpcKey('3')" class="kpc-btn">3</button>
+                <button onclick="kpcKey('4')" class="kpc-btn">4</button>
+                <button onclick="kpcKey('5')" class="kpc-btn">5</button>
+                <button onclick="kpcKey('6')" class="kpc-btn">6</button>
+                <button onclick="kpcKey('7')" class="kpc-btn">7</button>
+                <button onclick="kpcKey('8')" class="kpc-btn">8</button>
+                <button onclick="kpcKey('9')" class="kpc-btn">9</button>
+                <button onclick="kpcKey('*')" class="kpc-btn" style="color:#ff79c6">*</button>
+                <button onclick="kpcKey('0')" class="kpc-btn">0</button>
+                <button onclick="kpcKey('#')" class="kpc-btn" style="color:#ff79c6">#</button>
+                <button onclick="kpcBackspace()" class="kpc-btn" style="color:#ff5555">⌫</button>
+                <button onclick="kpcSubmit()" class="kpc-btn" style="color:#50fa7b;border-color:#50fa7b;background:#020a06;font-weight:bold">✓</button>
+              </div>
+              <input id="kpc-manual-target" placeholder="alvo (ex: ARES Bridge)..." style="display:block;width:100%;box-sizing:border-box;margin-top:6px;background:#020408;border:1px solid #3a4055;color:#8be9fd;padding:4px 6px;font-family:monospace;font-size:.62rem;outline:none">
+              <input id="kpc-manual-correct" placeholder="PIN correto (vazio = sempre aceitar)..." style="display:block;width:100%;box-sizing:border-box;margin-top:4px;background:#020408;border:1px solid #3a4055;color:#dcdcaa;padding:4px 6px;font-family:monospace;font-size:.62rem;outline:none">
+            </div>
+          </div>
+          <style>
+          .kpc-btn{background:#0a0f1c;border:1px solid #2a3555;color:#8be9fd;font-family:monospace;font-size:.8rem;padding:8px 0;cursor:pointer;transition:background .08s,border-color .08s;user-select:none}
+          .kpc-btn:hover{background:#14203a;border-color:#8be9fd}
+          .kpc-btn:active,.kpc-btn.flash{background:#1a3a60;border-color:#50fa7b;color:#50fa7b}
+          </style>
+        </div>
+      </div>
+      <script>
+      try{(function(){
+        var _pcCP4=['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321','1122','2211','1212','2121','0001','1000','0007','7000','1337','2401','1701','3141','0420','6969','1984','2525','1010','2020','1979','2000','2024','2025','5000','8008','8080','4848','5683','0123','3210','9876','6789','1357','2468','1470','7410','0852','2580'];
+        var _pcRun=false,_pcIv=null,_pcInput='';
+        function $c(id){return document.getElementById(id);}
+        function _pcLog(m,c){var o=$c('kpc-out');if(o){o.innerHTML+='<span style="color:'+(c||'#8be9fd')+'">'+m+'</span>\n';o.scrollTop=o.scrollHeight;}}
+        function _pcDisp(v,c){var el=$c('kpc-display');if(el){el.textContent=String(v).split('').join(' ');el.style.color=c||'#50fa7b';el.style.textShadow='0 0 8px '+(c||'#50fa7b');}}
+        function _pcBadge(t,c){var b=$c('kpc-badge');if(b){b.textContent=t;b.style.color=c||'#6272a4';b.style.borderColor=c||'#3a4055';}}
+        function _pcManualUpd(){var dig=parseInt($c('kpc-digits')?$c('kpc-digits').value:4)||4,sh='';for(var i=0;i<dig;i++)sh+=(_pcInput[i]||'_')+(i<dig-1?' ':'');var el=$c('kpc-display');if(el){el.textContent=sh;el.style.color='#50fa7b';el.style.textShadow='0 0 8px #50fa7b';}}
+        window.kpcTab=function(tab){
+          var pa=$c('kpc-panel-auto'),pm=$c('kpc-panel-manual'),ta=$c('kpc-tab-auto'),tm=$c('kpc-tab-manual');
+          if(pa)pa.style.display=tab==='auto'?'':'none';
+          if(pm)pm.style.display=tab==='manual'?'':'none';
+          if(ta){ta.style.background=tab==='auto'?'#041420':'#02080e';ta.style.color=tab==='auto'?'#8be9fd':'#3a4055';}
+          if(tm){tm.style.background=tab==='manual'?'#020a06':'#02080e';tm.style.color=tab==='manual'?'#50fa7b':'#3a4055';}
+          if(tab==='manual'){_pcInput='';_pcManualUpd();}
+        };
+        window.kpcKey=function(k){if(_pcRun||_pcInput.length>=6)return;_pcInput+=k;_pcManualUpd();};
+        window.kpcBackspace=function(){if(_pcRun)return;_pcInput=_pcInput.slice(0,-1);_pcManualUpd();};
+        window.kpcSubmit=function(){
+          if(_pcRun||!_pcInput)return;
+          var tgt=$c('kpc-manual-target')?$c('kpc-manual-target').value:'Sistema';
+          var correct=$c('kpc-manual-correct')?$c('kpc-manual-correct').value.trim():'';
+          var ok=!correct||_pcInput===correct;
+          if(ok){_pcDisp(_pcInput,'#50fa7b');var m=$c('kpc-msg');if(m){m.textContent='✓ ACESSO CONCEDIDO';m.style.color='#50fa7b';}_pcBadge('ABERTO','#50fa7b');_pcLog('> '+_pcInput+' em '+tgt+': ACESSO CONCEDIDO ✓','#50fa7b');}
+          else{var m=$c('kpc-msg');if(m){m.textContent='✗ ACESSO NEGADO';m.style.color='#ff5555';}_pcBadge('NEGADO','#ff5555');_pcLog('> '+_pcInput+' em '+tgt+': NEGADO ✗','#ff5555');setTimeout(function(){var m=$c('kpc-msg');if(m){m.textContent=' ';m.style.color='#8be9fd';}_pcBadge('IDLE','#6272a4');_pcManualUpd();},1600);}
+          _pcInput='';
+        };
+        window.kpcStart=function(){
+          if(_pcRun)return;
+          _pcRun=true;
+          var dig=parseInt($c('kpc-digits').value)||4,total=Math.pow(10,dig),list=[];
+          var mode=$c('kpc-mode').value;
+          if(mode==='smart'){list=_pcCP4.slice();for(var i=0;i<total;i++){var s=String(i).padStart(dig,'0');if(list.indexOf(s)<0)list.push(s);}}
+          else{for(var i=0;i<total;i++)list.push(String(i).padStart(dig,'0'));}
+          var target=$c('kpc-manual-correct').value.trim()||String(Math.floor(Math.random()*total)).padStart(dig,'0');
+          var idx=0,attempts=0,start=Date.now(),last=Date.now(),tpsCnt=0;
+          var spd=parseInt($c('kpc-speed').value)||3,batch={2:20,3:80,5:300}[spd]||80;
+          _pcBadge('CRACKEANDO','#ff79c6');var m=$c('kpc-msg');if(m){m.textContent='Atacando...';m.style.color='#ff79c6';}
+          var st=$c('kpc-stop');if(st)st.style.display='';
+          _pcLog('--- '+list.length+' PINs | alvo: '+target+' ---','#ff79c6');
+          _pcIv=setInterval(function(){
+            var found=false;
+            for(var b=0;b<batch&&idx<list.length;b++,idx++){attempts++;tpsCnt++;if(list[idx]===target){found=true;break;}}
+            var cur=list[Math.max(0,idx-1)]||'0000';
+            _pcDisp(cur,'#ff79c6');
+            var pct=Math.min(100,Math.round(idx/list.length*100));
+            var pb=$c('kpc-pbar');if(pb)pb.style.width=pct+'%';
+            var now=Date.now();if(now-last>=500){var m=$c('kpc-msg');if(m)m.textContent=attempts+' tent · '+Math.round(tpsCnt/((now-last)/1000))+' T/s · '+pct+'%';last=now;tpsCnt=0;}
+            function stopFn(){_pcRun=false;clearInterval(_pcIv);var st=$c('kpc-stop');if(st)st.style.display='none';}
+            if(found){stopFn();_pcDisp(target,'#50fa7b');var m=$c('kpc-msg');if(m){m.textContent='✓ PIN: '+target;m.style.color='#50fa7b';}_pcBadge('ABERTO ✓','#50fa7b');var pb=$c('kpc-pbar');if(pb)pb.style.width='100%';_pcLog('>>> CONCEDIDO | PIN: '+target+' | '+attempts+' tent | '+((Date.now()-start)/1000).toFixed(2)+'s','#50fa7b');}
+            else if(idx>=list.length){stopFn();var m=$c('kpc-msg');if(m){m.textContent='✗ Não encontrado';m.style.color='#ff5555';}_pcBadge('FALHOU','#ff5555');_pcLog('--- Fila esgotada ---','#ff5555');}
+          },50);
+        };
+        window.kpcStop=function(){if(_pcRun){_pcRun=false;clearInterval(_pcIv);}var st=$c('kpc-stop');if(st)st.style.display='none';_pcBadge('PARADO','#ff5555');};
+        window.kpcDemo=function(){
+          if(_pcRun)return;
+          $c('kpc-mode').value='smart';$c('kpc-digits').value='4';$c('kpc-speed').value='3';
+          var out=$c('kpc-out');if(out)out.innerHTML='<span style="color:#ff79c6">[DEMO] alvo 1337\n</span>';
+          var cor=$c('kpc-manual-correct');if(cor)cor.value='1337';
+          window.kpcStart();
+        };
+      })();}catch(e){console.warn('[kpc] init error:',e);}
+      </script>
 
       <div class="wiki-section">
         <h2 class="section-head" style="color:#dcdcaa">5 — Hash Cracker — SHA-256</h2>
@@ -15668,10 +15792,24 @@ var CAMPAIGN = {
     if (!container) return;
     var progress = Math.min(100, (this.state.xp % 500) / 5);
     var nextLevelXp = this.state.level * 500;
+    // Padrão militar: patente USCM via cadeia _RANKS/_rankFor (exposta por _MOLTBOOK)
+    var info = null;
+    try { if (window._MOLTBOOK && _MOLTBOOK.rankFor) info = _MOLTBOOK.rankFor(this.state.xp); } catch (e) {}
+    var cur = info ? info.rank : null;
+    var next = info ? info.next : null;
+    var pct = info ? info.pct : progress;
+    var titleLine = cur
+      ? '◈ USCM ' + cur.grade + ' — ' + cur.usmc.toUpperCase() + (cur.abbr ? ' (' + cur.abbr + ')' : '') + (cur.role ? ' · ' + cur.role : '')
+      : 'CAMPANHA ALMAYER — PATENTE Nv ' + this.state.level;
+    var progressLine = next
+      ? 'XP ' + this.state.xp + ' → próximo posto ' + next.grade + ' ' + next.usmc + ' (faltam ' + info.toNext + ')'
+      : 'XP ' + this.state.xp + ' — posto máximo O6 atingido';
     container.innerHTML =
-      '<div class="campaign-title">CAMPANHA ALMAYER — PATENTE ' + this.state.level + ' | XP: ' + this.state.xp + ' / ' + nextLevelXp + '</div>' +
-      '<div class="progress-bar"><div class="progress-fill" style="width:' + progress + '%"></div></div>' +
+      '<div class="campaign-title">' + titleLine + '</div>' +
+      '<div class="progress-bar"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
       '<div class="campaign-stats">' +
+        '<span>' + progressLine + '</span>' +
+        '<span>Nv ' + this.state.level + ' (' + this.state.xp + ' XP)</span>' +
         '<span>Artigos: ' + this.state.unlockedArticles.length + '/' + this.articles.length + '</span>' +
         '<span>Ferramentas: ' + this.state.unlockedTools.length + '/' + this.tools.length + '</span>' +
         '<span>Segredos Ω: ' + this.state.unlockedSecrets.length + '/' + this.secrets.length + '</span>' +
@@ -15960,6 +16098,166 @@ window.ROSA_TRUST = ROSA_TRUST;
 window.DYNAMIC_EVENTS = DYNAMIC_EVENTS;
 window.IDB_SESSIONS = IDB_SESSIONS;
 window.SQL_HISTORY = SQL_HISTORY;
+
+// ─── FLAB — Launcher Flutuante (FAB + Paleta de Comandos) ─────────────────
+// Botão flutuante que abre uma paleta: navegação rápida por páginas +
+// atalhos MSF disparados via MSF.exec no console do page-msf.
+(function() {
+  var NAV = [
+    ['main', '◈ Página Principal'],
+    ['almayer', 'USS Almayer (CVB-13)'],
+    ['mother', 'M.O.T.H.E.R.'],
+    ['skynet', 'Protocolo Skynet'],
+    ['bestiary', 'Xenomorfos — Bestiário'],
+    ['aar', 'After-Action Reports'],
+    ['tools', '⚙ Pentesting Suite'],
+    ['msf', '☠ MSF Console'],
+    ['burp', '🔥 Burp Suite'],
+    ['web', '⚡ Web Suite'],
+    ['passwords', '💀 Password Suite'],
+    ['recon', '🌍 OSINT Suite'],
+    ['cyberchef', '🍳 CyberChef'],
+    ['forensics', '🔭 Forensics Suite'],
+    ['history', '📋 Histórico']
+  ];
+  var MSFCMDS = [
+    ['version', 'MSF · version'],
+    ['db_status', 'MSF · db_status'],
+    ['hosts', 'MSF · hosts'],
+    ['services', 'MSF · services'],
+    ['loot', 'MSF · loot'],
+    ['creds', 'MSF · creds'],
+    ['sessions -l', 'MSF · sessions -l'],
+    ['jobs -l', 'MSF · jobs -l']
+  ];
+
+  var style = document.createElement('style');
+  style.textContent = [
+    '#flab-fab{position:fixed;right:22px;bottom:22px;z-index:9999;width:54px;height:54px;border-radius:50%;',
+    'background:#0a0d16;border:1px solid #4a7fa5;color:#5b9bd5;font-size:22px;line-height:52px;text-align:center;',
+    'cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.6),0 0 12px rgba(74,127,165,.35);user-select:none;transition:transform .15s ease}',
+    '#flab-fab:hover{transform:scale(1.08)}',
+    '#flab-overlay{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:none}',
+    '#flab-overlay.open{display:block}',
+    '#flab-panel{position:fixed;right:22px;bottom:84px;z-index:10001;width:340px;max-width:calc(100vw - 44px);',
+    'max-height:60vh;background:#0a0d16;border:1px solid #1a2235;border-radius:6px;display:none;flex-direction:column;',
+    'box-shadow:0 8px 30px rgba(0,0,0,.7)}',
+    '#flab-panel.open{display:flex}',
+    '#flab-search{margin:10px;padding:8px 10px;background:#030508;border:1px solid #1a2235;border-radius:4px;',
+    'color:#c0c8d8;font-family:monospace;font-size:.72rem;outline:none}',
+    '#flab-list{overflow-y:auto;max-height:calc(60vh - 70px);padding-bottom:8px}',
+    '.flab-item{padding:7px 12px;font-family:monospace;font-size:.7rem;color:#8be9fd;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.flab-item:hover,.flab-item.sel{background:rgba(74,127,165,.15);color:#50fa7b}',
+    '.flab-item .flab-tag{color:#ce9178;margin-right:8px;font-size:.6rem}',
+    '.flab-sep{padding:4px 12px;font-size:.58rem;color:#5b9bd5;letter-spacing:.12em;text-transform:uppercase;border-top:1px solid #1a2235;margin-top:4px}'
+  ].join('');
+  document.head.appendChild(style);
+
+  var fab = document.createElement('div');
+  fab.id = 'flab-fab';
+  fab.textContent = '⚡';
+  fab.title = 'Launcher (Ctrl+K / Alt+K)';
+  document.body.appendChild(fab);
+
+  var overlay = document.createElement('div');
+  overlay.id = 'flab-overlay';
+  overlay.innerHTML = '<div id="flab-panel">' +
+    '<input id="flab-search" type="text" placeholder="buscar comando… (↑↓ Enter, Esc fecha)" autocomplete="off">' +
+    '<div id="flab-list"></div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+
+  var panel = document.getElementById('flab-panel');
+  var list = document.getElementById('flab-list');
+  var input = document.getElementById('flab-search');
+  var items = [];
+
+  function render(filter) {
+    filter = (filter || '').toLowerCase();
+    list.innerHTML = '';
+    items = [];
+    function addSection(label, entries) {
+      if (!entries.length) return;
+      var sep = document.createElement('div');
+      sep.className = 'flab-sep';
+      sep.textContent = label;
+      list.appendChild(sep);
+      entries.forEach(function(e) {
+        if (filter && e[1].toLowerCase().indexOf(filter) === -1 && e[0].toLowerCase().indexOf(filter) === -1) return;
+        var d = document.createElement('div');
+        d.className = 'flab-item';
+        d.innerHTML = '<span class="flab-tag">' + e[0] + '</span>' + e[1];
+        d.addEventListener('click', function() { openPage(e[0], label); close(); });
+        list.appendChild(d);
+        items.push(d);
+      });
+    }
+    addSection('Navegação', NAV);
+    addSection('MSF', MSFCMDS);
+    if (filter && !items.length) {
+      var none = document.createElement('div');
+      none.className = 'flab-item';
+      none.textContent = '— nenhum resultado —';
+      none.style.color = '#5b9bd5';
+      list.appendChild(none);
+    }
+  }
+
+  function openPage(pageId, sectionLabel) {
+    if (sectionLabel === 'MSF') {
+      // Dispara via MSF.exec no console do MSF (exige página visível)
+      if (typeof showArticle === 'function') showArticle('msf');
+      setTimeout(function() {
+        var out = document.getElementById('msf-out');
+        if (out && window.MSF && MSF.exec) MSF.exec(pageId, out);
+      }, 300);
+    } else if (pageId) {
+      if (typeof showArticle === 'function') showArticle(pageId);
+    }
+  }
+
+  function open() {
+    overlay.classList.add('open');
+    panel.classList.add('open');
+    render('');
+    input.value = '';
+    setTimeout(function() { input.focus(); }, 50);
+  }
+  function close() {
+    overlay.classList.remove('open');
+    panel.classList.remove('open');
+  }
+
+  fab.addEventListener('click', function() {
+    if (panel.classList.contains('open')) close(); else open();
+  });
+  overlay.addEventListener('click', function(ev) {
+    if (ev.target === overlay || ev.target === panel) close();
+  });
+  input.addEventListener('input', function() { render(input.value); });
+  input.addEventListener('keydown', function(ev) {
+    if (ev.key === 'Escape') { close(); return; }
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      var cur = items.indexOf(document.querySelector('.flab-item.sel'));
+      var next = ev.key === 'ArrowDown' ? Math.min(items.length - 1, cur + 1) : Math.max(0, cur - 1);
+      items.forEach(function(el) { el.classList.remove('sel'); });
+      if (items[next]) { items[next].classList.add('sel'); items[next].scrollIntoView({ block: 'nearest' }); }
+      return;
+    }
+    if (ev.key === 'Enter') {
+      var sel = document.querySelector('.flab-item.sel') || items[0];
+      if (sel) sel.click();
+    }
+  });
+  document.addEventListener('keydown', function(ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key === 'k') { ev.preventDefault(); open(); }
+    else if (ev.altKey && ev.key === 'k') { ev.preventDefault(); open(); }
+    else if (ev.key === 'Escape') close();
+  });
+  window.FLAB = { open: open, close: close, render: render };
+})();
+
 
 </script>
 </body>
