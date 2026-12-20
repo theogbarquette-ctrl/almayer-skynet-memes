@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='d7b1e38';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='a1a54a4';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -9313,7 +9313,23 @@ function sqlmapRun(mode) {
 function niktoScan(ssl) {
   var host = document.getElementById('nikto-host').value;
   var out = document.getElementById('web-output');
-  out.innerHTML = '<span class="t-dim">nikto -h ' + host + (ssl?' -ssl':'') + '</span>\n\n';
+  // Ponte Kali real: o msfrpcd não expõe o nikto; faz recon HTTP real com módulos auxiliary/scanner/http/*.
+  if (KaliBridge.connected()) {
+    var nport = ssl ? '443' : '80', nssl = ssl ? 'true' : 'false';
+    var common = '\nset RHOSTS ' + host + '\nset RPORT ' + nport + '\nset SSL ' + nssl + '\nrun\nback\n';
+    var script = 'use auxiliary/scanner/http/http_version' + common +
+                 'use auxiliary/scanner/http/robots_txt' + common +
+                 'use auxiliary/scanner/http/dir_scanner' + common.replace('\nback\n','\n') + 'back';
+    KaliBridge.realHeader(out, 'nikto (sem módulo MSF) → recon HTTP real: http_version + robots_txt + dir_scanner @ ' + host + ':' + nport);
+    KaliBridge.exec(script, out, function(err){
+      out.innerHTML += err ? '<span class="t-err">[bridge] erro: ' + err + '</span>\n' : '<span class="t-ok">[KALI REAL] recon HTTP concluído.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'nikto',event:'real_http_recon:'+host});
+    return;
+  }
+  out.innerHTML = '<span class="t-dim">nikto -h ' + host + (ssl?' -ssl':'') + '</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">- Nikto v2.1.6</span>\n';
   out.innerHTML += '<span class="t-dim">+ Target IP: 10.1.33.7\n+ Target Port: ' + (ssl?'443':'80') + '\n+ Start Time: 2179-07-04</span>\n\n';
   var findings = [
@@ -11269,7 +11285,25 @@ function ffufRun() {
   var url = document.getElementById('ffuf-url').value;
   var fc = document.getElementById('ffuf-fc').value.split(',');
   var out = document.getElementById('web2-output');
-  out.innerHTML = '<span class="t-dim">ffuf -u ' + url + ' -w /usr/share/wordlists/dirb/common.txt -fc ' + fc.join(',') + ' -c</span>\n\n';
+  // Ponte Kali real: fuzzing de diretório via auxiliary/scanner/http/dir_scanner (keyword FUZZ -> PATH base).
+  if (KaliBridge.connected()) {
+    var furl = String(url).replace(/FUZZ/g, '');
+    var fm = furl.match(/^(https?):\/\/([^\/:]+)(?::(\d+))?(\/.*)?$/i);
+    var fsch = fm ? fm[1].toLowerCase() : 'http';
+    var fhost = fm ? fm[2] : furl, fport = (fm && fm[3]) ? fm[3] : (fsch === 'https' ? '443' : '80');
+    var fpath = (fm && fm[4]) ? fm[4] : '/'; if (!/\/$/.test(fpath)) fpath = fpath.replace(/[^\/]*$/, '') || '/';
+    KaliBridge.realHeader(out, 'ffuf → msf dir_scanner  RHOSTS=' + fhost + '  PATH=' + fpath);
+    KaliBridge.runModule('auxiliary/scanner/http/dir_scanner', {
+      RHOSTS: fhost, RPORT: fport, SSL: (fsch === 'https' ? 'true' : 'false'), PATH: fpath, THREADS: '10'
+    }, out, function(err){
+      out.innerHTML += err ? '<span class="t-err">[bridge] erro: ' + err + '</span>\n' : '<span class="t-ok">[KALI REAL] dir_scanner concluído.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'ffuf',event:'real_dir_scanner:'+url});
+    return;
+  }
+  out.innerHTML = '<span class="t-dim">ffuf -u ' + url + ' -w /usr/share/wordlists/dirb/common.txt -fc ' + fc.join(',') + ' -c</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">        /\'\'\'\'\'\'\'\'\'\\__\n       /                  \\\n      /          FFUF       \\\n     |                      |\n      \\____________________/\n       http://ffuf.me\n</span>\n<span class="t-warn">v2.1.0</span>\n\n';
   out.innerHTML += '<span class="t-dim">Scanning: ' + url + '\nWordlist: 4614 items\nFilter: Status=' + fc.join(',') + '</span>\n\n';
   var hits = [{path:'admin',code:200,size:4231},{path:'api',code:200,size:9821},{path:'login',code:200,size:3344},{path:'backup',code:200,size:234567},{path:'.git',code:200,size:0},{path:'config.php.bak',code:200,size:1240},{path:'ares',code:200,size:88}];
