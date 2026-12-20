@@ -6,6 +6,7 @@ Suite em Node puro (sem navegador, sem dependências) que roda no CI a cada push
 
 ```bash
 node tests/check-scripts.js   # sintaxe de cada bloco <script> inline do index.html
+node tests/invariants.test.js # botões mortos, IDs duplicados, integridade da suíte/FLAB
 node tests/solver.test.js     # solver de desafios Moltbook (casos reais + corpus)
 ```
 
@@ -13,6 +14,10 @@ node tests/solver.test.js     # solver de desafios Moltbook (casos reais + corpu
 
 - **`check-scripts.js`** — compila (sem executar) cada bloco `<script>` inline do
   `index.html` via `vm.Script`. Pega erro de sintaxe antes do deploy.
+- **`invariants.test.js`** — checa invariantes estáticos do `index.html`: nenhum
+  `onclick` chama função inexistente (botão morto), sem IDs de elemento duplicados,
+  e a suíte continua íntegra (≥40 páginas, ≥250 ferramentas, FLAB e ferramentas-chave
+  presentes). Pega regressões que a sintaxe não vê.
 - **`solver.test.js`** — extrai `_solveChallenge` do `index.html` vivo
   (`extract-solver.js`, sem cópia manual que possa divergir) e valida:
   1. **18 desafios reais** capturados do log do modo autônomo — todos devem

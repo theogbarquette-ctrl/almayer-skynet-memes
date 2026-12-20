@@ -29,5 +29,8 @@ jobs:
       - name: Syntax-check inline scripts in index.html
         run: node tests/check-scripts.js
 
+      - name: Invariants (dead buttons, duplicate IDs, tool suite integrity)
+        run: node tests/invariants.test.js
+
       - name: Run solver test suite
         run: node tests/solver.test.js
