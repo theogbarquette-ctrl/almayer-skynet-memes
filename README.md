@@ -194,6 +194,11 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   teste fictícios para formulários/fuzzing (confere o vetor `111.444.777-35`).
 - **Cartão de teste (Luhn)** (Web II) — gera e valida números fictícios que passam no Luhn (Visa/
   Mastercard/Amex, com prefixo e comprimento corretos); não são cartões reais.
+- **UUID v5** (crypto) — deriva UUID determinístico via `SHA-1(namespace‖nome)` (confere
+  `v5(DNS,"example.com")` = `cfbff0d1-…`).
+- **Punycode / IDN** (crypto) — converte domínio unicode para `xn--` (RFC 3492) — base de ataques
+  homográficos (`münchen.de` → `xn--mnchen-3ya.de`).
+- **Ascii85** (crypto) — encode/decode real (confere `"Man "` → `9jqo^`) com round-trip.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
