@@ -254,6 +254,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   (`1994 ⇄ MCMXCIV`, 1–3999).
 - **Dígito verificador EAN-13/UPC-A/ISBN-13** (cyberchef) — calcula o check digit real
   (`400638133393`→`...31`, `03600029145`→`...52`, `978030640615`→`...7`).
+- **DNS reverso (PTR)** (cyberchef) — monta o nome reverso real: IPv4 `8.8.4.4`→`4.4.8.8.in-addr.arpa`
+  e IPv6 em nibbles `...ip6.arpa` (reusa `_ipv6Expand`).
+- **Cor hex ⇄ RGB ⇄ HSL** (cyberchef) — converte entre formatos reais
+  (`#ff8800` → `rgb(255,136,0)` → `hsl(32,100%,50%)`; aceita `#f80` e `rgb(...)`).
+- **CRC-8** (cyberchef) — CRC-8 real (poly 0x07, init 0x00); confere `CRC-8("123456789")=0xF4`;
+  aceita o prefixo `hex:`.
 
 ### Ponte Kali (msfrpcd real) — melhorias
 - **One-click install** — botão "⬇️ Baixar + instalar" gera e baixa `almayer-kali-bridge.sh`:

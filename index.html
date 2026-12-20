@@ -4125,6 +4125,11 @@ X-Frame-Options: DENY</textarea>
         <button onclick="romanTool()" style="flex:1;min-width:120px;background:#2a1a0a;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Inteiro → romano (codificar) / romano → inteiro (decodificar).">🏛 Romano ⇄ inteiro</button>
         <button onclick="checkDigitGen()" style="flex:1;min-width:120px;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Dígito verificador EAN-13/ISBN-13 (12 díg.) ou UPC-A (11 díg.) do campo texto.">#️⃣ Dígito EAN/UPC/ISBN</button>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="dnsPtr()" style="flex:1;min-width:120px;background:#0a1a1a;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="IP (campo texto) → nome DNS reverso (in-addr.arpa / ip6.arpa).">🔁 DNS reverso (PTR)</button>
+        <button onclick="colorTool()" style="flex:1;min-width:120px;background:#2a0a1a;border:1px solid #ff79c6;color:#ff79c6;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cor do campo texto: #ff8800 ou rgb(255,136,0) → hex/RGB/HSL.">🎨 Cor hex⇄RGB⇄HSL</button>
+        <button onclick="crc8Run()" style="flex:1;min-width:120px;background:#1a1a2a;border:1px solid #6272a4;color:#8be9fd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="CRC-8 (poly 0x07) do campo texto; aceita prefixo hex:.">🧮 CRC-8</button>
+      </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
 
@@ -12281,6 +12286,58 @@ function checkDigitGen() {
   out.innerHTML = '<span class="t-ok">Dígito verificador ' + type + '</span>\n\n'
     + '<span style="color:#98c379;font-size:1.3em">' + check + '</span>\n\n'
     + '<span style="color:#98c379;word-break:break-all">completo: ' + d + check + '</span>';
+}
+
+// DNS reverso (PTR): IPv4 → in-addr.arpa, IPv6 → ip6.arpa (reusa _ipv6Expand). 8.8.4.4 → 4.4.8.8.in-addr.arpa.
+function dnsPtr() {
+  var out = document.getElementById('ccx-out');
+  var inp = (document.getElementById('ccx-in').value || '').trim();
+  try {
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(inp)) {
+      var o = inp.split('.'); if (o.some(function(x){ return +x > 255; })) throw new Error('octeto > 255');
+      var name = o.slice().reverse().join('.') + '.in-addr.arpa';
+      out.innerHTML = '<span class="t-ok">DNS reverso IPv4</span>\n\n<span style="color:#4ec9b0;word-break:break-all">' + name + '</span>';
+    } else if (inp.indexOf(':') >= 0) {
+      var full = _ipv6Expand(inp).replace(/:/g, '');
+      var nibbles = full.split('').reverse().join('.');
+      out.innerHTML = '<span class="t-ok">DNS reverso IPv6</span>\n\n<span style="color:#4ec9b0;word-break:break-all">' + nibbles + '.ip6.arpa</span>';
+    } else { out.innerHTML = '<span class="t-err">Informe um IPv4 (8.8.4.4) ou IPv6 (2001:db8::1).</span>'; }
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
+}
+
+// Cor: #hex ou rgb(r,g,b) → hex / RGB / HSL. #ff8800 → rgb(255,136,0) → hsl(32,100%,50%).
+function colorTool() {
+  var out = document.getElementById('ccx-out');
+  var inp = (document.getElementById('ccx-in').value || '').trim();
+  var r, g, b, m;
+  if (m = inp.match(/^#?([0-9a-fA-F]{6})$/)) { r = parseInt(m[1].slice(0,2),16); g = parseInt(m[1].slice(2,4),16); b = parseInt(m[1].slice(4,6),16); }
+  else if (m = inp.match(/^#?([0-9a-fA-F]{3})$/)) { r = parseInt(m[1][0]+m[1][0],16); g = parseInt(m[1][1]+m[1][1],16); b = parseInt(m[1][2]+m[1][2],16); }
+  else if (m = inp.match(/rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)/i)) { r = +m[1]; g = +m[2]; b = +m[3]; }
+  else { out.innerHTML = '<span class="t-err">Use #ff8800, #f80 ou rgb(255,136,0).</span>'; return; }
+  if ([r,g,b].some(function(x){ return x > 255; })) { out.innerHTML = '<span class="t-err">Componente > 255.</span>'; return; }
+  var hex = '#' + [r,g,b].map(function(x){ return x.toString(16).padStart(2,'0'); }).join('');
+  var rn = r/255, gn = g/255, bn = b/255, max = Math.max(rn,gn,bn), min = Math.min(rn,gn,bn), dl = max-min;
+  var h = 0; if (dl !== 0) { if (max === rn) h = ((gn-bn)/dl) % 6; else if (max === gn) h = (bn-rn)/dl + 2; else h = (rn-gn)/dl + 4; h *= 60; if (h < 0) h += 360; }
+  var l = (max+min)/2; var s = dl === 0 ? 0 : dl/(1 - Math.abs(2*l - 1));
+  out.innerHTML = '<span class="t-ok">Conversão de cor</span>\n\n'
+    + '<span style="color:#ff79c6">hex: ' + hex + '</span>\n'
+    + '<span style="color:#ff79c6">rgb: rgb(' + r + ', ' + g + ', ' + b + ')</span>\n'
+    + '<span style="color:#ff79c6">hsl: hsl(' + Math.round(h) + ', ' + Math.round(s*100) + '%, ' + Math.round(l*100) + '%)</span>';
+}
+
+// CRC-8 (poly 0x07, init 0x00, sem reflexão). CRC-8("123456789")=0xF4. Aceita "hex:" como _fdataBytes.
+function crc8Run() {
+  var out = document.getElementById('ccx-out');
+  var inp = document.getElementById('ccx-in').value || '';
+  var bytes;
+  if (/^hex:/i.test(inp)) { var hx = inp.slice(4).replace(/[^0-9a-f]/gi,''); bytes = []; for (var i=0;i<hx.length;i+=2) bytes.push(parseInt(hx.substr(i,2),16)); }
+  else bytes = Array.from(new TextEncoder().encode(inp));
+  var crc = 0;
+  for (var j = 0; j < bytes.length; j++) { crc ^= bytes[j]; for (var k = 0; k < 8; k++) crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff; }
+  var hexc = '0x' + crc.toString(16).padStart(2,'0');
+  var ok = (inp === '123456789' && crc === 0xf4);
+  out.innerHTML = '<span class="t-ok">CRC-8 (poly 0x07)</span>\n\n<span style="color:#8be9fd;font-size:1.3em">' + hexc + '</span>  <span class="t-dim">(' + crc + ')</span>\n\n'
+    + '<span class="t-dim">' + bytes.length + ' byte(s)' + (ok ? ' · vetor "123456789"=0xF4 confere ✓' : '') + '</span>';
 }
 
 // ============================================================
