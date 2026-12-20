@@ -231,6 +231,22 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   `SHA-256("abc")=ba7816bf…20015ad` e `SHA-1("abc")=a9993e36…`.
 - **Base32 (RFC 4648)** (cyberchef) — codifica/decodifica Base32 real; confere
   `base32("foobar")=MZXW6YTBOI======` e o round-trip de volta a `foobar`.
+- **Conversores (cyberchef)** — lote de conversões reais puro client-side, verificáveis:
+  URL (percent-encoding), entidades HTML, Hex⇄texto, Base64/Base64URL⇄texto, Binário⇄texto,
+  ROT13, ROT47, Atbash, Código Morse⇄texto, alfabeto fonético NATO, bases numéricas
+  (bin/oct/dec/hex), Unix epoch⇄ISO 8601, UUID v7 (ordenável por tempo), Gzip/Deflate reais
+  (`CompressionStream`, confere o magic `1f 8b` e round-trip), inverter string e conversão de caixa.
+
+### Ponte Kali (msfrpcd real) — melhorias
+- **One-click install** — botão "⬇️ Baixar + instalar" gera e baixa `almayer-kali-bridge.sh`:
+  se faltar o Metasploit, instala (apt/dnf/pacman/brew ou o instalador oficial Rapid7),
+  sobe o `msfrpcd` e o proxy CORS/msgpack embarcado, e deixa a ponte pronta — rodar uma vez.
+- **Variante Docker** — "🐳 Via Docker" baixa `almayer-kali-bridge-docker.sh`: usa a imagem
+  `metasploitframework/metasploit-framework` (só exige Docker) e sobe o proxy no host.
+- **Auto-sync opcional** — "♻️ Auto-sync" re-sincroniza os dados do Kali a cada 10 min enquanto
+  conectado (desligado por padrão; pausa sozinho se a conexão cair).
+- **Checagem indicativa de versão** — "🔎 Checar versão" lê a versão do MSF conectado e avisa,
+  de forma indicativa, se mudou desde a última checagem (recomendando re-sincronizar).
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,

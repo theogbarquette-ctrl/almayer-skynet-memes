@@ -2233,7 +2233,16 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
             <!-- step B: not running yet? set up -->
             <div style="background:#0a0a04;border:1px solid #33301a;border-radius:4px;padding:9px 11px;margin-bottom:9px">
               <div style="font-size:.62rem;color:#f1fa8c;font-family:monospace;margin-bottom:7px"><b>B.</b> Ainda não tenho msfrpcd → preparar (uma vez só)</div>
+              <div style="font-size:.58rem;color:#50fa7b;font-family:monospace;margin-bottom:6px;line-height:1.5">
+                <b>⚡ Sem Metasploit instalado?</b> Um clique baixa um instalador que — se faltar — <b>instala o Metasploit</b>,
+                sobe o msfrpcd e o proxy, e deixa a ponte pronta. Rode o arquivo uma vez na SUA máquina.
+              </div>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:7px">
+                <button onclick="msfGenInstall()" style="background:#052605;border:2px solid #50fa7b;color:#50fa7b;padding:7px 14px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold" title="Baixa um .sh que instala o Metasploit (apt/brew/instalador oficial) se faltar, e sobe a ponte. One-click.">⬇️ Baixar + instalar (one-click)</button>
+                <button onclick="msfGenDocker()" style="background:#04141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Variante Docker: nada instalado na máquina além do Docker.">🐳 Via Docker</button>
+              </div>
               <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+                <span style="font-size:.55rem;color:#6272a4;font-family:monospace">já tenho MSF, só subir:</span>
                 <button onclick="msfGenCmd()" style="background:#100f04;border:1px solid #f1fa8c;color:#f1fa8c;padding:6px 12px;font-family:monospace;font-size:.7rem;cursor:pointer;font-weight:bold" title="Preencha a senha acima, clique, e cole o comando no terminal da sua máquina">⚙️ Gerar comando</button>
                 <button onclick="msfGenService()" style="background:#040a04;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Instala uma vez; sobe sozinho a cada boot. 100% removível.">♾️ Deixar sempre ligado</button>
                 <span style="font-size:.55rem;color:#6272a4;font-family:monospace">ou baixe:</span>
@@ -2246,6 +2255,8 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
             <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:4px">
               <span style="font-size:.55rem;color:#6272a4;font-family:monospace">conectado:</span>
               <button onclick="msfDeepSyncKali()" style="background:#04080a;border:1px solid #2a4858;color:#8be9fd;padding:5px 11px;font-family:monospace;font-size:.66rem;cursor:pointer" title="Baixa módulos, exploits, payloads e DB do Kali">🔄 Sincronizar</button>
+              <button onclick="msfAutoSyncToggle()" id="msf-autosync-btn" style="background:#04080a;border:1px solid #6272a4;color:#6272a4;padding:5px 11px;font-family:monospace;font-size:.66rem;cursor:pointer" title="Mantém os dados do Kali sempre atualizados — re-sincroniza a cada 10 min enquanto conectado.">♻️ Auto-sync: OFF</button>
+              <button onclick="msfCheckUpdate()" style="background:#04080a;border:1px solid #bd93f9;color:#bd93f9;padding:5px 11px;font-family:monospace;font-size:.66rem;cursor:pointer" title="Checa a versão do Metasploit conectado e indica se mudou desde a última vez (indicativo, opcional).">🔎 Checar versão</button>
               <button onclick="msfKaliDisconnect()" style="background:#0a0604;border:1px solid #6a4a3a;color:#c89078;padding:5px 11px;font-family:monospace;font-size:.66rem;cursor:pointer" title="Volta ao modo LOCAL (sem Kali)">⏻ Desconectar</button>
             </div>
             <!-- brute force panel -->
@@ -2754,7 +2765,67 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
           log('<span style="color:#8be9fd">[*] DEEP SYNC — baixando dados do Kali...\n</span>');
           _MSF_RPC.syncDB(function(){
             log('<span style="color:#50fa7b">[+] Deep sync completo — banco de dados atualizado\n</span>');
+            try{localStorage.setItem('msfLastSync',new Date().toISOString());}catch(e){}
           });
+        };
+
+        // Auto-sync opcional: re-sincroniza a cada 10 min enquanto conectado (indicativo, 100% opcional).
+        var _msfAutoSyncTimer=null;
+        window.msfAutoSyncToggle=function(){
+          var btn=document.getElementById('msf-autosync-btn');
+          var o=document.getElementById('msf-out');
+          function log(s){if(o){o.innerHTML+=s;o.scrollTop=99999;}}
+          if(_msfAutoSyncTimer){
+            clearInterval(_msfAutoSyncTimer);_msfAutoSyncTimer=null;
+            if(btn){btn.textContent='♻️ Auto-sync: OFF';btn.style.color='#6272a4';btn.style.borderColor='#6272a4';}
+            try{localStorage.setItem('msfAutoSync','0');}catch(e){}
+            log('<span style="color:#6272a4">[*] Auto-sync desligado\n</span>');
+            return;
+          }
+          if(typeof _MSF_RPC==='undefined'||!_MSF_RPC.connected){
+            log('<span style="color:#ffb86c">[!] Conecte ao Kali real primeiro para ligar o auto-sync\n</span>');return;
+          }
+          if(btn){btn.textContent='♻️ Auto-sync: ON';btn.style.color='#50fa7b';btn.style.borderColor='#50fa7b';}
+          try{localStorage.setItem('msfAutoSync','1');}catch(e){}
+          log('<span style="color:#50fa7b">[+] Auto-sync ligado — re-sincroniza a cada 10 min enquanto conectado\n</span>');
+          _msfAutoSyncTimer=setInterval(function(){
+            if(typeof _MSF_RPC==='undefined'||!_MSF_RPC.connected){
+              clearInterval(_msfAutoSyncTimer);_msfAutoSyncTimer=null;
+              if(btn){btn.textContent='♻️ Auto-sync: OFF';btn.style.color='#6272a4';btn.style.borderColor='#6272a4';}
+              log('<span style="color:#ffb86c">[!] Conexão caiu — auto-sync pausado\n</span>');return;
+            }
+            log('<span style="color:#6272a4">[~] Auto-sync: re-sincronizando dados do Kali...\n</span>');
+            _MSF_RPC.syncDB(function(){try{localStorage.setItem('msfLastSync',new Date().toISOString());}catch(e){}});
+          },600000);
+        };
+
+        // Checagem indicativa de versão: lê a versão do MSF conectado e avisa se mudou desde a última.
+        window.msfCheckUpdate=function(){
+          var o=document.getElementById('msf-out');
+          function log(s){if(o){o.innerHTML+=s;o.scrollTop=99999;}}
+          if(typeof _MSF_RPC==='undefined'||!_MSF_RPC.connected){
+            log('<span style="color:#ffb86c">[!] Conecte ao Kali real primeiro\n</span>');return;
+          }
+          log('<span style="color:#bd93f9">[*] Checando versão do Metasploit conectado...\n</span>');
+          _MSF_RPC.exec('version',function(html){
+            if(o){o.innerHTML+=html;o.scrollTop=99999;}
+            try{
+              var txt=String(html).replace(/<[^>]+>/g,'');
+              var m=txt.match(/Framework:\s*([^\s\n]+)/i)||txt.match(/v?(\d+\.\d+\.\d+[^\s\n]*)/);
+              var cur=m?m[1]:txt.replace(/\s+/g,' ').trim().slice(0,40);
+              var prev=null; try{prev=localStorage.getItem('msfVer');}catch(e){}
+              var last=null; try{last=localStorage.getItem('msfLastSync');}catch(e){}
+              if(last) log('<span style="color:#6272a4">    Último sync: '+last+'\n</span>');
+              if(prev&&prev!==cur){
+                log('<span style="color:#f1fa8c">[!] Versão mudou ('+prev+' → '+cur+') — recomendo 🔄 Sincronizar\n</span>');
+              } else if(!prev){
+                log('<span style="color:#6272a4">    Versão registrada ('+cur+') — avisarei se mudar.\n</span>');
+              } else {
+                log('<span style="color:#6272a4">    Sem mudança desde a última checagem ('+cur+').\n</span>');
+              }
+              try{localStorage.setItem('msfVer',cur);}catch(e){}
+            }catch(e){log('<span style="color:#ff5555">[-] Falha ao ler versão: '+e.message+'\n</span>');}
+          },function(err){log('<span style="color:#ff5555">[-] Erro na checagem: '+(err&&err.message||err)+'\n</span>');});
         };
 
         // deps loaded on demand via SETUP TERMINAL button
@@ -4014,6 +4085,30 @@ X-Frame-Options: DENY</textarea>
         <button onclick="shaGen()" style="flex:1;min-width:100px;background:#002a26;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔢 SHA digest</button>
         <select id="ccx-b32" style="background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px"><option value="enc">codificar</option><option value="dec">decodificar</option></select>
         <button onclick="b32Gen()" style="flex:1;min-width:110px;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔤 Base32 (RFC 4648)</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <select id="ccx-conv" style="flex:1;min-width:150px;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px">
+          <option value="url">URL (percent-encoding)</option>
+          <option value="html">Entidades HTML</option>
+          <option value="hex">Hex ⇄ texto</option>
+          <option value="base64">Base64 ⇄ texto</option>
+          <option value="base64url">Base64URL ⇄ texto</option>
+          <option value="binary">Binário ⇄ texto</option>
+          <option value="rot13">ROT13</option>
+          <option value="rot47">ROT47</option>
+          <option value="atbash">Atbash</option>
+          <option value="morse">Código Morse ⇄ texto</option>
+          <option value="nato">Alfabeto fonético (NATO)</option>
+          <option value="bases">Bases numéricas (bin/oct/dec/hex)</option>
+          <option value="timestamp">Unix epoch ⇄ ISO 8601</option>
+          <option value="uuid7">UUID v7 (gerar)</option>
+          <option value="gzip">Gzip (CompressionStream)</option>
+          <option value="deflate">Deflate (raw)</option>
+          <option value="reverse">Inverter string</option>
+          <option value="case">Caixa (UPPER/lower/Title)</option>
+        </select>
+        <select id="ccx-cmode" style="background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px"><option value="enc">codificar / →</option><option value="dec">decodificar / ←</option></select>
+        <button onclick="ccConv()" style="flex:1;min-width:100px;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">⚙️ Converter</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -8632,6 +8727,120 @@ function msfGenService() {
   if (s) { s.textContent = 'SERVIÇO COPIADO'; s.style.color = '#f1fa8c'; s.style.borderColor = '#f1fa8c'; }
 }
 
+// Helper: baixa um texto como arquivo + copia pro clipboard + loga no terminal.
+function _msfDeliver(filename, mime, content, logs) {
+  var blob = new Blob([content], {type: mime});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  try { if (navigator.clipboard) navigator.clipboard.writeText(content).catch(function(){}); } catch(e){}
+  var o = document.getElementById('msf-out');
+  if (o && logs) { logs.forEach(function(l){ o.innerHTML += l + '\n'; }); o.scrollTop = 99999; }
+}
+
+// ONE-CLICK: baixa um instalador que, se faltar o Metasploit, INSTALA (apt/dnf/pacman/brew ou
+// instalador oficial Rapid7), depois sobe msfrpcd + o proxy CORS embarcado. Rodar uma vez.
+function msfGenInstall() {
+  var user = (document.getElementById('msf-rpc-user').value.trim()) || 'msf';
+  var pass = document.getElementById('msf-rpc-pass').value;
+  var port = parseInt(document.getElementById('msf-rpc-port').value) || 55553;
+  var proxyPort = port + 1;
+  var s = document.getElementById('msf-rpc-status');
+  if (!pass) { if (s) { s.textContent = 'defina uma senha'; s.style.color = '#ff5555'; s.style.borderColor = '#ff5555'; } return; }
+  var sp = "'" + pass.replace(/'/g, "'\\''") + "'";
+  var b64 = MSF_PROXY_B64;
+  var sh =
+'#!/usr/bin/env bash\n' +
+'# AlmayerWiki — instalador one-click da ponte Kali (msfrpcd + proxy CORS/msgpack).\n' +
+'# Rode UMA vez na SUA maquina. Instala o Metasploit se faltar, sobe a ponte e para.\n' +
+'set -e\n' +
+'USER_RPC=' + "'" + user + "'" + '\n' +
+'PASS=' + sp + '\n' +
+'PORT=' + port + '\n' +
+'PROXY=' + proxyPort + '\n' +
+'echo "=== AlmayerWiki :: Ponte Kali (one-click) ==="\n' +
+'\n' +
+'install_msf() {\n' +
+'  echo "[*] Metasploit nao encontrado — instalando..."\n' +
+'  if command -v apt-get >/dev/null 2>&1; then\n' +
+'    sudo apt-get update && sudo apt-get install -y metasploit-framework && return 0\n' +
+'  fi\n' +
+'  if command -v dnf >/dev/null 2>&1; then sudo dnf install -y metasploit && return 0; fi\n' +
+'  if command -v pacman >/dev/null 2>&1; then sudo pacman -Sy --noconfirm metasploit && return 0; fi\n' +
+'  if command -v brew >/dev/null 2>&1; then brew install metasploit && return 0; fi\n' +
+'  echo "[*] Sem pacote nativo — usando instalador oficial Rapid7..."\n' +
+'  curl -fsSL https://raw.githubusercontent.com/rapid7/metasploit-omnibus/master/config/templates/metasploit-framework-wrappers/msfupdate.erb -o /tmp/msfinstall\n' +
+'  chmod 755 /tmp/msfinstall && sudo /tmp/msfinstall && return 0\n' +
+'}\n' +
+'\n' +
+'if ! command -v msfrpcd >/dev/null 2>&1; then\n' +
+'  install_msf || { echo "[-] Falhou instalar o Metasploit. Tente a variante Docker (botao no site)."; exit 1; }\n' +
+'fi\n' +
+'echo "[+] Metasploit presente: $(command -v msfrpcd)"\n' +
+'\n' +
+'# proxy CORS/msgpack embarcado (stdlib pura, sem pip)\n' +
+'mkdir -p ~/.almayer\n' +
+'echo ' + b64 + ' | base64 -d > ~/.almayer/proxy.py\n' +
+'\n' +
+'echo "[*] Subindo msfrpcd em 127.0.0.1:$PORT ..."\n' +
+'msfrpcd -U "$USER_RPC" -P "$PASS" -a 127.0.0.1 -p "$PORT" &\n' +
+'sleep 4\n' +
+'echo "[+] Ponte pronta. Deixe esta janela aberta. No site: host=127.0.0.1 porta=$PORT, clique Conectar."\n' +
+'echo "[*] Proxy CORS em 127.0.0.1:$PROXY (Ctrl+C encerra tudo)."\n' +
+'exec python3 ~/.almayer/proxy.py "$PORT" "$PROXY"\n';
+  _msfDeliver('almayer-kali-bridge.sh', 'text/x-shellscript', sh, [
+    '<span style="color:#50fa7b">[+] Instalador one-click baixado: almayer-kali-bridge.sh (e copiado)</span>',
+    '<span style="color:#6272a4">    Rode uma vez: <b>bash ~/Downloads/almayer-kali-bridge.sh</b></span>',
+    '<span style="color:#6272a4">    Instala o Metasploit se faltar, sobe msfrpcd + proxy, e deixa a ponte pronta.</span>',
+    '<span style="color:#6272a4">    Depois volte aqui: host 127.0.0.1, porta ' + port + ', e clique 🔌 Conectar.</span>'
+  ]);
+  var urlEl = document.getElementById('msf-rpc-url');
+  if (urlEl && !urlEl.value) urlEl.value = 'http://localhost:' + proxyPort;
+  if (s) { s.textContent = 'INSTALADOR BAIXADO'; s.style.color = '#50fa7b'; s.style.borderColor = '#50fa7b'; }
+}
+
+// Variante DOCKER: nada instalado na maquina alem do Docker. Sobe msfrpcd num container
+// e o proxy CORS no host (stdlib). Um unico .sh.
+function msfGenDocker() {
+  var user = (document.getElementById('msf-rpc-user').value.trim()) || 'msf';
+  var pass = document.getElementById('msf-rpc-pass').value;
+  var port = parseInt(document.getElementById('msf-rpc-port').value) || 55553;
+  var proxyPort = port + 1;
+  var s = document.getElementById('msf-rpc-status');
+  if (!pass) { if (s) { s.textContent = 'defina uma senha'; s.style.color = '#ff5555'; s.style.borderColor = '#ff5555'; } return; }
+  var sp = "'" + pass.replace(/'/g, "'\\''") + "'";
+  var b64 = MSF_PROXY_B64;
+  var sh =
+'#!/usr/bin/env bash\n' +
+'# AlmayerWiki — ponte Kali via DOCKER (so precisa do Docker instalado).\n' +
+'set -e\n' +
+'USER_RPC=' + "'" + user + "'" + '\n' +
+'PASS=' + sp + '\n' +
+'PORT=' + port + '\n' +
+'PROXY=' + proxyPort + '\n' +
+'command -v docker >/dev/null 2>&1 || { echo "[-] Docker nao instalado: https://docs.docker.com/get-docker/"; exit 1; }\n' +
+'echo "[*] Puxando imagem metasploitframework/metasploit-framework..."\n' +
+'docker pull metasploitframework/metasploit-framework\n' +
+'echo "[*] Subindo msfrpcd no container (porta $PORT)..."\n' +
+'docker rm -f almayer-msf >/dev/null 2>&1 || true\n' +
+'docker run -d --name almayer-msf -p 127.0.0.1:$PORT:$PORT metasploitframework/metasploit-framework \\\n' +
+'  ./msfrpcd -U "$USER_RPC" -P "$PASS" -a 0.0.0.0 -p "$PORT" -f\n' +
+'sleep 5\n' +
+'mkdir -p ~/.almayer\n' +
+'echo ' + b64 + ' | base64 -d > ~/.almayer/proxy.py\n' +
+'echo "[+] Container no ar. Proxy CORS em 127.0.0.1:$PROXY (Ctrl+C encerra o proxy)."\n' +
+'echo "    No site: host 127.0.0.1, porta $PORT, clique Conectar. Para parar o MSF: docker rm -f almayer-msf"\n' +
+'exec python3 ~/.almayer/proxy.py "$PORT" "$PROXY"\n';
+  _msfDeliver('almayer-kali-bridge-docker.sh', 'text/x-shellscript', sh, [
+    '<span style="color:#8be9fd">[+] Script Docker baixado: almayer-kali-bridge-docker.sh (e copiado)</span>',
+    '<span style="color:#6272a4">    Rode uma vez: <b>bash ~/Downloads/almayer-kali-bridge-docker.sh</b> (precisa do Docker).</span>',
+    '<span style="color:#6272a4">    Depois volte aqui: host 127.0.0.1, porta ' + port + ', e clique 🔌 Conectar.</span>'
+  ]);
+  var urlEl = document.getElementById('msf-rpc-url');
+  if (urlEl && !urlEl.value) urlEl.value = 'http://localhost:' + proxyPort;
+  if (s) { s.textContent = 'SCRIPT DOCKER BAIXADO'; s.style.color = '#8be9fd'; s.style.borderColor = '#8be9fd'; }
+}
+
 function msfDownload(type) {
   var content,filename,mime;
   if(type==='proxy'){
@@ -11742,6 +11951,93 @@ function b32Gen() {
       + '<span style="color:#e5c07b;word-break:break-all">' + _ccxEsc(txt) + '</span>\n\n'
       + '<span class="t-dim">hex: ' + hex + ' · ' + bytes.length + ' byte(s)</span>';
   }
+}
+
+// Conversores reais (puro client-side, verificáveis). Dispatcher de #ccx-conv sobre #ccx-in.
+var _MORSE = {'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---','K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-','U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.','.':'.-.-.-',',':'--..--','?':'..--..','/':'-..-.','-':'-....-','(':'-.--.',')':'-.--.-',' ':'/'};
+var _NATO = {'A':'Alfa','B':'Bravo','C':'Charlie','D':'Delta','E':'Echo','F':'Foxtrot','G':'Golf','H':'Hotel','I':'India','J':'Juliett','K':'Kilo','L':'Lima','M':'Mike','N':'November','O':'Oscar','P':'Papa','Q':'Quebec','R':'Romeo','S':'Sierra','T':'Tango','U':'Uniform','V':'Victor','W':'Whiskey','X':'Xray','Y':'Yankee','Z':'Zulu','0':'Zero','1':'One','2':'Two','3':'Three','4':'Four','5':'Five','6':'Six','7':'Seven','8':'Eight','9':'Niner'};
+function _bytesToHex(b){ return Array.prototype.map.call(b,function(x){return x.toString(16).padStart(2,'0');}).join(''); }
+function _u8ToB64(u8){ var s=''; for(var i=0;i<u8.length;i++) s+=String.fromCharCode(u8[i]); return btoa(s); }
+async function ccConv() {
+  var out = document.getElementById('ccx-out');
+  var op = document.getElementById('ccx-conv').value;
+  var mode = document.getElementById('ccx-cmode').value;
+  var dec = (mode === 'dec');
+  var inp = document.getElementById('ccx-in').value || '';
+  var title = '', body = '', note = '';
+  try {
+    if (op === 'url') { body = dec ? decodeURIComponent(inp) : encodeURIComponent(inp); title = 'URL ' + (dec?'decode':'encode'); }
+    else if (op === 'html') {
+      if (dec) body = inp.replace(/&#(\d+);/g,function(_,d){return String.fromCodePoint(+d);}).replace(/&#x([0-9a-f]+);/gi,function(_,h){return String.fromCodePoint(parseInt(h,16));}).replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'");
+      else body = inp.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+      title = 'HTML ' + (dec?'decode':'encode');
+    }
+    else if (op === 'hex') {
+      if (dec) { var hx = inp.replace(/[^0-9a-f]/gi,''); var ba=[]; for(var i=0;i<hx.length;i+=2) ba.push(parseInt(hx.substr(i,2),16)); body = new TextDecoder().decode(new Uint8Array(ba)); }
+      else body = _bytesToHex(new TextEncoder().encode(inp));
+      title = 'Hex ' + (dec?'→ texto':'← texto');
+    }
+    else if (op === 'base64') { body = dec ? new TextDecoder().decode(Uint8Array.from(atob(inp.replace(/\s/g,'')),function(c){return c.charCodeAt(0);})) : _u8ToB64(new TextEncoder().encode(inp)); title = 'Base64 ' + (dec?'decode':'encode'); }
+    else if (op === 'base64url') {
+      if (dec) { var b = inp.replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4)b+='='; body = new TextDecoder().decode(Uint8Array.from(atob(b),function(c){return c.charCodeAt(0);})); }
+      else body = _u8ToB64(new TextEncoder().encode(inp)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      title = 'Base64URL ' + (dec?'decode':'encode');
+    }
+    else if (op === 'binary') {
+      if (dec) { var bits = inp.replace(/[^01]/g,''); var bb=[]; for(var j=0;j<bits.length;j+=8) bb.push(parseInt(bits.substr(j,8),2)); body = new TextDecoder().decode(new Uint8Array(bb)); }
+      else body = Array.from(new TextEncoder().encode(inp)).map(function(x){return x.toString(2).padStart(8,'0');}).join(' ');
+      title = 'Binário ' + (dec?'→ texto':'← texto');
+    }
+    else if (op === 'rot13') { body = inp.replace(/[a-zA-Z]/g,function(c){var b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b);}); title = 'ROT13 (auto-inverso)'; }
+    else if (op === 'rot47') { body = inp.replace(/[\x21-\x7e]/g,function(c){return String.fromCharCode(33+(c.charCodeAt(0)-33+47)%94);}); title = 'ROT47 (auto-inverso)'; }
+    else if (op === 'atbash') { body = inp.replace(/[a-zA-Z]/g,function(c){var b=c<='Z'?65:97;return String.fromCharCode(b+25-(c.charCodeAt(0)-b));}); title = 'Atbash (auto-inverso)'; }
+    else if (op === 'morse') {
+      if (dec) body = inp.trim().split(/\s+/).map(function(t){ if(t==='/')return ' '; for(var k in _MORSE) if(_MORSE[k]===t) return k; return ''; }).join('');
+      else body = inp.toUpperCase().split('').map(function(c){return _MORSE[c]!==undefined?_MORSE[c]:'';}).filter(function(x){return x!=='';}).join(' ');
+      title = 'Morse ' + (dec?'→ texto':'← texto');
+    }
+    else if (op === 'nato') { body = inp.toUpperCase().split('').map(function(c){return _NATO[c]!==undefined?_NATO[c]:(c===' '?'·':c);}).join(' '); title = 'Alfabeto fonético NATO'; }
+    else if (op === 'bases') {
+      var n = inp.trim().toLowerCase(); var v;
+      if (/^0x/.test(n)) v = parseInt(n,16); else if (/^0b/.test(n)) v = parseInt(n.slice(2),2); else if (/^0o/.test(n)) v = parseInt(n.slice(2),8); else v = parseInt(n,10);
+      if (isNaN(v)) { title='Bases numéricas'; body='entrada inválida (use 255, 0xff, 0b1010, 0o777)'; }
+      else { title='Bases numéricas de '+v; body = 'BIN: '+v.toString(2)+'\nOCT: 0o'+v.toString(8)+'\nDEC: '+v+'\nHEX: 0x'+v.toString(16); }
+    }
+    else if (op === 'timestamp') {
+      if (dec) { var d = new Date(inp.trim()); body = isNaN(d) ? 'data inválida' : 'epoch (s): '+Math.floor(d.getTime()/1000)+'\nepoch (ms): '+d.getTime(); }
+      else { var num = parseInt(inp.trim(),10); var ms = (inp.trim().length>11)?num:num*1000; var dt=new Date(ms); body = isNaN(dt)?'epoch inválido':dt.toISOString(); }
+      title = 'Unix epoch ' + (dec?'← ISO':'→ ISO');
+    }
+    else if (op === 'uuid7') {
+      var ms2 = Date.now(); var rnd = crypto.getRandomValues(new Uint8Array(10));
+      var b16 = new Uint8Array(16);
+      b16[0]=(ms2/0x10000000000)&0xff; b16[1]=(ms2/0x100000000)&0xff; b16[2]=(ms2/0x1000000)&0xff; b16[3]=(ms2/0x10000)&0xff; b16[4]=(ms2/0x100)&0xff; b16[5]=ms2&0xff;
+      for(var r=0;r<10;r++) b16[6+r]=rnd[r];
+      b16[6]=(b16[6]&0x0f)|0x70; b16[8]=(b16[8]&0x3f)|0x80;
+      var hx2=_bytesToHex(b16); body = hx2.slice(0,8)+'-'+hx2.slice(8,12)+'-'+hx2.slice(12,16)+'-'+hx2.slice(16,20)+'-'+hx2.slice(20); title='UUID v7 (ordenável por tempo)';
+    }
+    else if (op === 'gzip' || op === 'deflate') {
+      if (typeof CompressionStream === 'undefined') { title='Compressão'; body='CompressionStream indisponível neste navegador'; }
+      else {
+        var fmt = (op==='gzip')?'gzip':'deflate-raw';
+        if (dec) {
+          var hx3 = inp.replace(/[^0-9a-f]/gi,''); var inb=[]; for(var q=0;q<hx3.length;q+=2) inb.push(parseInt(hx3.substr(q,2),16));
+          var ds = new DecompressionStream(fmt);
+          var rb = await new Response(new Blob([new Uint8Array(inb)]).stream().pipeThrough(ds)).arrayBuffer();
+          body = new TextDecoder().decode(new Uint8Array(rb)); title = (op==='gzip'?'Gunzip':'Inflate')+' → texto';
+        } else {
+          var cs = new CompressionStream(fmt);
+          var cb = await new Response(new Blob([new TextEncoder().encode(inp)]).stream().pipeThrough(cs)).arrayBuffer();
+          var cu = new Uint8Array(cb); body = _bytesToHex(cu); note = cu.length+' byte(s) comprimido(s)' + (op==='gzip'&&cu[0]===0x1f&&cu[1]===0x8b?' · magic 1f 8b ✓':''); title = (op==='gzip'?'Gzip':'Deflate raw')+' ← texto (hex)';
+        }
+      }
+    }
+    else if (op === 'reverse') { body = Array.from(inp).reverse().join(''); title='String invertida'; }
+    else if (op === 'case') { body = 'UPPER: '+inp.toUpperCase()+'\nlower: '+inp.toLowerCase()+'\nTitle: '+inp.replace(/\w\S*/g,function(t){return t.charAt(0).toUpperCase()+t.slice(1).toLowerCase();}); title='Conversão de caixa'; }
+    else { title='?'; body='operação desconhecida'; }
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; return; }
+  out.innerHTML = '<span class="t-ok">' + _ccxEsc(title) + '</span>\n\n<span style="color:#61afef;word-break:break-all">' + _ccxEsc(body) + '</span>'
+    + (note ? '\n\n<span class="t-dim">' + _ccxEsc(note) + '</span>' : '');
 }
 
 // ============================================================
