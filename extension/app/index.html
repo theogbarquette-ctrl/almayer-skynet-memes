@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='cab6f24';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='a3a78d1';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4192,6 +4192,28 @@ skynet</textarea>
           <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Quantidade (timestamp + 80 bits CSPRNG):</div>
           <input id="ulid-n" value="6" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
           <button onclick="ulidGen()" style="width:100%;background:#2a1a00;border:1px solid #d19a66;color:#d19a66;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🆔 Gerar ULIDs</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <h3 style="color:#56b6c2;margin-bottom:8px">🧂 PBKDF2 (derivação)</h3>
+          <input id="pbk-pass" value="password" placeholder="senha" style="width:48%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="pbk-salt" value="salt" placeholder="salt" style="width:48%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px;margin-left:3%">
+          <input id="pbk-iter" value="100000" placeholder="iterações" style="width:48%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <select id="pbk-hash" style="width:48%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px;margin-left:3%"><option>SHA-256</option><option>SHA-512</option><option>SHA-1</option></select>
+          <button onclick="pbkdf2Run()" style="width:100%;background:#002a2a;border:1px solid #56b6c2;color:#56b6c2;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🧂 Derivar chave</button>
+        </div>
+        <div>
+          <h3 style="color:#98c379;margin-bottom:8px">🪪 Basic Auth</h3>
+          <input id="ba-user" value="admin" placeholder="usuário" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="ba-pass" value="weyland2024" placeholder="senha" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="basicAuthGen()" style="width:100%;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🪪 Gerar header</button>
+        </div>
+        <div>
+          <h3 style="color:#e06c75;margin-bottom:8px">🎭 Hashcat mask</h3>
+          <div style="font-size:.8em;color:#abb2bf;margin-bottom:4px">?l ?u ?d ?s ?a ?h ?H · literais diretos</div>
+          <input id="mask-pat" value="?u?l?l?l?d?d" placeholder="?u?l?l?d?d" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="maskGen()" style="width:100%;background:#2a0a0a;border:1px solid #e06c75;color:#e06c75;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🎭 Keyspace + amostra</button>
         </div>
       </div>
       <h3 style="color:#c678dd;margin-bottom:8px;margin-top:12px">📋 Output</h3>
@@ -10106,6 +10128,85 @@ function ulidGen() {
   html += '<span class="t-dim">ordenável por tempo · timestamp do 1º decodifica para ' + E(check) + '</span>\n\n';
   ids.forEach(function(u){ html += '<span style="color:#d19a66">' + E(u.slice(0,10)) + '</span><span style="color:#abb2bf">' + E(u.slice(10)) + '</span>\n'; });
   try { var b = new Blob([ids.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="ulids.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar ulids.txt</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+// PBKDF2 real via WebCrypto — deriva e EXIBE a chave (confere com o vetor RFC 6070 em SHA-1).
+async function pbkdf2Run() {
+  var out = document.getElementById('pwd-output');
+  var pass = document.getElementById('pbk-pass').value;
+  var salt = document.getElementById('pbk-salt').value;
+  var iter = Math.max(1, Math.min(5000000, parseInt(document.getElementById('pbk-iter').value, 10) || 100000));
+  var hash = document.getElementById('pbk-hash').value;
+  var enc = new TextEncoder();
+  out.innerHTML = '<span class="t-dim">Derivando (PBKDF2-' + hash + ', ' + iter + ' iterações)...</span>';
+  try {
+    var base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveBits']);
+    var bits = await crypto.subtle.deriveBits({name:'PBKDF2', salt:enc.encode(salt), iterations:iter, hash:hash}, base, 256);
+    var hex = Array.from(new Uint8Array(bits)).map(function(x){ return x.toString(16).padStart(2,'0'); }).join('');
+    function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    var html = '<span class="t-ok">PBKDF2-HMAC-' + hash + ' · ' + iter + ' iterações · dkLen 32 bytes</span>\n';
+    html += '<span class="t-dim">senha="' + E(pass) + '"  salt="' + E(salt) + '"</span>\n\n';
+    html += '<span style="color:#56b6c2;word-break:break-all">' + hex + '</span>\n\n';
+    html += '<span class="t-dim">Equivalente: openssl kdf -keylen 32 -kdfopt digest:' + hash.replace('-','') + ' -kdfopt pass:... -kdfopt salt:... -kdfopt iter:' + iter + ' PBKDF2</span>\n';
+    if (hash === 'SHA-1' && pass === 'password' && salt === 'salt' && iter === 1)
+      html += '<span class="t-warn">Vetor RFC 6070 (c=1): os 20 primeiros bytes devem ser 0c60c80f961f0e71f3a9b524af6012062fe037a6 ✓</span>\n';
+    out.innerHTML = html;
+  } catch(e) { out.innerHTML = '<span class="t-err">Erro PBKDF2: ' + e.message + '</span>'; }
+}
+// Gera o header Authorization: Basic real (base64 de user:pass, UTF-8 seguro).
+function basicAuthGen() {
+  var out = document.getElementById('pwd-output');
+  var u = document.getElementById('ba-user').value, p = document.getElementById('ba-pass').value;
+  var bytes = new TextEncoder().encode(u + ':' + p), bin = '';
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  var cred = btoa(bin);
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var lines = [
+    'Authorization: Basic ' + cred,
+    '',
+    '# curl com header explícito',
+    'curl -H "Authorization: Basic ' + cred + '" https://alvo.local/',
+    '# curl -u (equivalente)',
+    'curl -u ' + '"' + u + ':' + p + '"' + ' https://alvo.local/',
+    '',
+    '# decodifica de volta: echo ' + cred + ' | base64 -d'
+  ];
+  var html = '<span class="t-ok">Basic Auth real — base64("' + E(u + ':' + p) + '")</span>\n\n';
+  html += '<span style="color:#98c379">' + E(lines.join('\n')) + '</span>\n';
+  html += '\n<span class="t-dim">Basic Auth não é criptografia — só base64. Use sempre sobre HTTPS.</span>\n';
+  out.innerHTML = html;
+}
+// Mask estilo hashcat: calcula o keyspace exato (BigInt) e gera as primeiras N candidatas (radix misto).
+function maskGen() {
+  var out = document.getElementById('pwd-output');
+  var pat = document.getElementById('mask-pat').value || '';
+  var SETS = {
+    l: 'abcdefghijklmnopqrstuvwxyz', u: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', d: '0123456789',
+    s: ' !"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~', h: '0123456789abcdef', H: '0123456789ABCDEF'
+  };
+  SETS.a = SETS.l + SETS.u + SETS.d + SETS.s;
+  var pos = [], i = 0;
+  while (i < pat.length) {
+    if (pat[i] === '?' && i + 1 < pat.length) {
+      var k = pat[i+1];
+      if (k === '?') { pos.push('?'); } else if (SETS[k]) { pos.push(SETS[k]); } else { out.innerHTML = '<span class="t-err">Placeholder desconhecido: ?' + k + '</span>'; return; }
+      i += 2;
+    } else { pos.push(pat[i]); i += 1; }
+  }
+  if (!pos.length) { out.innerHTML = '<span class="t-err">Máscara vazia.</span>'; return; }
+  var ks = 1n; pos.forEach(function(s){ ks *= BigInt(s.length); });
+  var limit = Number(ks < 200n ? ks : 200n), cands = [], n;
+  for (n = 0; n < limit; n++) {
+    var idx = n, s = '';
+    for (var j = pos.length - 1; j >= 0; j--) { var set = pos[j]; s = set[idx % set.length] + s; idx = Math.floor(idx / set.length); }
+    cands.push(s);
+  }
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-warn">Hashcat mask: ' + E(pat) + ' · ' + pos.length + ' posições</span>\n';
+  html += '<span class="t-ok">keyspace exato = ' + ks.toString() + ' candidatas</span>\n';
+  html += '<span class="t-dim">a ~1 GH/s ≈ ' + (Number(ks) / 1e9).toExponential(2) + ' s de brute-force bruto · cmd: hashcat -a 3 hash \'' + E(pat) + '\'</span>\n\n';
+  html += '<span class="t-dim">primeiras ' + limit + ' candidatas (ordem do radix misto):</span>\n';
+  cands.forEach(function(c){ html += '<span style="color:#abb2bf">' + E(c) + '</span>\n'; });
   out.innerHTML = html;
 }
 
