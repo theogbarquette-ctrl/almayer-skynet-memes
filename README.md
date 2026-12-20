@@ -179,6 +179,11 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   Domain amplo) e aponta os riscos (XSS/CSRF/HTTP puro).
 - **Audit headers** (Burp) — avalia a presença dos security headers numa resposta (CSP, HSTS,
   nosniff, X-Frame-Options, Referrer/Permissions-Policy), aponta `Server`/`X-Powered-By` e dá nota A–F.
+- **NT hash** (AD) — gera o NT hash real `MD4(UTF-16LE(senha))` (MD4 implementado do zero, confere
+  `NTLM("password")` = `8846f7ea…` e RFC 1320) + formatos de pass-the-hash.
+- **Túnel SSH** (pivot) — gera comandos reais de port-forward `-L`/`-R`/`-D` + proxychains/chisel.
+- **PowerShell -EncodedCommand** (evasion) — base64 de UTF-16LE (confere `-enc` de `whoami` =
+  `dwBoAG8AYQBtAGkA`).
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
