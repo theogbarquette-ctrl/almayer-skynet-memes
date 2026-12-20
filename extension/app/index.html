@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='10fa9c6';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='1f113cc';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -5814,6 +5814,15 @@ marines!</textarea>
           <button onclick="masscanRun()" style="width:100%;background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px">🕷 Masscan</button>
         </div>
       </div>
+      <h3 style="color:#98c379;margin:14px 0 8px">🧰 Geradores de recon (reais, puro cliente)</h3>
+      <div style="margin-bottom:8px">
+        <input id="rec2-domain" value="weyland.corp" placeholder="domínio alvo" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:6px">
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button onclick="shodanDork()" style="flex:1;min-width:120px;background:#2a1a00;border:1px solid #f0a000;color:#f0a000;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🛰 Shodan/Censys</button>
+          <button onclick="dnsEnum()" style="flex:1;min-width:120px;background:#001a2a;border:1px solid #569cd6;color:#569cd6;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🌐 DNS enum</button>
+          <button onclick="asnCertRecon()" style="flex:1;min-width:120px;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">📜 WHOIS/ASN/cert</button>
+        </div>
+      </div>
       <div id="recon2-output" class="tool-out" style="min-height:200px;white-space:pre-wrap">Recon avançado aguardando...</div>
     </div>
 
@@ -11454,6 +11463,83 @@ function apkReconGen() {
     'unzip -l target.apk | grep "\\.so"'
   ];
   _emitBlock('mobile-output', 'APK recon — ' + pkg, 'fluxo estático: extrair → decompilar → manifest → segredos → libs', lines.join('\n'), 'apk-recon.sh', '#f0a000');
+}
+
+// ---- Geradores de recon reais (Shodan/Censys · DNS · WHOIS/ASN/cert) ----
+function _rec2Dom() {
+  var d = (document.getElementById('rec2-domain').value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  return /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d) ? d : null;
+}
+function shodanDork() {
+  var d = _rec2Dom();
+  if (!d) { document.getElementById('recon2-output').innerHTML = '<span class="t-err">Informe um domínio válido.</span>'; return; }
+  var lines = [
+    '# Shodan',
+    'hostname:' + d,
+    'ssl.cert.subject.cn:' + d,
+    'ssl:"' + d + '"',
+    'org:"' + d.split('.')[0] + '"',
+    'http.title:"' + d.split('.')[0] + '"',
+    'hostname:' + d + ' port:22,3389,445',
+    'hostname:' + d + ' "default password"',
+    '',
+    '# Censys (search)',
+    'services.tls.certificates.leaf_data.subject.common_name: ' + d,
+    'dns.names: ' + d,
+    'services.http.response.html_title: "' + d.split('.')[0] + '"',
+    '',
+    '# FOFA / ZoomEye',
+    'domain="' + d + '"',
+    'cert="' + d + '"'
+  ];
+  _emitBlock('recon2-output', 'Dorks Shodan/Censys — ' + d, 'cole no Shodan/Censys (precisa de conta) — só alvos autorizados', lines.join('\n'), 'shodan-dorks.txt', '#f0a000');
+}
+function dnsEnum() {
+  var d = _rec2Dom();
+  if (!d) { document.getElementById('recon2-output').innerHTML = '<span class="t-err">Informe um domínio válido.</span>'; return; }
+  var lines = [
+    '# registros básicos',
+    'dig +short A ' + d + '; dig +short AAAA ' + d,
+    'dig +short MX ' + d + '; dig +short TXT ' + d,
+    'dig +short NS ' + d + '; dig +short CNAME www.' + d,
+    'dig SOA ' + d + ' +multiline',
+    '',
+    '# tentar transferência de zona (AXFR) em cada NS',
+    'for ns in $(dig +short NS ' + d + '); do dig AXFR ' + d + ' @"$ns"; done',
+    '',
+    '# enumeração de subdomínios',
+    'subfinder -d ' + d + ' -silent | tee subs.txt',
+    'amass enum -passive -d ' + d,
+    'dnsx -l subs.txt -resp -silent      # resolve de verdade',
+    '',
+    '# brute de subdomínios',
+    'puredns bruteforce wordlist.txt ' + d,
+    'gobuster dns -d ' + d + ' -w wordlist.txt'
+  ];
+  _emitBlock('recon2-output', 'DNS enum — ' + d, 'resolva de verdade antes de concluir que algo existe', lines.join('\n'), 'dns-enum.sh', '#569cd6');
+}
+function asnCertRecon() {
+  var d = _rec2Dom();
+  if (!d) { document.getElementById('recon2-output').innerHTML = '<span class="t-err">Informe um domínio válido.</span>'; return; }
+  var org = d.split('.')[0];
+  var lines = [
+    '# WHOIS do domínio e do IP',
+    'whois ' + d,
+    'whois $(dig +short ' + d + ' | head -1)',
+    '',
+    '# ASN / faixas de IP da organização',
+    'whois -h whois.radb.net -- "-i origin AS12345" | grep route',
+    'amass intel -org "' + org + '"',
+    'amass intel -asn 12345',
+    '',
+    '# Certificate Transparency (crt.sh) — subdomínios por certificados',
+    'curl -s "https://crt.sh/?q=%25.' + d + '&output=json" | jq -r ".[].name_value" | sort -u',
+    'curl -s "https://crt.sh/?q=' + d + '&output=json" | jq -r ".[].common_name" | sort -u',
+    '',
+    '# reverse DNS de uma faixa',
+    'for ip in 203.0.113.{1..254}; do host "$ip" | grep -v "not found"; done'
+  ];
+  _emitBlock('recon2-output', 'WHOIS / ASN / Certificate Transparency — ' + d, 'mapeia organização, faixas de IP e subdomínios via certificados', lines.join('\n'), 'asn-cert-recon.sh', '#98c379');
 }
 
 // ============================================================
