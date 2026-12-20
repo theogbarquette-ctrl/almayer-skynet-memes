@@ -108,6 +108,9 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **CeWL** — extrai palavras de verdade de um texto colado ou de uma página (mesma origem/CORS),
   com frequência e wordlist baixável.
 - **pwntools `cyclic`** — padrão De Bruijn real e busca de offset (`cyclic N` / `offset 0x…`).
+- **Geradores de payload** — SSRF (metadata/bypasses), XXE (file/OOB/billion laughs), SSTI
+  (Jinja2/Twig), XSS (por contexto + codificações + polyglot) e GraphQL (introspecção/IDOR/batch).
+  Produzem payloads reais, copiáveis e baixáveis em `.txt` — sem respostas fabricadas.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
@@ -137,10 +140,10 @@ podem ser ligadas à execução real aos poucos.
 Saída demonstrativa por enquanto: estas dependem de rede, sistema operacional ou back-end para
 execução real; hoje mostram uma saída ilustrativa para estudo do fluxo. São candidatas a implementação real ou via ponte (como
 o MSF já faz com o Kali):
-- **Recon/scan**: XSStrike, theHarvester, Recon-ng, Maltego, amass, subfinder, Nuclei, Arjun.
+- **Recon/scan**: theHarvester, Recon-ng, Maltego, amass, subfinder, Nuclei, Arjun.
   (Nmap, Gobuster, Masscan, Shodan, Nikto e wfuzz já são reais pela ponte Kali — ver acima.)
-- **Web/exploração**: sqlmap, SSRF/XXE/SSTI/GraphQL, Burp (intercept/intruder). (ffuf já é real
-  pela ponte Kali — ver acima.)
+- **Web/exploração**: sqlmap, Burp (intercept/intruder). (Os geradores de payload SSRF/XXE/SSTI/
+  XSS/GraphQL já são funcionais e ffuf é real pela ponte Kali — ver acima.)
 - **Senhas**: Crunch, CeWL, Hydra já são funcionais — ver acima.
 - **Rede/MITM**: Wireshark (captura), Responder, bettercap, hping. (testssl/sslscan já reais pela ponte.)
 - **Wireless/RF**: airodump/aireplay/handshake/aircrack, SDR, BLE.
