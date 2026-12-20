@@ -14993,12 +14993,25 @@ var ROSA_SHADOW = {
 // ── WakePolicy ─────────────────────────────────────────────
 var ROSA_WAKE = {
   state: 'SLEEP',   // SLEEP | WAKE
-  cooldown_ms: 2000,
+  cooldown_ms: 5000,
   last_wake: 0,
-  triggers: ['ares','theta','skynet','almayer','sophia','quantum','memoria','memoria','exploit','kerberos','payload','shadow','classified','rosa','olá','oi','hello'],
+  _sleepTimer: null,
+  triggers: ['ares','theta','skynet','almayer','sophia','quantum','memoria','exploit','kerberos','payload','shadow','classified','rosa','olá','oi','hello'],
   debounce: function(text) {
     var lower = text.toLowerCase();
-    return this.triggers.some(function(t){ return lower.includes(t); });
+    var hit = this.triggers.some(function(t){ return lower.includes(t); });
+    if (hit) {
+      this.state = 'WAKE';
+      this.last_wake = Date.now();
+      if (this._sleepTimer) clearTimeout(this._sleepTimer);
+      var self = this;
+      this._sleepTimer = setTimeout(function() {
+        self.state = 'SLEEP';
+        try { document.getElementById('rosa-wake').textContent = self.state + ' | cycle:' + ROSA_BRAIN.cycle; } catch(e) {}
+      }, this.cooldown_ms);
+      return true;
+    }
+    return false;
   }
 };
 
@@ -15108,10 +15121,12 @@ var ROSA_TRUST = {
     this.render();
   },
   persist: function() {
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
-      trust: ROSA_BRAIN.trust,
-      history: ROSA_BRAIN.trust_history
-    }));
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify({
+        trust: ROSA_BRAIN.trust,
+        history: ROSA_BRAIN.trust_history
+      }));
+    } catch(e) {}
   },
   getTier: function() {
     var t = ROSA_BRAIN.trust;
@@ -16263,8 +16278,10 @@ function rosaUpdatePKBViewer() {
     if (ms) ms.textContent = 'SEM: ' + ROSA_PKB.semantic.length;
     if (mw) mw.textContent = 'WRK: ' + ROSA_PKB.working.length;
     if (aresUnlocked) {
-      ROSA_SHADOW.unlocked = true;
-      ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.15);
+      if (!ROSA_SHADOW.unlocked) {
+        ROSA_SHADOW.unlocked = true;
+        ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.15);
+      }
       var sh = _rosaEl('rosa-pkb-shadow');
       if (sh) sh.textContent = ROSA_SHADOW.secrets.map(function(s){ return s.key+'='+s.val+' (w='+s.weight.toFixed(2)+')'; }).join('\n') + '\nBlood: ' + ROSA_SHADOW.blood_marks.join(', ');
       var sd = _rosaEl('rosa-shadow');
@@ -16280,7 +16297,11 @@ function rosaTelemetry(msg, severity) {
     var tel = document.getElementById('rosa-telemetry');
     if (!tel) return;
     var col = severity==='critical'?'#ff5555':severity==='warning'?'#f1fa8c':severity==='notice'?'#ff79c6':'#6272a4';
-    tel.innerHTML += '<span style="color:'+col+'">['+(new Date().toLocaleTimeString())+']['+((severity||'info').toUpperCase())+'] '+msg+'</span>\n';
+    var line = document.createElement('span');
+    line.style.color = col;
+    line.textContent = '['+(new Date().toLocaleTimeString())+']['+((severity||'info').toUpperCase())+'] ' + String(msg);
+    tel.appendChild(line);
+    tel.appendChild(document.createTextNode('\n'));
     tel.scrollTop = tel.scrollHeight;
   } catch(e) {}
 }
@@ -16425,10 +16446,15 @@ function rosaReset() {
   ROSA_BRAIN.cycle = 0;
   ROSA_BRAIN.state = 'OBSERVING';
   ROSA_WAKE.state = 'SLEEP';
+  if (ROSA_WAKE._sleepTimer) { clearTimeout(ROSA_WAKE._sleepTimer); ROSA_WAKE._sleepTimer = null; }
   ROSA_SHADOW.risk_index = 0.42;
   ROSA_SHADOW.unlocked = false;
-  document.getElementById('rosa-chat').innerHTML = '<span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf">Memória episódica e working context limpos. Semântica preservada. Ciclo resetado.</span><br>';
-  document.getElementById('rosa-telemetry').innerHTML = '';
+  if (window.ROSA_SOCIAL && ROSA_SOCIAL.suppressed) ROSA_SOCIAL.suppressed = {};
+  window.ROSA_CHAT_HISTORY = [];
+  var chat = document.getElementById('rosa-chat');
+  if (chat) chat.innerHTML = '<span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf">Memória episódica e working context limpos. Semântica preservada. Ciclo resetado.</span><br>';
+  var tel = document.getElementById('rosa-telemetry');
+  if (tel) tel.innerHTML = '';
   rosaUpdatePKBViewer();
 }
 
