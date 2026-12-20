@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='3f35526';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='d19658e';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -8117,6 +8117,49 @@ var _MSF_RPC = (function() {
   };
 })();
 
+/* ─── KALI BRIDGE — camada reutilizável sobre o msfrpcd ──────────────────────
+   Quando o usuário conecta um Metasploit/Kali real (botão "KALI REAL" no MSF
+   Console), as ferramentas de rede/SO passam a executar DE VERDADE pelo console
+   do msfrpcd, em vez da saída demonstrativa. Sem conexão, cada ferramenta segue
+   no seu modo demonstrativo (offline). Qualquer ferramenta pode usar esta API:
+     KaliBridge.connected()                         -> bool
+     KaliBridge.exec(cmd, outEl, done)              -> roda um comando no console
+     KaliBridge.runModule(path, opts, outEl, done)  -> use/set/run/back
+     KaliBridge.realHeader(outEl, label)            -> cabeçalho [KALI REAL]
+     KaliBridge.demoBadge()                         -> rótulo de modo demonstrativo */
+var KaliBridge = (function(){
+  function rpc(){
+    if (typeof window !== 'undefined' && window._MSF_RPC) return window._MSF_RPC;
+    return (typeof _MSF_RPC !== 'undefined') ? _MSF_RPC : null;
+  }
+  function connected(){ var r = rpc(); return !!(r && r.connected); }
+  function _printer(outEl){
+    return function(html){ if(!outEl) return; outEl.innerHTML += html; outEl.scrollTop = outEl.scrollHeight; };
+  }
+  function exec(cmd, outEl, done){
+    var r = rpc();
+    if (!r || !r.connected) { done && done('not_connected'); return false; }
+    r.exec(cmd, _printer(outEl), function(err){ done && done(err || null); });
+    return true;
+  }
+  function runModule(modPath, opts, outEl, done){
+    var lines = ['use ' + modPath];
+    Object.keys(opts || {}).forEach(function(k){ if (opts[k] != null && opts[k] !== '') lines.push('set ' + k + ' ' + opts[k]); });
+    lines.push('run'); lines.push('back');
+    return exec(lines.join('\n'), outEl, done);
+  }
+  function realHeader(outEl, label){
+    if (!outEl) return;
+    var safe = String(label).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    outEl.innerHTML = '<span style="color:#50fa7b">[KALI REAL] ' + safe + '</span>\n<span class="t-dim">Executando no msfrpcd conectado...</span>\n\n';
+  }
+  function demoBadge(){
+    return '<span class="t-dim">[modo demonstrativo — conecte "KALI REAL" no MSF Console para execução real]</span>\n';
+  }
+  return { connected:connected, exec:exec, runModule:runModule, realHeader:realHeader, demoBadge:demoBadge };
+})();
+if (typeof window !== 'undefined') window.KaliBridge = KaliBridge;
+
 function msfRpcConnect() {
   var host=(document.getElementById('msf-rpc-host')||{}).value||'localhost';
   var port=(document.getElementById('msf-rpc-port')||{}).value||'55553';
@@ -9418,8 +9461,38 @@ function hydraRun() {
   var svc = document.getElementById('hydra-service').value;
   var user = document.getElementById('hydra-user').value;
   var out = document.getElementById('pwd-output');
+  // Ponte Kali real: usa os módulos *_login reais do Metasploit (brute-force de verdade).
+  if (KaliBridge.connected()) {
+    var modMap = {
+      ssh:'auxiliary/scanner/ssh/ssh_login',
+      ftp:'auxiliary/scanner/ftp/ftp_login',
+      smb:'auxiliary/scanner/smb/smb_login',
+      mysql:'auxiliary/scanner/mysql/mysql_login',
+      'http-get':'auxiliary/scanner/http/http_login'
+    };
+    var mod = modMap[svc];
+    if (!mod) {
+      out.innerHTML = '<span class="t-warn">[KALI REAL] Sem módulo MSF de brute-force para "' + svc + '". Use o terminal Kali (hydra) diretamente para esse serviço.</span>\n';
+      return;
+    }
+    KaliBridge.realHeader(out, 'hydra → msf ' + mod + '  RHOSTS=' + host + '  USERNAME=' + user);
+    KaliBridge.runModule(mod, {
+      RHOSTS: host,
+      USERNAME: user,
+      PASS_FILE: '/usr/share/wordlists/metasploit/unix_passwords.txt',
+      STOP_ON_SUCCESS: 'true',
+      VERBOSE: 'true'
+    }, out, function(err){
+      if (err) { out.innerHTML += '<span class="t-err">[bridge] erro: ' + err + '</span>\n'; return; }
+      out.innerHTML += '\n<span class="t-ok">[KALI REAL] brute-force concluído — credenciais válidas vão para o creds do MSF.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'hydra',event:'real_msf_login:'+user+'@'+host+':'+svc});
+    return;
+  }
   var isAresTarget = /ares|theta|almayer\.local/i.test(host);
-  out.innerHTML = '<span class="t-dim">hydra -l ' + user + ' -P rockyou.txt ' + svc + '://' + host + (isAresTarget?' -t 64 -V':'') + '</span>\n\n';
+  out.innerHTML = '<span class="t-dim">hydra -l ' + user + ' -P rockyou.txt ' + svc + '://' + host + (isAresTarget?' -t 64 -V':'') + '</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">Hydra v9.4 (c) 2022 by van Hauser/THC & David Maciejak</span>\n';
   out.innerHTML += '<span class="t-dim">[DATA] attacking ' + svc + '://' + host + '</span>\n';
   if (isAresTarget) {
@@ -10789,7 +10862,19 @@ function nmapRun() {
     document.getElementById('nmap-Pn').checked?'-Pn':''].filter(Boolean).join(' ');
   var cmd = 'nmap ' + flags + (script?' --script='+script:'') + ' ' + target;
   var out = document.getElementById('nmap-output');
+  // Ponte Kali real: db_nmap roda o nmap de verdade na máquina conectada e importa o resultado.
+  if (KaliBridge.connected()) {
+    var dbcmd = 'db_nmap ' + flags + (script?' --script='+script:'') + ' ' + target;
+    KaliBridge.realHeader(out, dbcmd);
+    KaliBridge.exec(dbcmd, out, function(err){
+      if (err) { out.innerHTML += '<span class="t-err">[bridge] erro: ' + err + '</span>\n'; return; }
+      out.innerHTML += '\n<span class="t-ok">[KALI REAL] db_nmap concluído — hosts e serviços importados no banco do MSF.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'nmap',event:'real_db_nmap:'+target});
+    return;
+  }
   out.innerHTML = '<span class="t-dim">' + cmd + '</span>\n\n';
+  out.innerHTML += KaliBridge.demoBadge();
   out.innerHTML += '<span class="t-warn">Starting Nmap 7.95 ( https://nmap.org ) at 2179-07-04 03:14</span>\n\n';
   var hDiv = document.getElementById('nmap-hosts');
   hDiv.innerHTML = '';
