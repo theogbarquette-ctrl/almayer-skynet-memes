@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='cba568a';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='b704f3a';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4169,6 +4169,11 @@ X-Frame-Options: DENY</textarea>
         <button onclick="base45Gen()" style="flex:1;min-width:120px;background:#0a2a1a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Base45 (RFC 9285) do campo texto. codificar/decodificar pelo seletor acima.">🔡 Base45 (RFC 9285)</button>
         <button onclick="chmodTool()" style="flex:1;min-width:120px;background:#2a2000;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="chmod: octal (755) ⇄ simbólico (rwxr-xr-x) do campo texto.">🔑 chmod (octal⇄simb)</button>
         <button onclick="subnetCalc()" style="flex:1;min-width:120px;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Calculadora de sub-rede IPv4: 192.168.1.10/24 no campo texto.">🖧 Sub-rede IPv4</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="macEui64()" style="flex:1;min-width:120px;background:#0a1a2a;border:1px solid #56b6c2;color:#56b6c2;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="MAC (campo texto) → EUI-64 e IPv6 link-local (fe80::).">🧩 MAC → EUI-64 / IPv6</button>
+        <button onclick="romanTool()" style="flex:1;min-width:120px;background:#2a1a0a;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Inteiro → romano (codificar) / romano → inteiro (decodificar).">🏛 Romano ⇄ inteiro</button>
+        <button onclick="checkDigitGen()" style="flex:1;min-width:120px;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Dígito verificador EAN-13/ISBN-13 (12 díg.) ou UPC-A (11 díg.) do campo texto.">#️⃣ Dígito EAN/UPC/ISBN</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -12268,6 +12273,64 @@ function subnetCalc() {
     + '<span style="color:#61afef">1º host:    ' + _int2ip(firstH) + '</span>\n'
     + '<span style="color:#61afef">último host:' + _int2ip(lastH) + '</span>\n\n'
     + '<span class="t-dim">total: ' + size.toLocaleString() + ' · utilizáveis: ' + usable.toLocaleString() + '</span>';
+}
+
+// MAC → EUI-64 + IPv6 link-local (reusa _ipv6Compress). 00:11:22:33:44:55 → fe80::211:22ff:fe33:4455.
+function macEui64() {
+  var out = document.getElementById('ccx-out');
+  var raw = (document.getElementById('ccx-in').value || '').trim().replace(/[:\-.\s]/g, '');
+  if (!/^[0-9a-fA-F]{12}$/.test(raw)) { out.innerHTML = '<span class="t-err">MAC inválido. Ex: 00:11:22:33:44:55</span>'; return; }
+  var o = []; for (var i = 0; i < 12; i += 2) o.push(parseInt(raw.substr(i, 2), 16));
+  var eui = [o[0] ^ 0x02, o[1], o[2], 0xff, 0xfe, o[3], o[4], o[5]];
+  var hx = eui.map(function(x){ return x.toString(16).padStart(2, '0'); }).join('');
+  var iid = hx.slice(0,4) + ':' + hx.slice(4,8) + ':' + hx.slice(8,12) + ':' + hx.slice(12,16);
+  var ll = _ipv6Compress('fe80:0000:0000:0000:' + iid);
+  var macFmt = raw.match(/.{2}/g).join(':');
+  out.innerHTML = '<span class="t-ok">MAC → EUI-64 / IPv6 link-local</span>\n\n'
+    + '<span style="color:#56b6c2">MAC:          ' + macFmt + '</span>\n'
+    + '<span style="color:#56b6c2">EUI-64 (IID): ' + iid + '</span>\n'
+    + '<span style="color:#56b6c2">link-local:   ' + ll + '</span>\n\n'
+    + '<span class="t-dim">bit U/L invertido no 1º octeto (XOR 0x02); ff:fe inserido no meio</span>';
+}
+
+// Numerais romanos ⇄ inteiro. 1994 ⇄ MCMXCIV. codificar=int→romano, decodificar=romano→int.
+var _ROMAN = [[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
+function romanTool() {
+  var out = document.getElementById('ccx-out');
+  var mode = document.getElementById('ccx-cmode').value;
+  var inp = (document.getElementById('ccx-in').value || '').trim();
+  if (mode === 'dec') {
+    var s = inp.toUpperCase();
+    if (!/^[MDCLXVI]+$/.test(s)) { out.innerHTML = '<span class="t-err">Romano inválido (use M D C L X V I).</span>'; return; }
+    var i = 0, val = 0;
+    _ROMAN.forEach(function(p){ while (s.substr(i, p[1].length) === p[1]) { val += p[0]; i += p[1].length; } });
+    // valida reconstruindo
+    var back = ''; var n2 = val; _ROMAN.forEach(function(p){ while (n2 >= p[0]) { back += p[1]; n2 -= p[0]; } });
+    if (back !== s) { out.innerHTML = '<span class="t-err">Romano mal-formado: ' + _ccxEsc(inp) + '</span>'; return; }
+    out.innerHTML = '<span class="t-ok">Romano → inteiro</span>\n\n<span style="color:#d19a66;font-size:1.4em">' + val + '</span>';
+  } else {
+    var n = parseInt(inp, 10);
+    if (isNaN(n) || n < 1 || n > 3999) { out.innerHTML = '<span class="t-err">Use um inteiro de 1 a 3999.</span>'; return; }
+    var r = '', k = n; _ROMAN.forEach(function(p){ while (k >= p[0]) { r += p[1]; k -= p[0]; } });
+    out.innerHTML = '<span class="t-ok">Inteiro → romano</span>\n\n<span style="color:#d19a66;font-size:1.4em;letter-spacing:.1em">' + r + '</span>';
+  }
+}
+
+// Dígito verificador EAN-13/ISBN-13 (12 díg → odd*1+even*3) ou UPC-A (11 díg → odd*3+even*1).
+function checkDigitGen() {
+  var out = document.getElementById('ccx-out');
+  var d = (document.getElementById('ccx-in').value || '').replace(/[\s\-]/g, '');
+  if (!/^\d+$/.test(d)) { out.innerHTML = '<span class="t-err">Use apenas dígitos. 12 díg = EAN-13/ISBN-13, 11 díg = UPC-A.</span>'; return; }
+  var type, w1, w2;
+  if (d.length === 12) { type = 'EAN-13 / ISBN-13'; w1 = 1; w2 = 3; }
+  else if (d.length === 11) { type = 'UPC-A'; w1 = 3; w2 = 1; }
+  else { out.innerHTML = '<span class="t-err">Comprimento inválido: ' + d.length + ' díg. Use 12 (EAN/ISBN) ou 11 (UPC-A).</span>'; return; }
+  var sum = 0;
+  for (var i = 0; i < d.length; i++) sum += (+d[i]) * ((i % 2 === 0) ? w1 : w2);
+  var check = (10 - (sum % 10)) % 10;
+  out.innerHTML = '<span class="t-ok">Dígito verificador ' + type + '</span>\n\n'
+    + '<span style="color:#98c379;font-size:1.3em">' + check + '</span>\n\n'
+    + '<span style="color:#98c379;word-break:break-all">completo: ' + d + check + '</span>';
 }
 
 // ============================================================
