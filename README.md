@@ -39,7 +39,8 @@ Cada ferramenta tem entrada, saída em "console" e comportamento realista — **
 - **Senhas** — John the Ripper, Hashcat, Hydra, Crunch, CeWL.
 - **Redes / MITM** — Wireshark, Responder, bettercap, hping, testssl, sslscan.
 - **Wireless / RF** — Aircrack-ng (airodump/aireplay/handshake), SDR, BLE.
-- **Active Directory** — mimikatz, Rubeus, PowerView, evil-winrm, Impacket, BloodHound, Empire.
+- **Active Directory** — mimikatz, Rubeus, PowerView, evil-winrm, Impacket, BloodHound, Empire,
+  CrackMapExec (SMB/WinRM/LDAP).
 - **C2 avançado** — Havoc, Cobalt Strike, Sliver, Covenant.
 - **Pós-exploração / pivot** — chisel, ligolo-ng, socat, proxychains.
 - **Evasão** — Veil, bypass de AMSI, Shellter, encoders.
@@ -52,6 +53,39 @@ Cada ferramenta tem entrada, saída em "console" e comportamento realista — **
 - **CyberChef** — codificação/decodificação, hashes, XOR, entropia, "Magic".
 - **MSF Console** — console estilo Metasploit com comandos (`version`, `hosts`, `creds`, `loot`…),
   msfvenom e integração opcional "Kali real".
+
+<details>
+<summary><b>📜 Catálogo completo de ferramentas (clique para expandir)</b></summary>
+
+> Todas simuladas, offline e educacionais. Também acessíveis pelo launcher ⚡ (`Ctrl+K`).
+
+| Categoria | Ferramentas |
+|---|---|
+| **Recon / OSINT** | theHarvester · Shodan · Recon-ng · Maltego (entity graph) · amass · subfinder · Nuclei · Arjun · Masscan · Nmap NSE |
+| **Web** | sqlmap (detect/`--dump`) · Nikto (+SSL) · Gobuster · XSStrike · Wfuzz · Burp Suite (intercept/replay/intruder/decoder) |
+| **Web App avançado** | JWT (decode/`none`/RS→HS256/forge admin) · SSRF · XXE · SSTI (Jinja/Twig) · ffuf · GraphQL (introspection/injection/batch) |
+| **Senhas** | John the Ripper · Hashcat · Hydra · CeWL · Crunch |
+| **Wireless** | airodump-ng · aireplay-ng (deauth) · captura de handshake · aircrack-ng |
+| **Rádio Frequência** | SDR (scan/decode/replay) · BLE (scan/sniff/jam) · Yautja Comms (temático) |
+| **Rede / MITM** | Wireshark (filtros/captura) · Responder · bettercap (ARP/DNS/HTTP spoof) · hping · testssl · sslscan |
+| **Active Directory** | mimikatz · Rubeus · PowerView · evil-winrm · Impacket · BloodHound · Empire · CrackMapExec (SMB/WinRM/LDAP) |
+| **C2 avançado** | Havoc · Cobalt Strike · Sliver · Covenant |
+| **Pivot / túnel** | chisel · ligolo-ng · proxychains · socat |
+| **Evasão** | Veil · bypass de AMSI · Shellter · encoder de shellcode |
+| **Exploração binária** | pwntools (checksec/cyclic/exploit/pwndbg) · ROP (search/build chain) · Ghidra (decompile) |
+| **Cloud** | Pacu · ScoutSuite · kube-hunter (passive/active) · docker escape |
+| **ICS / SCADA** | candump/cansend/canfuzz (CAN bus) · Modbus · DNP3 · PLC exploit |
+| **Criptografia** | RSA (small-e/Wiener/Fermat/Håstad) · XOR (Kasiski/IC/frequência) · steghide (embed/extract) · zsteg |
+| **Forense** | Volatility · Binwalk (+extract) · Strings · Radare2 |
+| **Perícia & Recuperação** | HexDump · File Carver · SHA-256/512 · load disk image · recover deleted · Exiftool (+strip) · timeline/IOC · stegdetect/LSB · steghide · hash lookup |
+| **CyberChef** | base64/URL/hex/HTML (enc/dec) · ROT13/47 · reverse · maiúsc/minúsc · MD5/SHA1/SHA-256/SHA-512 · XOR · binário · entropia · Magic |
+| **MSF Console** | version · sessions · jobs · loot · creds · db sync · scan LAN · auto-exploit · msfvenom · brute-force · integração "Kali real" |
+| **Mobile** | apktool (decompile/build/manifest) · MobSF (static/dynamic) · Frida (inject/REPL) |
+| **Engenharia Social** | SET · GoPhish · evilginx (start/sessions/creds) · gerador de script de vishing |
+| **Pentesting Suite (básico)** | port scan · hash cracker · packet sniffer · keypad cracker |
+| **Lore / IA** | ARES Mainframe · ROSA (NL↔ROSA, Moltbook: post/comment/reply/rank) · gerador de AAR |
+
+</details>
 
 ### 🤖 Sistemas de IA
 - **M.O.T.H.E.R.** — IA de bordo (lore + interface).
