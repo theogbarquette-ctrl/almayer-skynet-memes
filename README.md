@@ -168,6 +168,11 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   `0xCBF43926` e o pangrama da raposa = `0x414FA339`.
 - **Magic bytes** (crypto) — identifica o tipo de arquivo pela assinatura real (PNG, JPEG, PDF, ZIP,
   ELF, PE, GZIP, SQLite, MS Office… ~30 assinaturas) + dump ASCII.
+- **Base58** (crypto) — encode/decode real (alfabeto Bitcoin); confere `"Hello World!"` →
+  `2NEpo7TZRRrLZSi2U` e round-trip.
+- **RC4** (crypto) — cifra de fluxo real (KSA+PRGA), cifrar/decifrar; confere os vetores
+  `Key`/`Plaintext` → `BBF316E8D940AF0AD3` e `Wiki`/`pedia` → `1021BF0420`.
+- **ROT-N** (crypto) — mostra os 25 deslocamentos de César e destaca o ROT13.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,

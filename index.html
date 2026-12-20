@@ -5184,6 +5184,26 @@ marines!</textarea>
           <button onclick="magicId()" style="width:100%;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🪄 Identificar tipo</button>
         </div>
       </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <h4 style="color:#d19a66;margin:0 0 6px">🅱 Base58</h4>
+          <input id="b58-in" value="Hello World!" placeholder="entrada" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <select id="b58-mode" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px"><option value="enc">texto → Base58</option><option value="dec">Base58 → texto</option></select>
+          <button onclick="b58Run()" style="width:100%;background:#2a1a00;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🅱 Converter</button>
+        </div>
+        <div>
+          <h4 style="color:#e06c75;margin:0 0 6px">🌊 RC4</h4>
+          <input id="rc4-key" value="Key" placeholder="chave" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="rc4-in" value="Plaintext" placeholder="dados" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <select id="rc4-mode" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px"><option value="enc">texto → hex</option><option value="dec">hex → texto</option></select>
+          <button onclick="rc4Run()" style="width:100%;background:#1a0000;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🌊 Cifrar/decifrar</button>
+        </div>
+        <div>
+          <h4 style="color:#61afef;margin:0 0 6px">🔁 ROT-N (todas)</h4>
+          <input id="rot-in" value="Uryyb, Jbeyq!" placeholder="texto" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="rotRun()" style="width:100%;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔁 Mostrar 25 shifts</button>
+        </div>
+      </div>
       <div id="crypto2-output" class="tool-out" style="min-height:180px;white-space:pre-wrap;margin-top:12px">Crypto suite aguardando...</div>
     </div>
 
@@ -10564,6 +10584,88 @@ function magicId() {
   html += '<span class="t-dim">ASCII: ' + E(ascii) + '</span>\n\n';
   if (match) html += '<span class="t-warn" style="font-size:1.1em">→ ' + E(match[1]) + '</span>\n<span class="t-dim">assinatura: ' + match[0] + '</span>\n';
   else html += '<span class="t-err">Tipo não reconhecido na tabela (' + sigs.length + ' assinaturas).</span>\n';
+  out.innerHTML = html;
+}
+// ---- Cifras/encodings clássicas reais (Base58 / RC4 / ROT-N) ----
+var _B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function _b58enc(bytes) {
+  var digits = [0], i, j, carry;
+  for (i = 0; i < bytes.length; i++) {
+    carry = bytes[i];
+    for (j = 0; j < digits.length; j++) { carry += digits[j] << 8; digits[j] = carry % 58; carry = (carry / 58) | 0; }
+    while (carry) { digits.push(carry % 58); carry = (carry / 58) | 0; }
+  }
+  var str = '';
+  for (i = 0; i < bytes.length && bytes[i] === 0; i++) str += _B58[0];
+  for (j = digits.length - 1; j >= 0; j--) str += _B58[digits[j]];
+  return str;
+}
+function _b58dec(s) {
+  var bytes = [0], i, j, carry, c;
+  for (i = 0; i < s.length; i++) {
+    c = _B58.indexOf(s[i]); if (c < 0) return null;
+    carry = c;
+    for (j = 0; j < bytes.length; j++) { carry += bytes[j] * 58; bytes[j] = carry & 0xff; carry >>= 8; }
+    while (carry) { bytes.push(carry & 0xff); carry >>= 8; }
+  }
+  for (i = 0; i < s.length && s[i] === _B58[0]; i++) bytes.push(0);
+  return bytes.reverse();
+}
+function b58Run() {
+  var out = document.getElementById('crypto2-output');
+  var inp = document.getElementById('b58-in').value || '', mode = document.getElementById('b58-mode').value;
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  if (mode === 'enc') {
+    var b = Array.from(new TextEncoder().encode(inp));
+    out.innerHTML = '<span class="t-ok">Base58 (encode) · ' + b.length + ' bytes</span>\n<span class="t-dim">alfabeto Bitcoin (sem 0 O I l)</span>\n\n<span style="color:#d19a66;word-break:break-all">' + E(_b58enc(b)) + '</span>\n';
+  } else {
+    var dec = _b58dec(inp.trim());
+    if (!dec) { out.innerHTML = '<span class="t-err">Caractere inválido para Base58.</span>'; return; }
+    var hex = dec.map(function(x){ return x.toString(16).padStart(2,'0'); }).join('');
+    var txt = dec.map(function(x){ return (x >= 32 && x <= 126) ? String.fromCharCode(x) : '·'; }).join('');
+    out.innerHTML = '<span class="t-ok">Base58 (decode) · ' + dec.length + ' bytes</span>\n\n<span class="t-dim">texto:</span> <span style="color:#d19a66">' + E(txt) + '</span>\n<span class="t-dim">hex:</span>   <span style="color:#abb2bf;word-break:break-all">' + hex + '</span>\n';
+  }
+}
+// RC4 real (KSA + PRGA). Confere vetor: key "Key" / "Plaintext" => BBF316E8D940AF0AD3.
+function _rc4(key, data) {
+  var S = [], i, j = 0, t, n, out = [];
+  for (i = 0; i < 256; i++) S[i] = i;
+  for (i = 0; i < 256; i++) { j = (j + S[i] + key[i % key.length]) & 255; t = S[i]; S[i] = S[j]; S[j] = t; }
+  var a = 0, b = 0;
+  for (n = 0; n < data.length; n++) { a = (a + 1) & 255; b = (b + S[a]) & 255; t = S[a]; S[a] = S[b]; S[b] = t; out.push(data[n] ^ S[(S[a] + S[b]) & 255]); }
+  return out;
+}
+function rc4Run() {
+  var out = document.getElementById('crypto2-output');
+  var key = Array.from(new TextEncoder().encode(document.getElementById('rc4-key').value || ''));
+  if (!key.length) { out.innerHTML = '<span class="t-err">Informe a chave.</span>'; return; }
+  var mode = document.getElementById('rc4-mode').value, raw = document.getElementById('rc4-in').value || '', data;
+  if (mode === 'dec') { data = _hexToBytes(raw); if (!data) { out.innerHTML = '<span class="t-err">Dados hex inválidos.</span>'; return; } }
+  else data = Array.from(new TextEncoder().encode(raw));
+  var res = _rc4(key, data);
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var hex = res.map(function(x){ return x.toString(16).padStart(2,'0'); }).join('');
+  var html = '<span class="t-ok">RC4 (' + (mode === 'dec' ? 'decifrar' : 'cifrar') + ') · chave ' + key.length + ' bytes · ' + data.length + ' bytes</span>\n\n';
+  if (mode === 'dec') {
+    var txt = res.map(function(x){ return (x >= 32 && x <= 126) ? String.fromCharCode(x) : '·'; }).join('');
+    html += '<span class="t-dim">texto:</span> <span style="color:#e06c75">' + E(txt) + '</span>\n<span class="t-dim">hex:</span>   <span style="color:#abb2bf;word-break:break-all">' + hex + '</span>\n';
+  } else {
+    html += '<span class="t-dim">hex:</span> <span style="color:#e06c75;word-break:break-all">' + hex.toUpperCase() + '</span>\n';
+  }
+  html += '\n<span class="t-dim">RC4 é simétrico: decifrar o mesmo hex com a mesma chave devolve o texto.</span>\n';
+  out.innerHTML = html;
+}
+// ROT-N: mostra todos os 25 deslocamentos (César); destaca ROT13.
+function rotRun() {
+  var out = document.getElementById('crypto2-output');
+  var inp = document.getElementById('rot-in').value || '';
+  function rot(s, n) { return s.replace(/[a-z]/g, function(c){ return String.fromCharCode((c.charCodeAt(0) - 97 + n) % 26 + 97); }).replace(/[A-Z]/g, function(c){ return String.fromCharCode((c.charCodeAt(0) - 65 + n) % 26 + 65); }); }
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">César / ROT-N — 25 deslocamentos</span>\n\n';
+  for (var n = 1; n <= 25; n++) {
+    var mark = n === 13 ? '#c678dd' : '#abb2bf';
+    html += '<span class="t-dim">ROT' + String(n).padStart(2,'0') + ':</span> <span style="color:' + mark + '">' + E(rot(inp, n)) + '</span>' + (n === 13 ? '  <span class="t-dim">(ROT13)</span>' : '') + '\n';
+  }
   out.innerHTML = html;
 }
 
