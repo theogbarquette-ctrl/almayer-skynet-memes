@@ -190,6 +190,10 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   DigitalOcean, Alibaba, Oracle) com os headers obrigatórios, com download.
 - **Checar acesso público** (cloud) — gera os comandos reais (curl/aws/gsutil) para testar se um
   bucket é listável, com a interpretação dos códigos 200/403/404.
+- **CPF / CNPJ** (Web II) — gera e valida com dígitos verificadores reais (módulo 11); dados de
+  teste fictícios para formulários/fuzzing (confere o vetor `111.444.777-35`).
+- **Cartão de teste (Luhn)** (Web II) — gera e valida números fictícios que passam no Luhn (Visa/
+  Mastercard/Amex, com prefixo e comprimento corretos); não são cartões reais.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
