@@ -213,6 +213,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **DNS enum** (recon II) — comandos reais `dig`/AXFR/subfinder/amass/dnsx/puredns p/ enumeração.
 - **WHOIS/ASN/cert** (recon II) — WHOIS, faixas de IP por ASN (amass intel) e subdomínios via
   Certificate Transparency (`crt.sh` + `jq`).
+- **WPA-PSK (PMK)** (wireless) — deriva o PMK real `PBKDF2-HMAC-SHA1(passphrase, SSID, 4096, 256)`
+  via WebCrypto; confere o vetor IEEE 802.11i (`"password"`/`"IEEE"`).
+- **Filtros de tráfego** (wireshark) — gera o BPF do `tcpdump` e o display filter do Wireshark/`tshark`
+  a partir de host/porta/protocolo.
+- **Firewall** (netops) — gera regras reais equivalentes em `iptables`, `nftables` e `ufw`
+  (permitir/bloquear porta, origem opcional), com validação.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
