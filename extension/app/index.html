@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='62a15c8';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='8d964f8';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4434,6 +4434,25 @@ marines!</textarea>
             <svg id="maltego-svg" width="100%" height="100%"></svg>
           </div>
           <button onclick="maltegoGenerate()" style="margin-top:6px;width:100%;background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🕸 Generate Entity Graph</button>
+        </div>
+      </div>
+      <h3 style="color:#98c379;margin:14px 0 8px">🧰 Geradores OSINT (reais, puro cliente)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:12px">
+        <div>
+          <h4 style="color:#61afef;margin:0 0 6px">📧 E-mails corporativos</h4>
+          <input id="eml-name" value="João Weyland Silva" placeholder="nome completo" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="eml-domain" value="weyland.corp" placeholder="domínio" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="emailPerm()" style="width:100%;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">📧 Gerar formatos</button>
+        </div>
+        <div>
+          <h4 style="color:#e5c07b;margin:0 0 6px">🔎 Google dorks</h4>
+          <input id="dork-domain" value="weyland.corp" placeholder="domínio alvo" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="dorkGen()" style="width:100%;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔎 Gerar dorks</button>
+        </div>
+        <div>
+          <h4 style="color:#c678dd;margin:0 0 6px">👤 Usernames</h4>
+          <input id="usr-name" value="João Weyland Silva" placeholder="nome completo" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="usernameGen()" style="width:100%;background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">👤 Gerar usernames</button>
         </div>
       </div>
       <h3 style="color:#98c379;margin-bottom:8px">📋 OSINT Output</h3>
@@ -10311,6 +10330,67 @@ function ipObfuscate() {
   forms.forEach(function(f){ html += '<span class="t-dim">' + E(f[0]) + ':</span>  <span style="color:#e06c75">' + E(f[1]) + '</span>\n'; lines.push(f[1]); });
   try { var b = new Blob([lines.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="ip-bypass.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar ip-bypass.txt</a>\n'; } catch(e){}
   out.innerHTML = html;
+}
+// ---- Geradores OSINT reais (e-mails / dorks / usernames) ----
+function _normName(s) {
+  return (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z\s]/g, ' ').trim().split(/\s+/).filter(Boolean);
+}
+function _dedupLower(arr) { var seen = {}, r = []; arr.forEach(function(x){ if (x && !seen[x]) { seen[x] = 1; r.push(x); } }); return r; }
+function _emitList(outId, title, note, items, color, filename) {
+  var out = document.getElementById(outId);
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">' + E(title) + ' · ' + items.length + '</span>\n';
+  if (note) html += '<span class="t-dim">' + E(note) + '</span>\n';
+  html += '\n';
+  items.forEach(function(x){ html += '<span style="color:' + color + '">' + E(x) + '</span>\n'; });
+  try { var b = new Blob([items.join('\n')+'\n'],{type:'text/plain'}); html += '\n<a href="'+URL.createObjectURL(b)+'" download="'+filename+'" style="color:#4ec9b0;text-decoration:underline">⬇ baixar '+filename+'</a>\n'; } catch(e){}
+  out.innerHTML = html;
+}
+// E-mails corporativos: aplica formatos comuns a um nome (sem inventar validade — são candidatos).
+function emailPerm() {
+  var t = _normName(document.getElementById('eml-name').value);
+  var dom = (document.getElementById('eml-domain').value || '').trim().toLowerCase().replace(/^@+/, '');
+  if (!t.length || !dom) { document.getElementById('recon-output').innerHTML = '<span class="t-err">Informe nome e domínio.</span>'; return; }
+  var f = t[0], l = t[t.length - 1], fi = f[0], li = l[0];
+  var locals = [f+'.'+l, f+'_'+l, f+l, fi+l, f+'.'+li, l+f, l+'.'+f, fi+'.'+l, f+li, l+fi, f, l];
+  if (t.length > 2) { var mi = t[1][0]; locals.push(f+'.'+mi+'.'+l, fi+mi+l, f+'.'+l+'.'+mi); }
+  var emails = _dedupLower(locals).map(function(x){ return x + '@' + dom; });
+  _emitList('recon-output', 'E-mails candidatos (' + dom + ')', 'candidatos para verificação (SMTP/MX/validadores) — não confirmam existência', emails, '#61afef', 'emails.txt');
+}
+// Google dorks: monta queries reais de recon para um domínio.
+function dorkGen() {
+  var d = (document.getElementById('dork-domain').value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!d) { document.getElementById('recon-output').innerHTML = '<span class="t-err">Informe o domínio alvo.</span>'; return; }
+  var dorks = [
+    'site:' + d,
+    'site:' + d + ' -www',
+    'site:*.' + d,
+    'site:' + d + ' filetype:pdf',
+    'site:' + d + ' filetype:xls OR filetype:xlsx OR filetype:csv',
+    'site:' + d + ' filetype:doc OR filetype:docx',
+    'site:' + d + ' ext:sql OR ext:db OR ext:bak OR ext:old',
+    'site:' + d + ' ext:env OR ext:cfg OR ext:conf OR ext:ini',
+    'site:' + d + ' inurl:admin OR inurl:login OR inurl:dashboard',
+    'site:' + d + ' inurl:wp-content OR inurl:wp-admin',
+    'site:' + d + ' intitle:"index of"',
+    'site:' + d + ' intext:"password" OR intext:"senha"',
+    'site:' + d + ' inurl:api OR inurl:swagger OR inurl:graphql',
+    'site:pastebin.com "' + d + '"',
+    'site:github.com "' + d + '"',
+    'site:trello.com "' + d + '"',
+    '"@' + d + '" filetype:xlsx OR filetype:csv',
+    'inurl:' + d + ' intitle:"index of" "backup"'
+  ];
+  _emitList('recon-output', 'Google dorks (' + d + ')', 'cole no Google/Bing — uso responsável, só em alvos autorizados', dorks, '#e5c07b', 'dorks.txt');
+}
+// Usernames: formatos comuns derivados de um nome.
+function usernameGen() {
+  var t = _normName(document.getElementById('usr-name').value);
+  if (!t.length) { document.getElementById('recon-output').innerHTML = '<span class="t-err">Informe o nome completo.</span>'; return; }
+  var f = t[0], l = t[t.length - 1], fi = f[0], li = l[0];
+  var u = [f, l, f+'.'+l, f+'_'+l, f+l, fi+l, f+li, l+f, l+'.'+f, l+fi, fi+'.'+l, f+'-'+l];
+  if (t.length > 2) { var mi = t[1][0]; u.push(fi+mi+li, f+mi+l, f+'.'+mi+'.'+l); }
+  _emitList('recon-output', 'Usernames candidatos', 'teste com sherlock/maigret ou nos formulários de login do alvo autorizado', _dedupLower(u), '#c678dd', 'usernames.txt');
 }
 
 // ============================================================
