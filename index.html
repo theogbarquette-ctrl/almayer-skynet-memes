@@ -177,11 +177,14 @@ a:hover{text-decoration:underline}
 .topbar-link:focus{outline:2px solid var(--accent);outline-offset:-2px}
 
 /* ── CAMPAIGN / PROGRESS UI ── */
-.campaign-bar{background:#0a0d16;border:1px solid #1a2235;padding:10px 14px;margin:14px 0;border-radius:4px}
-.campaign-bar .campaign-title{font-size:.68rem;color:#5b9bd5;letter-spacing:.1em;margin-bottom:8px;text-transform:uppercase}
-.campaign-bar .progress-bar{height:8px;background:#030508;border-radius:4px;overflow:hidden}
-.campaign-bar .progress-fill{height:100%;background:linear-gradient(90deg,#4a7fa5,#8aad5a);border-radius:4px;transition:width .3s ease}
-.campaign-bar .campaign-stats{display:flex;gap:16px;margin-top:8px;font-size:.65rem;color:var(--text-dim);font-family:monospace}
+.campaign-bar{background:#0a0d16;border:1px solid #1a2235;padding:14px 18px;margin:18px 0;border-radius:6px;font-family:monospace;box-shadow:0 4px 16px rgba(0,0,0,.4)}
+.campaign-bar .campaign-title{font-size:.75rem;color:#5b9bd5;letter-spacing:.12em;margin-bottom:8px;text-transform:uppercase;font-weight:bold}
+.campaign-bar .progress-container{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.campaign-bar .progress-bar{flex:1;height:8px;background:#030508;border-radius:4px;overflow:hidden;border:1px solid #1a2235}
+.campaign-bar .progress-fill{height:100%;background:linear-gradient(90deg,#4a7fa5,#50fa7b);border-radius:4px;transition:width .3s ease}
+.campaign-bar .progress-pct{font-size:.7rem;color:#50fa7b;min-width:38px;text-align:right;font-weight:bold}
+.campaign-bar .campaign-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px;margin-top:10px;font-size:.68rem;color:var(--text-dim);border-top:1px dashed #1a2235;padding-top:10px}
+.campaign-bar .campaign-stats span{display:flex;align-items:center;gap:6px;color:#8be9fd}
 .unlock-toast{position:fixed;bottom:20px;right:20px;background:#0a0d16;border:1px solid #4a7fa5;padding:12px 16px;border-radius:4px;z-index:1000;animation:slideIn .3s ease}
 .unlock-toast .toast-title{color:#4ec9b0;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px}
 .unlock-toast .toast-msg{color:var(--text);font-size:.8rem}
@@ -15791,8 +15794,6 @@ var CAMPAIGN = {
     var container = document.getElementById('campaign-bar');
     if (!container) return;
     var progress = Math.min(100, (this.state.xp % 500) / 5);
-    var nextLevelXp = this.state.level * 500;
-    // Padrão militar: patente USCM via cadeia _RANKS/_rankFor (exposta por _MOLTBOOK)
     var info = null;
     try { if (window._MOLTBOOK && _MOLTBOOK.rankFor) info = _MOLTBOOK.rankFor(this.state.xp); } catch (e) {}
     var cur = info ? info.rank : null;
@@ -15802,18 +15803,21 @@ var CAMPAIGN = {
       ? '◈ USCM ' + cur.grade + ' — ' + cur.usmc.toUpperCase() + (cur.abbr ? ' (' + cur.abbr + ')' : '') + (cur.role ? ' · ' + cur.role : '')
       : 'CAMPANHA ALMAYER — PATENTE Nv ' + this.state.level;
     var progressLine = next
-      ? 'XP ' + this.state.xp + ' → próximo posto ' + next.grade + ' ' + next.usmc + ' (faltam ' + info.toNext + ')'
-      : 'XP ' + this.state.xp + ' — posto máximo O6 atingido';
+      ? 'XP ' + this.state.xp + ' → Próximo: ' + next.grade + ' ' + next.usmc + ' (faltam ' + info.toNext + ')'
+      : 'XP ' + this.state.xp + ' — Posto Máximo O6 Atingido';
     container.innerHTML =
       '<div class="campaign-title">' + titleLine + '</div>' +
-      '<div class="progress-bar"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="progress-container">' +
+        '<div class="progress-bar"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="progress-pct">' + pct + '%</div>' +
+      '</div>' +
       '<div class="campaign-stats">' +
-        '<span>' + progressLine + '</span>' +
-        '<span>Nv ' + this.state.level + ' (' + this.state.xp + ' XP)</span>' +
-        '<span>Artigos: ' + this.state.unlockedArticles.length + '/' + this.articles.length + '</span>' +
-        '<span>Ferramentas: ' + this.state.unlockedTools.length + '/' + this.tools.length + '</span>' +
-        '<span>Segredos Ω: ' + this.state.unlockedSecrets.length + '/' + this.secrets.length + '</span>' +
-        '<span>Confiança ROSA: ' + this.state.rosaTrust + '%</span>' +
+        '<span>⚡ ' + progressLine + '</span>' +
+        '<span>🎖 Nível ' + this.state.level + ' (' + this.state.xp + ' XP)</span>' +
+        '<span>📁 Artigos: ' + this.state.unlockedArticles.length + '/' + this.articles.length + '</span>' +
+        '<span>⚙ Ferramentas: ' + this.state.unlockedTools.length + '/' + this.tools.length + '</span>' +
+        '<span>🔑 Segredos Ω: ' + this.state.unlockedSecrets.length + '/' + this.secrets.length + '</span>' +
+        '<span>🌸 ROSA Trust: ' + this.state.rosaTrust + '%</span>' +
       '</div>';
   },
   showToast: function(title, msg) {
@@ -16105,20 +16109,105 @@ window.SQL_HISTORY = SQL_HISTORY;
 (function() {
   var NAV = [
     ['main', '◈ Página Principal'],
+    // TODAS as páginas do site
     ['almayer', 'USS Almayer (CVB-13)'],
     ['mother', 'M.O.T.H.E.R.'],
     ['skynet', 'Protocolo Skynet'],
+    ['xenos', 'Xenomorfos — Castas'],
+    ['marines', 'Marines — Funções'],
     ['bestiary', 'Xenomorfos — Bestiário'],
     ['aar', 'After-Action Reports'],
+    ['deusmemes', 'Memes de Deus'],
+    ['roteiro', 'Roteiro v47'],
+    ['ares', 'Ares (CVB-12)'],
+    ['aresmf', 'Ares — M.F.'],
+    ['search', 'Busca'],
+    ['source', 'Código-Fonte'],
+    ['history', 'Histórico'],
+    ['contribute', 'Contribuir'],
+    ['rosa', 'ROSA'],
+    ['se', 'Semiótica'],
+    ['pivot', 'Pivot'],
+    ['recon2', 'Recon Avancado'],
+    ['evasion', 'Evasão'],
+    ['nmap', '🗺 Nmap NSE'],
+    ['netops', '⚡ Net Attack Suite'],
+    ['adattack', 'AD Attack'],
+    ['webapp2', 'Web App Avancado'],
+    ['binexp', 'Binary Exploitation'],
+    ['c2adv', 'C2 Avançado'],
+    ['cloud', 'Cloud'],
+    ['ics', 'ICS/SCADA'],
+    ['crypto2', 'Criptografia'],
+    ['rf', 'Rádio Frequência'],
+    ['mobile', 'Mobile Hacking'],
     ['tools', '⚙ Pentesting Suite'],
     ['msf', '☠ MSF Console'],
     ['burp', '🔥 Burp Suite'],
     ['web', '⚡ Web Suite'],
     ['passwords', '💀 Password Suite'],
+    ['wireless', '📡 Aircrack-ng'],
+    ['wireshark', '🦈 Wireshark'],
+    ['beef', '🥩 BeEF'],
+    ['c2', '👑 Empire / BloodHound'],
     ['recon', '🌍 OSINT Suite'],
     ['cyberchef', '🍳 CyberChef'],
     ['forensics', '🔭 Forensics Suite'],
-    ['history', '📋 Histórico']
+    ['forensics2', '🔬 Perícia & Recuperação'],
+    ['admin', 'Admin']
+  ];
+  // FERRAMENTAS executáveis direto (fn, args, label, página de saída) — roda sem redirecionar
+  var TOOLS = [
+    ['runPortScan', [], 'Port Scan', 'tools'],
+    ['startCrack', [], 'Hash Cracker', 'tools'],
+    ['runHash', [], 'Hash Look', 'tools'],
+    ['startSniff', [], 'Packet Sniffer', 'tools'],
+    ['kpcStart', [], 'Keypad Cracker (compacto)', 'tools'],
+    ['msfQuickScan', [], 'MSF · Quick Scan', 'msf'],
+    ['msfQuickExploit', [], 'MSF · Quick Exploit', 'msf'],
+    ['msfQuickLoot', [], 'MSF · Loot', 'msf'],
+    ['msfQuickCreds', [], 'MSF · Creds', 'msf'],
+    ['msfQuickAll', [], 'MSF · Full Recon', 'msf'],
+    ['msfGenCmd', [], 'MSFvenom · Gen Cmd', 'msf'],
+    ['kpadStartCrack', [], 'Keypad Cracker (completo)', 'msf'],
+    ['burpIntercept', [], 'Burp · Intercept', 'burp'],
+    ['burpIntruder', [], 'Burp · Intruder', 'burp'],
+    ['sqlmapRun', [], 'SQLmap', 'web'],
+    ['niktoScan', [false], 'Nikto Scan', 'web'],
+    ['gobusterRun', [], 'Gobuster', 'web'],
+    ['xsstrikeRun', [], 'XSStrike', 'web'],
+    ['wfuzzRun', [], 'Wfuzz', 'web'],
+    ['johnRun', [], 'John the Ripper', 'passwords'],
+    ['hashcatRun', [], 'Hashcat', 'passwords'],
+    ['hydraRun', [], 'Hydra', 'passwords'],
+    ['crunchRun', [], 'Crunch', 'passwords'],
+    ['cewlRun', [], 'CeWL', 'passwords'],
+    ['airodumpRun', [], 'Airodump-ng', 'wireless'],
+    ['aireplayRun', [], 'Aireplay-ng', 'wireless'],
+    ['aircrackRun', [], 'Aircrack (WPA)', 'wireless'],
+    ['wsStartCapture', [], 'Wireshark · Capture', 'wireshark'],
+    ['beefHookSelf', [], 'BeEF · Hook Self', 'beef'],
+    ['beefRefresh', [], 'BeEF · Refresh', 'beef'],
+    ['bhGenerate', [], 'BloodHound · Generate', 'c2'],
+    ['bhFindPath', [], 'BloodHound · Find Path', 'c2'],
+    ['impacketRun', [], 'Impacket', 'c2'],
+    ['harvesterRun', [], 'theHarvester', 'recon'],
+    ['shodanSearch', [], 'Shodan', 'recon'],
+    ['reconngRun', [], 'Recon-ng', 'recon'],
+    ['maltegoGenerate', [], 'Maltego', 'recon'],
+    ['ccBake', [], 'CyberChef · Bake', 'cyberchef'],
+    ['volatilityRun', [], 'Volatility', 'forensics'],
+    ['binwalkScan', [], 'Binwalk Scan', 'forensics'],
+    ['stringsRun', [], 'Strings', 'forensics'],
+    ['r2Run', [], 'Radare2', 'forensics'],
+    ['fileCarverRun', [], 'File Carver', 'forensics2'],
+    ['scanDeletedFiles', [], 'File Carver (scan)', 'forensics2'],
+    ['exiftoolRun', [], 'Exiftool', 'forensics2'],
+    ['timelineRun', [], 'Timeline', 'forensics2'],
+    ['stegDetect', [], 'Steg Detect', 'forensics2'],
+    ['hashLookup', [], 'Hash Lookup', 'forensics2'],
+    ['nmapRun', [], 'Nmap NSE', 'nmap'],
+    ['aarGenerate', [], 'AAR · Gerar Relatório', 'aar']
   ];
   var MSFCMDS = [
     ['version', 'MSF · version'],
@@ -16145,11 +16234,15 @@ window.SQL_HISTORY = SQL_HISTORY;
     '#flab-panel.open{display:flex}',
     '#flab-search{margin:10px;padding:8px 10px;background:#030508;border:1px solid #1a2235;border-radius:4px;',
     'color:#c0c8d8;font-family:monospace;font-size:.72rem;outline:none}',
-    '#flab-list{overflow-y:auto;max-height:calc(60vh - 70px);padding-bottom:8px}',
+    '#flab-list{overflow-y:auto;max-height:calc(60vh - 100px);padding-bottom:4px}',
     '.flab-item{padding:7px 12px;font-family:monospace;font-size:.7rem;color:#8be9fd;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.flab-item:hover,.flab-item.sel{background:rgba(74,127,165,.15);color:#50fa7b}',
     '.flab-item .flab-tag{color:#ce9178;margin-right:8px;font-size:.6rem}',
-    '.flab-sep{padding:4px 12px;font-size:.58rem;color:#5b9bd5;letter-spacing:.12em;text-transform:uppercase;border-top:1px solid #1a2235;margin-top:4px}'
+    '.flab-sep{padding:4px 12px;font-size:.58rem;color:#5b9bd5;letter-spacing:.12em;text-transform:uppercase;border-top:1px solid #1a2235;margin-top:4px}',
+    '#flab-status{display:none;font-family:monospace;font-size:.68rem;padding:8px 12px;border-top:1px solid #1a2235;background:#030508}',
+    '#flab-status.show{display:block}',
+    '#flab-status .flab-ok{color:#50fa7b}#flab-status .flab-err{color:#ff5555}',
+    '#flab-status .flab-goto{color:#5b9bd5;text-decoration:underline;margin-left:6px;cursor:pointer}'
   ].join('');
   document.head.appendChild(style);
 
@@ -16164,55 +16257,93 @@ window.SQL_HISTORY = SQL_HISTORY;
   overlay.innerHTML = '<div id="flab-panel">' +
     '<input id="flab-search" type="text" placeholder="buscar comando… (↑↓ Enter, Esc fecha)" autocomplete="off">' +
     '<div id="flab-list"></div>' +
+    '<div id="flab-status"></div>' +
     '</div>';
   document.body.appendChild(overlay);
 
   var panel = document.getElementById('flab-panel');
   var list = document.getElementById('flab-list');
   var input = document.getElementById('flab-search');
+  var status = document.getElementById('flab-status');
   var items = [];
+
+  function setStatus(html) {
+    status.innerHTML = html;
+    status.classList.add('show');
+  }
+
+  // Executa a ferramenta DIRETAMENTE (sem redirecionar): a função global roda,
+  // a saída cai no console da respectiva página. Feedback inline na paleta.
+  function runTool(entry) {
+    var fn = window[entry[0]];
+    if (!fn) { setStatus('<span class="flab-err">✗ ' + entry[2] + ': função ' + entry[0] + ' indisponível</span>'); return; }
+    try {
+      fn.apply(null, entry[1]);
+      setStatus('<span class="flab-ok">✓ ' + entry[2] + ' executado</span> <a href="javascript:void(0)" class="flab-goto" data-page="' + entry[3] + '">ver saída em «' + entry[3] + '»</a>');
+      if (window.CAMPAIGN && CAMPAIGN.addXP) try { CAMPAIGN.addXP(5, 'FLAB: ' + entry[2]); } catch (e2) {}
+    } catch (e) {
+      setStatus('<span class="flab-err">✗ ' + entry[2] + ': ' + (e && e.message ? e.message : 'erro') + '</span> <a href="javascript:void(0)" class="flab-goto" data-page="' + entry[3] + '">abrir página</a>');
+    }
+    status.scrollIntoView({ block: 'end' });
+  }
+
+  // MSF direto: MSF.exec no #msf-out, sem redirecionar
+  function runMsf(cmd) {
+    var out = document.getElementById('msf-out');
+    if (!out || !window.MSF || !MSF.exec) {
+      setStatus('<span class="flab-err">✗ MSF não inicializado</span> <a href="javascript:void(0)" class="flab-goto" data-page="msf">abrir MSF</a>');
+      return;
+    }
+    try {
+      MSF.exec(cmd, out);
+      setStatus('<span class="flab-ok">✓ MSF · ' + cmd + '</span> <a href="javascript:void(0)" class="flab-goto" data-page="msf">ver console</a>');
+    } catch (e) {
+      setStatus('<span class="flab-err">✗ MSF · ' + cmd + ': ' + (e && e.message ? e.message : 'erro') + '</span>');
+    }
+  }
 
   function render(filter) {
     filter = (filter || '').toLowerCase();
     list.innerHTML = '';
     items = [];
-    function addSection(label, entries) {
-      if (!entries.length) return;
+    function addSection(label, entries, action) {
+      var shown = entries.filter(function(e) {
+        return !filter || e[1].toLowerCase().indexOf(filter) !== -1 || e[0].toString().toLowerCase().indexOf(filter) !== -1;
+      });
+      if (!shown.length) return;
       var sep = document.createElement('div');
       sep.className = 'flab-sep';
-      sep.textContent = label;
+      sep.textContent = label + ' (' + shown.length + ')';
       list.appendChild(sep);
-      entries.forEach(function(e) {
-        if (filter && e[1].toLowerCase().indexOf(filter) === -1 && e[0].toLowerCase().indexOf(filter) === -1) return;
+      shown.forEach(function(e) {
         var d = document.createElement('div');
         d.className = 'flab-item';
-        d.innerHTML = '<span class="flab-tag">' + e[0] + '</span>' + e[1];
-        d.addEventListener('click', function() { openPage(e[0], label); close(); });
+        var tag = label === 'Navegação' ? '→' : (label === 'Ferramentas (direto)' ? '▶' : '$');
+        d.innerHTML = '<span class="flab-tag">' + tag + '</span>' + e[1];
+        d.addEventListener('click', function() { action(e); });
         list.appendChild(d);
         items.push(d);
       });
     }
-    addSection('Navegação', NAV);
-    addSection('MSF', MSFCMDS);
+    addSection('Navegação', NAV, function(e) {
+      if (typeof showArticle === 'function') showArticle(e[0]);
+      close();
+    });
+    addSection('Ferramentas (direto)', TOOLS, function(e) { runTool(e); });
+    addSection('MSF (direto)', MSFCMDS, function(e) { runMsf(e[0]); });
+    if (!status._delegated) {
+      status._delegated = true;
+      status.addEventListener('click', function(ev) {
+        var a = ev.target.closest('.flab-goto');
+        if (a && a.dataset.page) { if (typeof showArticle === 'function') showArticle(a.dataset.page); close(); }
+      });
+    }
     if (filter && !items.length) {
       var none = document.createElement('div');
       none.className = 'flab-item';
       none.textContent = '— nenhum resultado —';
       none.style.color = '#5b9bd5';
       list.appendChild(none);
-    }
-  }
-
-  function openPage(pageId, sectionLabel) {
-    if (sectionLabel === 'MSF') {
-      // Dispara via MSF.exec no console do MSF (exige página visível)
-      if (typeof showArticle === 'function') showArticle('msf');
-      setTimeout(function() {
-        var out = document.getElementById('msf-out');
-        if (out && window.MSF && MSF.exec) MSF.exec(pageId, out);
-      }, 300);
-    } else if (pageId) {
-      if (typeof showArticle === 'function') showArticle(pageId);
     }
   }
 
