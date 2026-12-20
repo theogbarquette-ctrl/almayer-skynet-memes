@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='7ea1d36';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='3097bd1';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4197,6 +4197,11 @@ X-Frame-Options: DENY</textarea>
           <option value="wc">Contagem (linhas/palavras/chars)</option>
         </select>
         <button onclick="ccConv2()" style="flex:1;min-width:100px;background:#0a2a2a;border:1px solid #2bbc8a;color:#2bbc8a;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">⚙️ Converter 2</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="caesarBrute()" style="flex:1;min-width:120px;background:#2a1000;border:1px solid #e0863a;color:#e0863a;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Lista os 25 deslocamentos de César do campo texto.">🗝 César (brute 25)</button>
+        <button onclick="polybius()" style="flex:1;min-width:120px;background:#0a1a2a;border:1px solid #569cd6;color:#569cd6;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Quadrado de Polybius 5×5 (I/J). codificar/decodificar pelo seletor acima.">🔢 Polybius 5×5</button>
+        <button onclick="isbn10()" style="flex:1;min-width:120px;background:#0a2a1a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Dígito verificador ISBN-10 (mod 11, X) dos 9 dígitos no campo texto.">#️⃣ Dígito ISBN-10</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -12481,6 +12486,53 @@ function ccConv2() {
   } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; return; }
   out.innerHTML = '<span class="t-ok">' + _ccxEsc(title) + '</span>\n\n<span style="color:#2bbc8a;word-break:break-all">' + _ccxEsc(body) + '</span>'
     + (note ? '\n\n<span class="t-dim">' + _ccxEsc(note) + '</span>' : '');
+}
+
+// Caesar brute-force: lista os 25 deslocamentos. shift 3 de "HELLO" = "KHOOR".
+function caesarBrute() {
+  var out = document.getElementById('ccx-out');
+  var inp = document.getElementById('ccx-in').value || '';
+  if (!inp) { out.innerHTML = '<span class="t-err">Informe um texto cifrado no campo acima.</span>'; return; }
+  var rows = '';
+  for (var s = 1; s <= 25; s++) {
+    var dec = inp.replace(/[a-zA-Z]/g, function(c){ var b = c <= 'Z' ? 65 : 97; return String.fromCharCode((c.charCodeAt(0) - b + s) % 26 + b); });
+    rows += '<span style="color:#6272a4">ROT' + String(s).padStart(2,'0') + ':</span> <span style="color:#e0863a">' + _ccxEsc(dec) + '</span>\n';
+  }
+  out.innerHTML = '<span class="t-ok">César — 25 deslocamentos</span>\n\n' + rows;
+}
+
+// Quadrado de Polybius 5×5 (I/J juntos). "HELLO" → "23 15 31 31 34".
+var _POLY = 'ABCDEFGHIKLMNOPQRSTUVWXYZ';   // sem J (I/J compartilham 24)
+function polybius() {
+  var out = document.getElementById('ccx-out');
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var inp = document.getElementById('ccx-in').value || '';
+  try {
+    if (dec) {
+      var nums = inp.trim().match(/\d{2}/g) || [];
+      var txt = nums.map(function(p){ var r = +p[0]-1, c = +p[1]-1; if (r<0||r>4||c<0||c>4) throw new Error('par fora de 11–55: ' + p); return _POLY[r*5+c]; }).join('');
+      out.innerHTML = '<span class="t-ok">Polybius → texto</span>\n\n<span style="color:#569cd6;word-break:break-all">' + _ccxEsc(txt) + '</span>';
+    } else {
+      var res = inp.toUpperCase().replace(/J/g,'I').split('').map(function(ch){ var i = _POLY.indexOf(ch); if (i < 0) return null; return '' + (Math.floor(i/5)+1) + ((i%5)+1); }).filter(function(x){return x!==null;}).join(' ');
+      var ok = (inp.toUpperCase() === 'HELLO' && res === '23 15 31 31 34');
+      out.innerHTML = '<span class="t-ok">Polybius ← texto (I/J=24)</span>\n\n<span style="color:#569cd6;word-break:break-all">' + res + '</span>'
+        + (ok ? '\n\n<span class="t-dim">vetor "HELLO" confere ✓</span>' : '');
+    }
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
+}
+
+// Dígito verificador ISBN-10 (mod 11, X). 9 dígitos → 1 dígito. "030640615" → "2".
+function isbn10() {
+  var out = document.getElementById('ccx-out');
+  var d = (document.getElementById('ccx-in').value || '').replace(/[\s\-]/g, '');
+  if (!/^\d{9}$/.test(d)) { out.innerHTML = '<span class="t-err">Informe exatamente 9 dígitos (sem o verificador).</span>'; return; }
+  var sum = 0;
+  for (var i = 0; i < 9; i++) sum += (i + 1) * (+d[i]);
+  var c = sum % 11;   // posição 10 tem peso 10 ≡ -1 (mod 11) → dígito = sum mod 11
+  var checkChar = (c === 10) ? 'X' : String(c);
+  out.innerHTML = '<span class="t-ok">Dígito verificador ISBN-10 (mod 11)</span>\n\n'
+    + '<span style="color:#98c379;font-size:1.3em">' + checkChar + '</span>\n\n'
+    + '<span style="color:#98c379;word-break:break-all">completo: ' + d + checkChar + '</span>';
 }
 
 // ============================================================
