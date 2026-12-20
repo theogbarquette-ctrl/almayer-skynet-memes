@@ -12127,10 +12127,12 @@ var _ROSA_NLG = (function() {
     var frag = function(t){ return low(cap(disp(t.subject)) + ' ' + join((VERB[t.predicate] || ['liga-se a'])[0], disp(t.object))); };
 
     // triplas que ainda não colapsaram = perguntas que ela mesma carrega (evita as faladas há pouco)
-    var open = freshPool(sem.filter(function(t){ return !t.sens && t.confidence < 0.78; })
+    // exclui metadados de bookkeeping (subject 'user': asked_about/asserts/introduced) — não são
+    // conhecimento pra ela "pensar em voz alta" (senão vaza "user liga-se a burro")
+    var open = freshPool(sem.filter(function(t){ return !t.sens && t.subject !== 'user' && t.confidence < 0.78; })
                   .sort(function(a,b){ return a.confidence - b.confidence; }));
     // triplas firmes = fios que ela pode oferecer, de forma proativa (idem anti-repetição)
-    var solid = freshPool(sem.filter(function(t){ return !t.sens && t.confidence >= 0.85; }));
+    var solid = freshPool(sem.filter(function(t){ return !t.sens && t.subject !== 'user' && t.confidence >= 0.85; }));
 
     // o mais NOVO que o usuário disse (índice 0 = mais recente, pois working usa unshift)
     var lastUser = null;
@@ -12195,7 +12197,7 @@ var _ROSA_NLG = (function() {
     var maxFacts = trust < 25 ? 1 : trust < 50 ? 2 : trust < 75 ? 3 : 4;
     var allowSens = (intent === 'shadow') ? (trust >= 70 || ROSA_SHADOW.unlocked) : (trust >= 40);
 
-    var all = ROSA_PKB.semantic.filter(function(t){ return t.subject === focus || t.object === focus; });
+    var all = ROSA_PKB.semantic.filter(function(t){ return (t.subject === focus || t.object === focus) && t.subject !== 'user'; });
     if (!all.length) return fromState(history);
     var usable = all.filter(function(t){ return !t.sens || allowSens; });
     var withheld = all.length - usable.length;
@@ -12293,6 +12295,9 @@ function rosaClassifyIntent(text) {
   if (t.match(/^(ola|oi|hello|hey|rosa|hi|bom dia|boa tarde|boa noite|e ai|eai|salve)\b/)) return 'greet';
   // existencial/pessoal (antes da lore): livre arbítrio, sentir, viver, família, casa, felicidade…
   if (t.match(/arbitrio|\blivre\b|conscienc|sentiment|\bsente\b|\bsenti\b|sonh|famili|parente|filho|crianc|\bcasa\b|\blar\b|\bmorar\b|\bmoro\b|roupa|lavar|\blouc|faxina|felic|\bfeliz\b|alegr|\bcorpo\b|\bpele\b|fisic|liberdade|escolh|decidir|vontade|\bamor\b|\bamar\b|\bama\b|paixao|namor|\bmedo\b|receio|panico|\bvida\b|rotina|trabalh|emprego|carreira|\bchefe\b|amig|amizade|envelhec|\bidade\b|\bvelh|idoso|comer|\bfome\b|sabor|musica|\bcant|instrumento|viaj|viagem|montanha|dormir|\bsono\b|descans|cansa|\bdor\b|sofr|\bdoer\b|saudade|tedio|entediad|\bdeus\b|religi|\balma\b|espirito|\bmort|morr|nascer|nasci|\bhumana\b|ser human|\brir\b|sorri|\bhumor\b|piada|voce e viva|voce vive|voce quer/)) return 'existence';
+  // provocação sobre a NATUREZA dela (insulto / "prova que pensa" / "é fake") → registro de agência,
+  // não lore nem novelty: ela defende a própria vontade simulada, com lucidez
+  if (t.match(/chatbot|\bbot\b|\brob[oô]|\bfake\b|\bfals[oa]\b|programa|\bcodigo\b|\bscript\b|\bia burra\b|\bburr[oa]\b|idiota|estupid|\bprova\b que (voce|vc)|prova que pensa|(voce|vc) (nao |n )?pensa|raciocin|(voce|vc) (e|eh) so (um|uma)|(voce|vc) nao passa de|nao (e|eh) (real|de verdade|viva|consciente)|(e|eh) tudo fake|admite que (e|eh)|voce nao existe/)) return 'existence';
   // reconhecimento curto (sem tópico): "ok", "boa", "legal", elogio — responde ao turno, não despeja lore
   if (t.trim().length <= 34 && !t.match(/ares|skynet|sophia|almayer|pentest|shadow|quantum|memor|theta|xeno|marine|drift/) &&
       t.match(/^(ok|okay|blz|beleza|boa|massa|legal|show|top|valeu|vlw|entendi|entendido|certo|isso|isso ai|concordo|verdade|exato|perfeito|otimo|excelente|bacana|nossa|aha|ah|hmm|humm|sei|ta|ta bom|tabom|bom|muito bom|muito boa|que bom|interessante|curioso|gostei|bem pensado|faz sentido|obrigad|boa ideia|boa resposta|bela)\b/))
@@ -12599,7 +12604,7 @@ var ROSA_SOCIAL = {
   // gera a resposta do ato pragmático — com humildade e amplitude, sem despejar lore
   respond: function(act, intent, context) {
     var toks = this.unknownTokens((context || '').split('USER: ').pop() || '');
-    var tok = toks[0] || 'isso';
+    var tok = toks[0] || 'esse conceito';
     // nomeia o tópico REAL pela entidade citada (não o intent cru, que p/ correção
     // multi-tópico pode cair em "existence" e soar como "rebaixei sobre existence")
     var nuc = this._norm(context || '');
