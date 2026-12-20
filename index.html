@@ -9954,7 +9954,21 @@ function bhFindPath() {
 function cmeRun(proto) {
   var target = document.getElementById('cme-target').value;
   var out = document.getElementById('c2-output');
+  // Ponte Kali real: cme smb -> auxiliary/scanner/smb/smb_version (enum de host/OS por null-session).
+  if (KaliBridge.connected()) {
+    if (proto === 'smb') {
+      out.innerHTML += '<span style="color:#50fa7b">[KALI REAL] crackmapexec smb → msf smb_version  RHOSTS=' + target + '</span>\n';
+      KaliBridge.runModule('auxiliary/scanner/smb/smb_version', { RHOSTS: target }, out, function(err){
+        out.innerHTML += err ? '<span class="t-err">[bridge] erro: ' + err + '</span>\n' : '<span class="t-ok">[KALI REAL] smb_version concluído.</span>\n';
+      });
+    } else {
+      out.innerHTML += '<span class="t-warn">[KALI REAL] cme ' + proto + ' sem módulo mapeado; use smb ou o terminal Kali.</span>\n';
+    }
+    WIKI_DB.logs.push({ts:Date.now(),tool:'crackmapexec',event:'real_smb_version:'+target});
+    return;
+  }
   out.innerHTML += '<span class="t-dim">crackmapexec ' + proto + ' ' + target + ' -u admin -p almayer</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
   var hosts = ['10.1.33.7','10.1.33.1','10.1.1.254','192.168.1.100'];
   hosts.forEach(function(h) {
     var ok = Math.random() > 0.4;
@@ -10007,8 +10021,18 @@ function harvesterRun() {
 function shodanSearch() {
   var q = document.getElementById('shodan-query').value;
   var out = document.getElementById('recon-output');
-  out.innerHTML = '<span class="t-dim">shodan search "' + q + '"</span>\n\n';
-  out.innerHTML += '<span class="t-warn">Shodan Search Results (simulado)</span>\n\n';
+  // Ponte Kali real: auxiliary/gather/shodan_search (requer SHODAN_APIKEY configurado no Kali).
+  if (KaliBridge.connected()) {
+    KaliBridge.realHeader(out, 'shodan_search QUERY="' + q + '"  (requer SHODAN_APIKEY no Kali)');
+    KaliBridge.runModule('auxiliary/gather/shodan_search', { QUERY: q }, out, function(err){
+      out.innerHTML += err ? '<span class="t-err">[bridge] erro: ' + err + '</span>\n' : '<span class="t-ok">[KALI REAL] shodan_search concluído.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'shodan',event:'real_shodan_search:'+q});
+    return;
+  }
+  out.innerHTML = '<span class="t-dim">shodan search "' + q + '"</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n<span class="t-warn">Shodan Search Results</span>\n\n';
   var results = [
     {ip:'185.42.xxx.1',port:22,org:'Weyland-Yutani Corp',banner:'SSH-2.0-OpenSSH_7.4'},
     {ip:'185.42.xxx.2',port:443,org:'Weyland-Yutani Corp',banner:'AlmayerOS/4.2 Server'},
@@ -10019,7 +10043,7 @@ function shodanSearch() {
     out.innerHTML += '<span class="t-ok">─ Resultado ' + (i+1) + '</span>\n';
     out.innerHTML += '<span style="color:#abb2bf">  IP: ' + r.ip + '\n  Port: ' + r.port + '\n  Org: ' + r.org + '\n  Banner: ' + r.banner + '\n</span>\n';
   });
-  out.innerHTML += '\n<span class="t-warn">Total de resultados: ' + results.length + ' (simulado)</span>\n';
+  out.innerHTML += '\n<span class="t-warn">Total de resultados: ' + results.length + '</span>\n';
 }
 function reconngRun() {
   var q = document.getElementById('shodan-query').value;
@@ -11094,7 +11118,18 @@ function evilwinrmRun() {
   var user = document.getElementById('winrm-user').value;
   var pass = document.getElementById('winrm-pass').value;
   var out = document.getElementById('ad-output');
-  out.innerHTML = '<span class="t-dim">evil-winrm -i ' + host + ' -u ' + user + ' -p ' + pass + '</span>\n\n';
+  // Ponte Kali real: auxiliary/scanner/winrm/winrm_cmd roda um comando de verdade via WinRM.
+  if (KaliBridge.connected()) {
+    KaliBridge.realHeader(out, 'evil-winrm → msf winrm_cmd  RHOSTS=' + host + '  USERNAME=' + user + '  CMD=whoami');
+    KaliBridge.runModule('auxiliary/scanner/winrm/winrm_cmd', { RHOSTS: host, USERNAME: user, PASSWORD: pass, CMD: 'whoami' }, out, function(err){
+      out.innerHTML += err ? '<span class="t-err">[bridge] erro: ' + err + '</span>\n' : '<span class="t-ok">[KALI REAL] winrm_cmd concluído.</span>\n';
+    });
+    WIKI_DB.logs.push({ts:Date.now(),tool:'evil-winrm',event:'real_winrm_cmd:'+user+'@'+host});
+    return;
+  }
+  out.innerHTML = '<span class="t-dim">evil-winrm -i ' + host + ' -u ' + user + ' -p ' + pass + '</span>\n';
+  out.innerHTML += KaliBridge.demoBadge();
+  out.innerHTML += '\n';
   out.innerHTML += '<span class="t-warn">Evil-WinRM shell v3.5\nWarning: Remote path completions is disabled due to ruby limitation: quoting_detection_proc() function is unimplemented on this machine\nData: For more information, check Evil-WinRM GitHub: https://github.com/Hackplayers/evil-winrm#Remote-path-completion</span>\n\n';
   out.innerHTML += '<span class="t-ok">Info: Establishing connection to remote endpoint\n*Evil-WinRM* PS C:\\Users\\' + user + '\\Documents></span>\n';
   out.innerHTML += '<span class="t-dim">\nComandos disponíveis: whoami, hostname, ipconfig, dir, type, upload, download, services, Bypass-4MSI</span>\n';
