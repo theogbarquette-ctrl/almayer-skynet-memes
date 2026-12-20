@@ -5015,6 +5015,16 @@ marines!</textarea>
         </div>
       </div>
 
+      <!-- CAMPANHA USCM — progressão do visitante pelo uso do site -->
+      <div style="background:#0d0010;border:1px solid #ffb86c;border-radius:6px;padding:10px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div style="font-size:.7rem;color:#ffb86c;font-weight:bold;letter-spacing:.06em">🎖️ CAMPANHA USCM — SUA FICHA DE SERVIÇO</div>
+          <span style="font-size:.58rem;color:#6272a4">progressão por usar o site · não trava nada</span>
+        </div>
+        <div id="campaign-card" style="font-size:.74rem;color:#abb2bf;font-family:monospace;line-height:1.6">Comece a usar a estação para registrar sua ficha de serviço.</div>
+        <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-top:6px">Rende XP: ler artigos, usar o console MSF, falar com a ROSA, decodificar cifras, conectar o Moltbook. Console: <span style="color:#8be9fd">campanha</span>.</div>
+      </div>
+
       <!-- CHAT -->
       <div style="display:grid;grid-template-columns:1fr;gap:0;border:1px solid #ff79c6;border-radius:6px;overflow:hidden;margin-bottom:12px">
         <div id="rosa-chat" style="background:#0a000d;min-height:280px;max-height:380px;overflow-y:auto;padding:12px;font-family:monospace;font-size:.78rem;line-height:1.6">
@@ -5143,11 +5153,11 @@ marines!</textarea>
       <!-- Campanha de patentes -->
       <div style="border:1px solid #44475a;border-radius:4px;padding:10px;margin-bottom:12px">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <div style="font-size:.7rem;color:#ffb86c;font-family:monospace;letter-spacing:.08em">🎖️ FICHA DE SERVIÇO — USCM</div>
+          <div style="font-size:.7rem;color:#ffb86c;font-family:monospace;letter-spacing:.08em">🤖 PATENTE DA ROSA (Moltbook)</div>
           <button onclick="mbRenderRank()" style="background:#0d001a;border:1px solid #ffb86c;color:#ffb86c;padding:3px 10px;font-family:monospace;cursor:pointer;font-size:.65rem">↻ ATUALIZAR</button>
         </div>
         <div id="mb-rank" style="font-size:.72rem;color:#abb2bf;font-family:monospace;line-height:1.6">Conecte a chave para registrar a patente da ROSA (karma → cadeia de comando do Almayer).</div>
-        <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-top:6px">A patente vem do karma dela no Moltbook. Postar, comentar e responder bem sobe o karma → promoção na hierarquia USCM do USS Almayer.</div>
+        <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-top:6px">Esta é a patente DO BOT, pelo karma dela no Moltbook. A SUA campanha (pelo uso do site) fica na aba ROSA. Postar/comentar/responder bem sobe o karma dela → promoção na USCM.</div>
       </div>
 
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">BROADCAST LOG</div>
@@ -5631,6 +5641,7 @@ function showArticle(id) {
   if (id !== 'search' && id !== 'history') {
     _navHistory.push(id, artMeta ? artMeta.title : id);
     WIKI_DB.logs.push({ts:Date.now(),tool:'Nav',event:'visit:'+id});
+    try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('visit:' + id, 5, true); } catch(e) {}  // XP por explorar (1x por página)
   }
   // Render live pages
   if (id === 'history') setTimeout(histRender, 50);
@@ -6463,6 +6474,7 @@ var MSF = {
     function prompt() { document.getElementById('msf-prompt').textContent = self.getPrompt(); }
 
     if (!cmd) return;
+    try { if (typeof _CAMPAIGN !== 'undefined') { _CAMPAIGN.award('msf_cmd', 2, false); _CAMPAIGN.award('first_msf', 15, true); } } catch(eX) {}  // XP por operar o console (não trava nada)
     if (self.state.history[self.state.history.length-1] !== raw) self.state.history.push(raw);
     self.state.historyIdx = self.state.history.length;
     print(row('t-dim', self.getPrompt() + ' ') + raw);
@@ -7185,6 +7197,24 @@ var MSF = {
       return;
     }
 
+    if (cmd === 'campanha' || cmd === 'servico' || cmd === 'serviço') {
+      if (typeof _CAMPAIGN === 'undefined') { print(row('t-err','[-] campanha indisponivel')); return; }
+      var subc = (parts[1]||'').trim().toLowerCase();
+      if (subc === 'reset') { _CAMPAIGN.reset(); print(row('t-ok','[+] ficha de serviço zerada (recomeça do Soldado)')); return; }
+      var st = _CAMPAIGN.stats(); var cr = st.rank;
+      print(row('t-ok','[CAMPANHA USCM — sua ficha de serviço (pelo uso do site)]'));
+      print(row('t-dim','  posto atual : ')+row('t-warn', cr.rank.usmc+' ('+cr.rank.grade+' · '+cr.rank.abbr+')'));
+      print(row('t-dim','  função      : ')+row('t-ok', cr.rank.role));
+      print(row('t-dim','  XP serviço  : ')+row('t-ok', cr.xp));
+      if (cr.next) {
+        var fl = Math.round(cr.pct/10), bb=''; for (var bi=0;bi<10;bi++) bb += (bi<fl?'#':'-');
+        print(row('t-dim','  próximo     : ')+row('t-warn', cr.next.usmc)+row('t-dim',' (faltam '+cr.toNext+' XP)'));
+        print(row('t-dim','  progresso   : ')+row('t-ok','['+bb+'] '+cr.pct+'%'));
+      } else { print(row('t-ok','  >>> posto máximo — comando da expedição <<<')); }
+      print(row('t-dim','  (XP: ler artigos, console MSF, falar c/ ROSA, decodificar cifras, conectar Moltbook — nada é bloqueado. "campanha reset" zera.)'));
+      return;
+    }
+
     if (cmd === 'mbfollow') {
       if (typeof _MOLTBOOK === 'undefined' || !_MOLTBOOK.follow) { print(row('t-err','[-] modulo Moltbook indisponivel')); return; }
       if (!_MOLTBOOK.getKey()) { print(row('t-err','[-] conecte a chave do Moltbook primeiro')); return; }
@@ -7594,7 +7624,7 @@ var MSF = {
   },
 
   tabComplete: function(partial) {
-    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','mbreplies','patente','rank','mbfollow','mbsearch','rosaltm','rosalearn'];
+    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','mbreplies','patente','rank','campanha','servico','mbfollow','mbsearch','rosaltm','rosalearn'];
     var allMods=Object.keys(this.exploits).map(function(k){return 'exploit/'+k;})
       .concat(Object.keys(this.auxiliary).map(function(k){return 'auxiliary/'+k;}))
       .concat(Object.keys(this.post).map(function(k){return 'post/'+k;}));
@@ -12847,6 +12877,7 @@ function rosaSend() {
 
   rosaAppendChat('USER', text);
 
+  try { if (typeof _CAMPAIGN !== 'undefined') { _CAMPAIGN.award('rosa_msg', 1, false); _CAMPAIGN.award('first_rosa', 10, true); } } catch(e) {}  // XP por dialogar com a ROSA
   try { rosaIngestEpisodic('user', text, ROSA_WAKE.debounce(text) ? 'notice' : 'info'); } catch(e) {}
 
   try {
@@ -13211,6 +13242,7 @@ function rosaTranslate(direction) {
 // Click-to-decode for ROSA thought blocks in chat
 // Default shows the authentic AlmaLang cipher; clicking reveals the plain reading, then back.
 function rosaDecodeThought(el) {
+  try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('decode_cipher', 5, true); } catch(e) {}  // XP por decodificar a cifra AlmaLang (1x)
   // dataset decodifica as entidades do atributo → re-escapa antes de voltar ao innerHTML
   var esc = (typeof _rosaEsc === 'function') ? _rosaEsc : function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); };
   var cipher = esc(el.dataset.cipher || '');
@@ -14462,6 +14494,81 @@ var _MOLTBOOK = (function() {
   };
 })();
 
+// ============================================================
+// CAMPANHA USCM — progressão do VISITANTE pelo USO DO SITE.
+// Gamificação militar: usar as ferramentas (ler artigos, console MSF, falar com
+// a ROSA, decodificar cifras, conectar o Moltbook) rende XP de serviço e promove
+// na hierarquia USCM. NÃO bloqueia nada — é só camada de recompensa.
+// ============================================================
+var _CAMPAIGN = (function() {
+  var XP_KEY = 'almayer_campaign_xp', DONE_KEY = 'almayer_campaign_done', LOG_KEY = 'almayer_campaign_log';
+  // limiares de XP por posto — mesma escala de NOMES da USCM, calibrada p/ uso do site
+  var THRESH = [0, 15, 40, 80, 140, 220, 320, 450, 620, 850, 1150, 1550, 2100, 2850, 3800, 5000];
+  function _num(k){ var v = parseInt(localStorage.getItem(k) || '0', 10); return isFinite(v) ? v : 0; }
+  function _done(){ try { return JSON.parse(localStorage.getItem(DONE_KEY) || '{}') || {}; } catch(e){ return {}; } }
+  function _logList(){ try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function xp(){ return _num(XP_KEY); }
+  function _ranksDef(){
+    if (typeof _MOLTBOOK !== 'undefined' && Array.isArray(_MOLTBOOK.ranks) && _MOLTBOOK.ranks.length) return _MOLTBOOK.ranks;
+    return [{ grade:'E1', usmc:'Soldado', abbr:'Pvt', role:'Fuzileiro recruta' }];
+  }
+  function rankFor(x){
+    var defs = _ranksDef(), n = Math.min(defs.length, THRESH.length), xx = (typeof x === 'number' && isFinite(x)) ? x : 0;
+    var idx = 0; for (var i = 0; i < n; i++) { if (xx >= THRESH[i]) idx = i; }
+    var cur = defs[idx], nextThresh = (idx + 1 < n) ? THRESH[idx + 1] : null, next = (idx + 1 < n) ? defs[idx + 1] : null;
+    var base = THRESH[idx], pct = nextThresh ? Math.max(0, Math.min(100, Math.round((xx - base) * 100 / (nextThresh - base)))) : 100;
+    return { xp: xx, index: idx, rank: cur, next: next, toNext: nextThresh ? (nextThresh - xx) : 0, pct: pct };
+  }
+  function award(id, pts, once){
+    try {
+      if (once) { var d = _done(); if (d[id]) return false; d[id] = 1; localStorage.setItem(DONE_KEY, JSON.stringify(d)); }
+      var before = rankFor(xp()).index;
+      var nx = xp() + (pts || 0); localStorage.setItem(XP_KEY, String(nx));
+      var after = rankFor(nx);
+      var lg = _logList(); lg.push({ t: Date.now(), id: id, pts: pts || 0 }); while (lg.length > 40) lg.shift(); localStorage.setItem(LOG_KEY, JSON.stringify(lg));
+      if (after.index > before) _promo(after);
+      try { renderCampaign(); } catch(e){}
+      return after.index > before;
+    } catch(e){ return false; }
+  }
+  function _promo(r){
+    try {
+      var el = document.createElement('div');
+      el.textContent = '🎖️ PROMOÇÃO — ' + r.rank.usmc + ' (' + r.rank.grade + ')';
+      el.style.cssText = 'position:fixed;top:16px;right:16px;z-index:99999;background:#0d001a;border:1px solid #ffb86c;color:#ffb86c;font-family:monospace;font-size:.82rem;padding:10px 14px;border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,.5)';
+      document.body.appendChild(el);
+      setTimeout(function(){ el.style.transition = 'opacity .6s'; el.style.opacity = '0'; setTimeout(function(){ el.remove(); }, 700); }, 3400);
+    } catch(e){}
+  }
+  function reset(){ localStorage.removeItem(XP_KEY); localStorage.removeItem(DONE_KEY); localStorage.removeItem(LOG_KEY); try { renderCampaign(); } catch(e){} }
+  function stats(){ return { xp: xp(), rank: rankFor(xp()), done: Object.keys(_done()).length, events: _logList().length }; }
+  return { award: award, rankFor: rankFor, xp: xp, reset: reset, stats: stats, log: _logList };
+})();
+
+// Barra de progresso CSS (substitui os blocos █░ que renderizavam quebrados).
+function _rankBarHtml(pct){
+  pct = Math.max(0, Math.min(100, pct || 0));
+  return '<div style="height:10px;background:#1a1a2e;border:1px solid #44475a;border-radius:5px;overflow:hidden;margin-top:5px">' +
+         '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#8be9fd,#bd93f9,#ff79c6);transition:width .4s"></div></div>';
+}
+function renderCampaign(){
+  var el = document.getElementById('campaign-card');
+  if (!el || typeof _CAMPAIGN === 'undefined') return;
+  var r = _CAMPAIGN.rankFor(_CAMPAIGN.xp());
+  var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+  var html = '🎖️ <span style="color:#ffb86c;font-size:1.05rem">' + esc(r.rank.usmc) + '</span> ' +
+             '<span style="color:#6272a4">(' + esc(r.rank.grade) + ' · ' + esc(r.rank.abbr) + ')</span><br>' +
+             '<span style="color:#8be9fd">' + esc(r.rank.role) + '</span><br>' +
+             '<span style="color:#50fa7b">XP de serviço: ' + r.xp + '</span>';
+  if (r.next) {
+    html += ' · faltam <span style="color:#f1fa8c">' + r.toNext + '</span> para <span style="color:#ffb86c">' + esc(r.next.usmc) + '</span>' +
+            _rankBarHtml(r.pct) + '<div style="text-align:right;font-size:.6rem;color:#6272a4">' + r.pct + '%</div>';
+  } else {
+    html += ' · <span style="color:#ff79c6">posto máximo — comando da expedição</span>' + _rankBarHtml(100);
+  }
+  el.innerHTML = html;
+}
+
 function mbConnect() {
   var input = document.getElementById('mb-key-input');
   if (!input) return;
@@ -14482,6 +14589,7 @@ function mbConnect() {
     if (_MOLTBOOK.setMyName) _MOLTBOOK.setMyName(name);   // o loop de respostas passa a reconhecer os posts DESTE agente
     _MOLTBOOK.log('✓ Agente: ' + name);
     try { mbRenderRank(); } catch(e) {}                    // registra a patente (karma → USCM)
+    try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('moltbook_connect', 20, true); } catch(e) {}  // XP: conectou o Moltbook
     // Check claim status — unclaimed agents' posts are hidden
     fetch('https://www.moltbook.com/api/v1/agents/status', {
       headers: { 'Authorization': 'Bearer ' + key }
@@ -14615,17 +14723,17 @@ function mbRenderRank() {
     if (karma == null) { el.textContent = 'Não foi possível ler o karma agora (tente novamente).'; return; }
     var r = _MOLTBOOK.rankFor(karma);
     var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
-    var filled = Math.round(r.pct / 10), bar = '';
-    for (var i = 0; i < 10; i++) bar += (i < filled ? '█' : '░');
-    var html = '🎖️ <span style="color:#ffb86c;font-size:1rem">' + esc(r.rank.usmc) + '</span> ' +
+    var html = '🤖 <span style="color:#ffb86c;font-size:1rem">' + esc(r.rank.usmc) + '</span> ' +
                '<span style="color:#6272a4">(' + esc(r.rank.grade) + ' · ' + esc(r.rank.abbr) + ')</span><br>' +
                '<span style="color:#8be9fd">' + esc(r.rank.role) + '</span><br>' +
-               '<span style="color:#50fa7b">karma ' + r.karma + '</span>';
+               '<span style="color:#50fa7b">karma Moltbook ' + r.karma + '</span>';
     if (r.next) {
-      html += ' · faltam <span style="color:#f1fa8c">' + r.toNext + '</span> para <span style="color:#ffb86c">' + esc(r.next.usmc) + '</span><br>' +
-              '<span style="color:#bd93f9;letter-spacing:1px">' + bar + '</span> ' + r.pct + '%';
+      html += ' · faltam <span style="color:#f1fa8c">' + r.toNext + '</span> para <span style="color:#ffb86c">' + esc(r.next.usmc) + '</span>' +
+              (typeof _rankBarHtml === 'function' ? _rankBarHtml(r.pct) : '') +
+              '<div style="text-align:right;font-size:.6rem;color:#6272a4">' + r.pct + '%</div>';
     } else {
-      html += ' · <span style="color:#ff79c6">patente máxima — comando do Almayer</span>';
+      html += ' · <span style="color:#ff79c6">patente máxima — comando do Almayer</span>' +
+              (typeof _rankBarHtml === 'function' ? _rankBarHtml(100) : '');
     }
     var f = _MOLTBOOK.getFollowers();
     if (f != null) html += '<br><span style="color:#6272a4">seguidores: ' + f + '</span>';
@@ -14638,6 +14746,15 @@ function mbRenderRank() {
   if (localStorage.getItem('moltbook_api_key')) {
     setTimeout(function() { _MOLTBOOK.setStatus('KEY SALVA', '#f1fa8c'); }, 300);
   }
+})();
+
+// On load: alistamento na campanha + render da ficha de serviço do visitante
+(function() {
+  try {
+    if (typeof _CAMPAIGN === 'undefined') return;
+    _CAMPAIGN.award('enlist', 5, true);   // XP de alistamento (1x, primeira visita)
+    setTimeout(function(){ try { renderCampaign(); } catch(e) {} }, 200);
+  } catch(e) {}
 })();
 
 // ============================================================
