@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='c6ed5f4';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='989bf05';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4148,6 +4148,28 @@ skynet</textarea>
           <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Segredo base32 (ex.: JBSWY3DPEHPK3PXP):</div>
           <input id="totp-secret" value="JBSWY3DPEHPK3PXP" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
           <button onclick="totpRun()" style="width:100%;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🔐 Gerar código TOTP</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <h3 style="color:#98c379;margin-bottom:8px">🎲 Diceware (CSPRNG)</h3>
+          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Nº de palavras / separador:</div>
+          <input id="dice-words" value="6" style="width:48%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="dice-sep" value="-" style="width:48%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px;margin-left:3%">
+          <button onclick="dicewareRun()" style="width:100%;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🎲 Gerar passphrases</button>
+        </div>
+        <div>
+          <h3 style="color:#e5c07b;margin-bottom:8px">📜 OpenSSL CSR</h3>
+          <input id="csr-cn" value="almayer.local" placeholder="CN" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="csr-san" value="almayer.local,www.almayer.local" placeholder="SAN (DNS,IP)" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <input id="csr-org" value="Weyland-Yutani/BR" placeholder="O/C" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="opensslCsr()" style="width:100%;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">📜 Gerar comandos</button>
+        </div>
+        <div>
+          <h3 style="color:#61afef;margin-bottom:8px">🔑 Par de chaves (WebCrypto)</h3>
+          <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Tipo de chave:</div>
+          <select id="key-type" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px"><option value="rsa">RSA-2048 (SHA-256)</option><option value="ec">EC P-256 (ECDSA)</option></select>
+          <button onclick="keygenRun()" style="width:100%;background:#001a2a;border:1px solid #61afef;color:#61afef;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🔑 Gerar chave + PEM real</button>
         </div>
       </div>
       <h3 style="color:#c678dd;margin-bottom:8px;margin-top:12px">📋 Output</h3>
@@ -9855,6 +9877,124 @@ async function totpRun() {
       + '<span class="t-dim">anterior: ' + prev + '   ·   próximo: ' + next + '</span>\n\n'
       + '<span class="t-dim">otpauth://totp/AlmayerWiki?secret=' + clean + '&issuer=AlmayerWiki&algorithm=SHA1&digits=6&period=30</span>\n';
   } catch(e) { out.innerHTML = '<span class="t-err">Erro TOTP: ' + e.message + '</span>'; }
+}
+
+// ============================================================
+// GERADORES REAIS: diceware · OpenSSL CSR · par de chaves WebCrypto
+// ============================================================
+// Seleção inteira sem viés de módulo (rejection sampling sobre CSPRNG).
+function _randInt(max) {
+  if (max <= 0) return 0;
+  var limit = Math.floor(0x100000000 / max) * max, buf = new Uint32Array(1), x;
+  do { crypto.getRandomValues(buf); x = buf[0]; } while (x >= limit);
+  return x % max;
+}
+// Lista de palavras curada e única (entropia honesta = log2(tamanho) por palavra).
+var _DICE_WORDS = ['abrigo','acordo','agulha','alface','amigo','ancora','antena','aranha','areia','armario','arroz','aspira','atalho','aurora','avental','azeite','balanco','banana','bandeira','barco','batata','bexiga','bilhete','bisturi','boneca','borboleta','bota','brinde','bruxa','busca','cabana','cacau','caderno','cafe','caixa','caldo','camelo','caneta','caqui','carro','casaco','castelo','cavalo','cebola','cenoura','cereja','chave','cidade','cinzeiro','circo','cobra','coelho','colar','comida','coruja','cravo','cubo','dado','dedal','degrau','diamante','dique','dobra','dragao','duende','elefante','embalo','enxofre','escova','espada','estrela','falcao','farinha','feijao','ferro','figado','flauta','floresta','fogao','folha','fonte','formiga','fosforo','fralda','fruta','gaivota','galho','gancho','ganso','garfo','gato','geleia','gelo','girafa','globo','gorro','grade','granada','grilo','guarda','harpa','helice','hidrante','horta','igloo','ilha','iman','iogurte','jacare','janela','jardim','jarro','joaninha','joelho','jornal','kiwi','lago','lampada','lanterna','lapis','laranja','leao','leite','lenco','lente','ligeiro','limao','livro','lixa','lobo','lontra','luva','maca','machado','madeira','mangueira','manta','marco','margem','martelo','mascara','medalha','melancia','mesa','minhoca','mochila','moeda','molho','moringa','morango','mosaico','mula','muralha','navio','nevoa','ninho','nozes','nuvem','oculos','oleo','ombro','onca','onda','orquidea','osso','ostra','ouvido','pacote','padaria','panela','papel','parafuso','passaro','pato','pedra','peixe','pena','pente','pepino','pera','pessego','pimenta','pincel','pinguim','pipa','plateia','pluma','poca','pombo','porta','prato','prego','presente','quadro','queijo','quente','rabanete','raiz','rato','relogio','remo','rinoceronte','rolha','roseira','sabao','sacola','sala','salmao','sandalia','sapo','seda','selo','semente','serpente','sino','sofa','sorvete','tambor','tampa','tapete','teclado','teia','telha','tenda','tesoura','tigre','tinta','tomate','tora','torradeira','trenó','trigo','tulipa','tunel','urso','uva','vacina','vagao','vassoura','veado','vela','veludo','vento','vidro','violao','viseira','xicara','zebra','zinco'];
+async function dicewareRun() {
+  var out = document.getElementById('pwd-output');
+  var n = Math.max(3, Math.min(12, parseInt(document.getElementById('dice-words').value, 10) || 6));
+  var sep = document.getElementById('dice-sep').value; if (sep === '') sep = '-';
+  var bitsPerWord = Math.log2(_DICE_WORDS.length);
+  var total = Math.round(n * bitsPerWord * 10) / 10;
+  var phrases = [], i, j, w;
+  for (i = 0; i < 8; i++) {
+    w = [];
+    for (j = 0; j < n; j++) w.push(_DICE_WORDS[_randInt(_DICE_WORDS.length)]);
+    phrases.push(w.join(sep));
+  }
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">Diceware real · CSPRNG (crypto.getRandomValues, sem viés de módulo)</span>\n';
+  html += '<span class="t-dim">lista de ' + _DICE_WORDS.length + ' palavras · ' + (Math.round(bitsPerWord*10)/10) + ' bits/palavra · '
+       + n + ' palavras ≈ <b>' + total + ' bits</b> de entropia</span>\n\n';
+  phrases.forEach(function(p){ html += '<span style="color:#98c379;font-size:1.05em">' + E(p) + '</span>\n'; });
+  try {
+    var blob = new Blob([phrases.join('\n') + '\n'], {type:'text/plain'});
+    html += '\n<a href="' + URL.createObjectURL(blob) + '" download="passphrases.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar passphrases.txt</a>\n';
+  } catch(e){}
+  html += '<span class="t-dim">Dica: uma passphrase longa (≥77 bits) resiste a brute-force offline. Use de forma responsável.</span>\n';
+  out.innerHTML = html;
+}
+// Gera comandos OpenSSL REAIS (determinísticos) para chave + CSR + auto-assinado + verificação.
+function opensslCsr() {
+  var out = document.getElementById('pwd-output');
+  var cn = (document.getElementById('csr-cn').value || '').trim() || 'example.local';
+  var sanRaw = (document.getElementById('csr-san').value || '').trim();
+  var org = (document.getElementById('csr-org').value || '').trim();
+  function clean(s){ return s.replace(/["\\\/]/g, '').trim(); }
+  var oParts = org.split('/'), O = clean(oParts[0] || 'Example Org'), C = clean(oParts[1] || 'BR').toUpperCase().slice(0,2);
+  cn = clean(cn);
+  var subj = '/C=' + C + '/O=' + O + '/CN=' + cn;
+  var sanList = sanRaw.split(',').map(function(s){ return s.trim(); }).filter(Boolean).map(function(s){
+    return /^\d{1,3}(\.\d{1,3}){3}$/.test(s) ? ('IP:' + s) : ('DNS:' + s);
+  });
+  if (!sanList.length) sanList = ['DNS:' + cn];
+  var san = sanList.join(',');
+  var lines = [
+    '# 1) Chave privada RSA-2048',
+    'openssl genrsa -out ' + cn + '.key 2048',
+    '',
+    '# (alternativa EC P-256)',
+    'openssl ecparam -name prime256v1 -genkey -noout -out ' + cn + '.key',
+    '',
+    '# 2) CSR com Subject Alternative Name',
+    'openssl req -new -key ' + cn + '.key -out ' + cn + '.csr \\',
+    '  -subj "' + subj + '" \\',
+    '  -addext "subjectAltName=' + san + '"',
+    '',
+    '# 3) Certificado auto-assinado (365 dias) direto da chave',
+    'openssl req -x509 -new -key ' + cn + '.key -days 365 -out ' + cn + '.crt \\',
+    '  -subj "' + subj + '" \\',
+    '  -addext "subjectAltName=' + san + '"',
+    '',
+    '# 4) Inspecionar / verificar',
+    'openssl req -in ' + cn + '.csr -noout -text -verify',
+    'openssl x509 -in ' + cn + '.crt -noout -text'
+  ];
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-warn">Comandos OpenSSL reais — Subject: ' + E(subj) + '</span>\n';
+  html += '<span class="t-dim">SAN: ' + E(san) + ' · copie/execute no seu terminal (OpenSSL ≥1.1.1 p/ -addext)</span>\n\n';
+  html += '<span style="color:#abb2bf">' + E(lines.join('\n')) + '</span>\n';
+  try {
+    var blob = new Blob([lines.join('\n') + '\n'], {type:'text/plain'});
+    html += '\n<a href="' + URL.createObjectURL(blob) + '" download="csr-' + cn + '.sh" style="color:#4ec9b0;text-decoration:underline">⬇ baixar csr-' + cn + '.sh</a>\n';
+  } catch(e){}
+  out.innerHTML = html;
+}
+// Exporta DER em PEM (base64 em linhas de 64).
+function _pem(label, der) {
+  var bytes = new Uint8Array(der), bin = '', i;
+  for (i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  var b64 = btoa(bin).match(/.{1,64}/g).join('\n');
+  return '-----BEGIN ' + label + '-----\n' + b64 + '\n-----END ' + label + '-----';
+}
+// Gera um par de chaves REAL via WebCrypto e exporta PEM (PKCS#8 privada / SPKI pública).
+async function keygenRun() {
+  var out = document.getElementById('pwd-output');
+  var type = document.getElementById('key-type').value;
+  out.innerHTML = '<span class="t-dim">Gerando par de chaves real no navegador...</span>';
+  try {
+    var algo, usages;
+    if (type === 'ec') { algo = {name:'ECDSA', namedCurve:'P-256'}; usages = ['sign','verify']; }
+    else { algo = {name:'RSASSA-PKCS1-v1_5', modulusLength:2048, publicExponent:new Uint8Array([1,0,1]), hash:'SHA-256'}; usages = ['sign','verify']; }
+    var kp = await crypto.subtle.generateKey(algo, true, usages);
+    var pkcs8 = await crypto.subtle.exportKey('pkcs8', kp.privateKey);
+    var spki = await crypto.subtle.exportKey('spki', kp.publicKey);
+    var priv = _pem('PRIVATE KEY', pkcs8), pub = _pem('PUBLIC KEY', spki);
+    function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    var label = type === 'ec' ? 'EC P-256 (ECDSA / SHA-256)' : 'RSA-2048 (RSASSA-PKCS1-v1_5 / SHA-256)';
+    var html = '<span class="t-ok">Par de chaves real gerado — ' + label + '</span>\n';
+    html += '<span class="t-dim">crypto.subtle.generateKey · exportável · chave privada só existe neste navegador</span>\n\n';
+    html += '<span class="t-warn">🔒 PRIVADA (PKCS#8)</span>\n<span style="color:#e06c75">' + E(priv) + '</span>\n\n';
+    html += '<span class="t-warn">🔓 PÚBLICA (SPKI)</span>\n<span style="color:#98c379">' + E(pub) + '</span>\n';
+    try {
+      var bp = new Blob([priv + '\n'], {type:'text/plain'}), bpub = new Blob([pub + '\n'], {type:'text/plain'});
+      html += '\n<a href="' + URL.createObjectURL(bp) + '" download="private.pem" style="color:#4ec9b0;text-decoration:underline">⬇ private.pem</a>'
+           + '   <a href="' + URL.createObjectURL(bpub) + '" download="public.pem" style="color:#4ec9b0;text-decoration:underline">⬇ public.pem</a>\n';
+    } catch(e){}
+    html += '<span class="t-dim">Confira: openssl pkey -in private.pem -noout -text — e combine com o gerador de CSR acima.</span>\n';
+    out.innerHTML = html;
+  } catch(e) { out.innerHTML = '<span class="t-err">Erro ao gerar chave: ' + e.message + '</span>'; }
 }
 
 // ============================================================
