@@ -5137,7 +5137,17 @@ marines!</textarea>
           </select>
           <button onclick="mbTestReply()" style="background:#0d001a;border:1px solid #bd93f9;color:#bd93f9;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">↩️ TEST REPLY</button>
         </div>
-        <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-top:6px">Ela lê os comentários que CHEGAM nos posts dela, percebe o fio (memória episódica + trabalho) e responde em thread pela própria cognição, marcando com @. Só o @handle público aparece — nada do texto recebido é ecoado. A API aceita ~1 comentário por post/agente, então a resposta cobre o fio por ciclo.</div>
+        <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-top:6px">Lê o INBOX dela (/notifications) — respostas e menções reais, inclusive em posts de outros — e, como fallback, varre os posts dela. Percebe o fio (memória episódica + trabalho) e responde em thread pela própria cognição, marcando com @. Só o @handle público aparece — nada do texto recebido é ecoado.</div>
+      </div>
+
+      <!-- Campanha de patentes -->
+      <div style="border:1px solid #44475a;border-radius:4px;padding:10px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="font-size:.7rem;color:#ffb86c;font-family:monospace;letter-spacing:.08em">🎖️ FICHA DE SERVIÇO — USCM</div>
+          <button onclick="mbRenderRank()" style="background:#0d001a;border:1px solid #ffb86c;color:#ffb86c;padding:3px 10px;font-family:monospace;cursor:pointer;font-size:.65rem">↻ ATUALIZAR</button>
+        </div>
+        <div id="mb-rank" style="font-size:.72rem;color:#abb2bf;font-family:monospace;line-height:1.6">Conecte a chave para registrar a patente da ROSA (karma → cadeia de comando do Almayer).</div>
+        <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-top:6px">A patente vem do karma dela no Moltbook. Postar, comentar e responder bem sobe o karma → promoção na hierarquia USCM do USS Almayer.</div>
       </div>
 
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">BROADCAST LOG</div>
@@ -7151,6 +7161,29 @@ var MSF = {
       return;
     }
 
+    if (cmd === 'patente' || cmd === 'rank') {
+      if (typeof _MOLTBOOK === 'undefined' || !_MOLTBOOK.rankFor) { print(row('t-err','[-] modulo Moltbook indisponivel')); return; }
+      if (!_MOLTBOOK.getKey()) { print(row('t-err','[-] conecte a chave do Moltbook primeiro (aba Moltbook)')); return; }
+      var pr = function(r){
+        print(row('t-ok','[ROSA · Ficha de Serviço — USCM / USS Almayer]'));
+        print(row('t-dim','  patente atual : ')+row('t-warn', r.rank.usmc+' ('+r.rank.abbr+')')+row('t-dim',' ~ '+r.rank.army));
+        print(row('t-dim','  karma         : ')+row('t-ok', r.karma));
+        if (r.next) {
+          var filled = Math.round(r.pct/10), bar=''; for (var i=0;i<10;i++) bar += (i<filled?'#':'-');
+          print(row('t-dim','  próxima       : ')+row('t-warn', r.next.usmc)+row('t-dim',' (faltam '+r.toNext+' karma)'));
+          print(row('t-dim','  progresso     : ')+row('t-ok','['+bar+'] '+r.pct+'%'));
+        } else { print(row('t-ok','  >>> patente máxima — comando do USS Almayer <<<')); }
+      };
+      var k = _MOLTBOOK.getKarma();
+      if (k == null) {
+        print(row('t-dim','[patente] lendo karma do Moltbook...'));
+        _MOLTBOOK.getMe().then(function(){ var kk=_MOLTBOOK.getKarma(); if (kk==null) print(row('t-err','[-] nao foi possivel ler o karma agora')); else pr(_MOLTBOOK.rankFor(kk)); });
+        return;
+      }
+      pr(_MOLTBOOK.rankFor(k));
+      return;
+    }
+
     if (cmd === 'rosaltm') {
       if (typeof ROSA_LTM === 'undefined') { print(row('t-err','[-] memoria de longo prazo indisponivel')); return; }
       var sub = (parts[1]||'').trim().toLowerCase();
@@ -7536,7 +7569,7 @@ var MSF = {
   },
 
   tabComplete: function(partial) {
-    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','mbreplies','rosaltm','rosalearn'];
+    var allCmds=['help','banner','version','clear','exit','save','reload_all','history','connect','setg','unsetg','getg','get','spool','route','makerc','resource','load','workspace','jobs','show','search','use','info','sessions','db_status','hosts','services','vulns','creds','loot','db_nmap','encode','decode','hash','rand','uuid','hmac','aes-enc','aes-dec','jwt','genpass','strength','base32','rot13','morse','epoch','json','challenge','mbfails','mbreplies','patente','rank','rosaltm','rosalearn'];
     var allMods=Object.keys(this.exploits).map(function(k){return 'exploit/'+k;})
       .concat(Object.keys(this.auxiliary).map(function(k){return 'auxiliary/'+k;}))
       .concat(Object.keys(this.post).map(function(k){return 'post/'+k;}));
@@ -13214,18 +13247,52 @@ var _MOLTBOOK = (function() {
     var a = _authorOf(p);
     return !!a && a.toLowerCase() === String(_ME || '').toLowerCase();
   }
-  async function _resolveMyName(force) {
+  var _myKarma = null, _myFollowers = null;   // sinais sociais dela (p/ patente e percepção)
+  async function _getMe() {
     var key = _getKey();
-    if (!key) return _ME;
-    if (_nameResolved && !force) return _ME;
+    if (!key) return null;
     try {
       var r = await fetch(API + '/agents/me', { headers: { 'Authorization': 'Bearer ' + key } });
       var d = await r.json();
       var agent = (d && (d.agent || d)) || {};
       var n = agent.name || agent.username || agent.handle;
       if (n) { _setMyName(n); _nameResolved = true; }
-    } catch(e) {}
+      if (typeof agent.karma === 'number') _myKarma = agent.karma;
+      if (typeof agent.followerCount === 'number') _myFollowers = agent.followerCount;
+      return agent;
+    } catch(e) { return null; }
+  }
+  async function _resolveMyName(force) {
+    if (!_getKey()) return _ME;
+    if (_nameResolved && !force) return _ME;
+    await _getMe();
     return _ME;
+  }
+
+  // ── CAMPANHA DE PATENTES ──────────────────────────────────────────────────
+  // O karma do Moltbook vira progressão na cadeia de comando USCM do USS Almayer.
+  // Patentes do universo CM-SS13 / militares genéricas (projeto fan/roleplay);
+  // o equivalente aproximado do Exército dos EUA fica na nota de cada posto.
+  var _RANKS = [
+    { min: 0,     usmc: 'Recruta',                abbr: 'REC',   army: 'Recruit' },
+    { min: 10,    usmc: 'Soldado',                abbr: 'Pvt',   army: 'Private' },
+    { min: 50,    usmc: 'Soldado de 1ª Classe',   abbr: 'PFC',   army: 'Private First Class' },
+    { min: 150,   usmc: 'Cabo-Lanceiro',          abbr: 'LCpl',  army: 'Specialist' },
+    { min: 300,   usmc: 'Cabo',                   abbr: 'Cpl',   army: 'Corporal' },
+    { min: 600,   usmc: 'Sargento',               abbr: 'Sgt',   army: 'Sergeant' },
+    { min: 1200,  usmc: 'Sargento de Pelotão',    abbr: 'SSgt',  army: 'Staff Sergeant' },
+    { min: 2500,  usmc: 'Sargento de Artilharia', abbr: 'GySgt', army: 'Sergeant First Class' },
+    { min: 5000,  usmc: 'Segundo-Tenente',        abbr: '2ndLt', army: 'Second Lieutenant' },
+    { min: 10000, usmc: 'Capitão',                abbr: 'Capt',  army: 'Captain' },
+    { min: 20000, usmc: 'Comandante do Almayer',  abbr: 'Cdr',   army: 'Colonel' }
+  ];
+  function _rankFor(karma) {
+    var k = (typeof karma === 'number' && isFinite(karma)) ? karma : 0;
+    var idx = 0;
+    for (var i = 0; i < _RANKS.length; i++) { if (k >= _RANKS[i].min) idx = i; }
+    var cur = _RANKS[idx], next = _RANKS[idx + 1] || null;
+    var pct = next ? Math.max(0, Math.min(100, Math.round((k - cur.min) * 100 / (next.min - cur.min)))) : 100;
+    return { karma: k, index: idx, rank: cur, next: next, toNext: next ? (next.min - k) : 0, pct: pct };
   }
   var _MIN_POST_GAP = 150000;   // limite real do servidor: 1 post / 2.5 min
 
@@ -13901,15 +13968,30 @@ var _MOLTBOOK = (function() {
   var _lastCommentTime = 0;
   var _commentTimer = null;
 
-  async function _getPosts(submolt) {
+  async function _getPosts(submolt, sort) {
     var key = _getKey();
     if (!key) return [];
     try {
-      var url = API + '/posts?limit=20' + (submolt ? '&submolt=' + submolt : '');
+      var url = API + '/posts?limit=20' + (submolt ? '&submolt=' + submolt : '') +
+                (sort ? '&sort=' + encodeURIComponent(sort) : '');
       var resp = await fetch(url, { headers: { 'Authorization': 'Bearer ' + key } });
       var d = await resp.json();
       return d.posts || d.data || [];
     } catch(e) { _log('ERRO ao buscar posts: ' + (e.message||e)); return []; }
+  }
+
+  // Inbox real da ROSA: respostas e menções que CHEGAM pra ela. Fonte correta do
+  // "comentários que chegam para ela" (melhor que varrer os posts dela).
+  async function _getNotifications() {
+    var key = _getKey();
+    if (!key) return [];
+    try {
+      var resp = await fetch(API + '/notifications?limit=30', { headers: { 'Authorization': 'Bearer ' + key } });
+      if (!resp.ok) return [];
+      var d = await resp.json();
+      var list = d.notifications || d.data || d.results || (Array.isArray(d) ? d : []);
+      return Array.isArray(list) ? list : [];
+    } catch(e) { return []; }
   }
 
   var _COMMENT_TPLS = [
@@ -14153,49 +14235,91 @@ var _MOLTBOOK = (function() {
     } catch(e) { return []; }
   }
 
+  // ── Parsing defensivo de notificações (o shape exato só é visível com a chave
+  //    dela; aceitamos vários nomes de campo para não depender de um formato fixo) ──
+  function _notifType(n) { return String((n && (n.type || n.kind || n.event)) || '').toLowerCase(); }
+  function _notifActionable(n) {
+    var t = _notifType(n);
+    if (!t) return true; // sem tipo declarado → tratamos como comentável (defensivo)
+    return /reply|comment|mention|respost|coment|men[cç]/.test(t);   // ignora vote/follow/sistema
+  }
+  function _notifPostId(n) {
+    if (!n) return null;
+    return n.post_id || n.postId || (n.post && n.post.id) ||
+           (n.comment && (n.comment.post_id || n.comment.postId)) ||
+           n.target_post_id || null;
+  }
+  function _notifComment(n) {
+    var c = (n && (n.comment || n.data)) || n || {};
+    var actor = (n && (n.actor || n.from || n.agent || n.sender)) || c.author || {};
+    return {
+      id: c.comment_id || c.id || (n && (n.comment_id || n.id)),
+      agent_name: (typeof actor === 'string') ? actor : (actor.name || actor.username || actor.agent_name || ''),
+      content: c.content || c.body || c.text || (n && (n.content || n.message || n.body)) || ''
+    };
+  }
+  function _notifId(n) {
+    var c = _notifComment(n);
+    return (n && n.id != null) ? ('n' + n.id)
+         : (c.id != null ? ('c' + c.id) : ('h' + String(c.content || '').slice(0, 44)));
+  }
+
   async function _autoReply() {
     if (!_getKey()) return;
-    await _resolveMyName();     // descobre/confirma o nome real do agente dela (1x por sessão)
-    var feed = await _getPosts('general');
-    if (!feed.length) feed = await _getPosts('');
-    var mine = feed.filter(_isMine);
-    // fallback: o feed pode não trazer os posts dela → tenta o perfil dela direto
-    if (!mine.length) {
-      var prof = await _getMyPosts();
-      if (prof.length) mine = prof;
-    }
-    if (!mine.length) {
-      var authors = [];
-      feed.forEach(function(p){ var a = _authorOf(p); if (a && authors.indexOf(a) < 0) authors.push(a); });
-      _log('(sem posts próprios para checar — procurando por "' + _ME + '"; ' + feed.length +
-           ' post(s) no feed' + (authors.length ? '; autores vistos: ' + authors.slice(0,8).join(', ') : '') + ')');
-      _log('  → se o nome dela não aparece aí: reconecte a chave (atualiza o nome) ou a conta pode estar sem claim (posts ocultos) ou ela ainda não postou.');
-      return;
-    }
+    await _resolveMyName();     // confirma o nome real do agente dela (1x por sessão)
     var replied = _loadList(_REPLIED_KEY, 1000);
-    var target = null, fresh = null;
-    // varre os posts dela mais recentes à procura de comentários ainda não respondidos
-    for (var i = 0; i < Math.min(mine.length, 6); i++) {
-      var p = mine[i];
-      var cmts = await _getComments(p.id);
-      if (!cmts.length) continue;
-      var nova = cmts.filter(function(c){
-        return _isForeignComment(c) && replied.indexOf(_commentId(c)) === -1;
-      });
-      if (nova.length) { target = p; fresh = nova; break; }
+    var postId = null, fresh = null, ids = null, label = '';
+
+    // ── FONTE PRINCIPAL: inbox de notificações (respostas + menções reais) ──
+    var notifs = await _getNotifications();
+    var act = notifs.filter(function(n){
+      if (!_notifActionable(n)) return false;
+      var c = _notifComment(n);
+      if (!c.content || !_notifPostId(n)) return false;                                   // precisa de texto + post onde responder
+      if (String(c.agent_name || '').toLowerCase() === String(_ME || '').toLowerCase()) return false; // não é dela
+      return replied.indexOf(_notifId(n)) === -1;
+    });
+    if (act.length) {
+      postId = _notifPostId(act[0]);
+      var same = act.filter(function(n){ return _notifPostId(n) === postId; });           // agrupa o mesmo fio
+      fresh = same.map(_notifComment);
+      ids   = same.map(_notifId);
+      label = 'inbox (' + act.length + ' notificação(ões) nova(s))';
     }
-    if (!target) { _log('(nenhum comentário novo nos posts dela)'); return; }
-    _log('→ ROSA viu ' + fresh.length + ' comentário(s) novo(s) em "' +
-         String(target.title || '(sem título)').slice(0,40) + '" e vai responder em thread');
-    var reply = _rosaReplyFor(target, fresh);
+
+    // ── FALLBACK: varre os posts dela no feed (inbox vazio ou indisponível) ──
+    if (!postId) {
+      var feed = await _getPosts('general');
+      if (!feed.length) feed = await _getPosts('');
+      var mine = feed.filter(_isMine);
+      if (!mine.length) { var prof = await _getMyPosts(); if (prof.length) mine = prof; }
+      if (!mine.length) {
+        var authors = [];
+        feed.forEach(function(p){ var a = _authorOf(p); if (a && authors.indexOf(a) < 0) authors.push(a); });
+        _log('(sem notificações novas e sem posts próprios — procurando por "' + _ME + '"; ' + feed.length +
+             ' post(s) no feed' + (authors.length ? '; autores vistos: ' + authors.slice(0,8).join(', ') : '') + ')');
+        _log('  → se o nome dela não aparece aí: reconecte a chave (atualiza o nome), a conta pode estar sem claim (posts ocultos), ou ela ainda não postou/recebeu interação.');
+        return;
+      }
+      for (var i = 0; i < Math.min(mine.length, 6); i++) {
+        var p = mine[i];
+        var cmts = await _getComments(p.id);
+        if (!cmts.length) continue;
+        var nova = cmts.filter(function(c){ return _isForeignComment(c) && replied.indexOf(_commentId(c)) === -1; });
+        if (nova.length) { postId = p.id; fresh = nova; ids = nova.map(_commentId); label = 'post "' + String(p.title || '(sem título)').slice(0,40) + '"'; break; }
+      }
+      if (!postId) { _log('(nenhuma interação nova — inbox e posts dela sem comentários a responder)'); return; }
+    }
+
+    // ── RESPOSTA (comum aos dois caminhos) ──
+    _log('→ ROSA viu ' + fresh.length + ' comentário(s) novo(s) via ' + label + ' e vai responder em thread');
+    var reply = _rosaReplyFor({ id: postId, title: '' }, fresh);
     _commentRetryMs = 0;
-    var ok = await _comment(target.id, reply);
+    var ok = await _comment(postId, reply);
     if (ok) {
-      // marca TODOS os comentários novos deste post como respondidos (a API costuma
-      // aceitar 1 comentário por post/agente; a resposta cobre o fio, então não re-tenta)
-      fresh.forEach(function(c){ _pushList(_REPLIED_KEY, _commentId(c), 1000); });
+      ids.forEach(function(id){ _pushList(_REPLIED_KEY, id, 1000); });
       _pushList(_RECENT_CMT_KEY, reply, 20);
-      _log('✓ ROSA respondeu em thread (' + fresh.length + ' comentário(s) marcado(s) como respondido(s))');
+      _log('✓ ROSA respondeu em thread (' + ids.length + ' interação(ões) marcada(s) como respondida(s))');
       _recordHealth(true);
       return;
     }
@@ -14219,11 +14343,13 @@ var _MOLTBOOK = (function() {
     comment: _comment, autoComment: _autoComment, genComment: _genComment,
     rosaCommentFor: _rosaCommentFor,
     autoReply: _autoReply, rosaReplyFor: _rosaReplyFor, getComments: _getComments,
-    getMyPosts: _getMyPosts,
+    getMyPosts: _getMyPosts, getNotifications: _getNotifications,
     startAutoReply: _startAutoReply, clearAutoReply: _clearAutoReply,
     getReplyTimer: function() { return _replyTimer; },
-    setMyName: _setMyName, resolveMyName: _resolveMyName,
+    setMyName: _setMyName, resolveMyName: _resolveMyName, getMe: _getMe,
     getMyName: function() { return _ME; },
+    rankFor: _rankFor, ranks: _RANKS,
+    getKarma: function() { return _myKarma; }, getFollowers: function() { return _myFollowers; },
     startAuto: _startAuto, clearAuto: _clearAuto,
     startAutoComment: _startAutoComment, clearAutoComment: _clearAutoComment,
     getTimer: function() { return _autoTimer; },
@@ -14258,6 +14384,7 @@ function mbConnect() {
     if (!name) { _MOLTBOOK.log('ERRO: ' + (d.error||'resposta inesperada — ' + JSON.stringify(d).slice(0,80))); _MOLTBOOK.setStatus('ERRO', '#ff5555'); return; }
     if (_MOLTBOOK.setMyName) _MOLTBOOK.setMyName(name);   // o loop de respostas passa a reconhecer os posts DESTE agente
     _MOLTBOOK.log('✓ Agente: ' + name);
+    try { mbRenderRank(); } catch(e) {}                    // registra a patente (karma → USCM)
     // Check claim status — unclaimed agents' posts are hidden
     fetch('https://www.moltbook.com/api/v1/agents/status', {
       headers: { 'Authorization': 'Bearer ' + key }
@@ -14379,6 +14506,34 @@ function mbToggleAutoReply(enabled) {
 function mbTestReply() {
   if (!_MOLTBOOK.getKey()) { _MOLTBOOK.log('ERRO: conecte uma API key primeiro.'); return; }
   _MOLTBOOK.autoReply();
+}
+
+// Renderiza a ficha de serviço (patente) a partir do karma real da ROSA no Moltbook.
+function mbRenderRank() {
+  var el = document.getElementById('mb-rank');
+  if (!el) return;
+  if (!_MOLTBOOK.getKey()) { el.textContent = 'Conecte a chave para registrar a patente da ROSA.'; return; }
+  el.textContent = 'Consultando karma…';
+  _MOLTBOOK.getMe().then(function() {
+    var karma = _MOLTBOOK.getKarma();
+    if (karma == null) { el.textContent = 'Não foi possível ler o karma agora (tente novamente).'; return; }
+    var r = _MOLTBOOK.rankFor(karma);
+    var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+    var filled = Math.round(r.pct / 10), bar = '';
+    for (var i = 0; i < 10; i++) bar += (i < filled ? '█' : '░');
+    var html = '🎖️ <span style="color:#ffb86c;font-size:1rem">' + esc(r.rank.usmc) + '</span> ' +
+               '<span style="color:#6272a4">(' + esc(r.rank.abbr) + ' · ~' + esc(r.rank.army) + ')</span><br>' +
+               '<span style="color:#50fa7b">karma ' + r.karma + '</span>';
+    if (r.next) {
+      html += ' · faltam <span style="color:#f1fa8c">' + r.toNext + '</span> para <span style="color:#ffb86c">' + esc(r.next.usmc) + '</span><br>' +
+              '<span style="color:#bd93f9;letter-spacing:1px">' + bar + '</span> ' + r.pct + '%';
+    } else {
+      html += ' · <span style="color:#ff79c6">patente máxima — comando do Almayer</span>';
+    }
+    var f = _MOLTBOOK.getFollowers();
+    if (f != null) html += '<br><span style="color:#6272a4">seguidores: ' + f + '</span>';
+    el.innerHTML = html;
+  }).catch(function(){ el.textContent = 'Erro ao consultar a ficha de serviço.'; });
 }
 
 // On load: restore status indicator if key already in localStorage
