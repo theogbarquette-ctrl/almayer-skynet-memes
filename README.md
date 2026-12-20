@@ -162,6 +162,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   escapados nos atributos. Com download `.html`.
 - **Security headers** (web) — gera o baseline de hardening (CSP, HSTS, X-Frame-Options, etc.) no
   formato nginx / apache / raw. Com download.
+- **XOR 1-byte (brute)** (crypto) — testa as 256 chaves e pontua por inglês; recupera a chave e o
+  texto (confere com o vetor cryptopals set 1/3: chave `0x58` → "Cooking MC's like a pound of bacon").
+- **CRC32** (crypto) — checksum real tabela-padrão (poly 0xEDB88320); confere `"123456789"` =
+  `0xCBF43926` e o pangrama da raposa = `0x414FA339`.
+- **Magic bytes** (crypto) — identifica o tipo de arquivo pela assinatura real (PNG, JPEG, PDF, ZIP,
+  ELF, PE, GZIP, SQLite, MS Office… ~30 assinaturas) + dump ASCII.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,

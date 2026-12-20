@@ -5166,6 +5166,24 @@ marines!</textarea>
           <button onclick="steghideRun('zsteg')" style="flex:1;min-width:120px;background:#1a1a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🔬 zsteg analyze</button>
         </div>
       </div>
+      <h3 style="color:#c678dd;margin:14px 0 8px">🧰 Geradores crypto/CTF (reais, puro cliente)</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+        <div>
+          <h4 style="color:#f0a000;margin:0 0 6px">🔓 XOR 1-byte (brute real)</h4>
+          <div style="font-size:.8em;color:#abb2bf;margin-bottom:4px">usa o ciphertext hex do campo "XOR Key Recovery" acima</div>
+          <button onclick="xorBrute()" style="width:100%;background:#2a1a00;border:1px solid #f0a000;color:#f0a000;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔓 Quebrar (256 chaves)</button>
+        </div>
+        <div>
+          <h4 style="color:#4ec9b0;margin:0 0 6px">#️⃣ CRC32</h4>
+          <input id="crc-in" value="123456789" placeholder="texto" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="crc32Run()" style="width:100%;background:#002a26;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">#️⃣ Calcular checksum</button>
+        </div>
+        <div>
+          <h4 style="color:#98c379;margin:0 0 6px">🪄 Magic bytes</h4>
+          <input id="magic-hex" value="89504E470D0A1A0A" placeholder="bytes em hex" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="magicId()" style="width:100%;background:#0a2a0a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🪄 Identificar tipo</button>
+        </div>
+      </div>
       <div id="crypto2-output" class="tool-out" style="min-height:180px;white-space:pre-wrap;margin-top:12px">Crypto suite aguardando...</div>
     </div>
 
@@ -10461,6 +10479,92 @@ function secHeadersGen() {
   else if (srv === 'raw' || srv === 'http') lines = H.map(function(x){ return x[0] + ': ' + x[1]; });
   else { srv = 'nginx'; lines = H.map(function(x){ return 'add_header ' + x[0] + ' "' + x[1] + '" always;'; }); }
   _emitWeb('Security headers (' + srv + ')', 'baseline de hardening — ajuste a CSP ao app antes de produção', lines.join('\n'), 'security-headers-' + srv + '.conf', '#98c379', 'text/plain');
+}
+// ---- Geradores crypto/CTF reais (XOR 1-byte / CRC32 / magic bytes) ----
+function _hexToBytes(s) {
+  s = (s || '').replace(/0x/gi, '').replace(/[\s:,]/g, '');
+  if (s.length % 2 || /[^0-9a-fA-F]/.test(s)) return null;
+  var b = []; for (var i = 0; i < s.length; i += 2) b.push(parseInt(s.substr(i, 2), 16)); return b;
+}
+// Brute-force real de XOR de 1 byte: testa as 256 chaves e pontua por texto em inglês.
+function xorBrute() {
+  var out = document.getElementById('crypto2-output');
+  var bytes = _hexToBytes(document.getElementById('xor-ct').value);
+  if (!bytes || !bytes.length) { out.innerHTML = '<span class="t-err">Ciphertext hex inválido no campo acima.</span>'; return; }
+  var freq = ' etaoinshrdlucmfwypvbgkjqxz'; // ordem de frequência (inglês) + espaço
+  function score(arr) {
+    var sc = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var c = arr[i];
+      if (c === 32) { sc += 12; continue; }
+      if (c < 9 || (c > 13 && c < 32) || c > 126) { sc -= 25; continue; }
+      var ch = String.fromCharCode(c).toLowerCase(), idx = freq.indexOf(ch);
+      if (idx >= 0) sc += (freq.length - idx) / 3; else sc += 0.2;
+    }
+    return sc;
+  }
+  var res = [];
+  for (var k = 0; k < 256; k++) {
+    var dec = bytes.map(function(b){ return b ^ k; });
+    res.push({ k: k, s: score(dec), txt: dec.map(function(c){ return (c >= 32 && c <= 126) ? String.fromCharCode(c) : '·'; }).join('') });
+  }
+  res.sort(function(a, b){ return b.s - a.s; });
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var best = res[0];
+  var html = '<span class="t-ok">XOR 1-byte quebrado — 256 chaves testadas (pontuação por inglês)</span>\n';
+  html += '<span class="t-warn">melhor chave: 0x' + best.k.toString(16).padStart(2,'0') + ' (' + (best.k >= 32 && best.k <= 126 ? '\'' + String.fromCharCode(best.k) + '\'' : 'n/i') + ') · score ' + best.s.toFixed(1) + '</span>\n';
+  html += '<span class="t-ok" style="font-size:1.05em">' + E(best.txt) + '</span>\n\n';
+  html += '<span class="t-dim">top 5 candidatos:</span>\n';
+  res.slice(0, 5).forEach(function(r){ html += '<span class="t-dim">0x' + r.k.toString(16).padStart(2,'0') + ' (' + r.s.toFixed(1).padStart(6) + '):</span> <span style="color:#abb2bf">' + E(r.txt) + '</span>\n'; });
+  out.innerHTML = html;
+}
+// CRC32 real (tabela-padrão, polinômio 0xEDB88320). Confere com "123456789" => CBF43926.
+var _CRC_TABLE = (function() {
+  var t = new Uint32Array(256), c, n, k;
+  for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+  return t;
+})();
+function crc32Run() {
+  var out = document.getElementById('crypto2-output');
+  var str = document.getElementById('crc-in').value || '';
+  var data = new TextEncoder().encode(str), crc = 0xffffffff, i;
+  for (i = 0; i < data.length; i++) crc = (_CRC_TABLE[(crc ^ data[i]) & 0xff] ^ (crc >>> 8)) >>> 0;
+  crc = (crc ^ 0xffffffff) >>> 0;
+  var hex = crc.toString(16).padStart(8, '0');
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var html = '<span class="t-ok">CRC32 (IEEE 802.3 · poly 0xEDB88320)</span>\n';
+  html += '<span class="t-dim">entrada ("' + E(str) + '") · ' + data.length + ' bytes</span>\n\n';
+  html += '<span style="color:#4ec9b0;font-size:1.1em">0x' + hex + '</span>   <span class="t-dim">(decimal ' + crc + ')</span>\n';
+  if (str === '123456789') html += '\n<span class="t-warn">vetor de teste "123456789" = 0xCBF43926 ✓</span>\n';
+  out.innerHTML = html;
+}
+// Identifica o tipo de arquivo por magic bytes (assinatura real no início do arquivo).
+function magicId() {
+  var out = document.getElementById('crypto2-output');
+  var bytes = _hexToBytes(document.getElementById('magic-hex').value);
+  if (!bytes || !bytes.length) { out.innerHTML = '<span class="t-err">Bytes hex inválidos.</span>'; return; }
+  var hex = bytes.map(function(b){ return b.toString(16).padStart(2,'0'); }).join('').toUpperCase();
+  var sigs = [
+    ['89504E470D0A1A0A', 'PNG (imagem)'], ['FFD8FF', 'JPEG (imagem)'], ['474946383761', 'GIF87a (imagem)'],
+    ['474946383961', 'GIF89a (imagem)'], ['52494646', 'RIFF (WAV/AVI/WEBP)'], ['424D', 'BMP (imagem)'],
+    ['25504446', 'PDF (documento)'], ['504B0304', 'ZIP/JAR/APK/DOCX/XLSX (container)'], ['504B0506', 'ZIP vazio'],
+    ['1F8B', 'GZIP (compactado)'], ['425A68', 'BZIP2 (compactado)'], ['377ABCAF271C', '7-Zip (compactado)'],
+    ['FD377A585A00', 'XZ (compactado)'], ['52617221', 'RAR (compactado)'], ['7F454C46', 'ELF (executável Linux)'],
+    ['4D5A', 'PE/DOS MZ (executável Windows)'], ['CAFEBABE', 'Java class / Mach-O fat'], ['FEEDFACE', 'Mach-O (32-bit)'],
+    ['FEEDFACF', 'Mach-O (64-bit)'], ['494433', 'MP3 com tag ID3 (áudio)'], ['664C6143', 'FLAC (áudio)'],
+    ['4F676753', 'OGG (áudio/vídeo)'], ['000001BA', 'MPEG-PS (vídeo)'], ['1A45DFA3', 'Matroska/WebM (vídeo)'],
+    ['3C3F786D6C', 'XML'], ['7B5C727466', 'RTF (documento)'], ['D0CF11E0A1B11AE1', 'MS Office legado (doc/xls/ppt)'],
+    ['53514C697465', 'SQLite 3 (banco)'], ['2321', 'Shebang #! (script)'], ['EFBBBF', 'UTF-8 BOM (texto)']
+  ];
+  var match = null;
+  for (var i = 0; i < sigs.length; i++) { if (hex.indexOf(sigs[i][0]) === 0) { if (!match || sigs[i][0].length > match[0].length) match = sigs[i]; } }
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var ascii = bytes.slice(0, 16).map(function(b){ return (b >= 32 && b <= 126) ? String.fromCharCode(b) : '.'; }).join('');
+  var html = '<span class="t-ok">Magic bytes — ' + hex.match(/.{1,2}/g).slice(0, 16).join(' ') + '</span>\n';
+  html += '<span class="t-dim">ASCII: ' + E(ascii) + '</span>\n\n';
+  if (match) html += '<span class="t-warn" style="font-size:1.1em">→ ' + E(match[1]) + '</span>\n<span class="t-dim">assinatura: ' + match[0] + '</span>\n';
+  else html += '<span class="t-err">Tipo não reconhecido na tabela (' + sigs.length + ' assinaturas).</span>\n';
+  out.innerHTML = html;
 }
 
 // ============================================================
