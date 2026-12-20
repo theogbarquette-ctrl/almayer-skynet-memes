@@ -125,6 +125,14 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **JWT (HS256)** — além de decode e ataque `alg:none`, agora **assina de verdade** (HMAC-SHA256
   via WebCrypto), **crackeia** o segredo HS256 por dicionário comparando a assinatura real, e faz
   a confusion RS→HS256 assinando com a chave pública como segredo. Sem assinaturas fabricadas.
+- **Diceware (passphrase)** — gera passphrases com CSPRNG real (`crypto.getRandomValues` +
+  rejection sampling, sem viés de módulo) a partir de uma lista única de 249 palavras (~7,96
+  bits/palavra), com entropia calculada honestamente e download `.txt`.
+- **OpenSSL CSR** — monta comandos reais e corretos (`genrsa`/`ecparam`, `req -new -addext
+  subjectAltName`, auto-assinado e verificação) a partir de CN/SAN/O/C, com SAN DNS+IP e download `.sh`.
+- **Par de chaves (WebCrypto)** — gera um par de chaves **real** no navegador
+  (`crypto.subtle.generateKey`: RSA-2048 ou EC P-256) e exporta PEM PKCS#8/SPKI (os PEMs
+  re-importam como chaves válidas). Combina com o gerador de CSR acima.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
