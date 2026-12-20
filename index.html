@@ -3996,6 +3996,19 @@ X-Frame-Options: DENY</textarea>
         <button onclick="ccClearRecipe()" class="cc-op-btn" style="border-color:#555;color:#abb2bf">🗑 Clear Recipe</button>
       </div>
       <style>.cc-op-btn{background:#1e2030;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px 6px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em;width:100%}</style>
+      <h3 style="color:#98c379;margin:16px 0 8px">🧰 Operações reais extras (verificáveis)</h3>
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:6px">
+        <input id="ccx-in" value="The quick brown fox jumps over the lazy dog" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box">
+        <input id="ccx-key" value="key" placeholder="chave (HMAC / Vigenère)" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box">
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+        <select id="ccx-hmac" style="background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px"><option>SHA-256</option><option>SHA-1</option><option>SHA-512</option></select>
+        <button onclick="hmacGen()" style="flex:1;min-width:90px;background:#002a26;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔏 HMAC</button>
+        <button onclick="checksums()" style="flex:1;min-width:120px;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">#️⃣ Adler-32 / CRC-16</button>
+        <select id="ccx-vig" style="background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px"><option value="enc">cifrar</option><option value="dec">decifrar</option></select>
+        <button onclick="vigenere()" style="flex:1;min-width:100px;background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em">🔡 Vigenère</button>
+      </div>
+      <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
 
     <!-- ===== WEB SUITE PAGE ===== -->
@@ -11578,6 +11591,55 @@ function firewallGen() {
     'ufw ' + (act === 'allow' ? 'allow' : 'deny') + ' ' + (src ? 'from ' + src + ' to any port ' + port + ' proto tcp' : port + '/tcp')
   ];
   _emitBlock('netops-output', 'Regras de firewall — ' + ipTarget + ' tcp/' + port, 'revise antes de aplicar; uma regra errada pode te trancar para fora (SSH!)', lines.join('\n'), 'firewall.sh', '#569cd6');
+}
+
+// ---- Operações crypto reais extras (HMAC / Adler-32 / CRC-16 / Vigenère) ----
+// HMAC real via WebCrypto. Confere HMAC-SHA256("key","The quick...dog") = f7bc83f4...
+async function hmacGen() {
+  var out = document.getElementById('ccx-out');
+  var msg = document.getElementById('ccx-in').value || '', key = document.getElementById('ccx-key').value || '';
+  var hash = document.getElementById('ccx-hmac').value, enc = new TextEncoder();
+  try {
+    var k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: hash }, false, ['sign']);
+    var sig = new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(msg)));
+    var hex = Array.from(sig).map(function(x){ return x.toString(16).padStart(2, '0'); }).join('');
+    function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    var html = '<span class="t-ok">HMAC-' + hash + ' · chave "' + E(key) + '"</span>\n\n<span style="color:#4ec9b0;word-break:break-all">' + hex + '</span>\n';
+    if (hash === 'SHA-256' && key === 'key' && msg === 'The quick brown fox jumps over the lazy dog')
+      html += '\n<span class="t-warn">vetor conhecido = f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8 ' + (hex === 'f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8' ? '✓' : '✗') + '</span>\n';
+    out.innerHTML = html;
+  } catch(e) { out.innerHTML = '<span class="t-err">Erro HMAC: ' + e.message + '</span>'; }
+}
+// Adler-32 e CRC-16/CCITT-FALSE reais. Conferem "Wikipedia"=0x11E60398 e "123456789"=0x29B1.
+function checksums() {
+  var out = document.getElementById('ccx-out');
+  var data = new TextEncoder().encode(document.getElementById('ccx-in').value || ''), i;
+  var a = 1, b = 0;
+  for (i = 0; i < data.length; i++) { a = (a + data[i]) % 65521; b = (b + a) % 65521; }
+  var adler = (((b << 16) | a) >>> 0).toString(16).padStart(8, '0');
+  var crc = 0xffff;
+  for (i = 0; i < data.length; i++) { crc ^= data[i] << 8; for (var j = 0; j < 8; j++) crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) & 0xffff : (crc << 1) & 0xffff; }
+  var crc16 = crc.toString(16).padStart(4, '0');
+  var html = '<span class="t-ok">Checksums · ' + data.length + ' bytes</span>\n\n';
+  html += '<span class="t-dim">Adler-32:</span>        <span style="color:#e5c07b">0x' + adler + '</span>\n';
+  html += '<span class="t-dim">CRC-16/CCITT-FALSE:</span> <span style="color:#e5c07b">0x' + crc16 + '</span>\n';
+  out.innerHTML = html;
+}
+// Cifra de Vigenère real (preserva caixa e não-letras). "ATTACKATDAWN"+"LEMON"="LXFOPVEFRNHR".
+function vigenere() {
+  var out = document.getElementById('ccx-out');
+  var txt = document.getElementById('ccx-in').value || '', key = (document.getElementById('ccx-key').value || '').replace(/[^a-zA-Z]/g, '');
+  if (!key) { out.innerHTML = '<span class="t-err">A chave precisa ter ao menos uma letra.</span>'; return; }
+  var mode = document.getElementById('ccx-vig').value, ki = 0, res = '';
+  for (var i = 0; i < txt.length; i++) {
+    var c = txt[i], code = txt.charCodeAt(i), base;
+    if (code >= 65 && code <= 90) base = 65; else if (code >= 97 && code <= 122) base = 97; else { res += c; continue; }
+    var k = key[ki % key.length].toLowerCase().charCodeAt(0) - 97;
+    var shift = mode === 'dec' ? (26 - k) : k;
+    res += String.fromCharCode((code - base + shift) % 26 + base); ki++;
+  }
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  out.innerHTML = '<span class="t-ok">Vigenère (' + (mode === 'dec' ? 'decifrar' : 'cifrar') + ') · chave "' + E(key) + '"</span>\n\n<span style="color:#c678dd;word-break:break-all">' + E(res) + '</span>\n';
 }
 
 // ============================================================

@@ -219,6 +219,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   a partir de host/porta/protocolo.
 - **Firewall** (netops) — gera regras reais equivalentes em `iptables`, `nftables` e `ufw`
   (permitir/bloquear porta, origem opcional), com validação.
+- **HMAC** (cyberchef) — calcula HMAC real (SHA-256/SHA-1/SHA-512) via WebCrypto; confere o
+  vetor RFC 4231 (`HMAC-SHA256("key", "The quick brown fox…")`).
+- **Adler-32 / CRC-16** (cyberchef) — checksums reais: Adler-32 (mod 65521) e CRC-16/CCITT-FALSE
+  (poly `0x1021`, init `0xffff`); confere `Adler-32("Wikipedia")=0x11e60398` e `CRC-16("123456789")=0x29b1`.
+- **Vigenère** (cyberchef) — cifra/decifra de Vigenère real, preservando maiúsculas e não-letras;
+  confere o vetor clássico `"ATTACKATDAWN"`/`"LEMON"` = `"LXFOPVEFRNHR"`.
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
