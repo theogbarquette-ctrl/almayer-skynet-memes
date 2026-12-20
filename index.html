@@ -16104,121 +16104,84 @@ window.IDB_SESSIONS = IDB_SESSIONS;
 window.SQL_HISTORY = SQL_HISTORY;
 
 // ─── FLAB — Launcher Flutuante (FAB + Paleta de Comandos) ─────────────────
-// Botão flutuante que abre uma paleta: navegação rápida por páginas +
-// atalhos MSF disparados via MSF.exec no console do page-msf.
+// Botão flutuante que abre uma paleta de comandos: navegação por TODAS as
+// páginas + TODAS as ferramentas do site, descobertas automaticamente a
+// partir dos botões de cada página (sem lista fixa que fica desatualizada).
+// As ferramentas são disparadas pelo clique no próprio botão original, então
+// rodam exatamente como na página (com o `this` e o DOM corretos), mesmo
+// quando a página está oculta — a saída cai no console da página de origem.
 (function() {
-  var NAV = [
-    ['main', '◈ Página Principal'],
-    // TODAS as páginas do site
-    ['almayer', 'USS Almayer (CVB-13)'],
-    ['mother', 'M.O.T.H.E.R.'],
-    ['skynet', 'Protocolo Skynet'],
-    ['xenos', 'Xenomorfos — Castas'],
-    ['marines', 'Marines — Funções'],
-    ['bestiary', 'Xenomorfos — Bestiário'],
-    ['aar', 'After-Action Reports'],
-    ['deusmemes', 'Memes de Deus'],
-    ['roteiro', 'Roteiro v47'],
-    ['ares', 'Ares (CVB-12)'],
-    ['aresmf', 'Ares — M.F.'],
-    ['search', 'Busca'],
-    ['source', 'Código-Fonte'],
-    ['history', 'Histórico'],
-    ['contribute', 'Contribuir'],
-    ['rosa', 'ROSA'],
-    ['se', 'Semiótica'],
-    ['pivot', 'Pivot'],
-    ['recon2', 'Recon Avancado'],
-    ['evasion', 'Evasão'],
-    ['nmap', '🗺 Nmap NSE'],
-    ['netops', '⚡ Net Attack Suite'],
-    ['adattack', 'AD Attack'],
-    ['webapp2', 'Web App Avancado'],
-    ['binexp', 'Binary Exploitation'],
-    ['c2adv', 'C2 Avançado'],
-    ['cloud', 'Cloud'],
-    ['ics', 'ICS/SCADA'],
-    ['crypto2', 'Criptografia'],
-    ['rf', 'Rádio Frequência'],
-    ['mobile', 'Mobile Hacking'],
-    ['tools', '⚙ Pentesting Suite'],
-    ['msf', '☠ MSF Console'],
-    ['burp', '🔥 Burp Suite'],
-    ['web', '⚡ Web Suite'],
-    ['passwords', '💀 Password Suite'],
-    ['wireless', '📡 Aircrack-ng'],
-    ['wireshark', '🦈 Wireshark'],
-    ['beef', '🥩 BeEF'],
-    ['c2', '👑 Empire / BloodHound'],
-    ['recon', '🌍 OSINT Suite'],
-    ['cyberchef', '🍳 CyberChef'],
-    ['forensics', '🔭 Forensics Suite'],
-    ['forensics2', '🔬 Perícia & Recuperação'],
-    ['admin', 'Admin']
-  ];
-  // FERRAMENTAS executáveis direto (fn, args, label, página de saída) — roda sem redirecionar
-  var TOOLS = [
-    ['runPortScan', [], 'Port Scan', 'tools'],
-    ['startCrack', [], 'Hash Cracker', 'tools'],
-    ['runHash', [], 'Hash Look', 'tools'],
-    ['startSniff', [], 'Packet Sniffer', 'tools'],
-    ['kpcStart', [], 'Keypad Cracker (compacto)', 'tools'],
-    ['msfQuickScan', [], 'MSF · Quick Scan', 'msf'],
-    ['msfQuickExploit', [], 'MSF · Quick Exploit', 'msf'],
-    ['msfQuickLoot', [], 'MSF · Loot', 'msf'],
-    ['msfQuickCreds', [], 'MSF · Creds', 'msf'],
-    ['msfQuickAll', [], 'MSF · Full Recon', 'msf'],
-    ['msfGenCmd', [], 'MSFvenom · Gen Cmd', 'msf'],
-    ['kpadStartCrack', [], 'Keypad Cracker (completo)', 'msf'],
-    ['burpIntercept', [], 'Burp · Intercept', 'burp'],
-    ['burpIntruder', [], 'Burp · Intruder', 'burp'],
-    ['sqlmapRun', [], 'SQLmap', 'web'],
-    ['niktoScan', [false], 'Nikto Scan', 'web'],
-    ['gobusterRun', [], 'Gobuster', 'web'],
-    ['xsstrikeRun', [], 'XSStrike', 'web'],
-    ['wfuzzRun', [], 'Wfuzz', 'web'],
-    ['johnRun', [], 'John the Ripper', 'passwords'],
-    ['hashcatRun', [], 'Hashcat', 'passwords'],
-    ['hydraRun', [], 'Hydra', 'passwords'],
-    ['crunchRun', [], 'Crunch', 'passwords'],
-    ['cewlRun', [], 'CeWL', 'passwords'],
-    ['airodumpRun', [], 'Airodump-ng', 'wireless'],
-    ['aireplayRun', [], 'Aireplay-ng', 'wireless'],
-    ['aircrackRun', [], 'Aircrack (WPA)', 'wireless'],
-    ['wsStartCapture', [], 'Wireshark · Capture', 'wireshark'],
-    ['beefHookSelf', [], 'BeEF · Hook Self', 'beef'],
-    ['beefRefresh', [], 'BeEF · Refresh', 'beef'],
-    ['bhGenerate', [], 'BloodHound · Generate', 'c2'],
-    ['bhFindPath', [], 'BloodHound · Find Path', 'c2'],
-    ['impacketRun', [], 'Impacket', 'c2'],
-    ['harvesterRun', [], 'theHarvester', 'recon'],
-    ['shodanSearch', [], 'Shodan', 'recon'],
-    ['reconngRun', [], 'Recon-ng', 'recon'],
-    ['maltegoGenerate', [], 'Maltego', 'recon'],
-    ['ccBake', [], 'CyberChef · Bake', 'cyberchef'],
-    ['volatilityRun', [], 'Volatility', 'forensics'],
-    ['binwalkScan', [], 'Binwalk Scan', 'forensics'],
-    ['stringsRun', [], 'Strings', 'forensics'],
-    ['r2Run', [], 'Radare2', 'forensics'],
-    ['fileCarverRun', [], 'File Carver', 'forensics2'],
-    ['scanDeletedFiles', [], 'File Carver (scan)', 'forensics2'],
-    ['exiftoolRun', [], 'Exiftool', 'forensics2'],
-    ['timelineRun', [], 'Timeline', 'forensics2'],
-    ['stegDetect', [], 'Steg Detect', 'forensics2'],
-    ['hashLookup', [], 'Hash Lookup', 'forensics2'],
-    ['nmapRun', [], 'Nmap NSE', 'nmap'],
-    ['aarGenerate', [], 'AAR · Gerar Relatório', 'aar']
-  ];
+  // Títulos amigáveis por página (navegação + prefixo/seção das ferramentas)
+  var PAGE_TITLE = {
+    main: '◈ Página Principal', almayer: 'USS Almayer (CVB-13)', mother: 'M.O.T.H.E.R.',
+    skynet: 'Protocolo Skynet', xenos: 'Xenomorfos — Castas', marines: 'Marines — Funções',
+    bestiary: 'Xenomorfos — Bestiário', aar: 'After-Action Reports', deusmemes: 'Memes de Deus',
+    roteiro: 'Roteiro v47', ares: 'Ares (CVB-12)', aresmf: 'Ares — M.F.', search: 'Busca',
+    source: 'Código-Fonte', history: 'Histórico', contribute: 'Contribuir', rosa: 'ROSA',
+    se: 'Semiótica / Eng. Social', pivot: 'Pivot', recon2: 'Recon Avançado', evasion: 'Evasão',
+    nmap: '🗺 Nmap NSE', netops: '⚡ Net Attack Suite', adattack: 'AD Attack', webapp2: 'Web App Avançado',
+    binexp: 'Binary Exploitation', c2adv: 'C2 Avançado', cloud: 'Cloud', ics: 'ICS/SCADA',
+    crypto2: 'Criptografia', rf: 'Rádio Frequência', mobile: 'Mobile Hacking', tools: '⚙ Pentesting Suite',
+    msf: '☠ MSF Console', burp: '🔥 Burp Suite', web: '⚡ Web Suite', passwords: '💀 Password Suite',
+    wireless: '📡 Aircrack-ng', wireshark: '🦈 Wireshark', beef: '🥩 BeEF', c2: '👑 Empire / BloodHound',
+    recon: '🌍 OSINT Suite', cyberchef: '🍳 CyberChef', forensics: '🔭 Forensics Suite',
+    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin'
+  };
+  // Ordem preferida das páginas (as que não estiverem aqui entram no fim, em ordem alfabética)
+  var NAV_ORDER = ['main', 'almayer', 'mother', 'skynet', 'xenos', 'marines', 'bestiary', 'aar',
+    'deusmemes', 'roteiro', 'ares', 'aresmf', 'search', 'source', 'history', 'contribute', 'rosa',
+    'se', 'pivot', 'recon2', 'evasion', 'nmap', 'netops', 'adattack', 'webapp2', 'binexp', 'c2adv',
+    'cloud', 'ics', 'crypto2', 'rf', 'mobile', 'tools', 'msf', 'burp', 'web', 'passwords', 'wireless',
+    'wireshark', 'beef', 'c2', 'recon', 'cyberchef', 'forensics', 'forensics2', 'admin'];
+  // Comandos rápidos do MSF (via MSF.exec no console do page-msf)
   var MSFCMDS = [
-    ['version', 'MSF · version'],
-    ['db_status', 'MSF · db_status'],
-    ['hosts', 'MSF · hosts'],
-    ['services', 'MSF · services'],
-    ['loot', 'MSF · loot'],
-    ['creds', 'MSF · creds'],
-    ['sessions -l', 'MSF · sessions -l'],
-    ['jobs -l', 'MSF · jobs -l']
+    ['version', 'version'], ['db_status', 'db_status'], ['hosts', 'hosts'], ['services', 'services'],
+    ['loot', 'loot'], ['creds', 'creds'], ['sessions -l', 'sessions -l'], ['jobs -l', 'jobs -l']
   ];
+
+  function titleFor(id) { return PAGE_TITLE[id] || id; }
+
+  function pageOrder() {
+    var ids = {};
+    document.querySelectorAll('[id^="page-"]').forEach(function(el) { ids[el.id.slice(5)] = true; });
+    var ordered = [];
+    NAV_ORDER.forEach(function(id) { if (ids[id]) { ordered.push(id); delete ids[id]; } });
+    Object.keys(ids).sort().forEach(function(id) { ordered.push(id); });
+    return ordered;
+  }
+
+  // Filtra ruído: navegação, teclas de keypad soltas e botões utilitários triviais.
+  function isNoise(txt, oc) {
+    var t = (txt || '').trim();
+    if (!t) return true;
+    if (/^\s*(showArticle|toggleSection)\s*\(/.test(oc)) return true;     // navegação/seções
+    if (/^[0-9*#]$/.test(t)) return true;                                 // tecla de keypad (1,2,*,#)
+    if (/^[0-9]\s+[A-Za-z]{2,4}$/.test(t)) return true;                   // "2 ABC", "7 PQRS"
+    if (t.length <= 3 && /[⌫✓↺■◀▶⏻#*]/.test(t)) return true;             // controles de keypad soltos
+    var bare = t.replace(/^[^0-9A-Za-zÀ-ÿ]+/, '').replace(/[^0-9A-Za-zÀ-ÿ]+$/, '').trim().toLowerCase();
+    if (/^(clear|limpar|limpar histórico|copiar|copiar tudo|copy|copy output|copy all)$/.test(bare)) return true;
+    return false;
+  }
+
+  function cleanLabel(t) { return (t || '').replace(/\s+/g, ' ').trim().slice(0, 52); }
+
+  // Descobre todas as ferramentas: [elemento, rótulo, idDaPágina]
+  function buildTools() {
+    var tools = [];
+    document.querySelectorAll('[id^="page-"]').forEach(function(page) {
+      var pid = page.id.slice(5);
+      page.querySelectorAll('[onclick]').forEach(function(el) {
+        var oc = el.getAttribute('onclick') || '';
+        var raw = el.tagName === 'INPUT' ? (el.value || el.title) : el.textContent;
+        var label = cleanLabel(raw) || cleanLabel(el.title) || cleanLabel(el.getAttribute('aria-label'));
+        if (isNoise(label, oc)) return;
+        // palavra-chave p/ busca: nome da função do onclick (ex. "sqlmapRun" → acha "sqlmap")
+        var kw = (oc.match(/[A-Za-z_$][\w$]*/g) || []).join(' ').toLowerCase();
+        tools.push([el, label, pid, kw]);
+      });
+    });
+    return tools;
+  }
 
   var style = document.createElement('style');
   style.textContent = [
@@ -16228,21 +16191,39 @@ window.SQL_HISTORY = SQL_HISTORY;
     '#flab-fab:hover{transform:scale(1.08)}',
     '#flab-overlay{position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:none}',
     '#flab-overlay.open{display:block}',
-    '#flab-panel{position:fixed;right:22px;bottom:84px;z-index:10001;width:340px;max-width:calc(100vw - 44px);',
-    'max-height:60vh;background:#0a0d16;border:1px solid #1a2235;border-radius:6px;display:none;flex-direction:column;',
+    '#flab-panel{position:fixed;right:22px;bottom:84px;z-index:10001;width:360px;max-width:calc(100vw - 44px);',
+    'max-height:70vh;background:#0a0d16;border:1px solid #1a2235;border-radius:6px;display:none;flex-direction:column;',
     'box-shadow:0 8px 30px rgba(0,0,0,.7)}',
     '#flab-panel.open{display:flex}',
     '#flab-search{margin:10px;padding:8px 10px;background:#030508;border:1px solid #1a2235;border-radius:4px;',
     'color:#c0c8d8;font-family:monospace;font-size:.72rem;outline:none}',
-    '#flab-list{overflow-y:auto;max-height:calc(60vh - 100px);padding-bottom:4px}',
-    '.flab-item{padding:7px 12px;font-family:monospace;font-size:.7rem;color:#8be9fd;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '#flab-count{font-family:monospace;font-size:.58rem;color:#5b9bd5;padding:0 12px 6px;letter-spacing:.08em}',
+    '#flab-list{overflow-y:auto;overflow-x:hidden;flex:1;min-height:0;padding-bottom:4px}',
+    '.flab-item{padding:7px 12px;font-family:monospace;font-size:.72rem;color:#8be9fd;cursor:pointer;',
+    'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}',
     '.flab-item:hover,.flab-item.sel{background:rgba(74,127,165,.15);color:#50fa7b}',
-    '.flab-item .flab-tag{color:#ce9178;margin-right:8px;font-size:.6rem}',
-    '.flab-sep{padding:4px 12px;font-size:.58rem;color:#5b9bd5;letter-spacing:.12em;text-transform:uppercase;border-top:1px solid #1a2235;margin-top:4px}',
+    '.flab-item .flab-tag{color:#ce9178;font-size:.62rem;flex:0 0 auto}',
+    '.flab-item .flab-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.flab-sep{position:sticky;top:0;padding:5px 12px;font-size:.58rem;color:#5b9bd5;letter-spacing:.12em;',
+    'text-transform:uppercase;border-top:1px solid #1a2235;background:#0a0d16;z-index:1}',
     '#flab-status{display:none;font-family:monospace;font-size:.68rem;padding:8px 12px;border-top:1px solid #1a2235;background:#030508}',
     '#flab-status.show{display:block}',
     '#flab-status .flab-ok{color:#50fa7b}#flab-status .flab-err{color:#ff5555}',
-    '#flab-status .flab-goto{color:#5b9bd5;text-decoration:underline;margin-left:6px;cursor:pointer}'
+    '#flab-status .flab-goto{color:#5b9bd5;text-decoration:underline;margin-left:6px;cursor:pointer}',
+    // ── Celular: painel ocupa quase a largura toda e o FAB fica sempre visível ──
+    '@media (max-width:600px){',
+    '  #flab-fab{right:14px;bottom:14px}',
+    '  #flab-panel{right:10px;left:10px;width:auto;max-width:none;bottom:74px;max-height:76vh}',
+    '}',
+    // ── Impede o scroll horizontal no celular (barra do topo larga empurrava o FAB para fora da tela) ──
+    '@media (max-width:960px){',
+    '  html,body{max-width:100%;overflow-x:hidden}',
+    '  #topbar{flex-wrap:wrap}',
+    '  #wiki-logo{min-width:0;flex:1 1 auto;padding:0 12px}',
+    '  #wiki-logo .logo-sub{display:none}',
+    '  #search-bar{order:3;flex:1 1 100%;max-width:none;padding:6px 10px}',
+    '  #topbar-right{flex-wrap:wrap;justify-content:flex-end}',
+    '}'
   ].join('');
   document.head.appendChild(style);
 
@@ -16250,12 +16231,15 @@ window.SQL_HISTORY = SQL_HISTORY;
   fab.id = 'flab-fab';
   fab.textContent = '⚡';
   fab.title = 'Launcher (Ctrl+K / Alt+K)';
+  fab.setAttribute('role', 'button');
+  fab.setAttribute('aria-label', 'Abrir launcher de comandos');
   document.body.appendChild(fab);
 
   var overlay = document.createElement('div');
   overlay.id = 'flab-overlay';
   overlay.innerHTML = '<div id="flab-panel">' +
-    '<input id="flab-search" type="text" placeholder="buscar comando… (↑↓ Enter, Esc fecha)" autocomplete="off">' +
+    '<input id="flab-search" type="text" placeholder="buscar comando ou ferramenta… (↑↓ Enter, Esc fecha)" autocomplete="off">' +
+    '<div id="flab-count"></div>' +
     '<div id="flab-list"></div>' +
     '<div id="flab-status"></div>' +
     '</div>';
@@ -16264,30 +16248,40 @@ window.SQL_HISTORY = SQL_HISTORY;
   var panel = document.getElementById('flab-panel');
   var list = document.getElementById('flab-list');
   var input = document.getElementById('flab-search');
+  var countEl = document.getElementById('flab-count');
   var status = document.getElementById('flab-status');
   var items = [];
+  var NAV = [], TOOLS = [], TOOLS_BY_PAGE = {};
 
-  function setStatus(html) {
-    status.innerHTML = html;
-    status.classList.add('show');
+  function rebuild() {
+    NAV = pageOrder().map(function(id) { return [id, titleFor(id)]; });
+    TOOLS = buildTools();
+    TOOLS_BY_PAGE = {};
+    TOOLS.forEach(function(t) { (TOOLS_BY_PAGE[t[2]] = TOOLS_BY_PAGE[t[2]] || []).push(t); });
   }
 
-  // Executa a ferramenta DIRETAMENTE (sem redirecionar): a função global roda,
-  // a saída cai no console da respectiva página. Feedback inline na paleta.
+  function setStatus(html) { status.innerHTML = html; status.classList.add('show'); }
+
+  function goto(pid) { if (typeof showArticle === 'function') showArticle(pid); close(); }
+
+  // Dispara a ferramenta clicando no botão original: roda igual à página, saída no console dela.
   function runTool(entry) {
-    var fn = window[entry[0]];
-    if (!fn) { setStatus('<span class="flab-err">✗ ' + entry[2] + ': função ' + entry[0] + ' indisponível</span>'); return; }
-    try {
-      fn.apply(null, entry[1]);
-      setStatus('<span class="flab-ok">✓ ' + entry[2] + ' executado</span> <a href="javascript:void(0)" class="flab-goto" data-page="' + entry[3] + '">ver saída em «' + entry[3] + '»</a>');
-      if (window.CAMPAIGN && CAMPAIGN.addXP) try { CAMPAIGN.addXP(5, 'FLAB: ' + entry[2]); } catch (e2) {}
-    } catch (e) {
-      setStatus('<span class="flab-err">✗ ' + entry[2] + ': ' + (e && e.message ? e.message : 'erro') + '</span> <a href="javascript:void(0)" class="flab-goto" data-page="' + entry[3] + '">abrir página</a>');
+    var el = entry[0], label = entry[1], pid = entry[2];
+    if (!el || !document.body.contains(el)) {
+      setStatus('<span class="flab-err">✗ ' + label + ': indisponível</span>');
+      return;
     }
-    status.scrollIntoView({ block: 'end' });
+    try {
+      el.click();
+      setStatus('<span class="flab-ok">✓ ' + label + ' executado</span> ' +
+        '<a href="javascript:void(0)" class="flab-goto" data-page="' + pid + '">ver saída em «' + titleFor(pid) + '»</a>');
+      if (window.CAMPAIGN && CAMPAIGN.addXP) { try { CAMPAIGN.addXP(5, 'FLAB: ' + label); } catch (e2) {} }
+    } catch (e) {
+      setStatus('<span class="flab-err">✗ ' + label + ': ' + (e && e.message ? e.message : 'erro') + '</span> ' +
+        '<a href="javascript:void(0)" class="flab-goto" data-page="' + pid + '">abrir página</a>');
+    }
   }
 
-  // MSF direto: MSF.exec no #msf-out, sem redirecionar
   function runMsf(cmd) {
     var out = document.getElementById('msf-out');
     if (!out || !window.MSF || !MSF.exec) {
@@ -16302,54 +16296,83 @@ window.SQL_HISTORY = SQL_HISTORY;
     }
   }
 
+  function matches(filter, text) { return !filter || text.toLowerCase().indexOf(filter) !== -1; }
+
+  function addItem(tag, label, action) {
+    var d = document.createElement('div');
+    d.className = 'flab-item';
+    d.title = label;
+    var s1 = document.createElement('span'); s1.className = 'flab-tag'; s1.textContent = tag;
+    var s2 = document.createElement('span'); s2.className = 'flab-txt'; s2.textContent = label;
+    d.appendChild(s1); d.appendChild(s2);
+    d.addEventListener('click', action);
+    list.appendChild(d);
+    items.push(d);
+  }
+
+  function addSep(label, n) {
+    var sep = document.createElement('div');
+    sep.className = 'flab-sep';
+    sep.textContent = label + ' (' + n + ')';
+    list.appendChild(sep);
+  }
+
   function render(filter) {
     filter = (filter || '').toLowerCase();
     list.innerHTML = '';
     items = [];
-    function addSection(label, entries, action) {
-      var shown = entries.filter(function(e) {
-        return !filter || e[1].toLowerCase().indexOf(filter) !== -1 || e[0].toString().toLowerCase().indexOf(filter) !== -1;
-      });
-      if (!shown.length) return;
-      var sep = document.createElement('div');
-      sep.className = 'flab-sep';
-      sep.textContent = label + ' (' + shown.length + ')';
-      list.appendChild(sep);
-      shown.forEach(function(e) {
-        var d = document.createElement('div');
-        d.className = 'flab-item';
-        var tag = label === 'Navegação' ? '→' : (label === 'Ferramentas (direto)' ? '▶' : '$');
-        d.innerHTML = '<span class="flab-tag">' + tag + '</span>' + e[1];
-        d.addEventListener('click', function() { action(e); });
-        list.appendChild(d);
-        items.push(d);
-      });
+    var total = 0;
+
+    // Navegação
+    var nav = NAV.filter(function(e) { return matches(filter, e[1]) || matches(filter, e[0]); });
+    if (nav.length) {
+      addSep('Navegação', nav.length);
+      nav.forEach(function(e) { addItem('→', e[1], function() { goto(e[0]); }); });
+      total += nav.length;
     }
-    addSection('Navegação', NAV, function(e) {
-      if (typeof showArticle === 'function') showArticle(e[0]);
-      close();
+
+    // Ferramentas, agrupadas por página
+    pageOrder().forEach(function(pid) {
+      var arr = (TOOLS_BY_PAGE[pid] || []).filter(function(t) {
+        return matches(filter, t[1]) || matches(filter, titleFor(pid)) || matches(filter, pid) || matches(filter, t[3]);
+      });
+      if (!arr.length) return;
+      addSep('▶ ' + titleFor(pid), arr.length);
+      arr.forEach(function(t) { addItem('▶', t[1], function() { runTool(t); }); });
+      total += arr.length;
     });
-    addSection('Ferramentas (direto)', TOOLS, function(e) { runTool(e); });
-    addSection('MSF (direto)', MSFCMDS, function(e) { runMsf(e[0]); });
-    if (!status._delegated) {
-      status._delegated = true;
-      status.addEventListener('click', function(ev) {
-        var a = ev.target.closest('.flab-goto');
-        if (a && a.dataset.page) { if (typeof showArticle === 'function') showArticle(a.dataset.page); close(); }
-      });
+
+    // MSF rápido
+    var msf = MSFCMDS.filter(function(e) { return matches(filter, 'msf ' + e[1]); });
+    if (msf.length) {
+      addSep('MSF (rápido)', msf.length);
+      msf.forEach(function(e) { addItem('$', 'MSF · ' + e[1], function() { runMsf(e[0]); }); });
+      total += msf.length;
     }
-    if (filter && !items.length) {
+
+    countEl.textContent = total + ' comando' + (total === 1 ? '' : 's') + (filter ? ' · filtro "' + filter + '"' : ' · tudo do site');
+
+    if (!items.length) {
       var none = document.createElement('div');
       none.className = 'flab-item';
-      none.textContent = '— nenhum resultado —';
-      none.style.color = '#5b9bd5';
+      none.innerHTML = '<span class="flab-txt" style="color:#5b9bd5">— nenhum resultado —</span>';
       list.appendChild(none);
     }
   }
 
+  if (!status._delegated) {
+    status._delegated = true;
+    status.addEventListener('click', function(ev) {
+      var a = ev.target.closest('.flab-goto');
+      if (a && a.dataset.page) goto(a.dataset.page);
+    });
+  }
+
   function open() {
+    rebuild();
     overlay.classList.add('open');
     panel.classList.add('open');
+    status.classList.remove('show');
     render('');
     input.value = '';
     setTimeout(function() { input.focus(); }, 50);
@@ -16363,7 +16386,7 @@ window.SQL_HISTORY = SQL_HISTORY;
     if (panel.classList.contains('open')) close(); else open();
   });
   overlay.addEventListener('click', function(ev) {
-    if (ev.target === overlay || ev.target === panel) close();
+    if (ev.target === overlay) close();
   });
   input.addEventListener('input', function() { render(input.value); });
   input.addEventListener('keydown', function(ev) {
@@ -16382,11 +16405,11 @@ window.SQL_HISTORY = SQL_HISTORY;
     }
   });
   document.addEventListener('keydown', function(ev) {
-    if ((ev.ctrlKey || ev.metaKey) && ev.key === 'k') { ev.preventDefault(); open(); }
-    else if (ev.altKey && ev.key === 'k') { ev.preventDefault(); open(); }
+    if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'k' || ev.key === 'K')) { ev.preventDefault(); open(); }
+    else if (ev.altKey && (ev.key === 'k' || ev.key === 'K')) { ev.preventDefault(); open(); }
     else if (ev.key === 'Escape') close();
   });
-  window.FLAB = { open: open, close: close, render: render };
+  window.FLAB = { open: open, close: close, render: render, rebuild: rebuild };
 })();
 
 
