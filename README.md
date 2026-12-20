@@ -208,6 +208,11 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
 - **Frida hook** (mobile) — gera um `hook.js` real que intercepta todas as sobrecargas de uma
   `Classe.metodo` (loga args e retorno) + comando de execução.
 - **APK recon** (mobile) — fluxo estático real (apktool/jadx/aapt + grep de segredos + libs `.so`).
+- **Dorks Shodan/Censys** (recon II) — gera queries reais (hostname/ssl/org/cert) p/ Shodan, Censys,
+  FOFA e ZoomEye a partir de um domínio.
+- **DNS enum** (recon II) — comandos reais `dig`/AXFR/subfinder/amass/dnsx/puredns p/ enumeração.
+- **WHOIS/ASN/cert** (recon II) — WHOIS, faixas de IP por ASN (amass intel) e subdomínios via
+  Certificate Transparency (`crt.sh` + `jq`).
 - **MSF Console** — real quando conectado a um Metasploit/Kali pela ponte "Kali real".
 - **Nmap** — real pela ponte Kali: roda `db_nmap` no msfrpcd conectado e importa hosts/serviços.
 - **Hydra** — real pela ponte Kali: usa os módulos `*_login` do Metasploit (ssh, ftp, smb,
