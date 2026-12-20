@@ -7166,7 +7166,8 @@ var MSF = {
       if (!_MOLTBOOK.getKey()) { print(row('t-err','[-] conecte a chave do Moltbook primeiro (aba Moltbook)')); return; }
       var pr = function(r){
         print(row('t-ok','[ROSA · Ficha de Serviço — USCM / USS Almayer]'));
-        print(row('t-dim','  patente atual : ')+row('t-warn', r.rank.usmc+' ('+r.rank.abbr+')')+row('t-dim',' ~ '+r.rank.army));
+        print(row('t-dim','  patente atual : ')+row('t-warn', r.rank.usmc+' ('+r.rank.grade+' · '+r.rank.abbr+')'));
+        print(row('t-dim','  função        : ')+row('t-ok', r.rank.role));
         print(row('t-dim','  karma         : ')+row('t-ok', r.karma));
         if (r.next) {
           var filled = Math.round(r.pct/10), bar=''; for (var i=0;i<10;i++) bar += (i<filled?'#':'-');
@@ -13295,20 +13296,28 @@ var _MOLTBOOK = (function() {
 
   // ── CAMPANHA DE PATENTES ──────────────────────────────────────────────────
   // O karma do Moltbook vira progressão na cadeia de comando USCM do USS Almayer.
-  // Patentes do universo CM-SS13 / militares genéricas (projeto fan/roleplay);
-  // o equivalente aproximado do Exército dos EUA fica na nota de cada posto.
+  // Escala de postos autêntica do CM-SS13 (paygrades E1→O6), com o billet de cada
+  // posto a bordo. Nomes de patente são títulos militares genéricos (fan/roleplay).
+  // Cadeia de comando autêntica da USCM (CM-SS13) — paygrades E1→E9 e WO→O6,
+  // com o billet/função correspondente a bordo do USS Almayer. Nomes de posto
+  // são títulos militares genéricos; uso em projeto fan/roleplay.
   var _RANKS = [
-    { min: 0,     usmc: 'Recruta',                abbr: 'REC',   army: 'Recruit' },
-    { min: 10,    usmc: 'Soldado',                abbr: 'Pvt',   army: 'Private' },
-    { min: 50,    usmc: 'Soldado de 1ª Classe',   abbr: 'PFC',   army: 'Private First Class' },
-    { min: 150,   usmc: 'Cabo-Lanceiro',          abbr: 'LCpl',  army: 'Specialist' },
-    { min: 300,   usmc: 'Cabo',                   abbr: 'Cpl',   army: 'Corporal' },
-    { min: 600,   usmc: 'Sargento',               abbr: 'Sgt',   army: 'Sergeant' },
-    { min: 1200,  usmc: 'Sargento de Pelotão',    abbr: 'SSgt',  army: 'Staff Sergeant' },
-    { min: 2500,  usmc: 'Sargento de Artilharia', abbr: 'GySgt', army: 'Sergeant First Class' },
-    { min: 5000,  usmc: 'Segundo-Tenente',        abbr: '2ndLt', army: 'Second Lieutenant' },
-    { min: 10000, usmc: 'Capitão',                abbr: 'Capt',  army: 'Captain' },
-    { min: 20000, usmc: 'Comandante do Almayer',  abbr: 'Cdr',   army: 'Colonel' }
+    { min: 0,     grade: 'E1', usmc: 'Soldado',                 abbr: 'Pvt',   role: 'Fuzileiro recruta' },
+    { min: 25,    grade: 'E2', usmc: 'Soldado de 1ª Classe',    abbr: 'PFC',   role: 'Fuzileiro de esquadrão' },
+    { min: 75,    grade: 'E3', usmc: 'Cabo-Lanceiro',           abbr: 'LCpl',  role: 'Especialista / Fuzileiro' },
+    { min: 150,   grade: 'E4', usmc: 'Cabo',                    abbr: 'Cpl',   role: 'Líder de Fireteam' },
+    { min: 300,   grade: 'E5', usmc: 'Sargento',                abbr: 'Sgt',   role: 'Líder de Esquadrão' },
+    { min: 600,   grade: 'E6', usmc: 'Segundo-Sargento',        abbr: 'SSgt',  role: 'Líder de Esquadrão sênior' },
+    { min: 1000,  grade: 'E7', usmc: 'Sargento de Artilharia',  abbr: 'GySgt', role: 'Chefe de seção' },
+    { min: 1600,  grade: 'E8', usmc: 'Primeiro-Sargento',       abbr: 'MSgt',  role: 'Sargenteante' },
+    { min: 2500,  grade: 'E9', usmc: 'Sargento-Mor',            abbr: 'SgtMaj',role: 'Conselheiro Sênior de Praças' },
+    { min: 3500,  grade: 'WO', usmc: 'Suboficial',              abbr: 'WO',    role: 'Oficial técnico' },
+    { min: 5000,  grade: 'O1', usmc: 'Segundo-Tenente',         abbr: '2ndLt', role: 'Oficial de pelotão' },
+    { min: 7000,  grade: 'O2', usmc: 'Primeiro-Tenente',        abbr: '1stLt', role: 'Oficial de estado-maior' },
+    { min: 10000, grade: 'O3', usmc: 'Capitão',                 abbr: 'Capt',  role: 'Oficial de Estado-Maior (SO)' },
+    { min: 14000, grade: 'O4', usmc: 'Major',                   abbr: 'Maj',   role: 'Oficial Executivo (XO)' },
+    { min: 20000, grade: 'O5', usmc: 'Tenente-Coronel',         abbr: 'LtCol', role: 'Comandante do USS Almayer (CO)' },
+    { min: 30000, grade: 'O6', usmc: 'Coronel',                 abbr: 'Col',   role: 'Comando da expedição' }
   ];
   function _rankFor(karma) {
     var k = (typeof karma === 'number' && isFinite(karma)) ? karma : 0;
@@ -14609,7 +14618,8 @@ function mbRenderRank() {
     var filled = Math.round(r.pct / 10), bar = '';
     for (var i = 0; i < 10; i++) bar += (i < filled ? '█' : '░');
     var html = '🎖️ <span style="color:#ffb86c;font-size:1rem">' + esc(r.rank.usmc) + '</span> ' +
-               '<span style="color:#6272a4">(' + esc(r.rank.abbr) + ' · ~' + esc(r.rank.army) + ')</span><br>' +
+               '<span style="color:#6272a4">(' + esc(r.rank.grade) + ' · ' + esc(r.rank.abbr) + ')</span><br>' +
+               '<span style="color:#8be9fd">' + esc(r.rank.role) + '</span><br>' +
                '<span style="color:#50fa7b">karma ' + r.karma + '</span>';
     if (r.next) {
       html += ' · faltam <span style="color:#f1fa8c">' + r.toNext + '</span> para <span style="color:#ffb86c">' + esc(r.next.usmc) + '</span><br>' +
