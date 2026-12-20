@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='e213e9c';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='b35a60c';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4131,6 +4131,9 @@ skynet</textarea>
             <button onclick="cewlRun()" style="flex:1;background:#1a2a00;border:1px solid #98c379;color:#98c379;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🕷 CeWL</button>
             <button onclick="crunchRun()" style="flex:1;background:#1a2a00;border:1px solid #4ec9b0;color:#4ec9b0;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🔤 Crunch</button>
           </div>
+          <div style="font-size:.85em;color:#abb2bf;margin:6px 0 4px">Mutator — palavras-base (vírgula/linha):</div>
+          <input id="mut-base" value="almayer,ares,mother" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px 8px;font-family:monospace;border-radius:4px;box-sizing:border-box;margin-bottom:4px">
+          <button onclick="mutateRun()" style="width:100%;background:#1a2a00;border:1px solid #e5c07b;color:#e5c07b;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.85em">🧬 Mutar wordlist (regras)</button>
         </div>
       </div>
       <h3 style="color:#c678dd;margin-bottom:8px">📋 Output</h3>
@@ -4512,6 +4515,7 @@ marines!</textarea>
             <input id="hash-input" type="text" placeholder="Texto ou hash para lookup..." style="flex:1;min-width:200px;background:transparent;border:none;color:#e5c07b;font-family:monospace;font-size:.72rem;outline:none;caret-color:#e5c07b"/>
             <button onclick="hashLookup()" style="background:#0a0a00;border:1px solid #e5c07b;color:#e5c07b;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.72rem">🔍 Lookup</button>
             <button onclick="hashCompute()" style="background:#0a0a00;border:1px solid #98c379;color:#98c379;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.72rem">SHA-256</button>
+            <button onclick="hashIdentify()" style="background:#0a0a00;border:1px solid #61afef;color:#61afef;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.72rem">🔎 Identificar</button>
           </div>
           <div id="hash-output" class="tool-out" style="min-height:100px;color:#e5c07b"></div>
         </div>
@@ -9732,6 +9736,39 @@ function crunchRun() {
     out.innerHTML += '\n<a href="' + URL.createObjectURL(blob) + '" download="wordlist.txt" style="color:#4ec9b0;text-decoration:underline">⬇ baixar wordlist.txt (' + words.length.toLocaleString('pt-BR') + ' linhas)</a>\n';
   } catch(e){}
 }
+// Mutator de wordlist REAL (regras estilo hashcat/John): case, leet, reverse, append/prepend.
+function mutateRun() {
+  var raw = (document.getElementById('mut-base').value || '').trim();
+  var out = document.getElementById('pwd-output');
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  var bases = raw.split(/[\s,;\n]+/).filter(Boolean);
+  if (!bases.length) { out.innerHTML = '<span class="t-err">Informe ao menos uma palavra-base.</span>'; return; }
+  var leet = function(w){ return w.replace(/a/gi,'@').replace(/e/gi,'3').replace(/i/gi,'1').replace(/o/gi,'0').replace(/s/gi,'$'); };
+  var cap = function(w){ return w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(); };
+  var suffixes = ['', '1', '123', '12', '!', '@', '#', '2024', '2025', '01', '00', '007', '.', '?'];
+  var prefixes = ['', '!', '1', '@'];
+  var set = {}; // dedupe preservando ordem de inserção
+  function push(w){ if (w && w.length <= 32 && !(w in set)) set[w] = 1; }
+  bases.forEach(function(b){
+    var forms = [b, b.toLowerCase(), b.toUpperCase(), cap(b), b.split('').reverse().join(''), leet(b), leet(cap(b))];
+    forms.forEach(function(f){
+      prefixes.forEach(function(p){
+        suffixes.forEach(function(s){ push(p + f + s); });
+      });
+    });
+  });
+  var list = Object.keys(set);
+  var CAP = 50000; if (list.length > CAP) list = list.slice(0, CAP);
+  var html = '<span class="t-warn">Mutator — ' + bases.length + ' base(s) → ' + list.length + ' candidatos</span>\n';
+  html += '<span class="t-dim">regras: case (lower/UPPER/Capital) · reverse · leet (a@e3i1o0s$) · prefixos ' + prefixes.filter(Boolean).join(' ') + ' · sufixos dígitos/anos/símbolos</span>\n\n';
+  list.slice(0, 40).forEach(function(w){ html += '<span style="color:#abb2bf">' + E(w) + '</span>\n'; });
+  if (list.length > 40) html += '<span class="t-dim">... +' + (list.length-40) + '</span>\n';
+  try {
+    var blob = new Blob([list.join('\n') + '\n'], {type:'text/plain'});
+    html += '\n<a href="' + URL.createObjectURL(blob) + '" download="mutated.txt" style="color:#e5c07b;text-decoration:underline">⬇ baixar mutated.txt (' + list.length + ')</a>\n';
+  } catch(e){}
+  out.innerHTML = html;
+}
 
 // ============================================================
 // AIRCRACK-NG SUITE
@@ -10930,6 +10967,52 @@ function hashLookup() {
     }
   }
   document.getElementById('hash-output').textContent = out;
+}
+
+// hashid REAL: identifica o tipo de hash por prefixo/charset/comprimento e sugere o modo do hashcat.
+function hashIdentify() {
+  var h = (document.getElementById('hash-input').value || '').trim();
+  var out = document.getElementById('hash-output');
+  function E(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  if (!h) { out.innerHTML = '<span class="t-dim">Cole um hash no campo acima e clique Identificar.</span>'; return; }
+  var c = [];
+  function add(name, hc, john){ c.push({name:name, hc:hc, john:john}); }
+  var isHex = /^[0-9a-fA-F]+$/.test(h);
+  if (/^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/.test(h)) add('bcrypt', '3200', 'bcrypt');
+  else if (/^\$1\$/.test(h)) add('md5crypt (Unix)', '500', 'md5crypt');
+  else if (/^\$apr1\$/.test(h)) add('Apache apr1 (md5)', '1600', 'md5crypt-a');
+  else if (/^\$5\$/.test(h)) add('sha256crypt (Unix)', '7400', 'sha256crypt');
+  else if (/^\$6\$/.test(h)) add('sha512crypt (Unix)', '1800', 'sha512crypt');
+  else if (/^\$y\$/.test(h)) add('yescrypt', null, 'crypt');
+  else if (/^\$7\$/.test(h)) add('scrypt', '8900', 'scrypt');
+  else if (/^\$argon2(id|i|d)\$/.test(h)) add('Argon2', null, 'argon2');
+  else if (/^\{SSHA\}/.test(h)) add('LDAP {SSHA} (salted SHA1)', '111', 'nsldaps');
+  else if (/^\{SHA\}/.test(h)) add('LDAP {SHA} (base64 SHA1)', '101', 'nsldap');
+  else if (/^pbkdf2_sha256\$/.test(h)) add('Django PBKDF2-SHA256', '10000', 'django');
+  else if (/^sha1\$/.test(h)) add('Django SHA1', '124', 'django');
+  else if (/^\*[0-9A-Fa-f]{40}$/.test(h)) add('MySQL 4.1+ (SHA1(SHA1))', '300', 'mysql-sha1');
+  else if (isHex) {
+    var L = h.length;
+    if (L === 32) { add('MD5', '0', 'raw-md5'); add('NTLM', '1000', 'nt'); add('MD4', '900', 'raw-md4'); add('LM (metade)', '3000', 'lm'); add('RIPEMD-128', null, 'ripemd-128'); if (/^aad3b435b51404eeaad3b435b51404ee$/i.test(h)) add('LM vazio — sem senha LM', null, null); }
+    else if (L === 16) { add('MySQL323', '200', 'mysql'); add('LM (metade)', '3000', 'lm'); }
+    else if (L === 40) { add('SHA-1', '100', 'raw-sha1'); add('RIPEMD-160', '6000', 'ripemd-160'); add('MySQL4.1 (sem *)', '300', 'mysql-sha1'); }
+    else if (L === 56) { add('SHA-224', '1300', 'raw-sha224'); add('SHA3-224', '17300', null); }
+    else if (L === 64) { add('SHA-256', '1400', 'raw-sha256'); add('SHA3-256', '17400', null); add('Keccak-256', '17800', null); add('BLAKE2s-256', null, null); }
+    else if (L === 96) { add('SHA-384', '10800', 'raw-sha384'); add('SHA3-384', '17500', null); }
+    else if (L === 128) { add('SHA-512', '1700', 'raw-sha512'); add('SHA3-512', '17600', null); add('Whirlpool', '6100', 'whirlpool'); add('BLAKE2b-512', '600', 'raw-blake2'); }
+    else add('hex de ' + L + ' chars — tipo incomum', null, null);
+  }
+  if (!c.length) add('não reconhecido (formato/charset fora dos padrões comuns)', null, null);
+  var html = '<span class="t-warn">hashid — ' + c.length + ' candidato(s) para: ' + E(h.slice(0,48)) + (h.length>48?'…':'') + '</span>\n\n';
+  c.forEach(function(x){
+    html += '<span style="color:#abb2bf">• ' + E(x.name) + '</span>';
+    if (x.hc) html += ' <span class="t-dim">hashcat -m ' + x.hc + '</span>';
+    if (x.john) html += ' <span class="t-dim">· john --format=' + E(x.john) + '</span>';
+    html += '\n';
+  });
+  var top = c.filter(function(x){ return x.hc; })[0];
+  if (top) html += '\n<span class="t-ok">Sugestão: hashcat -m ' + top.hc + ' -a 0 hash.txt rockyou.txt</span>\n';
+  out.innerHTML = html;
 }
 
 /* ─── GLOBAL: click on tool-out focuses the tool-in input ─── */
