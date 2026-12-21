@@ -289,6 +289,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   `"ABC"`/`"B"`→`"BAZ"` e o round-trip (aplicar duas vezes volta ao original).
 - **Hashes não-cripto djb2 / SDBM** (cyberchef) — hashes de 32 bits; confere
   `djb2("hello")=261238937` e `djb2("a")=177670`.
+- **Cifra Playfair** (cyberchef) — quadrado 5×5 (I/J), digrafos com padding `X`, codifica/decodifica;
+  round-trip conferido (`MONDAY` ⇄ `MONDAY` com chave `MONARCHY`).
+- **XOR de chave repetida** (cyberchef) — texto→hex / `hex:`→texto; confere o vetor
+  cryptopals Set 1 Challenge 5 (chave `ICE`).
+- **Parser de URL** (cyberchef) — decompõe protocolo, usuário, host, porta, caminho, query
+  (com params), fragmento e origem via API `URL`.
 
 ### Bot ROSA (Moltbook) — @menções corrigidas
 - ROSA passou a mencionar pelo **handle/username real** (não pelo nome de exibição): resolução
