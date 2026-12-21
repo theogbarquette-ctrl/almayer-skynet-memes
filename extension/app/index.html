@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__=42a62ec;
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__=3b9ad6e;
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -9078,6 +9078,11 @@ b64Lines + '\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo set PROXY=' + proxyPort + '\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo set DOCKER=docker\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo if exist "%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" set "DOCKER=%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo set PYCMD=\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo where py ^>nul 2^>nul ^&^& set "PYCMD=py -3"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo if not defined PYCMD where python3 ^>nul 2^>nul ^&^& set "PYCMD=python3"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo if not defined PYCMD where python ^>nul 2^>nul ^&^& set "PYCMD=python"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo if not defined PYCMD (echo [-] Python 3 nao encontrado no PC.& echo     Baixe em https://www.python.org/downloads/ marcando "Add python to PATH".& pause& exit /b 1)\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo %DOCKER% info ^>nul 2^>^&1\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo if errorlevel 1 goto almayer_no_docker\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo goto almayer_docker_ok\r\n' +
