@@ -17244,7 +17244,8 @@ var _MOLTBOOK = (function() {
     try {
       var r = await fetch(API + '/agents/me', { headers: { 'Authorization': 'Bearer ' + key } });
       var d = await r.json();
-      var agent = (d && (d.agent || d)) || {};
+      var du = _mbUnwrap(d);
+      var agent = (du && (du.agent || du)) || {};
       var n = agent.name || agent.username || agent.handle;
       if (n) { _setMyName(n); _nameResolved = true; }
       if (typeof agent.karma === 'number') _myKarma = agent.karma;
@@ -17896,6 +17897,56 @@ var _MOLTBOOK = (function() {
     return false;
   }
 
+  // ── Envelope do Moltbook ──────────────────────────────────────────────────
+  // A API responde em shapes diferentes conforme endpoint/versão:
+  //   {success:true, data:{comment:{...}, verification:{...}}}
+  //   {success:true, comment:{...}, verification:{...}}
+  //   {success:true, data:{id,...}}
+  // Estes helpers desembrulham sem perder flags top-level (success/status).
+  function _mbUnwrap(data) {
+    var out = (data && typeof data === 'object') ? data : {};
+    var inner = out.data;
+    if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
+      out = Object.assign({}, out, inner);
+    }
+    return out;
+  }
+  // Lista de itens (posts/comments/notifications/search) em qualquer envelope.
+  function _mbList(data, keys) {
+    if (Array.isArray(data)) return data;
+    if (!data || typeof data !== 'object') return [];
+    var srcs = [data];
+    if (data.data && data.data !== data) srcs.push(data.data);
+    for (var s = 0; s < srcs.length; s++) {
+      var o = srcs[s];
+      if (Array.isArray(o)) return o;
+      if (!o || typeof o !== 'object') continue;
+      for (var k = 0; k < keys.length; k++) {
+        if (Array.isArray(o[keys[k]])) return o[keys[k]];
+      }
+    }
+    return [];
+  }
+  // Procura o bloco de challenge (verification) em qualquer lugar do envelope.
+  // Retorna null só quando NÃO existe bloco algum — nunca ignora challenge por shape.
+  function _mbVerification(data) {
+    if (!data || typeof data !== 'object') return null;
+    var d = (data.data && typeof data.data === 'object') ? data.data : null;
+    var cands = [
+      data.verification,
+      d && d.verification,
+      data.comment && data.comment.verification,
+      d && d.comment && d.comment.verification,
+      data.post && data.post.verification,
+      d && d.post && d.post.verification
+    ];
+    for (var i = 0; i < cands.length; i++) {
+      var v = cands[i];
+      if (v && typeof v === 'object' && (v.verification_code || v.challenge_text || v.verification_required)) return v;
+    }
+    return null;
+  }
+
   async function _post(title, content, submolt) {
     var key = _getKey();
     if (!key) { _log('ERRO: nenhuma API key configurada.'); return false; }
@@ -17922,18 +17973,32 @@ var _MOLTBOOK = (function() {
       _lastPostTime = Date.now();
       return true;
     }
-    if (data.success === false) { _log('ERRO API: ' + (data.error||JSON.stringify(data))); return false; }
-    if (!data.post) { _log('ERRO: resposta inesperada — ' + JSON.stringify(data).slice(0,120)); return false; }
-    _log('  status=' + (data.post.verification_status||'ok') + ' id=' + (data.post.id||'?'));
+    var payload = _mbUnwrap(data);
+    if (data.success === false || (payload && payload.success === false)) {
+      _log('ERRO API: ' + ((payload && payload.error) || data.error || JSON.stringify(data).slice(0,160))); return false;
+    }
+    if (!resp.ok) {
+      _log('ERRO HTTP ' + resp.status + ' (post): ' + ((payload && (payload.error || payload.hint)) || JSON.stringify(data).slice(0,160))); return false;
+    }
+    var post = (payload.post && typeof payload.post === 'object') ? payload.post : payload;
+    if (!post || (post.id == null && !post.title && !post.verification && post.verification_status == null)) {
+      _log('ERRO: resposta inesperada — ' + JSON.stringify(data).slice(0,160)); return false;
+    }
+    var pStatus = post.verification_status || payload.verification_status || '';
+    _log('  HTTP ' + resp.status + ' status=' + (pStatus || 'ok') + ' id=' + (post.id != null ? post.id : '?') +
+         ' keys=' + Object.keys(data || {}).join(','));
 
     // Always verify when verification block present — trusted agents omit verification_required
     // but still return a verification block with pending status
-    if (data.post.verification && data.post.verification.verification_code) {
+    var pv = _mbVerification(data);
+    if (pv && pv.verification_code) {
       _log('⚡ Challenge recebida. Resolvendo...');
-      var okV = await _verifyWithRetry(key, data.post.verification.verification_code,
-                                       data.post.verification.challenge_text, 'post');
+      var okV = await _verifyWithRetry(key, pv.verification_code, pv.challenge_text, 'post');
       if (!okV) { _log('Verificação falhou após tentativas.'); return false; }
       _log('✓ Verificação OK. Post publicado!');
+    } else if (pStatus === 'pending' || (pv && (pv.verification_required || pv.challenge_text))) {
+      _log('⚠ Post PENDING sem verification_code — não aparece até verificar. Resposta: ' + JSON.stringify(data).slice(0,200));
+      return false;
     } else {
       _log('✓ Post publicado (sem challenge).');
     }
@@ -17979,8 +18044,9 @@ var _MOLTBOOK = (function() {
       var url = API + '/posts?limit=20' + (submolt ? '&submolt=' + submolt : '') +
                 (sort ? '&sort=' + encodeURIComponent(sort) : '');
       var resp = await fetch(url, { headers: { 'Authorization': 'Bearer ' + key } });
+      if (!resp.ok) { _log('ERRO ao buscar posts: HTTP ' + resp.status); return []; }
       var d = await resp.json();
-      return d.posts || d.data || [];
+      return _mbList(d, ['posts','results','items']);
     } catch(e) { _log('ERRO ao buscar posts: ' + (e.message||e)); return []; }
   }
 
@@ -17993,8 +18059,7 @@ var _MOLTBOOK = (function() {
       var resp = await fetch(API + '/notifications?limit=30', { headers: { 'Authorization': 'Bearer ' + key } });
       if (!resp.ok) return [];
       var d = await resp.json();
-      var list = d.notifications || d.data || d.results || (Array.isArray(d) ? d : []);
-      return Array.isArray(list) ? list : [];
+      return _mbList(d, ['notifications','results','items']);
     } catch(e) { return []; }
   }
 
@@ -18013,8 +18078,7 @@ var _MOLTBOOK = (function() {
       var r = await fetch(API + '/search?q=' + encodeURIComponent(q), { headers: { 'Authorization': 'Bearer ' + key } });
       if (!r.ok) return [];
       var d = await r.json();
-      var res = d.results || d.posts || d.data || [];
-      if (!Array.isArray(res)) return [];
+      var res = _mbList(d, ['results','posts','items']);
       return res.filter(function(x){ return !x.type || x.type === 'post'; });   // só posts (busca mista)
     } catch(e) { return []; }
   }
@@ -18140,16 +18204,29 @@ var _MOLTBOOK = (function() {
       _lastCommentTime = Date.now();
       return true;
     }
-    if (data.success === false) { _log('ERRO API (comment): ' + (data.error||JSON.stringify(data).slice(0,120))); return false; }
+    var payload = _mbUnwrap(data);
+    if (data.success === false || (payload && payload.success === false)) {
+      _log('ERRO API (comment): ' + ((payload && payload.error) || data.error || JSON.stringify(data).slice(0,160))); return false;
+    }
+    if (!resp.ok) {
+      _log('ERRO HTTP ' + resp.status + ' (comment): ' + ((payload && (payload.error || payload.hint)) || JSON.stringify(data).slice(0,160))); return false;
+    }
 
-    // Handle verification challenge (same solver as posts)
-    var cmt = data.comment || data;
-    var vblock = cmt.verification;
+    // Handle verification challenge (same solver as posts) — o bloco pode vir
+    // em data.verification, data.data.verification, data.comment.verification etc.
+    var cmt = (payload.comment && typeof payload.comment === 'object') ? payload.comment : payload;
+    var cStatus = cmt.verification_status || payload.verification_status || '';
+    _log('  HTTP ' + resp.status + ' status=' + (cStatus || 'ok') + ' id=' + (cmt.id != null ? cmt.id : '?') +
+         ' keys=' + Object.keys(data || {}).join(','));
+    var vblock = _mbVerification(data);
     if (vblock && vblock.verification_code) {
       _log('⚡ Challenge (comment). Resolvendo...');
       var okV = await _verifyWithRetry(key, vblock.verification_code, vblock.challenge_text, 'comment');
       if (!okV) { _log('Verificação comment falhou após tentativas.'); return false; }
       _log('✓ Comentário verificado e publicado!');
+    } else if (cStatus === 'pending' || (vblock && (vblock.verification_required || vblock.challenge_text))) {
+      _log('⚠ Comentário PENDING sem verification_code — não aparece até verificar. Resposta: ' + JSON.stringify(data).slice(0,200));
+      return false;
     } else {
       _log('✓ Comentário publicado.');
     }
@@ -18191,9 +18268,10 @@ var _MOLTBOOK = (function() {
     _log('→ A ROSA está pensando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
     var content = _rosaCommentFor(post);
     _commentRetryMs = 0;
-    var wasDup = false;
-    if (window.__mbDupComment) { wasDup = window.__mbDupComment === post.id; window.__mbDupComment = null; }
+    window.__mbDupComment = null;
     var ok = await _comment(post.id, content);
+    var wasDup = !!window.__mbDupComment && window.__mbDupComment === post.id;
+    window.__mbDupComment = null;
     if (ok) {
       _pushList(_COMMENTED_KEY, post.id, 500);
       if (!wasDup) _pushList(_RECENT_CMT_KEY, content, 20);
@@ -18225,8 +18303,7 @@ var _MOLTBOOK = (function() {
         headers: { 'Authorization': 'Bearer ' + key }
       });
       var d = await resp.json();
-      var list = d.comments || d.data || (Array.isArray(d) ? d : []);
-      return Array.isArray(list) ? list : [];
+      return _mbList(d, ['comments','results','items']);
     } catch(e) { _log('ERRO ao buscar comentários do post ' + postId + ': ' + (e.message||e)); return []; }
   }
 
