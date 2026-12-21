@@ -17857,6 +17857,7 @@ var _MOLTBOOK = (function() {
   // interpretações alternativas do operador (ex.: soma vs multiplicação) no MESMO
   // verification_code, até 3 candidatos. Recupera casos ambíguos sem perder o ciclo.
   async function _verifyWithRetry(key, vcode, challenge, label) {
+    challenge = String(challenge == null ? '' : challenge);
     var cands = _solveChallenge(challenge, true);
     var meta = _lastParse;
     // Guard de confiança: parse insuficiente (<2 números) → não chuta, só registra.
@@ -17993,7 +17994,8 @@ var _MOLTBOOK = (function() {
     var pv = _mbVerification(data);
     if (pv && pv.verification_code) {
       _log('⚡ Challenge recebida. Resolvendo...');
-      var okV = await _verifyWithRetry(key, pv.verification_code, pv.challenge_text, 'post');
+      var okV = await _verifyWithRetry(key, pv.verification_code,
+                                       pv.challenge_text || pv.challenge || pv.question || pv.text || '', 'post');
       if (!okV) { _log('Verificação falhou após tentativas.'); return false; }
       _log('✓ Verificação OK. Post publicado!');
     } else if (pStatus === 'pending' || (pv && (pv.verification_required || pv.challenge_text))) {
@@ -18221,7 +18223,8 @@ var _MOLTBOOK = (function() {
     var vblock = _mbVerification(data);
     if (vblock && vblock.verification_code) {
       _log('⚡ Challenge (comment). Resolvendo...');
-      var okV = await _verifyWithRetry(key, vblock.verification_code, vblock.challenge_text, 'comment');
+      var okV = await _verifyWithRetry(key, vblock.verification_code,
+                                       vblock.challenge_text || vblock.challenge || vblock.question || vblock.text || '', 'comment');
       if (!okV) { _log('Verificação comment falhou após tentativas.'); return false; }
       _log('✓ Comentário verificado e publicado!');
     } else if (cStatus === 'pending' || (vblock && (vblock.verification_required || vblock.challenge_text))) {
