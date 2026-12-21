@@ -8955,7 +8955,7 @@ function msfGenDocker() {
 'echo "[*] Subindo msfrpcd no container (porta $PORT)..."\n' +
 'docker rm -f almayer-msf >/dev/null 2>&1 || true\n' +
 'docker run -d --name almayer-msf -p 127.0.0.1:$PORT:$PORT metasploitframework/metasploit-framework \\\n' +
-'  ./msfrpcd -U "$USER_RPC" -P "$PASS" -a 0.0.0.0 -p "$PORT" -f\n' +
+'  ./msfrpcd -U "$USER_RPC" -P "$PASS" -a 0.0.0.0 -p "$PORT" -f -S\n' +
 'sleep 5\n' +
 'mkdir -p ~/.almayer\n' +
 'echo ' + b64 + ' | base64 -d > ~/.almayer/proxy.py\n' +
@@ -9045,7 +9045,7 @@ b64Lines + '\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo echo [*] Parando container anterior (se houver)...\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo %%DOCKER%% rm -f almayer-msf ^>nul 2^>^&1\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo echo [*] Subindo Metasploit RPC na porta %%PORT%%...\r\n' +
-'>> "%CFGDIR%\\run-kali.bat" echo %%DOCKER%% run -d --name almayer-msf -p 127.0.0.1:%%PORT%%:%%PORT%% metasploitframework/metasploit-framework /bin/bash -c "msfrpcd -U %%USER_RPC%% -P %%PASS%% -a 0.0.0.0 -p %%PORT%% -f"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo %%DOCKER%% run -d --name almayer-msf -p 127.0.0.1:%%PORT%%:%%PORT%% metasploitframework/metasploit-framework ./msfrpcd -U %%USER_RPC%% -P %%PASS%% -a 0.0.0.0 -p %%PORT%% -f -S\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo echo [*] Iniciando proxy CORS...\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo %%PYCMD%% proxy.py %%PORT%% %%PROXY%%\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo pause\r\n' +
