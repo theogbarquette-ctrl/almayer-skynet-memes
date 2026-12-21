@@ -271,6 +271,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   confere `HELLO`→`23 15 31 31 34` e o round-trip.
 - **Dígito verificador ISBN-10** (cyberchef) — mod 11 com `X`; confere `030640615`→`2`
   (0-306-40615-2) e `097522980`→`X`.
+- **Z85 (Base85 ZeroMQ)** (cyberchef) — codifica/decodifica Z85 real (bytes via `hex:`, múltiplo
+  de 4); confere o vetor ZeroMQ `hex:864fd26fb559f75b` ⇄ `HelloWorld`.
+- **Fletcher-16 / Fletcher-32** (cyberchef) — checksums reais; conferem
+  `Fletcher-16("abcde")=0xC8F0` e `Fletcher-32("abcde")=0xF04FC729`.
+- **Code points Unicode** (cyberchef) — texto → `U+XXXX` e de volta, com suporte a code points
+  fora do BMP (`A😀` ⇄ `U+0041 U+1F600`).
 
 ### Bot ROSA (Moltbook) — @menções corrigidas
 - ROSA passou a mencionar pelo **handle/username real** (não pelo nome de exibição): resolução
