@@ -4158,6 +4158,11 @@ X-Frame-Options: DENY</textarea>
         <button onclick="fletcher()" style="flex:1;min-width:120px;background:#2a2000;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Fletcher-16 e Fletcher-32 do campo texto; aceita prefixo hex:.">#️⃣ Fletcher-16/32</button>
         <button onclick="unicodeCP()" style="flex:1;min-width:120px;background:#1a0a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Code points Unicode: texto → U+XXXX (codificar) / U+XXXX → texto (decodificar).">🔣 Code points U+</button>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="affineRun()" style="flex:1;min-width:120px;background:#2a1a0a;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cifra Afim. Chave 'a,b' no campo chave (a coprimo com 26, ex: 5,8). enc/dec pelo seletor.">🔐 Cifra Afim</button>
+        <button onclick="ibanCheck()" style="flex:1;min-width:120px;background:#0a2a1a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Valida IBAN (mod-97, ISO 13616) do campo texto.">🏦 Validar IBAN</button>
+        <button onclick="baseConv()" style="flex:1;min-width:120px;background:#0a1a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Conversão de base: 'valor baseOrig baseDest' (ex: FF 16 2). Bases 2–36.">🔢 Base 2–36</button>
+      </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
 
@@ -12571,6 +12576,62 @@ function unicodeCP() {
         + '<span class="t-dim">' + list.length + ' code point(s)</span>';
     }
   } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
+}
+
+// Cifra Afim. Chave "a,b" em #ccx-key (a coprimo com 26). E(x)=(a·x+b) mod 26.
+// Vetor: a=5,b=8 sobre "AFFINECIPHER" = "IHHWVCSWFRCP".
+function _egcdInv(a, m) { a = ((a % m) + m) % m; for (var x = 1; x < m; x++) if ((a * x) % m === 1) return x; return -1; }
+function affineRun() {
+  var out = document.getElementById('ccx-out');
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var inp = document.getElementById('ccx-in').value || '';
+  var km = (document.getElementById('ccx-key').value || '').match(/(-?\d+)\s*[,; ]\s*(-?\d+)/);
+  if (!km) { out.innerHTML = '<span class="t-err">Chave inválida. Use "a,b" no campo chave (ex: 5,8).</span>'; return; }
+  var a = parseInt(km[1],10), b = parseInt(km[2],10);
+  var inv = _egcdInv(a, 26);
+  if (inv < 0) { out.innerHTML = '<span class="t-err">a=' + a + ' não é coprimo com 26 (sem inverso). Use a ∈ {1,3,5,7,9,11,15,17,19,21,23,25}.</span>'; return; }
+  var res = inp.replace(/[a-zA-Z]/g, function(c){
+    var base = c <= 'Z' ? 65 : 97, x = c.charCodeAt(0) - base, y;
+    if (dec) y = (inv * (((x - b) % 26) + 26)) % 26;
+    else y = (((a * x + b) % 26) + 26) % 26;
+    return String.fromCharCode(y + base);
+  });
+  var ok = (!dec && a === 5 && b === 8 && inp.toUpperCase() === 'AFFINECIPHER' && res.toUpperCase() === 'IHHWVCSWFRCP');
+  out.innerHTML = '<span class="t-ok">Cifra Afim (' + (dec?'decifrar':'cifrar') + ') · a=' + a + ' b=' + b + '</span>\n\n'
+    + '<span style="color:#d19a66;word-break:break-all">' + _ccxEsc(res) + '</span>'
+    + (ok ? '\n\n<span class="t-dim">vetor a=5,b=8 confere ✓</span>' : '');
+}
+
+// Validador IBAN (mod-97, ISO 13616). GB82WEST12345698765432 → VÁLIDO.
+function ibanCheck() {
+  var out = document.getElementById('ccx-out');
+  var iban = (document.getElementById('ccx-in').value || '').replace(/\s+/g,'').toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(iban) || iban.length < 5 || iban.length > 34) {
+    out.innerHTML = '<span class="t-err">Formato IBAN inválido (ex: GB82WEST12345698765432).</span>'; return;
+  }
+  var rearr = iban.slice(4) + iban.slice(0,4);
+  var expanded = rearr.replace(/[A-Z]/g, function(ch){ return (ch.charCodeAt(0) - 55).toString(); });
+  // mod 97 incremental (número grande)
+  var rem = 0;
+  for (var i = 0; i < expanded.length; i++) rem = (rem * 10 + (+expanded[i])) % 97;
+  var valid = (rem === 1);
+  out.innerHTML = '<span class="' + (valid?'t-ok':'t-err') + '">IBAN ' + (valid?'VÁLIDO ✓':'INVÁLIDO ✗') + ' (mod-97 = ' + rem + ')</span>\n\n'
+    + '<span class="t-dim">país: ' + iban.slice(0,2) + ' · dígitos de controle: ' + iban.slice(2,4) + ' · ' + iban.length + ' chars</span>';
+}
+
+// Conversão de base arbitrária (2–36). Entrada "valor baseOrig baseDest" (ex: FF 16 2).
+function baseConv() {
+  var out = document.getElementById('ccx-out');
+  var parts = (document.getElementById('ccx-in').value || '').trim().split(/\s+/);
+  if (parts.length !== 3) { out.innerHTML = '<span class="t-err">Use: valor baseOrig baseDest (ex: FF 16 2).</span>'; return; }
+  var val = parts[0], from = parseInt(parts[1],10), to = parseInt(parts[2],10);
+  if (!(from>=2&&from<=36&&to>=2&&to<=36)) { out.innerHTML = '<span class="t-err">Bases devem estar entre 2 e 36.</span>'; return; }
+  var n = parseInt(val, from);
+  if (isNaN(n)) { out.innerHTML = '<span class="t-err">"' + _ccxEsc(val) + '" não é válido na base ' + from + '.</span>'; return; }
+  var res = n.toString(to);
+  out.innerHTML = '<span class="t-ok">Base ' + from + ' → base ' + to + '</span>\n\n'
+    + '<span style="color:#61afef;word-break:break-all;font-size:1.2em">' + res.toUpperCase() + '</span>\n\n'
+    + '<span class="t-dim">decimal: ' + n + '</span>';
 }
 
 // ============================================================

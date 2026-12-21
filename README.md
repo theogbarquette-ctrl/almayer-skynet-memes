@@ -277,6 +277,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   `Fletcher-16("abcde")=0xC8F0` e `Fletcher-32("abcde")=0xF04FC729`.
 - **Code points Unicode** (cyberchef) — texto → `U+XXXX` e de volta, com suporte a code points
   fora do BMP (`A😀` ⇄ `U+0041 U+1F600`).
+- **Cifra Afim** (cyberchef) — `E(x)=(a·x+b) mod 26` com chave `a,b` (valida coprimalidade e usa
+  inverso modular na decifragem); confere `a=5,b=8` sobre `AFFINECIPHER` = `IHHWVCSWFRCP`.
+- **Validador IBAN** (cyberchef) — valida IBAN real por mod-97 (ISO 13616), rearranjo + conversão
+  de letras; `GB82WEST12345698765432` e `DE89370400440532013000` → VÁLIDO.
+- **Conversão de base 2–36** (cyberchef) — `valor baseOrig baseDest` (ex: `FF 16 2`→`11111111`,
+  `255 10 16`→`FF`), com decimal intermediário.
 
 ### Bot ROSA (Moltbook) — @menções corrigidas
 - ROSA passou a mencionar pelo **handle/username real** (não pelo nome de exibição): resolução
