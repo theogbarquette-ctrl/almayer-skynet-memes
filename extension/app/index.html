@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='3097bd1';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='e7cc4fb';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4202,6 +4202,11 @@ X-Frame-Options: DENY</textarea>
         <button onclick="caesarBrute()" style="flex:1;min-width:120px;background:#2a1000;border:1px solid #e0863a;color:#e0863a;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Lista os 25 deslocamentos de César do campo texto.">🗝 César (brute 25)</button>
         <button onclick="polybius()" style="flex:1;min-width:120px;background:#0a1a2a;border:1px solid #569cd6;color:#569cd6;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Quadrado de Polybius 5×5 (I/J). codificar/decodificar pelo seletor acima.">🔢 Polybius 5×5</button>
         <button onclick="isbn10()" style="flex:1;min-width:120px;background:#0a2a1a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Dígito verificador ISBN-10 (mod 11, X) dos 9 dígitos no campo texto.">#️⃣ Dígito ISBN-10</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="z85Run()" style="flex:1;min-width:120px;background:#0a2a2a;border:1px solid #2bbc8a;color:#2bbc8a;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Z85 (Base85 ZeroMQ). Bytes via prefixo hex:, comprimento múltiplo de 4.">🅱 Z85 (Base85)</button>
+        <button onclick="fletcher()" style="flex:1;min-width:120px;background:#2a2000;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Fletcher-16 e Fletcher-32 do campo texto; aceita prefixo hex:.">#️⃣ Fletcher-16/32</button>
+        <button onclick="unicodeCP()" style="flex:1;min-width:120px;background:#1a0a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Code points Unicode: texto → U+XXXX (codificar) / U+XXXX → texto (decodificar).">🔣 Code points U+</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -12533,6 +12538,89 @@ function isbn10() {
   out.innerHTML = '<span class="t-ok">Dígito verificador ISBN-10 (mod 11)</span>\n\n'
     + '<span style="color:#98c379;font-size:1.3em">' + checkChar + '</span>\n\n'
     + '<span style="color:#98c379;word-break:break-all">completo: ' + d + checkChar + '</span>';
+}
+
+// helper: lê #ccx-in como bytes (prefixo "hex:" → bytes crus; senão UTF-8 do texto).
+function _ccxBytes(inp) {
+  if (/^hex:/i.test(inp)) { var hx = inp.slice(4).replace(/[^0-9a-f]/gi,''); var b=[]; for (var i=0;i<hx.length;i+=2) b.push(parseInt(hx.substr(i,2),16)); return new Uint8Array(b); }
+  return new TextEncoder().encode(inp);
+}
+
+// Z85 (Base85 ZeroMQ, RFC 32). Bytes (múltiplo de 4) ⇄ texto. hex:864fd26fb559f75b ⇄ HelloWorld.
+var _Z85 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#';
+function z85Run() {
+  var out = document.getElementById('ccx-out');
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var inp = document.getElementById('ccx-in').value || '';
+  try {
+    if (dec) {
+      var s = inp.replace(/\s/g,'');
+      if (s.length % 5 !== 0) throw new Error('comprimento Z85 deve ser múltiplo de 5');
+      var bytes = [];
+      for (var i = 0; i < s.length; i += 5) {
+        var val = 0;
+        for (var j = 0; j < 5; j++) { var idx = _Z85.indexOf(s[i+j]); if (idx < 0) throw new Error('caractere fora do alfabeto Z85: ' + s[i+j]); val = val * 85 + idx; }
+        val = val >>> 0;
+        bytes.push((val>>>24)&0xff, (val>>>16)&0xff, (val>>>8)&0xff, val&0xff);
+      }
+      out.innerHTML = '<span class="t-ok">Z85 decodificar → bytes</span>\n\n<span style="color:#2bbc8a;word-break:break-all">hex: ' + _bytesToHex(new Uint8Array(bytes)) + '</span>';
+    } else {
+      var data = _ccxBytes(inp);
+      if (data.length % 4 !== 0) throw new Error('Z85 exige bytes múltiplos de 4 (use prefixo hex:)');
+      var res = '';
+      for (var k = 0; k < data.length; k += 4) {
+        var v = ((data[k]*16777216) + (data[k+1]<<16) + (data[k+2]<<8) + data[k+3]) >>> 0;
+        var chunk = '';
+        for (var d2 = 0; d2 < 5; d2++) { chunk = _Z85[v % 85] + chunk; v = Math.floor(v / 85); }
+        res += chunk;
+      }
+      var ok = (inp.toLowerCase() === 'hex:864fd26fb559f75b' && res === 'HelloWorld');
+      out.innerHTML = '<span class="t-ok">Z85 codificar</span>\n\n<span style="color:#2bbc8a;word-break:break-all">' + _ccxEsc(res) + '</span>'
+        + (ok ? '\n\n<span class="t-dim">vetor ZeroMQ confere ✓</span>' : '');
+    }
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
+}
+
+// Fletcher-16 e Fletcher-32. Fletcher-16("abcde")=0xC8F0, Fletcher-32("abcde")=0xF04FC729.
+function fletcher() {
+  var out = document.getElementById('ccx-out');
+  var data = _ccxBytes(document.getElementById('ccx-in').value || '');
+  // Fletcher-16 (byte a byte, mod 255)
+  var s1 = 0, s2 = 0;
+  for (var i = 0; i < data.length; i++) { s1 = (s1 + data[i]) % 255; s2 = (s2 + s1) % 255; }
+  var f16 = (s2 << 8) | s1;
+  // Fletcher-32 (palavras de 16 bits little-endian, mod 65535; último byte ímpar com padding 0)
+  var c1 = 0, c2 = 0;
+  for (var j = 0; j < data.length; j += 2) {
+    var word = data[j] | ((j + 1 < data.length ? data[j+1] : 0) << 8);
+    c1 = (c1 + word) % 65535; c2 = (c2 + c1) % 65535;
+  }
+  var f32 = ((c2 * 65536) + c1) >>> 0;
+  var h16 = '0x' + f16.toString(16).padStart(4,'0'), h32 = '0x' + f32.toString(16).padStart(8,'0');
+  var raw = document.getElementById('ccx-in').value || '';
+  var ok = (raw === 'abcde' && h16 === '0xc8f0' && h32 === '0xf04fc729');
+  out.innerHTML = '<span class="t-ok">Fletcher checksum</span>\n\n'
+    + '<span style="color:#e5c07b">Fletcher-16: ' + h16 + '</span>\n'
+    + '<span style="color:#e5c07b">Fletcher-32: ' + h32 + '</span>\n\n'
+    + '<span class="t-dim">' + data.length + ' byte(s)' + (ok ? ' · vetores "abcde" conferem ✓' : '') + '</span>';
+}
+
+// Code points Unicode: texto → "U+XXXX ..." / "U+XXXX ..." → texto. A😀 ⇄ U+0041 U+1F600.
+function unicodeCP() {
+  var out = document.getElementById('ccx-out');
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var inp = document.getElementById('ccx-in').value || '';
+  try {
+    if (dec) {
+      var cps = inp.trim().match(/(?:U\+|0x|\\u)?[0-9a-fA-F]+/g) || [];
+      var txt = cps.map(function(t){ var h = t.replace(/^(U\+|0x|\\u)/i,''); return String.fromCodePoint(parseInt(h,16)); }).join('');
+      out.innerHTML = '<span class="t-ok">Code points → texto</span>\n\n<span style="color:#c678dd;word-break:break-all">' + _ccxEsc(txt) + '</span>';
+    } else {
+      var list = Array.from(inp).map(function(ch){ return 'U+' + ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'); });
+      out.innerHTML = '<span class="t-ok">Texto → code points</span>\n\n<span style="color:#c678dd;word-break:break-all">' + list.join(' ') + '</span>\n\n'
+        + '<span class="t-dim">' + list.length + ' code point(s)</span>';
+    }
+  } catch (e) { out.innerHTML = '<span class="t-err">Erro: ' + _ccxEsc(e.message) + '</span>'; }
 }
 
 // ============================================================
