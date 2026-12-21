@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__="83d5e34";
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__="dbea0d9";
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -641,7 +641,7 @@ button:hover,.btn:hover,.action-btn:hover{
 <body>
 <!-- Service Worker Registration -->
 <script>
-if (false /* sw desativado na extensão */) {
+if (false /* sw desativado na extensao */) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('sw.js').then(function(reg) {
       console.log('[Almayer] SW registered:', reg.scope);
@@ -9064,7 +9064,7 @@ b64Lines + '\r\n' +
 'REM cria o "run" diario\r\n' +
 '> "%CFGDIR%\\run-kali.bat" echo @echo off\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo docker rm -f almayer-msf ^&gt;nul 2^&gt;nul\r\n' +
-'>> "%CFGDIR%\\run-kali.bat" echo docker run -d --name almayer-msf -p 127.0.0.1:%PORT%:%PORT% metasploitframework/metasploit-framework /bin/bash -c "msfrpcd -U %%USER_RPC%% -P %%PASS%% -a 0.0.0.0 -p %%PORT%% -f"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo docker run -d --name almayer-msf -p 127.0.0.1:%PORT%:%PORT% metasploitframework/metasploit-framework /bin/bash -c "msfrpcd -U %USER_RPC% -P %PASS% -a 0.0.0.0 -p %PORT% -f"\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo echo [*] Container MSF ativo na porta %PORT%. Iniciando proxy CORS...\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo %PYCMD% proxy.py %PORT% %PROXY%\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo pause\r\n' +
