@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='90097bd';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='0114afd';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4217,6 +4217,11 @@ X-Frame-Options: DENY</textarea>
         <button onclick="scytaleRun()" style="flex:1;min-width:120px;background:#2a1a0a;border:1px solid #e0863a;color:#e0863a;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cifra Scytale (transposição). Nº de colunas no campo chave. enc/dec pelo seletor.">📜 Scytale</button>
         <button onclick="beaufortRun()" style="flex:1;min-width:120px;background:#1a0a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cifra Beaufort (recíproca). Palavra-chave no campo chave.">🔐 Beaufort</button>
         <button onclick="hashNonCrypto()" style="flex:1;min-width:120px;background:#0a1a1a;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Hashes não-criptográficos djb2 e SDBM do campo texto.">#️⃣ djb2 / SDBM</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="playfairRun()" style="flex:1;min-width:120px;background:#1a0a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cifra Playfair (I/J). Palavra-chave no campo chave. enc/dec pelo seletor.">🔡 Playfair</button>
+        <button onclick="xorRepeat()" style="flex:1;min-width:120px;background:#2a1a00;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="XOR de chave repetida. Chave no campo chave (ou hex:). codificar=texto→hex, decodificar=hex:→texto.">⊕ XOR chave repetida</button>
+        <button onclick="urlParse()" style="flex:1;min-width:120px;background:#0a1a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Parser de URL: protocolo, host, porta, caminho, query e fragmento.">🔗 Parser de URL</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -12743,6 +12748,82 @@ function hashNonCrypto() {
     + '<span style="color:#4ec9b0">djb2: ' + djb2 + '  (0x' + djb2.toString(16).padStart(8,'0') + ')</span>\n'
     + '<span style="color:#4ec9b0">sdbm: ' + sdbm + '  (0x' + sdbm.toString(16).padStart(8,'0') + ')</span>\n\n'
     + '<span class="t-dim">' + bytes.length + ' byte(s)' + (ok ? ' · djb2("hello") confere ✓' : '') + '</span>';
+}
+
+// Cifra Playfair (I/J juntos). Palavra-chave em #ccx-key. Round-trip: MONDAY ⇄ MONDAY.
+function _playfairSquare(key) {
+  var seen = {}, sq = [];
+  var norm = (key.toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'')) + 'ABCDEFGHIKLMNOPQRSTUVWXYZ';
+  for (var i = 0; i < norm.length && sq.length < 25; i++) { var c = norm[i]; if (!seen[c]) { seen[c] = 1; sq.push(c); } }
+  return sq;
+}
+function playfairRun() {
+  var out = document.getElementById('ccx-out');
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var key = (document.getElementById('ccx-key').value || '').replace(/[^a-zA-Z]/g,'');
+  if (!key) { out.innerHTML = '<span class="t-err">Informe a palavra-chave (letras) no campo chave.</span>'; return; }
+  var sq = _playfairSquare(key);
+  var pos = {}; for (var i = 0; i < 25; i++) pos[sq[i]] = [Math.floor(i/5), i%5];
+  var clean = (document.getElementById('ccx-in').value || '').toUpperCase().replace(/J/g,'I').replace(/[^A-Z]/g,'');
+  // digrafos: insere X entre letras iguais; completa com X no fim
+  var di = [];
+  for (var k = 0; k < clean.length; ) {
+    var a = clean[k], b = clean[k+1];
+    if (!b) { di.push(a + 'X'); k += 1; }
+    else if (a === b) { di.push(a + 'X'); k += 1; }
+    else { di.push(a + b); k += 2; }
+  }
+  var shift = dec ? 4 : 1;   // decifrar = -1 ≡ +4 (mod 5)
+  var res = di.map(function(pair){
+    var pa = pos[pair[0]], pb = pos[pair[1]];
+    if (pa[0] === pb[0]) return sq[pa[0]*5 + (pa[1]+shift)%5] + sq[pb[0]*5 + (pb[1]+shift)%5];       // mesma linha
+    if (pa[1] === pb[1]) return sq[((pa[0]+shift)%5)*5 + pa[1]] + sq[((pb[0]+shift)%5)*5 + pb[1]];   // mesma coluna
+    return sq[pa[0]*5 + pb[1]] + sq[pb[0]*5 + pa[1]];                                                 // retângulo
+  }).join('');
+  out.innerHTML = '<span class="t-ok">Playfair (' + (dec?'decifrar':'cifrar') + ') · chave "' + _ccxEsc(key) + '" (I/J)</span>\n\n'
+    + '<span style="color:#c678dd;word-break:break-all">' + res + '</span>';
+}
+
+// XOR de chave repetida. Chave em #ccx-key. Vetor cryptopals S1C5.
+function xorRepeat() {
+  var out = document.getElementById('ccx-out');
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var keyBytes = _ccxBytes(document.getElementById('ccx-key').value || '');
+  if (!keyBytes.length) { out.innerHTML = '<span class="t-err">Informe a chave no campo chave.</span>'; return; }
+  var inp = document.getElementById('ccx-in').value || '';
+  var data = dec ? _ccxBytes(/^hex:/i.test(inp) ? inp : ('hex:' + inp)) : new TextEncoder().encode(inp);
+  var o = new Uint8Array(data.length);
+  for (var i = 0; i < data.length; i++) o[i] = data[i] ^ keyBytes[i % keyBytes.length];
+  if (dec) {
+    var txt; try { txt = new TextDecoder().decode(o); } catch(e){ txt=''; }
+    out.innerHTML = '<span class="t-ok">XOR de chave repetida → texto</span>\n\n<span style="color:#e5c07b;word-break:break-all">' + _ccxEsc(txt) + '</span>';
+  } else {
+    var hex = _bytesToHex(o);
+    var S1C5 = '0b3637272a2b2e63622c2e69692a23693a2a3c6324202d623d63343c2a26226324272765272a282b2f20430a652e2c652a3124333a653e2b2027630c692b20283165286326302e27282f';
+    var ok = (hex === S1C5);
+    out.innerHTML = '<span class="t-ok">XOR de chave repetida → hex</span>\n\n<span style="color:#e5c07b;word-break:break-all">' + hex + '</span>'
+      + (ok ? '\n\n<span class="t-dim">vetor cryptopals S1C5 confere ✓</span>' : '');
+  }
+}
+
+// Parser de URL: componentes via API URL. Ex: https://u:p@host:8080/a/b?x=1&y=2#frag.
+function urlParse() {
+  var out = document.getElementById('ccx-out');
+  var inp = (document.getElementById('ccx-in').value || '').trim();
+  var u;
+  try { u = new URL(inp); } catch (e) { out.innerHTML = '<span class="t-err">URL inválida (inclua o esquema, ex: https://...).</span>'; return; }
+  var params = [];
+  u.searchParams.forEach(function(v,k){ params.push('    ' + k + ' = ' + v); });
+  out.innerHTML = '<span class="t-ok">Componentes da URL</span>\n\n'
+    + '<span style="color:#61afef">protocolo: ' + _ccxEsc(u.protocol) + '</span>\n'
+    + (u.username ? '<span style="color:#61afef">usuário:   ' + _ccxEsc(u.username) + (u.password?(':'+_ccxEsc(u.password)):'') + '</span>\n' : '')
+    + '<span style="color:#61afef">host:      ' + _ccxEsc(u.hostname) + '</span>\n'
+    + '<span style="color:#61afef">porta:     ' + _ccxEsc(u.port || '(padrão)') + '</span>\n'
+    + '<span style="color:#61afef">caminho:   ' + _ccxEsc(u.pathname) + '</span>\n'
+    + '<span style="color:#61afef">query:     ' + _ccxEsc(u.search || '(nenhuma)') + '</span>\n'
+    + (params.length ? '<span class="t-dim">' + _ccxEsc(params.join('\n')) + '</span>\n' : '')
+    + '<span style="color:#61afef">fragmento: ' + _ccxEsc(u.hash || '(nenhum)') + '</span>\n'
+    + '<span style="color:#61afef">origem:    ' + _ccxEsc(u.origin) + '</span>';
 }
 
 // ============================================================
