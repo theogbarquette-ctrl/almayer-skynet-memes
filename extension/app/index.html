@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__=191eba9;
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__=42a62ec;
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -9052,6 +9052,7 @@ function msfGenWinDocker() {
 'where docker >nul 2>nul && set DOCKER=docker\r\n' +
 'if not defined DOCKER if exist "%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" set "DOCKER=%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe"\r\n' +
 'if not defined DOCKER if exist "%ProgramFiles%\\Docker\\Docker\\resources\\bin\\docker.exe" set "DOCKER=%ProgramFiles%\\Docker\\Docker\\resources\\bin\\docker.exe"\r\n' +
+'if not defined DOCKER set DOCKER=docker\r\n' +
 'if not defined DOCKER (echo [-] Docker Desktop nao encontrado ou PATH nao atualizado.& echo     Se acabou de instalar, REINICIE O TERMINAL ou o PC.& echo     Baixe em: https://www.docker.com/products/docker-desktop& pause & exit /b 1)\r\n' +
 'echo [*] Verificando se o motor do Docker esta ativo...\r\n' +
 '%DOCKER% info >nul 2>nul || (echo [!] O Docker foi encontrado, mas a ENGINE/DEMONIO nao esta rodando.& echo     Abra o aplicativo "Docker Desktop" no seu Windows, aguarde o icone da baleia ficar verde (Running) e rode este .bat novamente.& pause & exit /b 1)\r\n' +
@@ -9077,6 +9078,15 @@ b64Lines + '\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo set PROXY=' + proxyPort + '\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo set DOCKER=docker\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo if exist "%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" set "DOCKER=%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo %DOCKER% info ^>nul 2^>^&1\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo if errorlevel 1 goto almayer_no_docker\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo goto almayer_docker_ok\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo :almayer_no_docker\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo echo [!] O motor do Docker (Docker Desktop) nao esta rodando.\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo echo     Abra o app "Docker Desktop", aguarde "Engine running" e rode este .bat de novo.\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo pause\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo exit /b 1\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo :almayer_docker_ok\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo echo [*] Parando container anterior (se houver)...\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo %%DOCKER%% rm -f almayer-msf ^>nul 2^>^&1\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo echo [*] Subindo Metasploit RPC na porta %%PORT%%...\r\n' +
