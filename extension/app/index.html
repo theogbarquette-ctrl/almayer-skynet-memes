@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='6dd689d';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='90097bd';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4212,6 +4212,11 @@ X-Frame-Options: DENY</textarea>
         <button onclick="affineRun()" style="flex:1;min-width:120px;background:#2a1a0a;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cifra Afim. Chave 'a,b' no campo chave (a coprimo com 26, ex: 5,8). enc/dec pelo seletor.">🔐 Cifra Afim</button>
         <button onclick="ibanCheck()" style="flex:1;min-width:120px;background:#0a2a1a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Valida IBAN (mod-97, ISO 13616) do campo texto.">🏦 Validar IBAN</button>
         <button onclick="baseConv()" style="flex:1;min-width:120px;background:#0a1a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Conversão de base: 'valor baseOrig baseDest' (ex: FF 16 2). Bases 2–36.">🔢 Base 2–36</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="scytaleRun()" style="flex:1;min-width:120px;background:#2a1a0a;border:1px solid #e0863a;color:#e0863a;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cifra Scytale (transposição). Nº de colunas no campo chave. enc/dec pelo seletor.">📜 Scytale</button>
+        <button onclick="beaufortRun()" style="flex:1;min-width:120px;background:#1a0a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Cifra Beaufort (recíproca). Palavra-chave no campo chave.">🔐 Beaufort</button>
+        <button onclick="hashNonCrypto()" style="flex:1;min-width:120px;background:#0a1a1a;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Hashes não-criptográficos djb2 e SDBM do campo texto.">#️⃣ djb2 / SDBM</button>
       </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
@@ -12682,6 +12687,62 @@ function baseConv() {
   out.innerHTML = '<span class="t-ok">Base ' + from + ' → base ' + to + '</span>\n\n'
     + '<span style="color:#61afef;word-break:break-all;font-size:1.2em">' + res.toUpperCase() + '</span>\n\n'
     + '<span class="t-dim">decimal: ' + n + '</span>';
+}
+
+// Cifra Scytale (transposição). Chave = nº de colunas (#ccx-key). Grade por linhas, leitura por colunas.
+function scytaleRun() {
+  var out = document.getElementById('ccx-out');
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var inp = document.getElementById('ccx-in').value || '';
+  var cols = parseInt((document.getElementById('ccx-key').value || '').replace(/[^0-9]/g,''), 10);
+  if (!cols || cols < 2) { out.innerHTML = '<span class="t-err">Informe o nº de colunas (≥2) no campo chave.</span>'; return; }
+  var n = inp.length, rows = Math.ceil(n / cols), res = '';
+  if (dec) {
+    // ciphertext foi lido por colunas; reconstruir a grade. Colunas têm comprimento variável.
+    var full = n % cols, colLens = [];
+    for (var c = 0; c < cols; c++) colLens.push(rows - ((full === 0 || c < full) ? 0 : 1));
+    var grid = [], idx = 0;
+    for (var c2 = 0; c2 < cols; c2++) { grid[c2] = inp.substr(idx, colLens[c2]); idx += colLens[c2]; }
+    for (var r = 0; r < rows; r++) for (var c3 = 0; c3 < cols; c3++) if (r < grid[c3].length) res += grid[c3][r];
+  } else {
+    for (var cc = 0; cc < cols; cc++) for (var rr = 0; rr < rows; rr++) { var p = rr * cols + cc; if (p < n) res += inp[p]; }
+  }
+  out.innerHTML = '<span class="t-ok">Scytale (' + (dec?'decifrar':'cifrar') + ') · ' + cols + ' colunas</span>\n\n'
+    + '<span style="color:#e0863a;word-break:break-all">' + _ccxEsc(res) + '</span>';
+}
+
+// Cifra Beaufort (recíproca): C = (K - P) mod 26. Palavra-chave em #ccx-key. "ABC"/"B" → "BAZ".
+function beaufortRun() {
+  var out = document.getElementById('ccx-out');
+  var inp = document.getElementById('ccx-in').value || '';
+  var key = (document.getElementById('ccx-key').value || '').replace(/[^a-zA-Z]/g, '');
+  if (!key) { out.innerHTML = '<span class="t-err">Informe a palavra-chave (letras) no campo chave.</span>'; return; }
+  var ki = 0, res = inp.replace(/[a-zA-Z]/g, function(c){
+    var base = c <= 'Z' ? 65 : 97, pv = c.charCodeAt(0) - base;
+    var k = key[ki % key.length].toUpperCase().charCodeAt(0) - 65; ki++;
+    return String.fromCharCode(((k - pv) % 26 + 26) % 26 + base);
+  });
+  var ok = (inp.toUpperCase() === 'ABC' && key.toUpperCase() === 'B' && res.toUpperCase() === 'BAZ');
+  out.innerHTML = '<span class="t-ok">Beaufort (recíproca) · chave "' + _ccxEsc(key) + '"</span>\n\n'
+    + '<span style="color:#c678dd;word-break:break-all">' + _ccxEsc(res) + '</span>'
+    + (ok ? '\n\n<span class="t-dim">vetor "ABC"/"B"→"BAZ" confere ✓ (aplicar de novo volta ao original)</span>' : '');
+}
+
+// Hashes não-criptográficos djb2 e SDBM (32 bits). djb2("hello")=261238937, djb2("a")=177670.
+function hashNonCrypto() {
+  var out = document.getElementById('ccx-out');
+  var bytes = _ccxBytes(document.getElementById('ccx-in').value || '');
+  var djb2 = 5381, sdbm = 0;
+  for (var i = 0; i < bytes.length; i++) {
+    djb2 = (Math.imul(djb2, 33) + bytes[i]) >>> 0;
+    sdbm = (bytes[i] + Math.imul(sdbm, 65599)) >>> 0;
+  }
+  var raw = document.getElementById('ccx-in').value || '';
+  var ok = (raw === 'hello' && djb2 === 261238937);
+  out.innerHTML = '<span class="t-ok">Hashes não-criptográficos (32 bits)</span>\n\n'
+    + '<span style="color:#4ec9b0">djb2: ' + djb2 + '  (0x' + djb2.toString(16).padStart(8,'0') + ')</span>\n'
+    + '<span style="color:#4ec9b0">sdbm: ' + sdbm + '  (0x' + sdbm.toString(16).padStart(8,'0') + ')</span>\n\n'
+    + '<span class="t-dim">' + bytes.length + ' byte(s)' + (ok ? ' · djb2("hello") confere ✓' : '') + '</span>';
 }
 
 // ============================================================
