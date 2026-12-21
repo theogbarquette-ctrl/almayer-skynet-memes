@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='0114afd';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__="83d5e34";
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -328,8 +328,7 @@ a:hover{text-decoration:underline}
 .painting-label em { color: #c8a040; }
 
 </style>
-<!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
-<style>
+<!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) --><style>
 /* ═══════════════════════════════════════════════════════════
    ARTISTIC MASTER OVERRIDES — Rembrandt · Da Vinci · Monet
    ═══════════════════════════════════════════════════════════ */
@@ -963,6 +962,13 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('rosa')">→ Translator NL ↔ ROSA</a>
       <a class="sidebar-link indent" onclick="showArticle('rosa')">→ PKB Memory Viewer</a>
       <a class="sidebar-link indent" onclick="showArticle('rosa')">→ Brain Loop Monitor</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-head" style="color:#5b9bd6">⬇ Extensão de Browser</div>
+      <a class="sidebar-link" onclick="showArticle('extension')" style="color:#5b9bd6">🧩 Almayer Launcher <span class="sidebar-tag tag-ok">ZIP</span></a>
+      <a class="sidebar-link indent" onclick="showArticle('extension')">→ Baixar (Chromium)</a>
+      <a class="sidebar-link indent" onclick="showArticle('extension')">→ Baixar (Firefox)</a>
+      <a class="sidebar-link indent" onclick="showArticle('extension')">→ Guia de Instalação</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#8b0000;letter-spacing:.3em">⬛ ULTRASECRETO</div>
@@ -2289,7 +2295,8 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
               </div>
               <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:7px">
                 <button onclick="msfGenInstall()" style="background:#052605;border:2px solid #50fa7b;color:#50fa7b;padding:7px 14px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold" title="Baixa um .sh que instala o Metasploit (apt/brew/instalador oficial) se faltar, e sobe a ponte. One-click.">⬇️ Baixar + instalar (one-click)</button>
-                <button onclick="msfGenDocker()" style="background:#04141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Variante Docker: nada instalado na máquina além do Docker.">🐳 Via Docker</button>
+                <button onclick="msfGenDocker()" style="background:#04141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Variante Docker: nada instalado na máquina além do Docker (Linux/macOS).">🐳 Via Docker (Linux/Mac)</button>
+                <button onclick="msfGenWinDocker()" style="background:#14041a;border:1px solid #ff79c6;color:#ff79c6;padding:7px 12px;font-family:monospace;font-size:.7rem;cursor:pointer;font-weight:bold" title="Variante Windows: .bat que sobe o Metasploit via Docker Desktop e o proxy Python no Windows.">🪟 Windows (.bat)</button>
               </div>
               <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
                 <span style="font-size:.55rem;color:#6272a4;font-family:monospace">já tenho MSF, só subir:</span>
@@ -4958,6 +4965,66 @@ marines!</textarea>
 
       <div style="margin-top:24px;padding:16px;background:#070910;border:1px solid #282a36;font-size:.7rem;color:#6272a4">
         <strong style="color:#f8f8f2">Privacidade:</strong> o endereço da carteira exibido aqui é um endereço público Solana — equivalente a um número de conta bancária. Nenhuma chave privada, seed phrase ou dado sensível é armazenado ou transmitido por este site. Transações são feitas diretamente pela sua própria carteira, sem nenhum intermediário nesta página.
+      </div>
+    </div>
+
+    <!-- ===== BROWSER EXTENSION PAGE ===== -->
+    <div class="article-page" id="page-extension">
+      <div class="page-title" style="color:#5b9bd6">🧩 Extensão de Browser — Almayer Launcher</div>
+      <div class="page-meta">
+        <span style="color:#6272a4">AlmayerWiki — Launcher offline para Chrome / Edge / Brave / Firefox</span>
+        <span style="color:#6272a4">Versão: <b id="ext-version">1.0</b></span>
+      </div>
+
+      <div class="notice notice-info" style="border-color:#5b9bd6;background:rgba(91,155,214,.06)">
+        <strong style="color:#5b9bd6">O que é a extensão?</strong><br>
+        É uma cópia <b>100% offline</b> deste site empacotada como extensão de browser: um launcher (atalho <b>Ctrl+K / Alt+K</b>) que abre o Almayer Wiki completo — FLAB, ferramentas, MSF Console, ROSA — sem depender de internet. O ZIP abaixo já contém o snapshot sincronizado desta versão do site.
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px" class="contrib-grid">
+
+        <!-- Chromium -->
+        <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
+          <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Chromium (Chrome · Edge · Brave · Vivaldi)</div>
+          <a id="ext-zip-chromium" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/archive/refs/heads/main/extension.zip" style="display:block;text-align:center;background:#04141a;border:2px solid #5b9bd6;color:#5b9bd6;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (CHROMIUM)</a>
+          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Contém: <span style="color:#f8f8f2">manifest.json</span> (MV3) + snapshot offline + ícones + launcher.</div>
+          <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
+            <li>Baixe e <b>extraia</b> o ZIP (uma pasta <span style="color:#8be9fd">extension</span> aparece)</li>
+            <li>Abra <span style="color:#8be9fd;font-family:monospace">chrome://extensions</span> (ou <span style="font-family:monospace">edge://extensions</span>)</li>
+            <li>Ative a chave <b>“Modo do desenvolvedor”</b> (canto superior direito)</li>
+            <li>Clique em <b>“Carregar sem compactação”</b> e selecione a pasta <span style="color:#8be9fd">extension</span></li>
+            <li>Pronto: o ícone 🧩 aparece na barra — clique para abrir o launcher</li>
+          </ol>
+          <div style="margin-top:12px;padding:8px;background:#070910;border-left:3px solid #5b9bd6;font-size:.68rem;color:#6272a4">
+            Dica: clique com o botão direito no ícone → <b>Fixar</b> para mantê-lo visível.<br>
+            Atalho padrão: <b>Ctrl+K</b> (ou <b>Alt+K</b>).
+          </div>
+        </div>
+
+        <!-- Firefox -->
+        <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
+          <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Firefox</div>
+          <a id="ext-zip-firefox" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/archive/refs/heads/main/extension.zip" style="display:block;text-align:center;background:#14041a;border:2px solid #ff9f68;color:#ff9f68;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (FIREFOX)</a>
+          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Contém: <span style="color:#f8f8f2">manifest.firefox.json</span> (MV2) — mesmo ZIP, manifesto específico.</div>
+          <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
+            <li>Baixe e <b>extraia</b> o ZIP</li>
+            <li>Abra <span style="color:#8be9fd;font-family:monospace">about:debugging#/runtime/this-firefox</span></li>
+            <li>Clique em <b>“Carregar complemento temporário…”</b></li>
+            <li>Selecione o arquivo <span style="color:#8be9fd">extension/manifest.firefox.json</span> (não a pasta)</li>
+            <li>A extensão carrega até fechar o Firefox — recarregue em cada sessão</li>
+          </ol>
+          <div style="margin-top:12px;padding:8px;background:#070910;border-left:3px solid #ff9f68;font-size:.68rem;color:#6272a4">
+            O Firefox não permite extensão não-assinada de forma permanente no canal estável — por isso o modo <b>temporário</b> (via about:debugging), ideal para uso local.
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:24px;padding:16px;background:#070910;border:1px solid #282a36;font-size:.7rem;color:#6272a4;line-height:1.8">
+        <strong style="color:#f8f8f2">Extras:</strong>
+        <a href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes" target="_blank" style="color:#8be9fd">repositório completo ↗</a> ·
+        <a href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/tree/main/extension" target="_blank" style="color:#8be9fd">código-fonte da extensão ↗</a> ·
+        sincronização do snapshot: <span style="color:#f8f8f2;font-family:monospace">cd extension &amp;&amp; ./sync.sh</span> (devs).<br>
+        A extensão nunca envia dados para fora do seu navegador — todo o processamento (ferramentas, ROSA, solver) roda localmente.
       </div>
     </div>
 
@@ -8952,6 +9019,71 @@ function msfGenDocker() {
   var urlEl = document.getElementById('msf-rpc-url');
   if (urlEl && !urlEl.value) urlEl.value = 'http://localhost:' + proxyPort;
   if (s) { s.textContent = 'SCRIPT DOCKER BAIXADO'; s.style.color = '#8be9fd'; s.style.borderColor = '#8be9fd'; }
+}
+
+// VARIANTE WINDOWS (.bat): nada alem do Docker Desktop + Python 3.
+// Baixa dois arquivos: almayer-win-setup.bat e sobe tudo.
+function msfGenWinDocker() {
+  var user = (document.getElementById('msf-rpc-user').value.trim()) || 'msf';
+  var pass = document.getElementById('msf-rpc-pass').value;
+  var port = parseInt(document.getElementById('msf-rpc-port').value) || 55553;
+  var proxyPort = port + 1;
+  var s = document.getElementById('msf-rpc-status');
+  if (!pass) { if (s) { s.textContent = 'defina uma senha'; s.style.color = '#ff5555'; s.style.borderColor = '#ff5555'; } return; }
+  var b64 = MSF_PROXY_B64;
+  var cfgDir = '%USERPROFILE%\\almayer';
+  var proxyPath = cfgDir + '\\proxy.py';
+
+  var chunks=[];
+  for(var i=0;i<b64.length;i+=480){ chunks.push(b64.substring(i,i+480)); }
+  var b64Lines = chunks.map(function(c){ return 'echo ' + c + ' >> proxy.b64'; }).join('\n');
+
+  var setupBat =
+'@echo off\r\n' +
+'REM AlmayerWiki - Ponte Kali (Windows): setup one-click.\r\n' +
+'set USER_RPC=' + user + '\r\n' +
+'set PASS=' + pass + '\r\n' +
+'set PORT=' + port + '\r\n' +
+'set PROXY=' + proxyPort + '\r\n' +
+'set CFGDIR=' + cfgDir + '\r\n' +
+'echo === AlmayerWiki :: Ponte Kali (Windows / Docker) ===\r\n' +
+'where docker >nul 2>nul || (echo [-] Docker Desktop nao encontrado: baixe em https://www.docker.com/products/docker-desktop & pause & exit /b 1)\r\n' +
+'set PYCMD=\r\n' +
+'where py >nul 2>nul && set PYCMD=py -3\r\n' +
+'if not defined PYCMD where python3 >nul 2>nul && set PYCMD=python3\r\n' +
+'if not defined PYCMD where python >nul 2>nul && set PYCMD=python\r\n' +
+'if not defined PYCMD (echo [-] Python 3 nao encontrado & pause & exit /b 1)\r\n' +
+'if not exist "%CFGDIR%" mkdir "%CFGDIR%"\r\n' +
+'echo [*] Puxando imagem metasploitframework/metasploit-framework...\r\n' +
+'docker pull metasploitframework/metasploit-framework || (pause & exit /b 1)\r\n' +
+'echo [*] Gerando proxy CORS...\r\n' +
+'cd /d "%CFGDIR%"\r\n' +
+'if exist proxy.b64 del proxy.b64\r\n' +
+b64Lines + '\r\n' +
+'powershell -NoProfile -Command "[IO.File]::WriteAllBytes(\'proxy.py\',[Convert]::FromBase64String((Get-Content \'proxy.b64\' -Raw)))"\r\n' +
+'REM cria o "run" diario\r\n' +
+'> "%CFGDIR%\\run-kali.bat" echo @echo off\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo docker rm -f almayer-msf ^&gt;nul 2^&gt;nul\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo docker run -d --name almayer-msf -p 127.0.0.1:%PORT%:%PORT% metasploitframework/metasploit-framework /bin/bash -c "msfrpcd -U %%USER_RPC%% -P %%PASS%% -a 0.0.0.0 -p %%PORT%% -f"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo echo [*] Container MSF ativo na porta %PORT%. Iniciando proxy CORS...\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo %PYCMD% proxy.py %PORT% %PROXY%\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo pause\r\n' +
+'echo.\r\n' +
+'echo [+] Setup Windows concluido com sucesso!\r\n' +
+'echo [!] Para iniciar a ponte a qualquer momento:\r\n' +
+'echo     Abra: %%USERPROFILE%%\\almayer\\run-kali.bat\r\n' +
+'echo     No site, clique Conectar (host 127.0.0.1, porta ' + proxyPort + ').\r\n' +
+'pause\r\n';
+
+  _msfDeliver('almayer-win-setup.bat', 'application/octet-stream', setupBat, [
+    '<span style="color:#ff79c6">[+] Setup Windows baixado: almayer-win-setup.bat</span>',
+    '<span style="color:#6272a4">    Rode uma vez: <b>almayer-win-setup.bat</b> (cria %USERPROFILE%\\almayer\\run-kali.bat)</span>',
+    '<span style="color:#6272a4">    Para rodar a cada sessão: <b>run-kali.bat</b></span>',
+    '<span style="color:#6272a4">    No site: host 127.0.0.1, porta ' + proxyPort + ', e clique 🔌 Conectar.</span>'
+  ]);
+  var urlEl = document.getElementById('msf-rpc-url');
+  if (urlEl && !urlEl.value) urlEl.value = 'http://localhost:' + proxyPort;
+  if (s) { s.textContent = 'SETUP WINDOWS BAIXADO'; s.style.color = '#ff79c6'; s.style.borderColor = '#ff79c6'; }
 }
 
 function msfDownload(type) {
@@ -19824,11 +19956,11 @@ window.SQL_HISTORY = SQL_HISTORY;
     msf: '☠ MSF Console', burp: '🔥 Burp Suite', web: '⚡ Web Suite', passwords: '💀 Password Suite',
     wireless: '📡 Aircrack-ng', wireshark: '🦈 Wireshark', beef: '🥩 BeEF', c2: '👑 Empire / BloodHound',
     recon: '🌍 OSINT Suite', cyberchef: '🍳 CyberChef', forensics: '🔭 Forensics Suite',
-    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin'
+    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin', extension: '🧩 Extensão de Browser'
   };
   // Ordem preferida das páginas (as que não estiverem aqui entram no fim, em ordem alfabética)
   var NAV_ORDER = ['main', 'almayer', 'mother', 'skynet', 'xenos', 'marines', 'bestiary', 'aar',
-    'deusmemes', 'roteiro', 'ares', 'aresmf', 'search', 'source', 'history', 'contribute', 'rosa',
+    'deusmemes', 'roteiro', 'ares', 'aresmf', 'search', 'source', 'history', 'contribute', 'extension', 'rosa',
     'se', 'pivot', 'recon2', 'evasion', 'nmap', 'netops', 'adattack', 'webapp2', 'binexp', 'c2adv',
     'cloud', 'ics', 'crypto2', 'rf', 'mobile', 'tools', 'msf', 'burp', 'web', 'passwords', 'wireless',
     'wireshark', 'beef', 'c2', 'recon', 'cyberchef', 'forensics', 'forensics2', 'admin'];
