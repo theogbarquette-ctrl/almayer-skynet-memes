@@ -2239,7 +2239,8 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
               </div>
               <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:7px">
                 <button onclick="msfGenInstall()" style="background:#052605;border:2px solid #50fa7b;color:#50fa7b;padding:7px 14px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold" title="Baixa um .sh que instala o Metasploit (apt/brew/instalador oficial) se faltar, e sobe a ponte. One-click.">⬇️ Baixar + instalar (one-click)</button>
-                <button onclick="msfGenDocker()" style="background:#04141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Variante Docker: nada instalado na máquina além do Docker.">🐳 Via Docker</button>
+                <button onclick="msfGenDocker()" style="background:#04141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;font-size:.7rem;cursor:pointer" title="Variante Docker: nada instalado na máquina além do Docker (Linux/macOS).">🐳 Via Docker (Linux/Mac)</button>
+                <button onclick="msfGenWinDocker()" style="background:#14041a;border:1px solid #ff79c6;color:#ff79c6;padding:7px 12px;font-family:monospace;font-size:.7rem;cursor:pointer;font-weight:bold" title="Variante Windows: .bat que sobe o Metasploit via Docker Desktop e o proxy Python no Windows.">🪟 Windows (.bat)</button>
               </div>
               <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
                 <span style="font-size:.55rem;color:#6272a4;font-family:monospace">já tenho MSF, só subir:</span>
@@ -8902,6 +8903,71 @@ function msfGenDocker() {
   var urlEl = document.getElementById('msf-rpc-url');
   if (urlEl && !urlEl.value) urlEl.value = 'http://localhost:' + proxyPort;
   if (s) { s.textContent = 'SCRIPT DOCKER BAIXADO'; s.style.color = '#8be9fd'; s.style.borderColor = '#8be9fd'; }
+}
+
+// VARIANTE WINDOWS (.bat): nada alem do Docker Desktop + Python 3.
+// Baixa dois arquivos: almayer-win-setup.bat e sobe tudo.
+function msfGenWinDocker() {
+  var user = (document.getElementById('msf-rpc-user').value.trim()) || 'msf';
+  var pass = document.getElementById('msf-rpc-pass').value;
+  var port = parseInt(document.getElementById('msf-rpc-port').value) || 55553;
+  var proxyPort = port + 1;
+  var s = document.getElementById('msf-rpc-status');
+  if (!pass) { if (s) { s.textContent = 'defina uma senha'; s.style.color = '#ff5555'; s.style.borderColor = '#ff5555'; } return; }
+  var b64 = MSF_PROXY_B64;
+  var cfgDir = '%USERPROFILE%\\almayer';
+  var proxyPath = cfgDir + '\\proxy.py';
+
+  var chunks=[];
+  for(var i=0;i<b64.length;i+=480){ chunks.push(b64.substring(i,i+480)); }
+  var b64Lines = chunks.map(function(c){ return 'echo ' + c + ' >> proxy.b64'; }).join('\n');
+
+  var setupBat =
+'@echo off\r\n' +
+'REM AlmayerWiki - Ponte Kali (Windows): setup one-click.\r\n' +
+'set USER_RPC=' + user + '\r\n' +
+'set PASS=' + pass + '\r\n' +
+'set PORT=' + port + '\r\n' +
+'set PROXY=' + proxyPort + '\r\n' +
+'set CFGDIR=' + cfgDir + '\r\n' +
+'echo === AlmayerWiki :: Ponte Kali (Windows / Docker) ===\r\n' +
+'where docker >nul 2>nul || (echo [-] Docker Desktop nao encontrado: baixe em https://www.docker.com/products/docker-desktop & pause & exit /b 1)\r\n' +
+'set PYCMD=\r\n' +
+'where py >nul 2>nul && set PYCMD=py -3\r\n' +
+'if not defined PYCMD where python3 >nul 2>nul && set PYCMD=python3\r\n' +
+'if not defined PYCMD where python >nul 2>nul && set PYCMD=python\r\n' +
+'if not defined PYCMD (echo [-] Python 3 nao encontrado & pause & exit /b 1)\r\n' +
+'if not exist "%CFGDIR%" mkdir "%CFGDIR%"\r\n' +
+'echo [*] Puxando imagem metasploitframework/metasploit-framework...\r\n' +
+'docker pull metasploitframework/metasploit-framework || (pause & exit /b 1)\r\n' +
+'echo [*] Gerando proxy CORS...\r\n' +
+'cd /d "%CFGDIR%"\r\n' +
+'if exist proxy.b64 del proxy.b64\r\n' +
+b64Lines + '\r\n' +
+'powershell -NoProfile -Command "[IO.File]::WriteAllBytes(\'proxy.py\',[Convert]::FromBase64String((Get-Content \'proxy.b64\' -Raw)))"\r\n' +
+'REM cria o "run" diario\r\n' +
+'> "%CFGDIR%\\run-kali.bat" echo @echo off\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo docker rm -f almayer-msf ^&gt;nul 2^&gt;nul\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo docker run -d --name almayer-msf -p 127.0.0.1:%PORT%:%PORT% metasploitframework/metasploit-framework /bin/bash -c "msfrpcd -U %%USER_RPC%% -P %%PASS%% -a 0.0.0.0 -p %%PORT%% -f"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo echo [*] Container MSF ativo na porta %PORT%. Iniciando proxy CORS...\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo %PYCMD% proxy.py %PORT% %PROXY%\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo pause\r\n' +
+'echo.\r\n' +
+'echo [+] Setup Windows concluido com sucesso!\r\n' +
+'echo [!] Para iniciar a ponte a qualquer momento:\r\n' +
+'echo     Abra: %%USERPROFILE%%\\almayer\\run-kali.bat\r\n' +
+'echo     No site, clique Conectar (host 127.0.0.1, porta ' + proxyPort + ').\r\n' +
+'pause\r\n';
+
+  _msfDeliver('almayer-win-setup.bat', 'application/octet-stream', setupBat, [
+    '<span style="color:#ff79c6">[+] Setup Windows baixado: almayer-win-setup.bat</span>',
+    '<span style="color:#6272a4">    Rode uma vez: <b>almayer-win-setup.bat</b> (cria %USERPROFILE%\\almayer\\run-kali.bat)</span>',
+    '<span style="color:#6272a4">    Para rodar a cada sessão: <b>run-kali.bat</b></span>',
+    '<span style="color:#6272a4">    No site: host 127.0.0.1, porta ' + proxyPort + ', e clique 🔌 Conectar.</span>'
+  ]);
+  var urlEl = document.getElementById('msf-rpc-url');
+  if (urlEl && !urlEl.value) urlEl.value = 'http://localhost:' + proxyPort;
+  if (s) { s.textContent = 'SETUP WINDOWS BAIXADO'; s.style.color = '#ff79c6'; s.style.borderColor = '#ff79c6'; }
 }
 
 function msfDownload(type) {
