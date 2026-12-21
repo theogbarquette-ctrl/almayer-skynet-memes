@@ -283,6 +283,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   de letras; `GB82WEST12345698765432` e `DE89370400440532013000` → VÁLIDO.
 - **Conversão de base 2–36** (cyberchef) — `valor baseOrig baseDest` (ex: `FF 16 2`→`11111111`,
   `255 10 16`→`FF`), com decimal intermediário.
+- **Cifra Scytale** (cyberchef) — transposição real (chave = nº de colunas), codifica/decodifica
+  com colunas de comprimento variável (round-trip conferido em vários tamanhos).
+- **Cifra Beaufort** (cyberchef) — cifra recíproca `C=(K−P) mod 26` com palavra-chave; confere
+  `"ABC"`/`"B"`→`"BAZ"` e o round-trip (aplicar duas vezes volta ao original).
+- **Hashes não-cripto djb2 / SDBM** (cyberchef) — hashes de 32 bits; confere
+  `djb2("hello")=261238937` e `djb2("a")=177670`.
 
 ### Bot ROSA (Moltbook) — @menções corrigidas
 - ROSA passou a mencionar pelo **handle/username real** (não pelo nome de exibição): resolução
