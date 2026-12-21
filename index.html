@@ -8989,35 +8989,50 @@ function msfGenWinDocker() {
   for(var i=0;i<b64.length;i+=480){ chunks.push(b64.substring(i,i+480)); }
   var b64Lines = chunks.map(function(c){ return 'echo ' + c + ' >> proxy.b64'; }).join('\n');
 
-  var setupBat =
+      var setupBat =
 '@echo off\r\n' +
-'REM AlmayerWiki - Ponte Kali (Windows): setup one-click.\r\n' +
+'REM AlmayerWiki - Ponte Kali (Windows): setup robusto one-click.\r\n' +
 'set USER_RPC=' + user + '\r\n' +
 'set PASS=' + pass + '\r\n' +
 'set PORT=' + port + '\r\n' +
 'set PROXY=' + proxyPort + '\r\n' +
 'set CFGDIR=' + cfgDir + '\r\n' +
 'echo === AlmayerWiki :: Ponte Kali (Windows / Docker) ===\r\n' +
-'where docker >nul 2>nul || (echo [-] Docker Desktop nao encontrado: baixe em https://www.docker.com/products/docker-desktop & pause & exit /b 1)\r\n' +
+'set DOCKER=\r\n' +
+'where docker >nul 2>nul && set DOCKER=docker\r\n' +
+'if not defined DOCKER if exist "%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" set "DOCKER=%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe"\r\n' +
+'if not defined DOCKER if exist "%ProgramFiles%\\Docker\\Docker\\resources\\bin\\docker.exe" set "DOCKER=%ProgramFiles%\\Docker\\Docker\\resources\\bin\\docker.exe"\r\n' +
+'if not defined DOCKER (echo [-] Docker Desktop nao encontrado ou PATH nao atualizado.& echo     Se acabou de instalar, REINICIE O TERMINAL ou o PC.& echo     Baixe em: https://www.docker.com/products/docker-desktop& pause & exit /b 1)\r\n' +
+'echo [*] Verificando se o motor do Docker esta ativo...\r\n' +
+'%DOCKER% info >nul 2>nul || (echo [!] O Docker foi encontrado, mas a ENGINE/DEMONIO nao esta rodando.& echo     Abra o aplicativo "Docker Desktop" no seu Windows, aguarde o icone da baleia ficar verde (Running) e rode este .bat novamente.& pause & exit /b 1)\r\n' +
+'echo [+] Docker OK: %DOCKER%\r\n' +
 'set PYCMD=\r\n' +
 'where py >nul 2>nul && set PYCMD=py -3\r\n' +
 'if not defined PYCMD where python3 >nul 2>nul && set PYCMD=python3\r\n' +
 'if not defined PYCMD where python >nul 2>nul && set PYCMD=python\r\n' +
 'if not defined PYCMD (echo [-] Python 3 nao encontrado & pause & exit /b 1)\r\n' +
 'if not exist "%CFGDIR%" mkdir "%CFGDIR%"\r\n' +
-'echo [*] Puxando imagem metasploitframework/metasploit-framework...\r\n' +
-'docker pull metasploitframework/metasploit-framework || (pause & exit /b 1)\r\n' +
+'echo [*] Puxando imagem metasploitframework/metasploit-framework (pode demorar na primeira vez)...\r\n' +
+'%DOCKER% pull metasploitframework/metasploit-framework || (pause & exit /b 1)\r\n' +
 'echo [*] Gerando proxy CORS...\r\n' +
 'cd /d "%CFGDIR%"\r\n' +
 'if exist proxy.b64 del proxy.b64\r\n' +
 b64Lines + '\r\n' +
-'powershell -NoProfile -Command "[IO.File]::WriteAllBytes(\'proxy.py\',[Convert]::FromBase64String((Get-Content \'proxy.b64\' -Raw)))"\r\n' +
-'REM cria o "run" diario\r\n' +
+'powershell -NoProfile -Command "[IO.File]::WriteAllBytes(\'proxy.py\',[Convert]::FromBase64String((Get-Content \'proxy.b64\' -Raw)))\r\n' +
+'REM cria o "run" diario com variaveis embutidas\r\n' +
 '> "%CFGDIR%\\run-kali.bat" echo @echo off\r\n' +
-'>> "%CFGDIR%\\run-kali.bat" echo docker rm -f almayer-msf ^&gt;nul 2^&gt;nul\r\n' +
-'>> "%CFGDIR%\\run-kali.bat" echo docker run -d --name almayer-msf -p 127.0.0.1:%PORT%:%PORT% metasploitframework/metasploit-framework /bin/bash -c "msfrpcd -U %USER_RPC% -P %PASS% -a 0.0.0.0 -p %PORT% -f"\r\n' +
-'>> "%CFGDIR%\\run-kali.bat" echo echo [*] Container MSF ativo na porta %PORT%. Iniciando proxy CORS...\r\n' +
-'>> "%CFGDIR%\\run-kali.bat" echo %PYCMD% proxy.py %PORT% %PROXY%\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo set USER_RPC=' + user + '\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo set PASS=' + pass + '\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo set PORT=' + port + '\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo set PROXY=' + proxyPort + '\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo set DOCKER=docker\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo if exist "%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" set "DOCKER=%LOCALAPPDATA%\\Programs\\DockerDesktop\\resources\\bin\\docker.exe"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo echo [*] Parando container anterior (se houver)...\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo %%DOCKER%% rm -f almayer-msf ^>nul 2^>^&1\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo echo [*] Subindo Metasploit RPC na porta %%PORT%%...\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo %%DOCKER%% run -d --name almayer-msf -p 127.0.0.1:%%PORT%%:%%PORT%% metasploitframework/metasploit-framework /bin/bash -c "msfrpcd -U %%USER_RPC%% -P %%PASS%% -a 0.0.0.0 -p %%PORT%% -f"\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo echo [*] Iniciando proxy CORS...\r\n' +
+'>> "%CFGDIR%\\run-kali.bat" echo %%PYCMD%% proxy.py %%PORT%% %%PROXY%%\r\n' +
 '>> "%CFGDIR%\\run-kali.bat" echo pause\r\n' +
 'echo.\r\n' +
 'echo [+] Setup Windows concluido com sucesso!\r\n' +
@@ -9025,8 +9040,7 @@ b64Lines + '\r\n' +
 'echo     Abra: %%USERPROFILE%%\\almayer\\run-kali.bat\r\n' +
 'echo     No site, clique Conectar (host 127.0.0.1, porta ' + proxyPort + ').\r\n' +
 'pause\r\n';
-
-  _msfDeliver('almayer-win-setup.bat', 'application/octet-stream', setupBat, [
+   _msfDeliver('almayer-win-setup.bat', 'application/octet-stream', setupBat, [
     '<span style="color:#ff79c6">[+] Setup Windows baixado: almayer-win-setup.bat</span>',
     '<span style="color:#6272a4">    Rode uma vez: <b>almayer-win-setup.bat</b> (cria %USERPROFILE%\\almayer\\run-kali.bat)</span>',
     '<span style="color:#6272a4">    Para rodar a cada sessão: <b>run-kali.bat</b></span>',
