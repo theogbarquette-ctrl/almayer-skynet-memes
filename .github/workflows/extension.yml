@@ -1,0 +1,78 @@
+name: Build & Release Browser Extension
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'extension/**'
+      - '.github/workflows/extension.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write  # para criar Release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node (for web-ext)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install web-ext (Firefox signing/packing)
+        run: npm install -g web-ext@latest
+
+      - name: Build extension (sync snapshot + pack)
+        working-directory: extension
+        run: |
+          chmod +x sync.sh build.sh
+          ./sync.sh
+          ./build.sh
+          ls -la dist/
+
+      - name: Package Firefox .xpi (unsigned, installable directly)
+        working-directory: extension
+        run: |
+          # web-ext build cria .xpi em web-ext-artifacts/
+          web-ext build --source-dir . --artifacts-dir ../web-ext-artifacts -o
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-build
+          path: |
+            extension/dist/almayerwiki-chromium.zip
+            web-ext-artifacts/*.xpi
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension-build
+          path: artifacts
+
+      - name: Determine version
+        id: version
+        run: |
+          VERSION=$(cat extension/app/VERSION 2>/dev/null || git rev-parse --short HEAD)
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ext-v${{ steps.version.outputs.VERSION }}
+          name: "AlmayerWiki Launcher v${{ steps.version.outputs.VERSION }}"
+          draft: false
+          prerelease: false
+          files: |
+            artifacts/almayerwiki-chromium.zip
+            artifacts/*.xpi
+          generate_release_notes: true

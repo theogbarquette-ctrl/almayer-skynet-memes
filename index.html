@@ -4935,7 +4935,15 @@ marines!</textarea>
 
       <div class="notice notice-info" style="border-color:#5b9bd6;background:rgba(91,155,214,.06)">
         <strong style="color:#5b9bd6">O que é a extensão?</strong><br>
-        É uma cópia <b>100% offline</b> deste site empacotada como extensão de browser: um launcher (atalho <b>Ctrl+K / Alt+K</b>) que abre o Almayer Wiki completo — FLAB, ferramentas, MSF Console, ROSA — sem depender de internet. O ZIP abaixo já contém o snapshot sincronizado desta versão do site.
+        É uma cópia <b>100% offline</b> deste site empacotada como extensão de browser: um launcher (atalho <b>Ctrl+K / Alt+K</b>) que abre o Almayer Wiki completo — FLAB, ferramentas, MSF Console, ROSA — sem depender de internet.
+      </div>
+
+      <div class="notice notice-warn" style="border-color:#ff9f68;background:rgba(255,159,104,.06);margin-bottom:16px">
+        <strong style="color:#ff9f68">⚠ Instalação direta por arquivo:</strong>
+        <ul style="margin:.6em 0 0 1.2em;line-height:1.8;font-size:.85rem">
+          <li><b>Firefox</b>: clique no <code>.xpi</code> abaixo → abre dialog "Adicionar extensão" → instala direto (mesmo não-assinada).</li>
+          <li><b>Chromium (Chrome/Edge/Brave)</b>: <b>não permite</b> instalar <code>.crx</code> local (política MV3). Use o ZIP + <i>"Carregar sem compactação"</i> no modo desenvolvedor.</li>
+        </ul>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px" class="contrib-grid">
@@ -4943,13 +4951,14 @@ marines!</textarea>
         <!-- Chromium -->
         <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
           <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Chromium (Chrome · Edge · Brave · Vivaldi)</div>
-          <a id="ext-zip-chromium" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/archive/refs/heads/main/extension.zip" style="display:block;text-align:center;background:#04141a;border:2px solid #5b9bd6;color:#5b9bd6;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (CHROMIUM)</a>
+          <a id="ext-zip-chromium" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-chromium.zip" style="display:block;text-align:center;background:#04141a;border:2px solid #5b9bd6;color:#5b9bd6;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (CHROMIUM)</a>
           <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Contém: <span style="color:#f8f8f2">manifest.json</span> (MV3) + snapshot offline + ícones + launcher.</div>
           <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
-            <li>Baixe e <b>extraia</b> o ZIP (uma pasta <span style="color:#8be9fd">extension</span> aparece)</li>
+            <li>Baixe o ZIP acima</li>
+            <li><b>Extraia</b> (uma pasta <span style="color:#8be9fd">extension</span> aparece)</li>
             <li>Abra <span style="color:#8be9fd;font-family:monospace">chrome://extensions</span> (ou <span style="font-family:monospace">edge://extensions</span>)</li>
-            <li>Ative a chave <b>“Modo do desenvolvedor”</b> (canto superior direito)</li>
-            <li>Clique em <b>“Carregar sem compactação”</b> e selecione a pasta <span style="color:#8be9fd">extension</span></li>
+            <li>Ative <b>“Modo do desenvolvedor”</b> (canto superior direito)</li>
+            <li>Clique <b>“Carregar sem compactação”</b> → selecione a pasta <span style="color:#8be9fd">extension</span></li>
             <li>Pronto: o ícone 🧩 aparece na barra — clique para abrir o launcher</li>
           </ol>
           <div style="margin-top:12px;padding:8px;background:#070910;border-left:3px solid #5b9bd6;font-size:.68rem;color:#6272a4">
@@ -4961,17 +4970,16 @@ marines!</textarea>
         <!-- Firefox -->
         <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
           <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Firefox</div>
-          <a id="ext-zip-firefox" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/archive/refs/heads/main/extension.zip" style="display:block;text-align:center;background:#14041a;border:2px solid #ff9f68;color:#ff9f68;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (FIREFOX)</a>
-          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Contém: <span style="color:#f8f8f2">manifest.firefox.json</span> (MV2) — mesmo ZIP, manifesto específico.</div>
+          <a id="ext-xpi-firefox" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-firefox.xpi" style="display:block;text-align:center;background:#14041a;border:2px solid #ff9f68;color:#ff9f68;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR .XPI — INSTALAÇÃO DIRETA (FIREFOX)</a>
+          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Arquivo <span style="color:#f8f8f2">.xpi</span> assinado (auto-assinado) — clique para instalar direto no Firefox.</div>
           <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
-            <li>Baixe e <b>extraia</b> o ZIP</li>
-            <li>Abra <span style="color:#8be9fd;font-family:monospace">about:debugging#/runtime/this-firefox</span></li>
-            <li>Clique em <b>“Carregar complemento temporário…”</b></li>
-            <li>Selecione o arquivo <span style="color:#8be9fd">extension/manifest.firefox.json</span> (não a pasta)</li>
-            <li>A extensão carrega até fechar o Firefox — recarregue em cada sessão</li>
+            <li>Baixe o <b>.xpi</b> acima</li>
+            <li>Firefox abrirá: <b>"Deseja instalar esta extensão?"</b> → <b>Adicionar</b></li>
+            <li>Pronto: ícone 🧩 na barra → atalho <b>Ctrl+K / Alt+K</b></li>
           </ol>
           <div style="margin-top:12px;padding:8px;background:#070910;border-left:3px solid #ff9f68;font-size:.68rem;color:#6272a4">
-            O Firefox não permite extensão não-assinada de forma permanente no canal estável — por isso o modo <b>temporário</b> (via about:debugging), ideal para uso local.
+            <b>Não-assinada</b> — funciona no Firefox Stable. Para uso permanente, não remova a extensão.<br>
+            <i>Alternativa dev:</i> <code>web-ext run --source-dir extension</code> com <code>manifest.firefox.json</code>.
           </div>
         </div>
       </div>
