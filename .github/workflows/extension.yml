@@ -83,7 +83,7 @@ jobs:
         working-directory: extension
         run: |
           # Extrair o ZIP do chromium (contém manifest.json, src/, app/, icons/)
-          Expand-Archive -Path ..\artifacts\almayerwiki-chromium.zip -DestinationPath stage -Force
+          Expand-Archive -Path artifacts\almayerwiki-chromium.zip -DestinationPath stage -Force
           ls -la stage/
 
       - name: Compile NSIS installer
@@ -113,6 +113,12 @@ jobs:
         with:
           name: extension-build-windows
           path: artifacts-windows
+
+      - name: Debug VERSION
+        run: |
+          echo "VERSION from build: '${{ needs.build.outputs.VERSION }}'"
+          ls -la artifacts/
+          ls -la artifacts-windows/
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
