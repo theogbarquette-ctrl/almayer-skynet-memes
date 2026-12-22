@@ -89,11 +89,11 @@ jobs:
       - name: Install NSIS
         run: |
           choco install nsis -y
-          # Adiciona o NSIS ao PATH da sessão atual
+          # Adiciona o NSIS ao PATH persistente para steps seguintes
           $nsisPath = "C:\Program Files (x86)\NSIS"
-          if (Test-Path $nsisPath) { $env:PATH += ";$nsisPath" }
+          if (Test-Path $nsisPath) { echo "$nsisPath" >> $env:GITHUB_PATH }
           $nsisPath64 = "C:\Program Files\NSIS"
-          if (Test-Path $nsisPath64) { $env:PATH += ";$nsisPath64" }
+          if (Test-Path $nsisPath64) { echo "$nsisPath64" >> $env:GITHUB_PATH }
 
       - name: Download Linux artifacts (chromium zip + xpi + VERSION)
         uses: actions/download-artifact@v4
