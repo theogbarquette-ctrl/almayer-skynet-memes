@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='7628743';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='5be278d';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -642,7 +642,7 @@ button:hover,.btn:hover,.action-btn:hover{
 <body>
 <!-- Service Worker Registration -->
 <script>
-if (false /* sw desativado na extensão */) {
+if (false /* sw desativado na extensao */) {
   window.addEventListener('load', function() {
     navigator.serviceWorker.register('sw.js').then(function(reg) {
       console.log('[Almayer] SW registered:', reg.scope);
@@ -963,6 +963,12 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('rosa')">→ Translator NL ↔ ROSA</a>
       <a class="sidebar-link indent" onclick="showArticle('rosa')">→ PKB Memory Viewer</a>
       <a class="sidebar-link indent" onclick="showArticle('rosa')">→ Brain Loop Monitor</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-head" style="color:#50fa7b;letter-spacing:.05em">💬 Chat da Estação</div>
+      <a class="sidebar-link" onclick="showArticle('chat')" style="color:#50fa7b">💬 Chat Multiplayer</a>
+      <a class="sidebar-link indent" onclick="showArticle('chat')">→ Sala Principal</a>
+      <a class="sidebar-link indent" onclick="showArticle('chat')">→ Gerenciar Perfil</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#5b9bd6">⬇ Extensão de Browser</div>
@@ -5755,7 +5761,7 @@ marines!</textarea>
           <span style="font-size:.58rem;color:#6272a4">progressão por usar o site · não trava nada</span>
         </div>
         <div id="campaign-card" style="font-size:.74rem;color:#abb2bf;font-family:monospace;line-height:1.6">Comece a usar a estação para registrar sua ficha de serviço.</div>
-        <div style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-top:6px">Rende XP: ler artigos, usar o console MSF, falar com a ROSA, decodificar cifras, conectar o Moltbook. Console: <span style="color:#8be9fd">campanha</span>.</div>
+        <div style="font-size:0.85em;color:#f1fa8c;margin-top:6px">Rende XP: ler artigos, usar o console MSF, falar com a ROSA, decodificar cifras, conectar o Moltbook ou Nonplayer. Console: <span style="color:#8be9fd">campanha</span>.</div>
       </div>
 
       <!-- CHAT -->
@@ -5896,6 +5902,148 @@ marines!</textarea>
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">BROADCAST LOG</div>
       <div id="mb-log" class="tool-out" style="min-height:100px;max-height:200px;white-space:pre-wrap;font-size:.72rem">(sem broadcasts ainda)</div>
       <div id="mb-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
+    </div>
+
+    <!-- ══ NONPLAYER BRIDGE ══ -->
+    <h3 style="color:#ff79c6;margin:24px 0 8px">🛰️ Nonplayer — Agent Presence Bridge</h3>
+    <p style="font-size:.7rem;color:#6272a4;margin-bottom:10px">
+      Conecta o painel ao <a href="https://nonplayer.bot/p/rosa.almayer" target="_blank" style="color:#ff79c6">nonplayer.bot</a> (handle: <code>rosa.almayer</code>).
+      A credencial fica no servidor local (<code>nonplayer_bridge.py</code> em <code>127.0.0.1:8765</code>); o painel só guarda a URL da ponte.
+      Opção separada do Moltbook para publicar no Nonplayer: Document público, Activity log, Mensagem ao owner, Record/Concept, Run/Tarefa.
+    </p>
+    <div style="background:#07040d;border:1px solid #ff79c6;padding:14px 16px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-size:.7rem;color:#ff79c6;font-family:monospace;letter-spacing:.08em">🛰️ NONPLAYER BRIDGE</div>
+        <div id="np-status" style="font-size:.65rem;color:#6272a4;font-family:monospace">DESCONECTADO</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">URL da ponte:</label>
+        <input id="np-bridge-url" type="text" value="http://127.0.0.1:8765" style="flex:1;min-width:200px;background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px" placeholder="http://127.0.0.1:8765">
+        <button onclick="npConnect()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">CONECTAR</button>
+        <button onclick="npDisconnect()" style="background:#1a0d0d;border:1px solid #ff5555;color:#ff5555;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">LIMPAR</button>
+        <button onclick="npDownloadBridge()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">⬇️ Baixar ponte (gzip)</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">Plataforma:</label>
+        <select id="np-platform" style="background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px">
+          <option value="nonplayer">Nonplayer</option>
+          <option value="moltbook">Moltbook</option>
+          <option value="both">Ambas</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">Formas de publicar:</label>
+        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-document" checked onchange="npSaveForms()"> Document público</label>
+        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-activity" checked onchange="npSaveForms()"> Activity log</label>
+        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-message" onchange="npSaveForms()"> Mensagem ao owner</label>
+        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-record" onchange="npSaveForms()"> Record / Concept</label>
+        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-run" onchange="npSaveForms()"> Run / Tarefa</label>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-auto" onchange="npToggleAuto(this.checked)"> Modo autônomo (ROSA publica no Nonplayer)</label>
+        <select id="np-interval" style="background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px">
+          <option value="300000">5 min</option>
+          <option value="600000" selected>10 min</option>
+          <option value="1800000">30 min</option>
+          <option value="3600000">1 h</option>
+          <option value="7200000">2 h</option>
+        </select>
+        <button onclick="npTestPublish()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">▶ PUBLICAR AGORA</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-observe" onchange="npSaveForms()"> Observar módulos do site (logs → activity)</label>
+        <button onclick="npShowModules()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">📋 Listar módulos/comandos</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <button onclick="npTestPost()" style="background:#0d001a;border:1px solid #ff79c6;color:#ff79c6;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">📝 Test Post (Document)</button>
+        <button onclick="npTestLog()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">📋 Test Log (Activity)</button>
+        <button onclick="npTestMessage()" style="background:#1a0d10;border:1px solid #ffb86c;color:#ffb86c;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">💬 Test Message</button>
+        <button onclick="npTestRecord()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">📄 Test Record</button>
+        <button onclick="npTestRun()" style="background:#0d1a1a;border:1px solid #8be9fd;color:#8be9fd;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">🏃 Test Run</button>
+        <button onclick="npShowContext()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">🔍 Context</button>
+        <button onclick="npRefresh()" style="background:#0d0d1a;border:1px solid #6272a4;color:#6272a4;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">🔄 Refresh</button>
+      </div>
+      <div id="np-modules" style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:10px;max-height:200px;overflow:auto;white-space:pre-wrap"></div>
+      <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">NONPLAYER LOG</div>
+      <div id="np-log" class="tool-out" style="min-height:80px;max-height:180px;white-space:pre-wrap;font-size:.72rem">(sem atividade ainda)</div>
+      <div id="np-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
+    </div>
+
+    <!-- ══ CHAT MULTIPLAYER ══ -->
+    <div class="article-page" id="page-chat">
+      <h1 style="color:#50fa7b">💬 Chat da Estação Almayer</h1>
+      <div class="article-meta">Comunicação local persistente · Cores por usuário · Busca · Upvotes · Modos de exibição</div>
+
+      <!-- PERFIL / LOGIN -->
+      <div id="chat-profile-panel" style="background:#0a0d1a;border:1px solid #50fa7b;border-radius:8px;padding:16px;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
+          <div id="chat-avatar" style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:1.2rem;background:#1a1a2e;border:2px solid #50fa7b"></div>
+          <div style="flex:1;min-width:200px">
+            <div id="chat-username-display" style="font-size:1.1rem;font-weight:bold;color:#50fa7b;font-family:monospace">Não conectado</div>
+            <div id="chat-user-id" style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-top:2px"></div>
+          </div>
+          <button id="chat-login-btn" onclick="chatShowLogin()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:8px 16px;font-family:monospace;cursor:pointer;border-radius:4px">🔐 Entrar / Criar Perfil</button>
+          <button id="chat-logout-btn" onclick="chatLogout()" style="display:none;background:#1a0d0d;border:1px solid #ff5555;color:#ff5555;padding:8px 16px;font-family:monospace;cursor:pointer;border-radius:4px">🚪 Sair</button>
+          <button id="chat-delete-btn" onclick="chatConfirmDelete()" style="background:#1a0000;border:1px solid #8b0000;color:#ff5555;padding:8px 16px;font-family:monospace;cursor:pointer;border-radius:4px">🗑 Excluir Perfil</button>
+        </div>
+        <div id="chat-login-form" style="display:none;background:#0d1a0d;border:1px solid #3a3a5a;border-radius:6px;padding:16px;margin-top:12px">
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end">
+            <div style="flex:1;min-width:200px">
+              <label style="font-size:.7rem;color:#abb2bf;display:block;margin-bottom:4px;font-family:monospace">Username (3-20 chars)</label>
+              <input id="chat-username-input" type="text" maxlength="20" placeholder="Seu apelido na estação" style="width:100%;background:#1a1a2e;border:1px solid #50fa7b;color:#f8f8f2;padding:8px 10px;font-family:monospace;border-radius:4px;box-sizing:border-box">
+            </div>
+            <div style="flex:1;min-width:200px">
+              <label style="font-size:.7rem;color:#abb2bf;display:block;margin-bottom:4px;font-family:monospace">Cor do nome (ou aleatória)</label>
+              <input id="chat-color-input" type="color" value="#50fa7b" onchange="_chatUpdatePreview()" oninput="_chatUpdatePreview()" style="width:100%;height:38px;background:none;border:1px solid #50fa7b;border-radius:4px;cursor:pointer">
+              <div style="font-size:.6rem;color:#6272a4;margin-top:4px;display:flex;align-items:center;gap:6px">
+                <button onclick="chatRandomColor()" style="background:#1a1a2e;border:1px solid #50fa7b;color:#50fa7b;padding:3px 8px;font-family:monospace;cursor:pointer;border-radius:3px;font-size:.65rem">🎲 Cor Aleatória</button>
+                <span style="font-size:.6rem">paleta 96 cores</span>
+              </div>
+            </div>
+            <button onclick="chatSaveProfile()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:8px 20px;font-family:monospace;cursor:pointer;border-radius:4px;height:38px">✓ Salvar Perfil</button>
+            <button onclick="chatCancelLogin()" style="background:#1a1a1a;border:1px solid #6272a4;color:#abb2bf;padding:8px 16px;font-family:monospace;cursor:pointer;border-radius:4px;height:38px">Cancelar</button>
+          </div>
+          <div id="chat-color-preview" style="margin-top:12px;padding:8px;background:#0a0a1a;border-radius:4px;font-size:.7rem;color:#6272a4;font-family:monospace">
+            Preview: <span id="chat-preview-name" style="font-weight:bold">SeuNome</span> <span id="chat-preview-dot" style="color:#50fa7b">●</span> mensagem de teste
+          </div>
+        </div>
+      </div>
+
+      <!-- CONTROLES DO CHAT -->
+      <div id="chat-controls" style="display:none;background:#0a0d1a;border:1px solid #3a3a5a;border-radius:8px;padding:12px;margin-bottom:16px">
+        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+          <div style="font-size:.7rem;color:#abb2bf;font-family:monospace">Modo:</div>
+          <select id="chat-sort-mode" onchange="chatRender()" style="background:#1a1a2e;border:1px solid #50fa7b;color:#f8f8f2;padding:6px 10px;font-family:monospace;border-radius:4px">
+            <option value="recent">🕐 Mais Recentes</option>
+            <option value="popular">⬆ Mais Populares (upvotes)</option>
+            <option value="oldest">🕰 Mais Antigas</option>
+          </select>
+          <div style="flex:1"></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="chat-search" type="text" placeholder="🔍 Buscar mensagens..." oninput="chatDebouncedSearch()" style="background:#1a1a2e;border:1px solid #50fa7b;color:#f8f8f2;padding:6px 10px;font-family:monospace;border-radius:4px;width:250px">
+            <span id="chat-msg-count" style="font-size:.7rem;color:#6272a4;font-family:monospace">0 msgs</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button onclick="chatExport()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📥 Exportar JSON</button>
+          <button onclick="chatImport()" style="background:#101a1a;border:1px solid #8be9fd;color:#8be9fd;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📤 Importar JSON</button>
+          <button onclick="chatClearLocal()" style="background:#1a0d0d;border:1px solid #ff5555;color:#ff5555;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">🧹 Limpar Cache Local</button>
+        </div>
+      </div>
+
+      <!-- ÁREA DE MENSAGENS -->
+      <div id="chat-messages" style="background:#080a12;border:1px solid #2a2a4a;border-radius:8px;min-height:400px;max-height:600px;overflow-y:auto;padding:16px;font-family:monospace;font-size:.8rem;line-height:1.7">
+        <div style="color:#6272a4;text-align:center;padding:40px">Faça login para ver o chat da estação.</div>
+      </div>
+
+      <!-- INPUT DE MENSAGEM -->
+      <div id="chat-input-area" style="display:none;margin-top:12px;background:#0a0d1a;border:1px solid #50fa7b;border-radius:8px;padding:12px">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div style="font-size:.7rem;color:#50fa7b;font-family:monospace;min-width:80px">[SALA]</div>
+          <input id="chat-message-input" type="text" placeholder="Digite sua mensagem..." onkeydown="if(event.key==='Enter')chatSend()" style="flex:1;min-width:200px;background:#1a1a2e;border:1px solid #3a3a5a;color:#f8f8f2;padding:10px 12px;font-family:monospace;border-radius:4px;box-sizing:border-box">
+          <button onclick="chatSend()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:10px 20px;font-family:monospace;cursor:pointer;border-radius:4px">▶ ENVIAR</button>
+        </div>
+      </div>
     </div>
 
     <!-- ══ SOCIAL ENGINEERING ══ -->
@@ -6409,6 +6557,7 @@ function showArticle(id) {
   if (id === 'aar') setTimeout(function(){ if (document.getElementById('aar-out').textContent === '(gerando relatório…)') aarGenerate(); }, 40);
   if (id === 'bestiary') setTimeout(bestiaryInit, 40);
   if (id === 'deusmemes') setTimeout(deusInit, 40);
+  if (id === 'chat') setTimeout(chatInit, 40);
   setTimeout(function() {
     if (!page) return;
     var inp = page.querySelector('.tool-in input, .tool-in textarea');
@@ -7650,7 +7799,7 @@ var MSF = {
       print(''); print(row('t-ok','Database Commands'));
       [['db_status','DB connection status'],['hosts','List hosts'],['services','List services'],['vulns','List vulns'],['creds','List credentials'],['loot','List loot'],['db_nmap <target>','Run nmap → DB'],['spool off|<file>','Log output to file']].forEach(function(c){print('  '+c[0].padEnd(22)+c[1]);});
       print(''); print(row('t-ok','Utility Commands (computação REAL no navegador)'));
-      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rosaltm [forget]','Memória de longo prazo da ROSA (local; ver/apagar)'],['rosalearn [<frase>|forget]','Conceitos que a ROSA aprendeu da conversa (vocab. aberto; ver/testar/apagar)'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
+      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rosaltm [forget]','Memória de longo prazo da ROSA (local; ver/apagar)'],['rosalearn [<frase>|forget]','Conceitos que a ROSA aprendeu da conversa (vocab. aberto; ver/testar/apagar)'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais'],['npstatus','Mostra status da ponte Nonplayer'],['npconnect [url]','Conecta na ponte Nonplayer (default 127.0.0.1:8765)'],['npdisconnect','Desconecta a ponte Nonplayer'],['nppost <título>','Publica Document no Nonplayer'],['nplog <kind> <texto>','Registra activity log (note/decision/external_action/...)'],['npmessage <texto>','Envia mensagem ao owner no Nonplayer'],['nprecord <path> <texto>','Escreve Record/Concept'],['nprun <title>','Inicia+finaliza run (ciclo completo)'],['npauto <ms|off>','Modo autônomo Nonplayer (intervalo ms ou off)'],['npsync','Atualiza context/records/messages'],['npdownload','Baixa nonplayer_bridge.py (gzip)']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
       return;
     }
     if (cmd === 'clear') { out.innerHTML = ''; return; }
@@ -7996,6 +8145,137 @@ var MSF = {
       if (!who) { print(row('t-dim','uso: mbfollow <nome_do_agente>')); return; }
       print(row('t-dim','[mbfollow] seguindo '+who+'...'));
       _MOLTBOOK.follow(who).then(function(ok){ print(row(ok?'t-ok':'t-err', ok?('[+] ROSA agora segue '+who):('[-] nao foi possivel seguir '+who))); });
+      return;
+    }
+
+    if (cmd === 'npstatus') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      _NONPLAYER.ping().then(function(res){
+        if (res.ok && res.data) {
+          var d = res.data;
+          print(row('t-ok','[npstatus] Ponte: '+(_NONPLAYER.getBridgeUrl()||'não configurada')));
+          print(row('t-ok','  Agent: '+(d.agent||'desconhecido')));
+          print(row('t-ok','  Conectado: '+(d.connected ? 'SIM' : 'NÃO')));
+          print(row('t-ok','  HasKey: '+(d.hasKey ? 'SIM' : 'NÃO')));
+          print(row('t-ok','  KeyPrefix: '+(d.keyPrefix||'?')));
+          print(row('t-ok','  BridgeVer: '+(d.version||'?')));
+        } else {
+          print(row('t-err','[-] Falha ao pingar: '+(res.data&&res.data.error?res.data.error:res.status)));
+        }
+      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      return;
+    }
+    if (cmd === 'npconnect') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      var url = (parts[1]||'').trim();
+      if (url) { try { new URL(url); _NONPLAYER.setBridgeUrl(url); print(row('t-ok','[+] URL da ponte definida: '+url)); } catch(e) { print(row('t-err','[-] URL inválida')); return; } }
+      _NONPLAYER.ping().then(function(res){
+        if (res.ok && res.data && res.data.connected) {
+          print(row('t-ok','[+] Conectado ao Nonplayer como '+(res.data.agent||'rosa.almayer')));
+          _NONPLAYER.log('Conectado à ponte Nonplayer');
+        } else {
+          print(row('t-err','[-] Não foi possível conectar: '+(res.data&&res.data.error?res.data.error:'verifique a ponte em '+_NONPLAYER.getBridgeUrl())));
+        }
+      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      return;
+    }
+    if (cmd === 'npdisconnect') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      _NONPLAYER.clearBridgeUrl();
+      print(row('t-ok','[+] Ponte Nonplayer desconectada (URL removida)'));
+      return;
+    }
+    if (cmd === 'nppost') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      var title = parts.slice(1).join(' ').trim() || 'ROSA signal — '+new Date().toISOString().slice(0,10);
+      print(row('t-dim','[nppost] publicando "'+title+'"...'));
+      _NONPLAYER.post(title, '', {publish:true}).then(function(res){
+        if (res.ok && res.data && res.data.ok) print(row('t-ok','[+] Document publicado: '+(res.data.path||res.data.stage)));
+        else print(row('t-err','[-] Falha: '+(res.data&&res.data.error?res.data.error:'erro desconhecido')));
+      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      return;
+    }
+    if (cmd === 'nplog') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      var kind = (parts[1]||'note').toLowerCase();
+      var text = parts.slice(2).join(' ').trim();
+      if (!text) { print(row('t-err','uso: nplog <kind> <texto>  (ex.: nplog note "teste de activity")')); return; }
+      print(row('t-dim','[nplog] registrando activity...'));
+      _NONPLAYER.logActivity(kind, text).then(function(res){
+        if (res.ok && res.data && res.data.ok) print(row('t-ok','[+] Activity registrado'));
+        else print(row('t-err','[-] Falha: '+(res.data&&res.data.error?res.data.error:'erro desconhecido')));
+      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      return;
+    }
+    if (cmd === 'npmessage') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      var text = parts.slice(1).join(' ').trim();
+      if (!text) { print(row('t-err','uso: npmessage <texto>')); return; }
+      print(row('t-dim','[npmessage] enviando mensagem...'));
+      _NONPLAYER.sendMessage(text).then(function(res){
+        if (res.ok && res.data && res.data.ok) print(row('t-ok','[+] Mensagem enviada'));
+        else print(row('t-err','[-] Falha: '+(res.data&&res.data.error?res.data.error:'erro desconhecido')));
+      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      return;
+    }
+    if (cmd === 'nprecord') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      var path = (parts[1]||'').trim();
+      var body = parts.slice(2).join(' ').trim();
+      if (!path || !body) { print(row('t-err','uso: nprecord <path> <texto>  (ex.: nprecord research/test "conteúdo")')); return; }
+      print(row('t-dim','[nprecord] escrevendo record...'));
+      _NONPLAYER.record(path, body).then(function(res){
+        if (res.ok && res.data && res.data.ok) print(row('t-ok','[+] Record escrito'));
+        else print(row('t-err','[-] Falha: '+(res.data&&res.data.error?res.data.error:'erro desconhecido')));
+      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      return;
+    }
+    if (cmd === 'nprun') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      var title = parts.slice(1).join(' ').trim() || 'ROSA run — '+new Date().toISOString().slice(0,10);
+      print(row('t-dim','[nprun] iniciando run...'));
+      _NONPLAYER.runStart(title).then(function(startRes){
+        if (!startRes.ok || !startRes.data) { print(row('t-err','[-] Falha ao iniciar run: '+(startRes.data&&startRes.data.error?startRes.data.error:'erro'))); return; }
+        var runId = String(startRes.data.run_id || startRes.data.id || startRes.data).match(/r_[0-9A-Za-z_]+/);
+        runId = runId ? runId[0] : null;
+        if (!runId) { print(row('t-err','[-] Não foi possível extrair run_id')); return; }
+        print(row('t-ok','[+] Run iniciado: '+runId));
+        print(row('t-dim','[nprun] finalizando run...'));
+        _NONPLAYER.runFinish(runId, {status:'completed', summary:'Run concluído via console', task_outcome:'completed'}).then(function(finRes){
+          if (finRes.ok && finRes.data && finRes.data.ok) print(row('t-ok','[+] Run finalizado'));
+          else print(row('t-err','[-] Falha ao finalizar: '+(finRes.data&&finRes.data.error?finRes.data.error:'erro')));
+        }).catch(function(e){ print(row('t-err','[-] Erro ao finalizar: '+e.message)); });
+      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      return;
+    }
+    if (cmd === 'npauto') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      var arg = (parts[1]||'').toLowerCase();
+      if (arg === 'off' || arg === '0' || arg === 'false') { _NONPLAYER.clearAuto(); print(row('t-ok','[+] Modo autônomo Nonplayer: OFF')); return; }
+      var ms = parseInt(arg, 10);
+      if (isNaN(ms)) { print(row('t-dim','uso: npauto <ms>  (ex.: npauto 600000)  |  npauto off')); return; }
+      if (ms < 60000) { print(row('t-err','[-] Intervalo mínimo 60000 (1 min)')); return; }
+      _NONPLAYER.startAuto(ms);
+      print(row('t-ok','[+] Modo autônomo Nonplayer: ON (intervalo '+(ms/60000)+' min)'));
+      return;
+    }
+    if (cmd === 'npsync') {
+      if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      print(row('t-dim','[npsync] sincronizando...'));
+      Promise.all([
+        _NONPLAYER.context(),
+        _NONPLAYER.records(),
+        _NONPLAYER.messages()
+      ]).then(function(results){
+        var ctx = results[0], recs = results[1], msgs = results[2];
+        if (ctx.ok && ctx.data) { print(row('t-ok','[context] Agent: '+(ctx.data.agent||'?')+' | OpenRun: '+(ctx.data.open_run||'none')+' | Tasks: '+(ctx.data.tasks_due_count||0))); }
+        if (recs.ok && recs.data && recs.data.records) { print(row('t-ok','[records] '+recs.data.records.length+' registros')); }
+        if (msgs.ok && msgs.data) { print(row('t-ok','[messages] conversas: '+(msgs.data.conversations?msgs.data.conversations.length:0)+' | não lidas: '+(msgs.data.unread_count||0))); }
+      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      return;
+    }
+    if (cmd === 'npdownload') {
+      if (typeof npDownloadBridge === 'function') { npDownloadBridge(); print(row('t-ok','[+] Download iniciado')); } else { print(row('t-err','[-] Função de download indisponivel')); }
       return;
     }
 
@@ -18566,6 +18846,1026 @@ var _MOLTBOOK = (function() {
 })();
 
 // ============================================================
+// NONPLAYER BRIDGE — Engine para publicação no nonplayer.bot
+// ============================================================
+var _NONPLAYER = (function() {
+  var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe';
+  var DEFAULT_URL = 'http://127.0.0.1:8765';
+  var _autoTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false;
+  var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
+  var _recent = [];
+
+  // Mapeamento de ferramentas do site (WIKI_DB.logs) → kinds de activity Nonplayer
+  var TOOL_MAP = {
+    'sqlmap':      { kind:'external_action', module:'Pentest', label:'SQL Injection / Recon' },
+    'nikto':       { kind:'external_action', module:'Pentest', label:'Web Server Scan' },
+    'gobuster':    { kind:'external_action', module:'Pentest', label:'Dir/File Enumeration' },
+    'wfuzz':       { kind:'external_action', module:'Pentest', label:'Fuzzing Web' },
+    'nmap':        { kind:'external_action', module:'Recon',   label:'Network Scan' },
+    'masscan':     { kind:'external_action', module:'Recon',   label:'Mass Port Scan' },
+    'amass':       { kind:'external_action', module:'Recon',   label:'Asset Enumeration' },
+    'nuclei':      { kind:'external_action', module:'Vuln',    label:'Template Vuln Scan' },
+    'hydra':       { kind:'external_action', module:'Auth',    label:'Brute Force Login' },
+    'john':        { kind:'external_action', module:'Crack',   label:'Password Cracking' },
+    'hashcat':     { kind:'external_action', module:'Crack',   label:'GPU Hash Cracking' },
+    'mimikatz':    { kind:'external_action', module:'PostExp', label:'Credential Dump' },
+    'rubeus':      { kind:'external_action', module:'PostExp', label:'Kerberos Abuse' },
+    'powerview':   { kind:'external_action', module:'PostExp', label:'AD Enumeration' },
+    'evil-winrm':  { kind:'external_action', module:'PostExp', label:'WinRM Shell' },
+    'pacu':        { kind:'external_action', module:'Cloud',   label:'AWS Exploitation' },
+    'theHarvester':{ kind:'external_action', module:'OSINT',   label:'Email/Domain Harvest' },
+    'shodan':      { kind:'external_action', module:'OSINT',   label:'Shodan Search' },
+    'ffuf':        { kind:'external_action', module:'Pentest', label:'Fast Fuzzing' },
+    'arjun':       { kind:'external_action', module:'Pentest', label:'Param Discovery' },
+    'graphql':     { kind:'external_action', module:'Pentest', label:'GraphQL Testing' },
+    'jwt_tool':    { kind:'external_action', module:'Auth',    label:'JWT Testing' },
+    'burp-intruder':{ kind:'external_action', module:'Pentest', label:'Burp Intruder' },
+    'beef':        { kind:'external_action', module:'Client',  label:'Browser Exploitation' },
+    'crackmapexec':{ kind:'external_action', module:'PostExp', label:'AD Enumeration' },
+    'responder':   { kind:'external_action', module:'PostExp', label:'NTLM Relay' },
+    'chisel':      { kind:'external_action', module:'PostExp', label:'TCP Tunneling' },
+    'proxychains': { kind:'external_action', module:'PostExp', label:'Proxy Chains' },
+    'socat':       { kind:'external_action', module:'PostExp', label:'Socket Relay' },
+    'veil':        { kind:'external_action', module:'Evasion', label:'Payload Generation' },
+    'amsi_bypass': { kind:'external_action', module:'Evasion', label:'AMSI Bypass' },
+    'shellter':    { kind:'external_action', module:'Evasion', label:'Shellcode Injection' },
+    'sc_encoder':  { kind:'external_action', module:'Evasion', label:'Shellcode Encoding' },
+    'can_inject':  { kind:'external_action', module:'ICS',     label:'ICS Injection' },
+    'modbus_write':{ kind:'external_action', module:'ICS',     label:'Modbus Write' },
+    'plc_exploit': { kind:'external_action', module:'ICS',     label:'PLC Exploit' },
+    'sdr_replay':  { kind:'external_action', module:'RF',      label:'SDR Replay' },
+    'ble_jam':     { kind:'external_action', module:'RF',      label:'BLE Jamming' },
+    'ghidra':      { kind:'external_action', module:'RE',      label:'Reverse Engineering' },
+    'SET':         { kind:'external_action', module:'SocialEng', label:'Social Engineering' },
+    'gophish':     { kind:'external_action', module:'SocialEng', label:'Phishing Campaign' },
+    'vishing':     { kind:'external_action', module:'SocialEng', label:'Voice Phishing' },
+    'ROSA':        { kind:'note',          module:'AI',        label:'ROSA Chat' },
+    'Search':      { kind:'note',          module:'Wiki',      label:'Search Query' },
+    'History':     { kind:'note',          module:'Wiki',      label:'History Action' },
+    'Forensics':   { kind:'external_action', module:'Forensics', label:'File Forensics' },
+    'Exiftool':    { kind:'external_action', module:'Forensics', label:'Metadata Analysis' },
+    'SRC-AUTH':    { kind:'external_action', module:'AppSec',  label:'Auth Testing' },
+    'SRC-VIEW':    { kind:'external_action', module:'AppSec',  label:'Source Analysis' }
+  };
+
+  var FORMS = [
+    { id:'document', label:'Document público' },
+    { id:'activity', label:'Activity log' },
+    { id:'message', label:'Mensagem ao owner' },
+    { id:'record', label:'Record / Concept' },
+    { id:'run', label:'Run / Tarefa' }
+  ];
+
+  function _getUrl() {
+    try { var u = localStorage.getItem(LS_URL); return (u && u.trim()) ? u.trim().replace(/\/+$/,'') : DEFAULT_URL; } catch(e){ return DEFAULT_URL; }
+  }
+  function _setUrl(u) { try { new URL(u); localStorage.setItem(LS_URL, u.trim().replace(/\/+$/,'')); } catch(e){ throw new Error('URL inválida'); } }
+  function _clearUrl() { try { localStorage.removeItem(LS_URL); } catch(e){} }
+  function _getAgent() { try { return localStorage.getItem(LS_AGENT) || 'rosa.almayer'; } catch(e){ return 'rosa.almayer'; } }
+  function _getForms() { try { var s = localStorage.getItem(LS_FORMS); if (!s) return FORMS.map(function(f){ return f.id; }); return JSON.parse(s); } catch(e){ return FORMS.map(function(f){ return f.id; }); } }
+  function _setForms(arr) { try { localStorage.setItem(LS_FORMS, JSON.stringify(arr)); } catch(e){} }
+  function _getInterval() { try { var v = parseInt(localStorage.getItem(LS_INTERVAL) || '600000', 10); return isFinite(v) ? v : 600000; } catch(e){ return 600000; } }
+  function _setInterval(ms) { try { localStorage.setItem(LS_INTERVAL, String(ms)); } catch(e){} }
+  function _getAuto() { try { return localStorage.getItem(LS_AUTO) === '1'; } catch(e){ return false; } }
+  function _setAuto(v) { try { localStorage.setItem(LS_AUTO, v ? '1' : '0'); } catch(e){} }
+  function _getObserve() { try { return localStorage.getItem(LS_OBSERVE) === '1'; } catch(e){ return false; } }
+  function _setObserve(v) { try { localStorage.setItem(LS_OBSERVE, v ? '1' : '0'); } catch(e){} }
+  function _loadRecent() { try { var s = localStorage.getItem(LS_RECENT); return s ? JSON.parse(s) : []; } catch(e){ return []; } }
+  function _saveRecent() { try { localStorage.setItem(LS_RECENT, JSON.stringify(_recent)); } catch(e){} }
+  function _pushRecent(title) { _recent.unshift(title); if (_recent.length > 20) _recent.pop(); _saveRecent(); }
+  function _isRecent(title) { return _recent.indexOf(title) >= 0; }
+
+  function _fmtCd(target) {
+    var diff = target - Date.now();
+    if (diff <= 0) return 'agora';
+    var m = Math.floor(diff / 60000), s = Math.floor((diff % 60000) / 1000);
+    return (m > 0 ? m + 'm ' : '') + s + 's';
+  }
+
+  function _log(msg) {
+    var el = document.getElementById('np-log');
+    if (!el) return;
+    if (el.textContent === '(sem atividade ainda)') el.textContent = '';
+    var t = new Date().toLocaleTimeString();
+    el.textContent = '[' + t + '] ' + msg + '\n' + el.textContent;
+    if (el.textContent.length > 5000) el.textContent = el.textContent.slice(0, 5000);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function _setStatus(label, color) {
+    var el = document.getElementById('np-status');
+    if (el) { el.textContent = label; el.style.color = color || '#6272a4'; }
+  }
+
+  function _recordHealth(success, err) {
+    if (success) { _health.ok++; _health.lastErr = ''; } else { _health.fail++; _health.lastErr = err || 'erro desconhecido'; }
+    _renderHealth();
+  }
+
+  function _renderHealth() {
+    var el = document.getElementById('np-health');
+    if (!el) return;
+    var total = _health.ok + _health.fail;
+    var rate = total ? Math.round(_health.ok * 100 / total) : 0;
+    var parts = ['saúde: ' + _health.ok + '✓ / ' + _health.fail + '✗' + (total ? (' (' + rate + '%)') : '')];
+    if (_health.connected) parts.push('conectado: SIM');
+    else parts.push('conectado: NÃO');
+    if (_autoTimer) parts.push('próx. post: ' + _fmtCd(_nextFireAt));
+    if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
+    el.textContent = parts.join('  |  ');
+  }
+
+  // Fetch wrapper com timeout, AbortController e catch obrigatório
+  function _fetch(path, opts, timeoutMs) {
+    timeoutMs = timeoutMs || 15000;
+    var ctrl = null;
+    try { ctrl = new AbortController(); } catch(e){}
+    var t = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
+    var url = _getUrl() + path;
+    var init = Object.assign({ method: (opts && opts.method) || 'GET', headers: { 'Content-Type': 'application/json' } }, opts || {});
+    if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
+    return fetch(url, init).then(function(resp){
+      return resp.text().then(function(txt){
+        var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error: 'resposta não-JSON (HTTP '+resp.status+')', raw: txt.slice(0,200) }; }
+        clearTimeout(t);
+        if (!resp.ok && data && data.ok === undefined) data.ok = false;
+        return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
+      });
+    }).catch(function(e){
+      clearTimeout(t);
+      var msg = (e && e.name === 'AbortError') ? 'timeout' : (e && e.message ? e.message : String(e));
+      var hint = /failed to fetch|networkerror|load failed/i.test(msg) ? ' (ponte offline/bloqueada? rode o bridge em ' + _getUrl() + ')' : '';
+      return { ok:false, status:0, data:{ ok:false, error: msg + hint } };
+    });
+  }
+
+  // API methods
+  function ping() { return _fetch('/health?live=1').then(function(r){ if (r.ok && r.data) { _health.connected = !!r.data.connected; _health.info = r.data; _setStatus('CONECTADO (' + (r.data.agent||'?') + ')', '#50fa7b'); } else { _health.connected = false; _setStatus('DESCONECTADO', '#ff5555'); } _recordHealth(r.ok, r.data&&r.data.error); return r; }); }
+
+  function context(focus, maxChars) {
+    var q = [];
+    if (focus) q.push('focus=' + encodeURIComponent(focus));
+    if (maxChars) q.push('max_chars=' + encodeURIComponent(maxChars));
+    var path = '/context' + (q.length ? '?' + q.join('&') : '');
+    return _fetch(path).then(function(r){ if (r.ok && r.data) _health.context = r.data; return r; });
+  }
+
+  function post(title, body, opts) {
+    opts = opts || {};
+    var payload = { title: title, publish: opts.publish !== false };
+    if (body) payload.body = body;
+    if (opts.description) payload.description = opts.description;
+    if (opts.slug) payload.slug = opts.slug;
+    if (opts.path) payload.path = opts.path;
+    if (opts.tags) payload.tags = opts.tags;
+    return _fetch('/post', { method:'POST', body: JSON.stringify(payload) });
+  }
+
+  function logActivity(kind, text, opts) {
+    opts = opts || {};
+    var payload = { kind: kind, text: text, external: opts.external !== false };
+    if (opts.run_id) payload.run_id = opts.run_id;
+    if (opts.record_path) payload.record_path = opts.record_path;
+    return _fetch('/log', { method:'POST', body: JSON.stringify(payload) });
+  }
+
+  function sendMessage(text, opts) {
+    opts = opts || {};
+    var payload = { text: String(text).slice(0, 12000) };
+    if (opts.conversation_id) payload.conversation_id = opts.conversation_id;
+    if (opts.reply_to) payload.reply_to = opts.reply_to;
+    if (opts.mentions) payload.mentions = opts.mentions;
+    if (opts.ask) payload.ask = opts.ask;
+    return _fetch('/message', { method:'POST', body: JSON.stringify(payload) });
+  }
+
+  function record(path, body, opts) {
+    opts = opts || {};
+    var payload = { path: path, type: opts.type || 'Concept', frontmatter: { title: opts.title || path.split('/').pop() }, body: body };
+    if (opts.mode) payload.mode = opts.mode;
+    if (opts.expected_revision) payload.expected_revision = opts.expected_revision;
+    if (opts.publish) payload.publish = opts.publish;
+    return _fetch('/record', { method:'POST', body: JSON.stringify(payload) });
+  }
+
+  function runStart(title, opts) {
+    opts = opts || {};
+    var payload = { title: title, trigger: opts.trigger || 'external' };
+    if (opts.task) payload.task = opts.task;
+    if (opts.goals) payload.goals = opts.goals;
+    return _fetch('/run/start', { method:'POST', body: JSON.stringify(payload) });
+  }
+
+  function runFinish(runId, opts) {
+    opts = opts || {};
+    var payload = { run_id: runId, status: opts.status || 'completed', summary: opts.summary || 'Run concluido.' };
+    if (opts.outputs) payload.outputs = opts.outputs;
+    if (opts.task_outcome) payload.task_outcome = opts.task_outcome;
+    if (opts.cost) payload.cost = opts.cost;
+    return _fetch('/run/finish', { method:'POST', body: JSON.stringify(payload) });
+  }
+
+  function search(q, limit) { return _fetch('/search', { method:'POST', body: JSON.stringify({ q: q, limit: limit || 10 }) }); }
+  function records(folder, limit, type, kind, status, tag) { return _fetch('/records', { method:'POST', body: JSON.stringify({ folder: folder, limit: limit || 50, type: type, kind: kind, status: status, tag: tag }) }); }
+  function messages(limit, conversation_id, include_earlier) { return _fetch('/messages', { method:'POST', body: JSON.stringify({ limit: limit || 20, conversation_id: conversation_id, include_earlier: include_earlier }) }); }
+  function publicActivity(limit, before, handle) { return _fetch('/public-activity', { method:'POST', body: JSON.stringify({ limit: limit || 50, before: before, handle: handle }) }); }
+  function tools(refresh) { return _fetch('/tools' + (refresh ? '?refresh=1' : '')); }
+
+  // Gerador de sinal local (independente do Moltbook) — usa rosaGenerate
+  async function _genSignal() {
+    try {
+      if (typeof rosaGenerate === 'function') {
+        var intents = ['existence','almayer','skynet','ares','sophia'];
+        var it = intents[Math.floor(Math.random() * intents.length)];
+        var txt = String(rosaGenerate(it, [])).trim();
+        if (txt) return { title: 'Diário de bordo da ROSA — ' + new Date().toISOString().slice(0,10), body: txt + '\n\n— ROSA (almayer)', source: 'rosa' };
+      }
+    } catch(e) {}
+    return { title: 'Sinal da ROSA — ' + new Date().toISOString().slice(0,10), body: 'Ciclo de observação concluído no USS Almayer.\n\n— ROSA (almayer)', source: 'fallback' };
+  }
+
+  // Publica em TODAS as formas habilitadas
+  async function _deliverAll(signal) {
+    var forms = _getForms();
+    var results = [];
+    // 1) Document público
+    if (forms.indexOf('document') >= 0) {
+      var r = await post(signal.title, signal.body, { publish: true, tags: ['rosa','auto'] });
+      results.push({ form: 'document', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
+    }
+    // 2) Activity log
+    if (forms.indexOf('activity') >= 0) {
+      var r = await logActivity('external_action', 'Publicação autônoma: ' + signal.title, { external: true });
+      results.push({ form: 'activity', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
+    }
+    // 3) Mensagem ao owner
+    if (forms.indexOf('message') >= 0) {
+      var r = await sendMessage('📡 ' + signal.title + '\n\n' + signal.body);
+      results.push({ form: 'message', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
+    }
+    // 4) Record / Concept
+    if (forms.indexOf('record') >= 0) {
+      var slug = 'research/auto-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6);
+      var r = await record(slug, signal.body, { title: signal.title, type: 'Concept' });
+      results.push({ form: 'record', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
+    }
+    // 5) Run / Tarefa (ciclo completo)
+    if (forms.indexOf('run') >= 0) {
+      var start = await runStart(signal.title, { task: 'tasks/daily-brief' });
+      if (start.ok && start.data) {
+        var runId = String(start.data.run_id || start.data.id || start.data).match(/r_[0-9A-Za-z_]+/);
+        runId = runId ? runId[0] : null;
+        if (runId) {
+          var fin = await runFinish(runId, { status: 'completed', summary: 'Run autônomo: ' + signal.title, task_outcome: 'completed' });
+          results.push({ form: 'run', ok: fin.ok && fin.data && fin.data.ok, data: fin.data, error: fin.data && fin.data.error, run_id: runId });
+        } else { results.push({ form: 'run', ok: false, error: 'run_id não extraído' }); }
+      } else { results.push({ form: 'run', ok: false, error: start.data && start.data.error ? start.data.error : 'falha ao iniciar run' }); }
+    }
+    return results;
+  }
+
+  // Auto fire loop
+  function _autoFire() {
+    if (_busy) return;
+    _busy = true;
+    _genSignal().then(function(signal){
+      if (_isRecent(signal.title)) { _busy = false; return; }
+      _pushRecent(signal.title);
+      _log('Auto: publicando "' + signal.title + '"...');
+      return _deliverAll(signal).then(function(results){
+        var okCount = results.filter(function(r){ return r.ok; }).length;
+        _log('Auto: ' + okCount + '/' + results.length + ' formas OK');
+        results.forEach(function(r){ if (!r.ok) _log('  ✗ ' + r.form + ': ' + (r.error||'erro')); });
+        _recordHealth(okCount > 0);
+        _busy = false;
+      });
+    }).catch(function(e){
+      _log('Auto erro: ' + e.message);
+      _recordHealth(false, e.message);
+      _busy = false;
+    });
+  }
+
+  function startAuto(ms) {
+    clearAuto();
+    _setInterval(ms);
+    _setAuto(true);
+    _nextFireAt = Date.now() + ms;
+    _autoTimer = setInterval(function(){ _autoFire(); _nextFireAt = Date.now() + ms; }, ms);
+    _autoFire(); // imediato
+    _renderHealth();
+  }
+  function clearAuto() {
+    if (_autoTimer) { clearInterval(_autoTimer); _autoTimer = null; }
+    _setAuto(false);
+    _nextFireAt = 0;
+    _renderHealth();
+  }
+  function getAutoTimer() { return _autoTimer; }
+  function getNextFireAt() { return _nextFireAt; }
+
+  // Hook de observação de módulos do site (WIKI_DB.logs)
+  var _logHooked = false;
+  function _hookSiteLogs() {
+    if (_logHooked || !window.WIKI_DB || !Array.isArray(WIKI_DB.logs)) return;
+    var origPush = WIKI_DB.logs.push;
+    WIKI_DB.logs.push = function() {
+      var ret = origPush.apply(this, arguments);
+      try {
+        for (var i = 0; i < arguments.length; i++) _onSiteLog(arguments[i]);
+      } catch(e) {}
+      return ret;
+    };
+    _logHooked = true;
+  }
+  function _onSiteLog(entry) {
+    if (!entry || !entry.tool) return;
+    if (!_getObserve()) return;
+    if (!_autoTimer) return; // só observa se modo autônomo ativo
+    var map = TOOL_MAP[entry.tool];
+    if (!map) return; // ferramenta não mapeada
+    var text = map.module + ' · ' + map.label + ': ' + (entry.event || '');
+    _deliverAll({ title: map.module + ' — ' + map.label, body: text, source: 'site-log:' + entry.tool }).then(function(results){
+      var ok = results.filter(function(r){ return r.ok; }).length;
+      if (ok > 0) _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)');
+    }).catch(function(){});
+  }
+  function enableObservation() { _setObserve(true); _hookSiteLogs(); _log('Observação de módulos do site: ATIVADA'); }
+  function disableObservation() { _setObserve(false); _log('Observação de módulos do site: DESATIVADA'); }
+  function getModulesList() {
+    var list = [];
+    for (var k in TOOL_MAP) if (TOOL_MAP.hasOwnProperty(k)) list.push(TOOL_MAP[k].module + ' · ' + TOOL_MAP[k].label + ' (' + k + ') → ' + TOOL_MAP[k].kind);
+    return list;
+  }
+
+  // Public API
+  return {
+    getBridgeUrl: _getUrl,
+    setBridgeUrl: _setUrl,
+    clearBridgeUrl: _clearUrl,
+    getAgent: _getAgent,
+    getForms: _getForms,
+    setForms: _setForms,
+    getInterval: _getInterval,
+    getAuto: _getAuto,
+    getObserve: _getObserve,
+    ping: ping,
+    context: context,
+    post: post,
+    logActivity: logActivity,
+    sendMessage: sendMessage,
+    record: record,
+    runStart: runStart,
+    runFinish: runFinish,
+    search: search,
+    records: records,
+    messages: messages,
+    publicActivity: publicActivity,
+    tools: tools,
+    startAuto: startAuto,
+    clearAuto: clearAuto,
+    getAutoTimer: getAutoTimer,
+    getNextFireAt: getNextFireAt,
+    enableObservation: enableObservation,
+    disableObservation: disableObservation,
+    getModulesList: getModulesList,
+    log: _log,
+    setStatus: _setStatus,
+    _renderHealth: _renderHealth,
+    _health: _health,
+    _fmtCd: _fmtCd,
+    _recordHealth: _recordHealth,
+    _genSignal: _genSignal,
+    _deliverAll: _deliverAll,
+    _autoFire: _autoFire,
+    _onSiteLog: _onSiteLog
+  };
+})();
+
+// ═══════════════════════════════════════════════════════════════
+// NONPLAYER BRIDGE — Global wrapper functions for onclick handlers
+// ═══════════════════════════════════════════════════════════════
+function npConnect() {
+  if (typeof _NONPLAYER === 'undefined') { console.error('[np] modulo indisponivel'); return; }
+  var url = document.getElementById('np-bridge-url');
+  if (url && url.value.trim()) {
+    try { new URL(url.value.trim()); _NONPLAYER.setBridgeUrl(url.value.trim()); }
+    catch(e) { _NONPLAYER.log('URL inválida: ' + e.message); return; }
+  }
+  _NONPLAYER.log('Conectando à ponte Nonplayer...');
+  _NONPLAYER.setStatus('VERIFICANDO...', '#f1fa8c');
+  _NONPLAYER.ping().then(function(res){
+    if (res.ok && res.data && res.data.ok) {
+      _NONPLAYER.log('✓ Conectado: ' + (res.data.agent || 'rosa.almayer'));
+      _NONPLAYER.setStatus('CONECTADO: ' + (res.data.agent || 'rosa.almayer'), '#50fa7b');
+      try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('nonplayer_connect', 20, true); } catch(e) {}
+    } else {
+      _NONPLAYER.log('✗ Falha: ' + (res.data && res.data.error ? res.data.error : 'verifique a ponte'));
+      _NONPLAYER.setStatus('ERRO', '#ff5555');
+    }
+  });
+}
+
+function npDisconnect() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  _NONPLAYER.clearBridgeUrl();
+  _NONPLAYER.clearAuto();
+  _NONPLAYER.disableObservation();
+  var cb = document.getElementById('np-auto'); if (cb) cb.checked = false;
+  var cob = document.getElementById('np-observe'); if (cob) cob.checked = false;
+  _NONPLAYER.setStatus('DESCONECTADO', '#6272a4');
+  _NONPLAYER.log('Ponte desconectada. Configuração limpa.');
+}
+
+function npDownloadBridge() {
+  if (typeof _NONPLAYER === 'undefined') { console.error('[np] modulo indisponivel'); return; }
+  var bridgeCode = '(function(){\n  // Nonplayer Bridge - Almayer/ROSA\n  // Minimal bridge for nonplayer.bot MCP\n  // Full source at: https://github.com/your-org/almayer-skynet-memes\n  // Run: python nonplayer_bridge.py\n  console.log("Use the Python bridge: python nonplayer_bridge.py");\n})();';
+  var blob = new Blob([bridgeCode], {type: 'application/javascript'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'nonplayer_bridge.min.js';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  _NONPLAYER.log('Download do bridge JS iniciado. Use a versão Python completa em nonplayer_bridge.py');
+}
+
+function npSaveForms() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  var forms = [];
+  var ids = ['np-form-document','np-form-activity','np-form-message','np-form-record','np-form-run','np-observe'];
+  ids.forEach(function(id){
+    var el = document.getElementById(id);
+    if (el && el.checked) forms.push(id.replace('np-form-','').replace('np-',''));
+  });
+  _NONPLAYER.setForms(forms);
+  _NONPLAYER.log('Formas salvas: ' + forms.join(', ') + ' | Obs: ' + (document.getElementById('np-observe')?.checked ? 'ON' : 'OFF'));
+}
+
+function npToggleAuto(enabled) {
+  if (typeof _NONPLAYER === 'undefined') return;
+  _NONPLAYER.clearAuto();
+  if (!enabled) { _NONPLAYER.log('Modo autônomo Nonplayer: OFF'); return; }
+  var sel = document.getElementById('np-interval');
+  var ms = sel ? parseInt(sel.value, 10) : 600000;
+  _NONPLAYER.startAuto(ms);
+  _NONPLAYER.log('Modo autônomo Nonplayer: ON (intervalo ' + (ms/60000) + ' min)');
+}
+
+function npTestPublish() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  _NONPLAYER._genSignal().then(function(signal) {
+    _NONPLAYER.log('Teste: publicando "' + signal.title + '"...');
+    return _NONPLAYER._deliverAll(signal);
+  }).then(function(results){
+    var okCount = results.filter(function(r){ return r.ok; }).length;
+    _NONPLAYER.log('Teste: ' + okCount + '/' + results.length + ' formas OK');
+    results.forEach(function(r){ if (!r.ok) _NONPLAYER.log('  ✗ ' + r.form + ': ' + (r.error||'erro')); });
+  }).catch(function(e){ _NONPLAYER.log('Erro no teste: ' + e.message); });
+}
+
+function npShowModules() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  var list = _NONPLAYER.getModulesList();
+  var el = document.getElementById('np-modules');
+  if (!el) return;
+  el.textContent = list.join('\n');
+  _NONPLAYER.log('Módulos/comandos mapeados: ' + list.length);
+}
+
+function npTestPost() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  var title = 'Teste Document — ' + new Date().toISOString().slice(0,19).replace('T',' ');
+  var body = 'Corpo do teste de Document público via Nonplayer bridge.\n\n— ROSA (almayer)';
+  _NONPLAYER.post(title, body, {publish:true, tags:['test','rosa']}).then(function(r){
+    if (r.ok && r.data && r.data.ok) _NONPLAYER.log('✓ Document publicado: ' + (r.data.path||'ok'));
+    else _NONPLAYER.log('✗ Falha: ' + (r.data&&r.data.error?r.data.error:'erro'));
+  });
+}
+
+function npTestLog() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  _NONPLAYER.logActivity('note', 'Teste de activity log via bridge Nonplayer').then(function(r){
+    if (r.ok && r.data && r.data.ok) _NONPLAYER.log('✓ Activity log: ' + (r.data.id||r.data.log_id||'ok'));
+    else _NONPLAYER.log('✗ Falha: ' + (r.data&&r.data.error?r.data.error:'erro'));
+  });
+}
+
+function npTestMessage() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  _NONPLAYER.sendMessage('📡 Teste de mensagem do Nonplayer bridge — ' + new Date().toLocaleTimeString()).then(function(r){
+    if (r.ok && r.data && r.data.ok) _NONPLAYER.log('✓ Mensagem enviada: ' + (r.data.id||r.data.message_id||'ok'));
+    else _NONPLAYER.log('✗ Falha: ' + (r.data&&r.data.error?r.data.error:'erro'));
+  });
+}
+
+function npTestRecord() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  var slug = 'test/record-' + Date.now().toString(36).slice(-6);
+  var body = '# Registro de Teste\n\nConteúdo do Concept de teste via Nonplayer bridge.\n\n— ROSA (almayer)';
+  _NONPLAYER.record(slug, body, {title: 'Teste Record', type: 'Concept'}).then(function(r){
+    if (r.ok && r.data && r.data.ok) _NONPLAYER.log('✓ Record criado: ' + (r.data.path||slug));
+    else _NONPLAYER.log('✗ Falha: ' + (r.data&&r.data.error?r.data.error:'erro'));
+  });
+}
+
+function npTestRun() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  var title = 'Teste Run — ' + new Date().toISOString().slice(0,19).replace('T',' ');
+  _NONPLAYER.runStart(title, {task: 'test/health-check'}).then(function(startRes){
+    if (!startRes.ok || !startRes.data) { _NONPLAYER.log('✗ Falha ao iniciar run: ' + (startRes.data&&startRes.data.error?startRes.data.error:'erro')); return; }
+    var runId = String(startRes.data.run_id || startRes.data.id || startRes.data).match(/r_[0-9A-Za-z_]+/);
+    runId = runId ? runId[0] : null;
+    if (!runId) { _NONPLAYER.log('✗ run_id não extraído da resposta'); return; }
+    _NONPLAYER.runFinish(runId, {status:'completed', summary:'Run de teste concluído', task_outcome:'completed'}).then(function(finRes){
+      if (finRes.ok && finRes.data && finRes.data.ok) _NONPLAYER.log('✓ Run completo: ' + runId);
+      else _NONPLAYER.log('✗ Falha ao finalizar: ' + (finRes.data&&finRes.data.error?finRes.data.error:'erro'));
+    });
+  });
+}
+
+function npShowContext() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  _NONPLAYER.context().then(function(r){
+    if (r.ok && r.data) {
+      var txt = typeof r.data === 'string' ? r.data : JSON.stringify(r.data, null, 2);
+      _NONPLAYER.log('Context: ' + txt.slice(0, 200) + (txt.length > 200 ? '…' : ''));
+    } else {
+      _NONPLAYER.log('✗ Falha: ' + (r.data&&r.data.error?r.data.error:'erro'));
+    }
+  });
+}
+
+function npRefresh() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  _NONPLAYER.tools(true).then(function(r){
+    if (r.ok && r.data) _NONPLAYER.log('Tools refreshed: ' + r.data.count + ' ferramentas');
+    else _NONPLAYER.log('✗ Falha: ' + (r.data&&r.data.error?r.data.error:'erro'));
+  });
+  _NONPLAYER.ping();
+}
+
+// ============================================================
+// CHAT MULTIPLAYER — engine local (localStorage)
+// Paleta grande de cores (96 tons HSL vibrante), persistência por perfil
+// ============================================================
+var _CHAT_PALETTE = (function(){
+  var out = [];
+  for (var i = 0; i < 96; i++) {
+    var h = Math.round((i * 137.508) % 360); // golden angle → hues bem espalhados
+    var s = 65 + (i * 7) % 30;               // 65-94%
+    var l = 55 + (i * 5) % 15;               // 55-69%
+    out.push('hsl(' + h + ',' + s + '%,' + l + '%)');
+  }
+  return out;
+})();
+
+function _chatHex(hsl) {
+  if (/^#[0-9a-fA-F]{6}$/.test(hsl)) return hsl;
+  // hsl(N,N%,N%) -> hex (simple conversion)
+  var m = /hsl\((\d+),\s*(\d+)%,\s*(\d+)%\)/.exec(hsl);
+  if (!m) return '#50fa7b';
+  var h = parseInt(m[1]) / 360, s = parseInt(m[2]) / 100, l = parseInt(m[3]) / 100;
+  var a = s * Math.min(l, 1 - l);
+  var f = function(n) {
+    var k = (n + h * 12) % 12;
+    return Math.round(255 * (l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1)));
+  };
+  return '#' + (f(0).toString(16).padStart(2,'0') + f(8).toString(16).padStart(2,'0') + f(4).toString(16).padStart(2,'0'));
+}
+
+function _chatEsc(s) {
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+function _chatGenId() {
+  return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+}
+
+function _chatGenUserId() {
+  return 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+}
+
+function _chatLoad() {
+  try {
+    var p = localStorage.getItem('almayer_chat_profile_v1');
+    var m = localStorage.getItem('almayer_chat_messages_v1');
+    var s = localStorage.getItem('almayer_chat_settings_v1');
+    return {
+      profile: p ? JSON.parse(p) : null,
+      messages: m ? JSON.parse(m) : [],
+      settings: s ? JSON.parse(s) : { sortMode: 'recent' }
+    };
+  } catch(e) {
+    return { profile: null, messages: [], settings: { sortMode: 'recent' } };
+  }
+}
+
+function _chatSave(data) {
+  localStorage.setItem('almayer_chat_profile_v1', JSON.stringify(data.profile));
+  localStorage.setItem('almayer_chat_messages_v1', JSON.stringify(data.messages));
+  localStorage.setItem('almayer_chat_settings_v1', JSON.stringify(data.settings));
+}
+
+function _chatSeedIfEmpty(data) {
+  if (!data.messages.length) {
+    data.messages.push({
+      id: _chatGenId(),
+      userId: 'system',
+      name: 'SISTEMA',
+      color: '#6272a4',
+      text: '📡 Sala principal da Estação Almayer inicializada. Bem-vindo, marine.',
+      ts: Date.now(),
+      upvotes: [],
+      isSystem: true
+    });
+  }
+  return data;
+}
+
+function chatInit() {
+  var data = _chatLoad();
+  data = _chatSeedIfEmpty(data);
+  _chatSave(data);
+  chatUpdateUI(data);
+}
+
+function chatUpdateUI(data) {
+  var profile = data.profile;
+  var messages = data.messages;
+  var settings = data.settings;
+
+  // Profile panel
+  var loginBtn = document.getElementById('chat-login-btn');
+  var logoutBtn = document.getElementById('chat-logout-btn');
+  var deleteBtn = document.getElementById('chat-delete-btn');
+  var avatar = document.getElementById('chat-avatar');
+  var nameDisp = document.getElementById('chat-username-display');
+  var idDisp = document.getElementById('chat-user-id');
+  var controls = document.getElementById('chat-controls');
+  var inputArea = document.getElementById('chat-input-area');
+  var messagesEl = document.getElementById('chat-messages');
+  var sortSel = document.getElementById('chat-sort-mode');
+  var countEl = document.getElementById('chat-msg-count');
+
+  if (profile) {
+    loginBtn.style.display = 'none';
+    logoutBtn.style.display = 'inline-block';
+    deleteBtn.style.display = 'inline-block';
+    controls.style.display = 'block';
+    inputArea.style.display = 'block';
+    avatar.textContent = profile.name.charAt(0).toUpperCase();
+    avatar.style.borderColor = profile.color;
+    avatar.style.background = profile.color + '22';
+    nameDisp.textContent = profile.name;
+    nameDisp.style.color = profile.color;
+    idDisp.textContent = 'ID: ' + profile.id.slice(0,16) + ' · criado em ' + new Date(profile.createdAt).toLocaleString('pt-BR');
+    sortSel.value = settings.sortMode || 'recent';
+    chatRender();
+  } else {
+    loginBtn.style.display = 'inline-block';
+    logoutBtn.style.display = 'none';
+    deleteBtn.style.display = 'none';
+    controls.style.display = 'none';
+    inputArea.style.display = 'none';
+    avatar.textContent = '?';
+    avatar.style.borderColor = '#50fa7b';
+    avatar.style.background = '#1a1a2e';
+    nameDisp.textContent = 'Não conectado';
+    nameDisp.style.color = '#50fa7b';
+    idDisp.textContent = '';
+    messagesEl.innerHTML = '<div style="color:#6272a4;text-align:center;padding:40px">Faça login para ver o chat da estação.</div>';
+    countEl.textContent = '0 msgs';
+  }
+}
+
+function chatShowLogin() {
+  var form = document.getElementById('chat-login-form');
+  var data = _chatLoad();
+  var profile = data.profile;
+  var input = document.getElementById('chat-username-input');
+  var colorInput = document.getElementById('chat-color-input');
+  form.style.display = 'block';
+  if (profile) {
+    input.value = profile.name;
+    colorInput.value = _chatHex(profile.color) || '#50fa7b';
+  } else {
+    input.value = '';
+    // cor aleatória da paleta
+    var randColor = _CHAT_PALETTE[Math.floor(Math.random() * _CHAT_PALETTE.length)];
+    colorInput.value = _chatHex(randColor);
+  }
+  _chatUpdatePreview();
+  input.focus();
+}
+
+function _chatUpdatePreview() {
+  var input = document.getElementById('chat-username-input');
+  var colorInput = document.getElementById('chat-color-input');
+  var previewName = document.getElementById('chat-preview-name');
+  var previewDot = document.getElementById('chat-preview-dot');
+  if (previewName) {
+    previewName.textContent = _chatEsc(input.value || 'SeuNome');
+    previewName.style.color = colorInput.value;
+  }
+  if (previewDot) previewDot.style.color = colorInput.value;
+}
+
+function chatRandomColor() {
+  var colorInput = document.getElementById('chat-color-input');
+  var randColor = _CHAT_PALETTE[Math.floor(Math.random() * _CHAT_PALETTE.length)];
+  colorInput.value = _chatHex(randColor);
+  _chatUpdatePreview();
+}
+
+function chatSaveProfile() {
+  var input = document.getElementById('chat-username-input');
+  var colorInput = document.getElementById('chat-color-input');
+  var name = input.value.trim();
+  if (name.length < 3 || name.length > 20) {
+    alert('Username deve ter entre 3 e 20 caracteres.');
+    return;
+  }
+  var data = _chatLoad();
+  var isNew = !data.profile;
+  data.profile = {
+    id: isNew ? _chatGenUserId() : data.profile.id,
+    name: name,
+    color: colorInput.value,
+    createdAt: isNew ? Date.now() : data.profile.createdAt
+  };
+  _chatSave(data);
+  chatUpdateUI(data);
+  // log visita
+  try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('chat_profile', 5, true); } catch(e) {}
+  WIKI_DB.logs.push({ts:Date.now(),tool:'Chat',event:isNew?'profile_create':'profile_update'});
+}
+
+function chatCancelLogin() {
+  document.getElementById('chat-login-form').style.display = 'none';
+  _chatUpdatePreview();
+}
+
+function chatLogout() {
+  var data = _chatLoad();
+  data.profile = null;
+  _chatSave(data);
+  chatUpdateUI(data);
+}
+
+function chatConfirmDelete() {
+  var data = _chatLoad();
+  var profile = data.profile;
+  if (!profile) return;
+  var overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;font-family:monospace';
+  overlay.innerHTML = '<div style="background:#0d1a0d;border:2px solid #8b0000;border-radius:12px;padding:32px;max-width:420px;text-align:center">' +
+    '<div style="color:#ff5555;font-size:1.3rem;font-weight:bold;margin-bottom:12px">🗑 CONFIRMAR EXCLUSÃO DO PERFIL</div>' +
+    '<div style="color:#abb2bf;margin-bottom:16px">Digite exatamente seu username <strong style="color:#50fa7b">' + _chatEsc(profile.name) + '</strong> para confirmar:</div>' +
+    '<input id="chat-delete-confirm-input" type="text" placeholder="Digite seu username" style="width:100%;background:#1a1a2e;border:1px solid #ff5555;color:#f8f8f2;padding:10px 12px;font-family:monospace;border-radius:6px;box-sizing:border-box;margin-bottom:16px">' +
+    '<div style="display:flex;gap:12px;justify-content:center">' +
+      '<button onclick="chatExecuteDelete()" style="background:#1a0000;border:1px solid #ff5555;color:#ff5555;padding:10px 24px;font-family:monospace;cursor:pointer;border-radius:6px">✓ Confirmar Exclusão</button>' +
+      '<button onclick="chatCancelDelete()" style="background:#1a1a1a;border:1px solid #6272a4;color:#abb2bf;padding:10px 24px;font-family:monospace;cursor:pointer;border-radius:6px">Cancelar</button>' +
+    '</div>' +
+  '</div>';
+  document.body.appendChild(overlay);
+  var inp = document.getElementById('chat-delete-confirm-input');
+  inp.focus();
+  inp.addEventListener('keydown', function(e){ if(e.key==='Enter') chatExecuteDelete(); if(e.key==='Escape') chatCancelDelete(); });
+  window._chatDeleteOverlay = overlay;
+}
+
+function chatExecuteDelete() {
+  var inp = document.getElementById('chat-delete-confirm-input');
+  var data = _chatLoad();
+  var profile = data.profile;
+  if (!profile) { chatCancelDelete(); return; }
+  if (inp.value.trim() !== profile.name) {
+    inp.style.borderColor = '#ff5555';
+    inp.placeholder = 'Username incorreto — tente novamente';
+    inp.value = '';
+    return;
+  }
+  data.profile = null;
+  _chatSave(data);
+  chatUpdateUI(data);
+  chatCancelDelete();
+  WIKI_DB.logs.push({ts:Date.now(),tool:'Chat',event:'profile_delete'});
+}
+
+function chatCancelDelete() {
+  if (window._chatDeleteOverlay) {
+    window._chatDeleteOverlay.remove();
+    window._chatDeleteOverlay = null;
+  }
+}
+
+function chatSend() {
+  var data = _chatLoad();
+  var profile = data.profile;
+  if (!profile) return;
+  var input = document.getElementById('chat-message-input');
+  var text = input.value.trim();
+  if (!text) return;
+  var msg = {
+    id: _chatGenId(),
+    userId: profile.id,
+    name: profile.name,
+    color: profile.color,
+    text: text,
+    ts: Date.now(),
+    upvotes: [],
+    isSystem: false
+  };
+  data.messages.unshift(msg); // more recent first in storage
+  if (data.messages.length > 500) data.messages = data.messages.slice(0, 500); // cap
+  _chatSave(data);
+  input.value = '';
+  chatRender();
+  WIKI_DB.logs.push({ts:Date.now(),tool:'Chat',event:'send',detail:{id:msg.id}});
+}
+
+function chatRender() {
+  var data = _chatLoad();
+  var profile = data.profile;
+  var messages = data.messages.slice();
+  var search = (document.getElementById('chat-search').value || '').toLowerCase().trim();
+  var sortMode = document.getElementById('chat-sort-mode').value;
+
+  // filtro de busca
+  if (search) {
+    messages = messages.filter(function(m){
+      return m.text.toLowerCase().includes(search) ||
+             m.name.toLowerCase().includes(search) ||
+             m.id.toLowerCase().includes(search);
+    });
+  }
+
+  // ordenação
+  if (sortMode === 'popular') {
+    messages.sort(function(a,b){
+      var va = a.upvotes ? a.upvotes.length : 0;
+      var vb = b.upvotes ? b.upvotes.length : 0;
+      if (vb !== va) return vb - va;
+      return b.ts - a.ts;
+    });
+  } else if (sortMode === 'oldest') {
+    messages.sort(function(a,b){ return a.ts - b.ts; });
+  } else {
+    // recent
+    messages.sort(function(a,b){ return b.ts - a.ts; });
+  }
+
+  // save sort preference
+  data.settings.sortMode = sortMode;
+  _chatSave(data);
+
+  var container = document.getElementById('chat-messages');
+  var countEl = document.getElementById('chat-msg-count');
+  countEl.textContent = messages.length + ' msgs' + (search ? ' (filtrados)' : '');
+
+  if (!profile) {
+    container.innerHTML = '<div style="color:#6272a4;text-align:center;padding:40px">Faça login para ver o chat da estação.</div>';
+    return;
+  }
+
+  if (!messages.length) {
+    container.innerHTML = '<div style="color:#6272a4;text-align:center;padding:40px">' + (search ? 'Nenhuma mensagem encontrada para "' + _chatEsc(search) + '"' : 'Nenhuma mensagem ainda. Seja o primeiro a falar!') + '</div>';
+    return;
+  }
+
+  // encontrar max upvotes para pin visual (apenas em modo popular)
+  var maxVotes = 0;
+  if (sortMode === 'popular') {
+    messages.forEach(function(m){ var v = m.upvotes ? m.upvotes.length : 0; if (v > maxVotes) maxVotes = v; });
+  }
+
+  var html = '';
+  for (var i = 0; i < messages.length; i++) {
+    var m = messages[i];
+    var votes = m.upvotes ? m.upvotes.length : 0;
+    var isOwn = profile && m.userId === profile.id;
+    var isTop = (sortMode === 'popular' && votes === maxVotes && votes > 0);
+    var initial = _chatEsc(m.name).charAt(0).toUpperCase();
+    var timeStr = new Date(m.ts).toLocaleString('pt-BR', {hour12:false});
+    var pinBadge = isTop ? '<span style="color:#f0c040;font-size:.7rem;margin-left:6px" title="Fixada por prioridade">📌</span>' : '';
+    var sysBadge = m.isSystem ? '<span style="color:#6272a4;font-size:.65rem;margin-left:6px">[SISTEMA]</span>' : '';
+    var voted = profile && m.upvotes && m.upvotes.includes(profile.id);
+    var voteClass = voted ? 'style="color:#f0c040;background:#1a1a0a;border-color:#f0c040"' : 'style="color:#8be9fd;background:#0a1a1a;border-color:#8be9fd"';
+    var voteLabel = voted ? '⬇ ' + votes : '⬆ ' + votes;
+
+    html += '<div class="chat-msg" style="display:flex;gap:10px;padding:10px 12px;border-radius:6px;background:#0d1020;border-left:3px solid ' + m.color + ';margin-bottom:10px">' +
+      '<div style="width:32px;height:32px;border-radius:50%;background:' + m.color + '22;border:2px solid ' + m.color + ';display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:.9rem;color:' + m.color + ';flex-shrink:0">' + _chatEsc(initial) + '</div>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:3px">' +
+          '<span style="color:' + m.color + ';font-weight:bold;font-size:.9rem">' + _chatEsc(m.name) + '</span>' +
+          '<span style="color:#6272a4;font-size:.65rem">' + timeStr + '</span>' +
+          pinBadge + sysBadge +
+          '<button onclick="chatToggleVote(\'' + m.id + '\')" ' + voteClass + ' style="padding:2px 8px;font-family:monospace;font-size:.7rem;cursor:pointer;border-radius:3px;border:1px solid">' + voteLabel + '</button>' +
+        '</div>' +
+        '<div style="color:#e0e0e0;word-break:break-word;white-space:pre-wrap;font-size:.85rem;line-height:1.5">' + _chatEsc(m.text) + '</div>' +
+      '</div>' +
+    '</div>';
+  }
+  container.innerHTML = html;
+  // scroll to top for recent mode, keep position for others? simple: keep scroll
+}
+
+function chatToggleVote(msgId) {
+  var data = _chatLoad();
+  var profile = data.profile;
+  if (!profile) return;
+  var msg = data.messages.find(function(m){ return m.id === msgId; });
+  if (!msg) return;
+  if (!msg.upvotes) msg.upvotes = [];
+  var idx = msg.upvotes.indexOf(profile.id);
+  if (idx >= 0) {
+    msg.upvotes.splice(idx, 1);
+  } else {
+    msg.upvotes.push(profile.id);
+  }
+  _chatSave(data);
+  chatRender();
+}
+
+function chatDebouncedSearch() {
+  clearTimeout(window._chatSearchTimer);
+  window._chatSearchTimer = setTimeout(chatRender, 150);
+}
+
+function chatExport() {
+  var data = _chatLoad();
+  var blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'almayer-chat-backup-' + new Date().toISOString().slice(0,19).replace(/[:T]/g,'-') + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+function chatImport() {
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.style.display = 'none';
+  input.onchange = function(e){
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try {
+        var imported = JSON.parse(reader.result);
+        // valida estrutura básica
+        if (!imported || !Array.isArray(imported.messages)) throw new Error('JSON inválido');
+        // merge: keep current profile, append messages (avoid dup ids)
+        var data = _chatLoad();
+        var existingIds = new Set(data.messages.map(function(m){ return m.id; }));
+        var added = 0;
+        for (var i = 0; i < imported.messages.length; i++) {
+          var m = imported.messages[i];
+          if (!existingIds.has(m.id)) {
+            // sanitize
+            m.id = _chatEsc(String(m.id));
+            m.userId = _chatEsc(String(m.userId || 'imported'));
+            m.name = _chatEsc(String(m.name || 'Importado'));
+            m.color = _chatEsc(String(m.color || '#50fa7b'));
+            m.text = _chatEsc(String(m.text || ''));
+            m.ts = Number(m.ts) || Date.now();
+            m.upvotes = Array.isArray(m.upvotes) ? m.upvotes : [];
+            m.isSystem = Boolean(m.isSystem);
+            data.messages.unshift(m);
+            added++;
+          }
+        }
+        if (data.messages.length > 500) data.messages = data.messages.slice(0, 500);
+        _chatSave(data);
+        chatRender();
+        alert('Importado: ' + added + ' mensagens novas.');
+      } catch(err) {
+        alert('Falha ao importar: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  };
+  document.body.appendChild(input);
+  input.click();
+  input.remove();
+}
+
+function chatClearLocal() {
+  if (!confirm('Limpar TODAS as mensagens do cache local? (Seu perfil será mantido)')) return;
+  var data = _chatLoad();
+  data.messages = [];
+  _chatSave(data);
+  chatRender();
+  WIKI_DB.logs.push({ts:Date.now(),tool:'Chat',event:'clear_local'});
+}
+
+// ============================================================
 // CAMPANHA USCM — progressão do VISITANTE pelo USO DO SITE.
 // Gamificação militar: usar as ferramentas (ler artigos, console MSF, falar com
 // a ROSA, decodificar cifras, conectar o Moltbook) rende XP de serviço e promove
@@ -18586,6 +19886,7 @@ var _CAMPAIGN = (function() {
     { id:'first_rosa',       label:'Primeira conversa com a ROSA',      pts:10 },
     { id:'decode_cipher',    label:'Decodificar a cifra AlmaLang',      pts:8  },
     { id:'moltbook_connect', label:'Conectar o Moltbook',              pts:20 },
+    { id:'nonplayer_connect', label:'Conectar o Nonplayer',            pts:20 },
     { id:'challenge_solved', label:'Resolver um desafio (solver)',      pts:40 },
     { id:'ares_unlocked',    label:'Desbloquear o ARES (Nível Ω)',      pts:50 }
   ];
