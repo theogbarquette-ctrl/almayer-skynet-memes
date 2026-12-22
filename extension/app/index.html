@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='0fbb5d8';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='0a59215';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -16707,17 +16707,86 @@ function rosaGenerate(intent, history) {
   return out;
 }
 
-// Título nasce do próprio texto da ROSA — sem carimbo de tempo, sem sufixo,
-// sem mapa fixo de títulos: o que ela disse vira o título.
+// Título = sumarização da IDEIA do texto (não as primeiras palavras): pontua as
+// frases pela densidade dos termos mais salientes do conteúdo, escolhe a mais
+// central, descarta a moldura de fala e condensa a cláusula mais representativa.
+// Extrativo e determinístico — sem template, sem carimbo, sem mapa fixo.
 function rosaFreeTitle(text, max) {
   max = max || 90;
   var s = String(text || '').replace(/[#*_`>]+/g, '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s+[—–-]\s*ROSA\b.*$/i, '').trim();
   if (!s) return '—';
-  var m = s.match(/^[\s\S]{1,90}?[.!?…](?=\s|$)/);
-  var t = m ? m[0] : s.slice(0, max);
-  t = t.replace(/^["'“”‘’\-\s]+|["'“”‘’\-\s]+$/g, '');
-  if (t.length > max) t = t.slice(0, max - 1) + '…';
-  return t || '—';
+
+  var STOP = {};
+  ('a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela para pra pro com sem sobre entre ate apos '
+    + 'que se e ou mas porem contudo entao assim tambem ainda ja mais menos muito pouco tudo nada todo toda todos todas '
+    + 'eu tu ele ela nos vos eles elas voce voces me te lhe lhes meu minha meus minhas seu sua seus suas nosso nossa '
+    + 'este esta estes estas esse essa esses essas isso isto aquilo aquele aquela ser estar ter haver fazer poder dever '
+    + 'ir vir ficar dizer falar ver dar saber querer como quando onde porque pois qual quais quanto quanta '
+    + 'nao sim so apenas cada outro outra outros outras mesmo mesma aqui ali la agora hoje sempre nunca talvez').split(' ').forEach(function(w){ STOP[w] = 1; });
+
+  function norm(w) { return String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function words(str) { return String(str).replace(/[^0-9A-Za-zÀ-ÿ'-]+/g, ' ').split(/\s+/).filter(Boolean); }
+  function contentTokens(str) {
+    return words(str).map(norm).filter(function(w){ return w.length >= 3 && !STOP[w]; });
+  }
+
+  var sents = (s.match(/[^.!?…]+[.!?…]*/g) || [s]).map(function(x){ return x.trim(); }).filter(function(x){ return x.length > 1; });
+  if (!sents.length) sents = [s];
+
+  // saliência: frequência dos termos de conteúdo no texto inteiro (do que ele trata)
+  var freq = {};
+  sents.forEach(function(sent){
+    contentTokens(sent).forEach(function(w){ freq[w] = (freq[w] || 0) + 1; });
+  });
+  function scoreOf(str) {
+    var toks = contentTokens(str);
+    if (!toks.length) return 0;
+    var seen = {}, sc = 0;
+    toks.forEach(function(w){
+      if (seen[w]) return;
+      seen[w] = 1;
+      sc += (freq[w] || 0);
+    });
+    return sc / Math.sqrt(toks.length);
+  }
+
+  // frase mais representativa da ideia central
+  var best = 0, bestScore = -1;
+  for (var i = 0; i < sents.length; i++) {
+    var sc = scoreOf(sents[i]);
+    if (i === 0) sc *= 1.1;
+    if (contentTokens(sents[i]).length < 3) sc *= 0.5;
+    if (sc > bestScore) { bestScore = sc; best = i; }
+  }
+  var core = sents[best];
+
+  // remove moldura de fala/deixa (não é o conteúdo da ideia)
+  var frame = /^(?:deixa eu (?:te )?estruturar o que sei|organizando o que tenho|vou p[oô]r em ordem|correlacionando no pkb|cruzando as triplas|analisando o que est[aá] ligado|r[aá]pido|direto|em resumo|resumindo|olha|olhe|bem|ent[aã]o|sabe|tipo|na real|na verdade|honestamente|sinceramente|enfim|bom|certo|ok)\b\s*[:,\-—–]*\s*/i;
+  var guard = 0;
+  while (frame.test(core) && guard++ < 4) core = core.replace(frame, '').trim();
+  if (!core) core = sents[best];
+
+  // se ficou longa, retém a cláusula de maior densidade temática que caiba no limite
+  if (core.length > max) {
+    var clauses = core.split(/\s*[,;:]\s*/).filter(function(c){ return c.length > 0; });
+    if (clauses.length > 1) {
+      var bestCl = '', bestClSc = -1;
+      for (var c = 0; c < clauses.length; c++) {
+        var cl = clauses[c];
+        if (cl.length < 16) continue;
+        var clSc = scoreOf(cl);
+        if (cl.length <= max) clSc *= 1.15;
+        if (clSc > bestClSc) { bestClSc = clSc; bestCl = cl; }
+      }
+      if (bestCl) core = bestCl;
+    }
+  }
+
+  var t = core.replace(/^["'“”‘’\-\s:;,.]+|["'“”‘’\s:;,.!?…]+$/g, '').trim();
+  if (t.length > max) t = t.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[\s,;:]+$/, '') + '…';
+  if (!t) t = s.slice(0, max);
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
 function rosaPick(category) {
