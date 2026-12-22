@@ -21,11 +21,31 @@ ShowInstDetails show
 !insertmacro MUI_LANGUAGE "PortugueseBR"
 
 Section "Instalar Extensão" SecMain
+  ; Remove arquivos que instalacoes antigas deixaram achatados na raiz
+  ; (o bug antigo copiava o conteudo de app/src/icons direto para $INSTDIR)
+  Delete "$INSTDIR\index.html"
+  Delete "$INSTDIR\launcher.html"
+  Delete "$INSTDIR\launcher.js"
+  Delete "$INSTDIR\app-shim.js"
+  Delete "$INSTDIR\background.js"
+  Delete "$INSTDIR\icon-16.png"
+  Delete "$INSTDIR\icon-48.png"
+  Delete "$INSTDIR\icon-128.png"
+  Delete "$INSTDIR\VERSION"
+
+  ; Preserva a estrutura exigida pelo manifest.json:
+  ; manifest.json na raiz + pastas app/, src/, icons/
   SetOutPath "$INSTDIR"
-  File /r "stage\app\*"
-  File /r "stage\src\*"
-  File /r "stage\icons\*"
   File "stage\manifest.json"
+
+  SetOutPath "$INSTDIR\app"
+  File /r "stage\app\*"
+
+  SetOutPath "$INSTDIR\src"
+  File /r "stage\src\*"
+
+  SetOutPath "$INSTDIR\icons"
+  File /r "stage\icons\*"
 
   ; Copia o caminho para a área de transferência (cole com Ctrl+V no diálogo "Carregar sem compactação")
   DetailPrint "Copiando o caminho da extensão para a área de transferência..."
