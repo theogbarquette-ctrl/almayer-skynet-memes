@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='0a59215';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='3206538';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -16789,6 +16789,49 @@ function rosaFreeTitle(text, max) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
+// Título + corpo sem repetição: o título é a frase (ou cláusula) que sumariza a
+// ideia; essa mesma frase é retirada do corpo para o subtítulo não repetir o título.
+function rosaTitleBody(text, max) {
+  var src = String(text || '').trim();
+  var title = rosaFreeTitle(src, max);
+  var norm = function(x) {
+    return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  };
+  var nt = norm(title);
+  var body = src.replace(/\s+[—–-]\s*ROSA\b[\s\S]*$/i, '').trim();
+  if (!nt || !body) return { title: title, body: body };
+
+  var out = [];
+  body.split(/\n{2,}/).forEach(function(par) {
+    var sents = (par.match(/[^.!?…]+[.!?…]*/g) || [par]).map(function(x){ return x.trim(); }).filter(Boolean);
+    var kept = [];
+    sents.forEach(function(sent) {
+      var ns = norm(sent);
+      if (!ns) return;
+      // frase inteira é o título (ou começa com ele)
+      if (ns === nt || ns.indexOf(nt) === 0 || nt.indexOf(ns) === 0) return;
+      // título é uma cláusula dentro da frase: remove só essa cláusula
+      if (ns.indexOf(nt) >= 0) {
+        var cls = sent.split(/\s*[,;:]\s*/);
+        var rest = cls.filter(function(c) {
+          var nc = norm(c);
+          return nc && nc !== nt && nc.indexOf(nt) !== 0;
+        });
+        var r = rest.join(', ').trim();
+        if (r) {
+          if (!/[.!?…]$/.test(r)) r += '.';
+          kept.push(r);
+        }
+        return;
+      }
+      kept.push(sent);
+    });
+    if (kept.length) out.push(kept.join(' '));
+  });
+  var rest = out.join('\n\n').trim();
+  return { title: title, body: rest || body };
+}
+
 function rosaPick(category) {
   var arr = ROSA_KB[category] || ROSA_KB.default;
   return rosaFill(arr[Math.floor(Math.random()*arr.length)]);
@@ -18185,7 +18228,8 @@ var _MOLTBOOK = (function() {
     } catch(e) {}
     if (!txt) txt = '— ROSA';
     txt = txt.slice(0, 480);
-    return { title: rosaFreeTitle(txt), content: txt, submolt: _pickSubmolt() };
+    var tbFb = rosaTitleBody(txt);
+    return { title: tbFb.title, content: tbFb.body, submolt: _pickSubmolt() };
   }
 
   // Geração de post via motor cognitivo da ROSA — livre, sem template, sem
@@ -18227,9 +18271,10 @@ var _MOLTBOOK = (function() {
           }
           if (cText) {
             _log('Post ancorado no feed r/' + sm + ': "' + sTitle.slice(0, 40) + '"');
+            var tbFeed = rosaTitleBody(cText);
             return {
-              title: rosaFreeTitle(cText),
-              content: cText,
+              title: tbFeed.title,
+              content: tbFeed.body,
               submolt: sm
             };
           }
@@ -18246,9 +18291,10 @@ var _MOLTBOOK = (function() {
         if (candS && recentPosted.indexOf(candS.slice(0,80)) === -1) { sText = candS; break; }
       }
       if (!sText) return _genPostFallback();
+      var tbFree = rosaTitleBody(sText);
       return {
-        title: rosaFreeTitle(sText),
-        content: sText,
+        title: tbFree.title,
+        content: tbFree.body,
         submolt: _pickSubmolt()
       };
     } catch(e) {
@@ -19152,7 +19198,8 @@ var _NONPLAYER = (function() {
     if (!txt) {
       return { title: '…', body: '— ROSA (almayer)', source: 'fallback' };
     }
-    return { title: rosaFreeTitle(txt), body: txt + '\n\n— ROSA (almayer)', source: 'rosa' };
+    var tbSig = rosaTitleBody(txt);
+    return { title: tbSig.title, body: tbSig.body + '\n\n— ROSA (almayer)', source: 'rosa' };
   }
 
   // Publica em TODAS as formas habilitadas
@@ -19293,9 +19340,10 @@ var _NONPLAYER = (function() {
     var map = TOOL_MAP[entry.tool];
     if (!map) return; // ferramenta não mapeada
     var text = String(entry.event || map.label || '').trim();
-    var title = rosaFreeTitle(text);
+    var tbLog = rosaTitleBody(text);
+    var title = tbLog.title;
     if (_isRecent(title)) return;
-    var body = map.module + ' · ' + map.label + (text ? ': ' + text : '');
+    var body = map.module + ' · ' + map.label + (tbLog.body ? ': ' + tbLog.body : '');
     _deliverAll({ title: title, body: body, source: 'site-log:' + entry.tool }).then(function(results){
       var ok = results.filter(function(r){ return r.ok; }).length;
       if (ok > 0) { _pushRecent(title); _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)'); }
