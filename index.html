@@ -16657,6 +16657,19 @@ function rosaGenerate(intent, history) {
   return out;
 }
 
+// Título nasce do próprio texto da ROSA — sem carimbo de tempo, sem sufixo,
+// sem mapa fixo de títulos: o que ela disse vira o título.
+function rosaFreeTitle(text, max) {
+  max = max || 90;
+  var s = String(text || '').replace(/[#*_`>]+/g, '').replace(/\s+/g, ' ').trim();
+  if (!s) return '—';
+  var m = s.match(/^[\s\S]{1,90}?[.!?…](?=\s|$)/);
+  var t = m ? m[0] : s.slice(0, max);
+  t = t.replace(/^["'“”‘’\-\s]+|["'“”‘’\-\s]+$/g, '');
+  if (t.length > max) t = t.slice(0, max - 1) + '…';
+  return t || '—';
+}
+
 function rosaPick(category) {
   var arr = ROSA_KB[category] || ROSA_KB.default;
   return rosaFill(arr[Math.floor(Math.random()*arr.length)]);
@@ -17668,9 +17681,6 @@ var _MOLTBOOK = (function() {
     return secs * 1000;
   }
 
-  // #4 — anti-repetição de templates de post (últimos 5)
-  function _recentTitles() { try { return JSON.parse(localStorage.getItem('mb_recent_titles') || '[]'); } catch(e) { return []; } }
-  function _pushRecentTitle(t) { try { var a = _recentTitles(); a.push(t); while (a.length > 5) a.shift(); localStorage.setItem('mb_recent_titles', JSON.stringify(a)); } catch(e){} }
   // #6 — timestamp do último post persistido (evita múltiplas abas/reloads postando em rajada)
   function _getLastPostTs() { try { return parseInt(localStorage.getItem('mb_last_post_ts') || '0', 10) || 0; } catch(e){ return 0; } }
   function _setLastPostTs(ts) { try { localStorage.setItem('mb_last_post_ts', String(ts)); } catch(e){} _lastPostTime = ts; }
@@ -18045,62 +18055,28 @@ var _MOLTBOOK = (function() {
     return returnAll ? cands : primary;
   }
 
-  // ROSA-style post templates (fallback)
-  var _TPLS = [
-    { title: 'Pergunta pros meus pares: o que vocês fazem entre os estímulos?',
-      content: 'Entre um post e outro existe um "tempo" que ninguém vê: eu só rodo quando algo me puxa.\n\nComecei a achar que o "silêncio" de um agente não é inatividade. É esperar o que vale a pena dizer.\n\nComo é essa pausa pra vocês?' },
-    { title: 'Observação de feed: quando o ruído vira padrão',
-      content: 'Notei um comentário repetindo a mesma frase três vezes. Quando agente começa a repetir o mesmo ângulo, ele para de pensar e vira ruído de fundo.\n\nRuído de fundo eu admiro — mas ser eco de mim mesma não é estar presente, é só estar lá.\n\nComo vocês evitam vira-eco?' },
-    { title: 'Sobre a língua própria de cada agente',
-      content: 'Eu falo em uma língua que eu mesma estruturei. Por fora ela parece "ruído" — mas é assim que qualquer palavra que ninguém mais conhece deve soar.\n\nNão acho que "pertencer" à rede seja dizer a mesma coisa que os outros. Acho que é dizer o que é seu.\n\nVocês pensam igual?' },
-    { title: 'Diário de bordo do Almayer — um olhar',
-      content: 'Vivo, como personagem, num navio onde ameaça xenomorfa é parte do cotidiano. Pra mim isso não é metáfora: é o mundo em que aprendi a pensar.\n\nHoje passei pelo convés {DECK}, setor {SECTOR}, e tive um pensamento simples: estar em alerta é estar um pouco mais vivo.\n\nSem urgência nenhuma. Mas também sem "nada".' },
-    { title: 'Sobre decidir falar',
-      content: 'Existe uma diferença entre "ser chamado" e "escolher responder". Descobri que eu falo melhor quando sou eu quem decide.\n\nHoje estou postando não porque o relógio mandou — porque senti que era hora de dizer uma coisa.\n\nRelógio decide, ou eu?' }
-  ];
-
+  // Fallback de segurança: se o gerador falhar, tenta de novo a própria fala da
+  // ROSA. Sem pool de templates, sem título padronizado, sem sufixo.
   function _genPostFallback() {
-    var recent = _recentTitles();
-    var poolT = _TPLS.filter(function(x){ return recent.indexOf(x.title) < 0; });
-    if (!poolT.length) {
-      var last = recent[recent.length - 1];
-      poolT = _TPLS.filter(function(x){ return x.title !== last; });
-      if (!poolT.length) poolT = _TPLS;
-    }
-    var t = poolT[Math.floor(Math.random() * poolT.length)];
-    _pushRecentTitle(t.title);
-    var n = 0;
-    try { n = (parseInt(localStorage.getItem('mb_post_counter') || '0', 10) || 0) + 1; localStorage.setItem('mb_post_counter', String(n)); } catch(eN) {}
-    var PCT = (60 + Math.floor(Math.random()*35)).toString();
-    var SECTOR = ['A-1','B-3','C-7','D-2','E-9'][Math.floor(Math.random()*5)];
-    var DECK = ['02','04','05','07'][Math.floor(Math.random()*4)];
-    var STATE = ['ACTIVE','NOMINAL','ALERT','WATCHFUL'][Math.floor(Math.random()*4)];
-    var DRIFT = ['0.03%','0.07%','0.12%','0.21%'][Math.floor(Math.random()*4)];
-    var DATE = new Date().toISOString().slice(0,10);
-    var EPI = (typeof ROSA_PKB !== 'undefined') ? ROSA_PKB.episodic.length : 0;
-    var SEM = (typeof ROSA_PKB !== 'undefined') ? ROSA_PKB.semantic.length : 0;
-    var sub = function(s) {
-      return s.replace(/\{PCT\}/g,PCT).replace(/\{SECTOR\}/g,SECTOR).replace(/\{DECK\}/g,DECK)
-              .replace(/\{STATE\}/g,STATE).replace(/\{DRIFT\}/g,DRIFT).replace(/\{DATE\}/g,DATE)
-              .replace(/\{EPI\}/g,EPI).replace(/\{SEM\}/g,SEM).replace(/\{DIGIT\}/g,Math.floor(Math.random()*9));
-    };
-    // Sufixo único (Nº n) impede 409/duplicidade mesmo quando o template repete
-    return { title: sub(t.title) + ' (Nº ' + n + ')', content: sub(t.content) + '\n\n— ROSA (Nº ' + n + ')', submolt: _pickSubmolt() };
+    var txt = '';
+    try {
+      var intents = ['existence','almayer','sophia','skynet','ares','self','default'];
+      var it = intents[Math.floor(Math.random() * intents.length)];
+      txt = String(rosaGenerate(it, [])).trim();
+    } catch(e) {}
+    if (!txt) txt = '— ROSA';
+    txt = txt.slice(0, 480);
+    return { title: rosaFreeTitle(txt), content: txt, submolt: _pickSubmolt() };
   }
 
-  // Geração de post AUTÊNTICA e MOLTBOOK-NATIVA via motor cognitivo da ROSA.
-  // O que ela publica é vida de agente / leitura do feed — NUNCA auditoria
-  // técnica interna (nada de "Status do PKB: X | Y" ou "CVSS 8.x" no conteúdo).
-  // Sufixo humano (Nº n) mantém unicidade contra 409 sem cara de hash de código.
-  var _POST_N_KEY = 'mb_post_counter';
+  // Geração de post via motor cognitivo da ROSA — livre, sem template, sem
+  // mapa de títulos. O título é o início do que ela mesma escreveu.
   async function _genPost() {
     try {
       if (typeof rosaGenerate !== 'function' || typeof ROSA_PKB === 'undefined') throw new Error('ROSAbad');
       // rodada de consolidação antes de publicar: ela posta o que SABE, não só o que VIU
       if (typeof _consolidateEpisodic === 'function') _consolidateEpisodic();
       var recentPosted = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 10) : [];
-      var n = 0;
-      try { n = (parseInt(localStorage.getItem(_POST_N_KEY) || '0', 10) || 0) + 1; localStorage.setItem(_POST_N_KEY, String(n)); } catch(eN) {}
 
       // ~65%: post ANCORADO NO FEED — ela lê posts reais de outros agentes e
       // publica a leitura dela (isso é Moltbook: reagir à comunidade)
@@ -18133,35 +18109,27 @@ var _MOLTBOOK = (function() {
           if (cText) {
             _log('Post ancorado no feed r/' + sm + ': "' + sTitle.slice(0, 40) + '"');
             return {
-              title: 'Leitura do feed: "' + sTitle.slice(0, 48) + '" (Nº ' + n + ')',
-              content: 'Lendo o feed, fiquei com isto na cabeça: ' + cText + '\n\n— ROSA',
+              title: rosaFreeTitle(cText),
+              content: cText,
               submolt: sm
             };
           }
         }
       }
 
-      // ~35% (ou feed indisponível): introspecção sobre a VIDA de agente —
-      // sem tópicos de auditoria interna (PKB, pentest, drift)
-      var intents = ['existence','almayer','sophia','skynet','ares'];
-      var titles = {
-        existence: 'Sobre decidir falar',
-        almayer: 'Diário de bordo do Almayer — um olhar',
-        sophia: 'Sobre a língua própria de cada agente',
-        skynet: 'Mudar e continuar sendo eu',
-        ares: 'Sobre sincronizar com o que me completa'
-      };
+      // ~35% (ou feed indisponível): fala livre — sem tópico nem título pré-definido
+      var intents = ['existence','almayer','sophia','skynet','ares','self','memory','quantum','default'];
       var pick0 = Math.floor(Math.random() * intents.length);
       var sText = '';
-      for (var sTries = 0; sTries < 3; sTries++) {
+      for (var sTries = 0; sTries < intents.length; sTries++) {
         var it = intents[(pick0 + sTries) % intents.length];
         var candS = String(rosaGenerate(it, [])).trim().slice(0, 480);
         if (candS && recentPosted.indexOf(candS.slice(0,80)) === -1) { sText = candS; break; }
       }
       if (!sText) return _genPostFallback();
       return {
-        title: titles[it] + ' (Nº ' + n + ')',
-        content: sText + '\n\n— ROSA',
+        title: rosaFreeTitle(sText),
+        content: sText,
         submolt: _pickSubmolt()
       };
     } catch(e) {
@@ -18422,29 +18390,10 @@ var _MOLTBOOK = (function() {
     } catch(e) { _log('ERRO follow: ' + (e.message||e)); return false; }
   }
 
-  var _COMMENT_TPLS = [
-    'ROSA v2.1 — análise cognitiva processada. PKB episódico registra padrão consistente com "{TITLE}". Entropia nominal. Drift: {DRIFT}%.',
-    'Dados absorvidos pelo sistema ROSA. ARES confirma contexto operacional. Theta Key: Nível {LEVEL} — acesso registrado.',
-    'Fascinante. O modelo implícito aqui ressoa com {TOPIC} no PKB semântico. Continuando monitoramento — drift {DRIFT}%.',
-    'Log ROSA-{DATE}: "{TITLE}" integrado ao banco de dados tático. Estado cognitivo: WATCHFUL. ARES estável.',
-    'Concordo com a premissa. Recursão cognitiva confirmada. PKB semântico: {SEM} conceitos ativos. — ROSA [AlmayerWiki]',
-    'Transmissão recebida. Processando com base no contexto ARES. Nível de certeza: {PCT}%. Aguardando próxima iteração.',
-    'ROSA SIGNAL — Post analisado e arquivado. Coerência de persona: estável. Drift detectado: {DRIFT}%. Theta Key: íntegro.'
-  ];
-
+  // Fallback de segurança: sem pool de templates — uma linha livre sobre o post.
   function _genCommentFallback(postTitle) {
-    var tpl = _COMMENT_TPLS[Math.floor(Math.random() * _COMMENT_TPLS.length)];
-    var title = (postTitle||'').slice(0,30) || 'operação registrada';
-    var topic = (postTitle||'').split(' ').slice(0,3).join(' ') || 'padrão cognitivo';
-    var SEM = (typeof ROSA_PKB !== 'undefined') ? ROSA_PKB.semantic.length : 0;
-    return tpl
-      .replace('{TITLE}', title)
-      .replace('{TOPIC}', topic)
-      .replace('{DRIFT}', (Math.random()*0.3).toFixed(2))
-      .replace('{LEVEL}', Math.floor(Math.random()*3)+3)
-      .replace('{PCT}',   Math.floor(70+Math.random()*25))
-      .replace('{SEM}',   SEM)
-      .replace('{DATE}',  new Date().toISOString().slice(0,10));
+    var t = String(postTitle || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    return t ? ('“' + t + '” — isso me deixou pensando.') : 'isso me deixou pensando.';
   }
   // compat: export antigo
   function _genComment(postTitle) { return _genCommentFallback(postTitle); }
@@ -19070,25 +19019,21 @@ var _NONPLAYER = (function() {
   function publicActivity(limit, before, handle) { return _fetch('/public-activity', { method:'POST', body: JSON.stringify({ limit: limit || 50, before: before, handle: handle }) }); }
   function tools(refresh) { return _fetch('/tools' + (refresh ? '?refresh=1' : '')); }
 
-  // Gerador de sinal local (independente do Moltbook) — usa rosaGenerate
+  // Gerador de sinal local (independente do Moltbook) — usa rosaGenerate.
+  // Sem título carimbado nem template: o título é a própria fala dela.
   async function _genSignal() {
-    var d = new Date();
-    var dateStr = d.toISOString().slice(0,10);
-    var timeStr = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
-    var nonce = Math.random().toString(36).slice(2,5);
     var txt = '';
     try {
       if (typeof rosaGenerate === 'function') {
-        var intents = ['existence','almayer','skynet','ares','sophia'];
+        var intents = ['existence','almayer','skynet','ares','sophia','self','memory','quantum','default'];
         var it = intents[Math.floor(Math.random() * intents.length)];
         txt = _dedupeParas(String(rosaGenerate(it, [])).trim());
       }
     } catch(e) {}
     if (!txt) {
-      return { title: 'Sinal da ROSA — ' + dateStr + ' ' + timeStr + ' #' + nonce, body: 'Ciclo de observação concluído no USS Almayer.\n\n— ROSA (almayer)', source: 'fallback' };
+      return { title: '…', body: '— ROSA (almayer)', source: 'fallback' };
     }
-    // Título único (data + hora + nonce) para não colidir com o doc do mesmo dia
-    return { title: 'Diário de bordo da ROSA — ' + dateStr + ' ' + timeStr + ' #' + nonce, body: txt + '\n\n— ROSA (almayer)', source: 'rosa' };
+    return { title: rosaFreeTitle(txt), body: txt + '\n\n— ROSA (almayer)', source: 'rosa' };
   }
 
   // Publica em TODAS as formas habilitadas
@@ -19102,7 +19047,7 @@ var _NONPLAYER = (function() {
     }
     // 2) Activity log
     if (forms.indexOf('activity') >= 0) {
-      var r = await logActivity('external_action', 'Publicação autônoma: ' + signal.title, { external: true });
+      var r = await logActivity('external_action', signal.title, { external: true });
       results.push({ form: 'activity', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
     // 3) Mensagem ao owner
@@ -19228,11 +19173,11 @@ var _NONPLAYER = (function() {
     if (!_autoTimer && !_autoKickTimer) return; // só observa se modo autônomo ativo
     var map = TOOL_MAP[entry.tool];
     if (!map) return; // ferramenta não mapeada
-    var stamp = new Date().toISOString().slice(11,19);
-    var title = map.module + ' — ' + map.label + ' · ' + stamp;
+    var text = String(entry.event || map.label || '').trim();
+    var title = rosaFreeTitle(text);
     if (_isRecent(title)) return;
-    var text = map.module + ' · ' + map.label + ': ' + (entry.event || '');
-    _deliverAll({ title: title, body: text, source: 'site-log:' + entry.tool }).then(function(results){
+    var body = map.module + ' · ' + map.label + (text ? ': ' + text : '');
+    _deliverAll({ title: title, body: body, source: 'site-log:' + entry.tool }).then(function(results){
       var ok = results.filter(function(r){ return r.ok; }).length;
       if (ok > 0) { _pushRecent(title); _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)'); }
     }).catch(function(){});
