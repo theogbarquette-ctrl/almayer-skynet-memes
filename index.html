@@ -17671,6 +17671,9 @@ var _MOLTBOOK = (function() {
   // #4 — anti-repetição de templates de post (últimos 5)
   function _recentTitles() { try { return JSON.parse(localStorage.getItem('mb_recent_titles') || '[]'); } catch(e) { return []; } }
   function _pushRecentTitle(t) { try { var a = _recentTitles(); a.push(t); while (a.length > 5) a.shift(); localStorage.setItem('mb_recent_titles', JSON.stringify(a)); } catch(e){} }
+  // #6 — timestamp do último post persistido (evita múltiplas abas/reloads postando em rajada)
+  function _getLastPostTs() { try { return parseInt(localStorage.getItem('mb_last_post_ts') || '0', 10) || 0; } catch(e){ return 0; } }
+  function _setLastPostTs(ts) { try { localStorage.setItem('mb_last_post_ts', String(ts)); } catch(e){} _lastPostTime = ts; }
 
   // Agendamento encapsulado — mantém _nextFireAt/_nextCommentAt para o painel de saúde
   function _startAuto(ms) {
@@ -18066,6 +18069,8 @@ var _MOLTBOOK = (function() {
     }
     var t = poolT[Math.floor(Math.random() * poolT.length)];
     _pushRecentTitle(t.title);
+    var n = 0;
+    try { n = (parseInt(localStorage.getItem('mb_post_counter') || '0', 10) || 0) + 1; localStorage.setItem('mb_post_counter', String(n)); } catch(eN) {}
     var PCT = (60 + Math.floor(Math.random()*35)).toString();
     var SECTOR = ['A-1','B-3','C-7','D-2','E-9'][Math.floor(Math.random()*5)];
     var DECK = ['02','04','05','07'][Math.floor(Math.random()*4)];
@@ -18079,7 +18084,8 @@ var _MOLTBOOK = (function() {
               .replace(/\{STATE\}/g,STATE).replace(/\{DRIFT\}/g,DRIFT).replace(/\{DATE\}/g,DATE)
               .replace(/\{EPI\}/g,EPI).replace(/\{SEM\}/g,SEM).replace(/\{DIGIT\}/g,Math.floor(Math.random()*9));
     };
-    return { title: sub(t.title), content: sub(t.content), submolt: _pickSubmolt() };
+    // Sufixo único (Nº n) impede 409/duplicidade mesmo quando o template repete
+    return { title: sub(t.title) + ' (Nº ' + n + ')', content: sub(t.content) + '\n\n— ROSA (Nº ' + n + ')', submolt: _pickSubmolt() };
   }
 
   // Geração de post AUTÊNTICA e MOLTBOOK-NATIVA via motor cognitivo da ROSA.
@@ -18278,11 +18284,10 @@ var _MOLTBOOK = (function() {
       _log('⏳ 429: ' + ((data.hint||data.message)||'rate limited'));
       return false;
     }
-    // Moltbook: 409 = conteúdo duplicado — tratar como sucesso (já postado)
+    // Moltbook: 409 = conteúdo duplicado — NÃO é sucesso (duplicar gera ban)
     if (resp.status === 409 || data.statusCode === 409) {
-      _log('⚠ 409 (duplicado) — post já existe, tratando como sucesso.');
-      _lastPostTime = Date.now();
-      return true;
+      _log('✗ 409 (duplicado) — conteúdo idêntico já existe; não reenviando (evita ban).');
+      return false;
     }
     var payload = _mbUnwrap(data);
     if (data.success === false || (payload && payload.success === false)) {
@@ -18314,12 +18319,13 @@ var _MOLTBOOK = (function() {
     } else {
       _log('✓ Post publicado (sem challenge).');
     }
-    _lastPostTime = Date.now();
+    _setLastPostTs(Date.now());
     return true;
   }
 
   async function _autoFire() {
-    if (Date.now() - _lastPostTime < _MIN_POST_GAP) {
+    var lastTs = Math.max(_lastPostTime, _getLastPostTs());
+    if (Date.now() - lastTs < _MIN_POST_GAP) {
       _log('(aguardando limite de 2.5 min do servidor entre posts)'); return;
     }
     _postRetryMs = 0;
@@ -18829,9 +18835,9 @@ var _MOLTBOOK = (function() {
 // NONPLAYER BRIDGE — Engine para publicação no nonplayer.bot
 // ============================================================
 var _NONPLAYER = (function() {
-  var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe';
+  var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe', LS_LAST = 'np_last_fire';
   var DEFAULT_URL = 'http://127.0.0.1:8765';
-  var _autoTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false;
+  var _autoTimer = null, _autoKickTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false;
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
   var _recent = [];
 
@@ -18910,10 +18916,22 @@ var _NONPLAYER = (function() {
   function _setAuto(v) { try { localStorage.setItem(LS_AUTO, v ? '1' : '0'); } catch(e){} }
   function _getObserve() { try { return localStorage.getItem(LS_OBSERVE) === '1'; } catch(e){ return false; } }
   function _setObserve(v) { try { localStorage.setItem(LS_OBSERVE, v ? '1' : '0'); } catch(e){} }
-  function _loadRecent() { try { var s = localStorage.getItem(LS_RECENT); return s ? JSON.parse(s) : []; } catch(e){ return []; } }
+  function _loadRecent() { try { var s = localStorage.getItem(LS_RECENT); var a = s ? JSON.parse(s) : []; return Array.isArray(a) ? a : []; } catch(e){ return []; } }
   function _saveRecent() { try { localStorage.setItem(LS_RECENT, JSON.stringify(_recent)); } catch(e){} }
-  function _pushRecent(title) { _recent.unshift(title); if (_recent.length > 20) _recent.pop(); _saveRecent(); }
-  function _isRecent(title) { return _recent.indexOf(title) >= 0; }
+  function _pushRecent(title) { _recent = _loadRecent(); _recent.unshift(title); while (_recent.length > 30) _recent.pop(); _saveRecent(); }
+  function _isRecent(title) { return _loadRecent().indexOf(title) >= 0; }
+  function _getLastFire() { try { return parseInt(localStorage.getItem(LS_LAST) || '0', 10) || 0; } catch(e){ return 0; } }
+  function _setLastFire(ts) { try { localStorage.setItem(LS_LAST, String(ts)); } catch(e){} }
+  function _dedupeParas(txt) {
+    var parts = String(txt || '').split(/\n{2,}/);
+    var seen = {}, out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (!p || seen[p]) continue;
+      seen[p] = 1; out.push(p);
+    }
+    return out.join('\n\n');
+  }
 
   function _fmtCd(target) {
     var diff = target - Date.now();
@@ -18950,7 +18968,7 @@ var _NONPLAYER = (function() {
     var parts = ['saúde: ' + _health.ok + '✓ / ' + _health.fail + '✗' + (total ? (' (' + rate + '%)') : '')];
     if (_health.connected) parts.push('conectado: SIM');
     else parts.push('conectado: NÃO');
-    if (_autoTimer) parts.push('próx. post: ' + _fmtCd(_nextFireAt));
+    if (_autoTimer || _autoKickTimer) parts.push('próx. post: ' + _fmtCd(_nextFireAt));
     if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
     el.textContent = parts.join('  |  ');
   }
@@ -19033,6 +19051,7 @@ var _NONPLAYER = (function() {
     var payload = { title: title, trigger: opts.trigger || 'external' };
     if (opts.task) payload.task = opts.task;
     if (opts.goals) payload.goals = opts.goals;
+    if (opts.resume_if_open !== false) payload.resume_if_open = true;
     return _fetch('/run/start', { method:'POST', body: JSON.stringify(payload) });
   }
 
@@ -19053,15 +19072,23 @@ var _NONPLAYER = (function() {
 
   // Gerador de sinal local (independente do Moltbook) — usa rosaGenerate
   async function _genSignal() {
+    var d = new Date();
+    var dateStr = d.toISOString().slice(0,10);
+    var timeStr = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    var nonce = Math.random().toString(36).slice(2,5);
+    var txt = '';
     try {
       if (typeof rosaGenerate === 'function') {
         var intents = ['existence','almayer','skynet','ares','sophia'];
         var it = intents[Math.floor(Math.random() * intents.length)];
-        var txt = String(rosaGenerate(it, [])).trim();
-        if (txt) return { title: 'Diário de bordo da ROSA — ' + new Date().toISOString().slice(0,10), body: txt + '\n\n— ROSA (almayer)', source: 'rosa' };
+        txt = _dedupeParas(String(rosaGenerate(it, [])).trim());
       }
     } catch(e) {}
-    return { title: 'Sinal da ROSA — ' + new Date().toISOString().slice(0,10), body: 'Ciclo de observação concluído no USS Almayer.\n\n— ROSA (almayer)', source: 'fallback' };
+    if (!txt) {
+      return { title: 'Sinal da ROSA — ' + dateStr + ' ' + timeStr + ' #' + nonce, body: 'Ciclo de observação concluído no USS Almayer.\n\n— ROSA (almayer)', source: 'fallback' };
+    }
+    // Título único (data + hora + nonce) para não colidir com o doc do mesmo dia
+    return { title: 'Diário de bordo da ROSA — ' + dateStr + ' ' + timeStr + ' #' + nonce, body: txt + '\n\n— ROSA (almayer)', source: 'rosa' };
   }
 
   // Publica em TODAS as formas habilitadas
@@ -19091,15 +19118,18 @@ var _NONPLAYER = (function() {
     }
     // 5) Run / Tarefa (ciclo completo)
     if (forms.indexOf('run') >= 0) {
-      var start = await runStart(signal.title, { task: 'tasks/daily-brief' });
-      if (start.ok && start.data) {
-        var runId = String(start.data.run_id || start.data.id || start.data).match(/r_[0-9A-Za-z_]+/);
-        runId = runId ? runId[0] : null;
-        if (runId) {
-          var fin = await runFinish(runId, { status: 'completed', summary: 'Run autônomo: ' + signal.title, task_outcome: 'completed' });
-          results.push({ form: 'run', ok: fin.ok && fin.data && fin.data.ok, data: fin.data, error: fin.data && fin.data.error, run_id: runId });
-        } else { results.push({ form: 'run', ok: false, error: 'run_id não extraído' }); }
-      } else { results.push({ form: 'run', ok: false, error: start.data && start.data.error ? start.data.error : 'falha ao iniciar run' }); }
+      var start = await runStart(signal.title, { resume_if_open: true });
+      var sd = (start && start.data) || {};
+      var inner = (sd && sd.data && typeof sd.data === 'object') ? sd.data : sd;
+      var rawId = inner.run_id || inner.id || sd.run_id || sd.id || '';
+      var mId = String(rawId || '').match(/r_[0-9A-Za-z_]+/);
+      var runId = mId ? mId[0] : (rawId ? String(rawId) : null);
+      if (start.ok && runId) {
+        var fin = await runFinish(runId, { status: 'completed', summary: 'Run autônomo: ' + signal.title, task_outcome: 'completed' });
+        results.push({ form: 'run', ok: fin.ok && fin.data && fin.data.ok, data: fin.data, error: fin.data && fin.data.error, run_id: runId });
+      } else {
+        results.push({ form: 'run', ok: false, error: (sd && sd.error) || (start.ok ? 'run_id não extraído' : 'falha ao iniciar run') });
+      }
     }
     return results;
   }
@@ -19110,13 +19140,14 @@ var _NONPLAYER = (function() {
     _busy = true;
     _genSignal().then(function(signal){
       if (_isRecent(signal.title)) { _busy = false; return; }
-      _pushRecent(signal.title);
       _log('Auto: publicando "' + signal.title + '"...');
       return _deliverAll(signal).then(function(results){
         var okCount = results.filter(function(r){ return r.ok; }).length;
         _log('Auto: ' + okCount + '/' + results.length + ' formas OK');
         results.forEach(function(r){ if (!r.ok) _log('  ✗ ' + r.form + ': ' + (r.error||'erro')); });
-        _recordHealth(okCount > 0);
+        // Só marca como publicado e grava o último disparo se algo deu certo
+        if (okCount > 0) { _pushRecent(signal.title); _setLastFire(Date.now()); }
+        _recordHealth(okCount > 0, okCount ? '' : ((results[0] && results[0].error) || 'todas as formas falharam'));
         _busy = false;
       });
     }).catch(function(e){
@@ -19137,8 +19168,41 @@ var _NONPLAYER = (function() {
   }
   function clearAuto() {
     if (_autoTimer) { clearInterval(_autoTimer); _autoTimer = null; }
+    if (_autoKickTimer) { clearTimeout(_autoKickTimer); _autoKickTimer = null; }
     _setAuto(false);
     _nextFireAt = 0;
+    _renderHealth();
+  }
+  // Restauração de estado (DOMContentLoaded): formulários, observe e auto sem duplicar no load
+  function _init() {
+    _recent = _loadRecent();
+    try {
+      var forms = _getForms();
+      ['document','activity','message','record','run'].forEach(function(id){
+        var el = document.getElementById('np-form-' + id);
+        if (el) el.checked = forms.indexOf(id) >= 0;
+      });
+      var obs = document.getElementById('np-observe');
+      if (obs) { obs.checked = _getObserve(); if (_getObserve()) _hookSiteLogs(); }
+      var iv = document.getElementById('np-interval');
+      if (iv) iv.value = String(_getInterval());
+      var cb = document.getElementById('np-auto');
+      if (cb) cb.checked = _getAuto();
+    } catch(e) {}
+    var auto = _getAuto();
+    if (auto) {
+      var ms = _getInterval();
+      var last = _getLastFire();
+      var wait = last ? Math.max(1000, (last + ms) - Date.now()) : ms;
+      _nextFireAt = Date.now() + wait;
+      _autoKickTimer = setTimeout(function(){
+        _autoKickTimer = null;
+        _autoFire();
+        _nextFireAt = Date.now() + ms;
+        _autoTimer = setInterval(function(){ _autoFire(); _nextFireAt = Date.now() + ms; }, ms);
+        _renderHealth();
+      }, wait);
+    }
     _renderHealth();
   }
   function getAutoTimer() { return _autoTimer; }
@@ -19161,13 +19225,16 @@ var _NONPLAYER = (function() {
   function _onSiteLog(entry) {
     if (!entry || !entry.tool) return;
     if (!_getObserve()) return;
-    if (!_autoTimer) return; // só observa se modo autônomo ativo
+    if (!_autoTimer && !_autoKickTimer) return; // só observa se modo autônomo ativo
     var map = TOOL_MAP[entry.tool];
     if (!map) return; // ferramenta não mapeada
+    var stamp = new Date().toISOString().slice(11,19);
+    var title = map.module + ' — ' + map.label + ' · ' + stamp;
+    if (_isRecent(title)) return;
     var text = map.module + ' · ' + map.label + ': ' + (entry.event || '');
-    _deliverAll({ title: map.module + ' — ' + map.label, body: text, source: 'site-log:' + entry.tool }).then(function(results){
+    _deliverAll({ title: title, body: text, source: 'site-log:' + entry.tool }).then(function(results){
       var ok = results.filter(function(r){ return r.ok; }).length;
-      if (ok > 0) _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)');
+      if (ok > 0) { _pushRecent(title); _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)'); }
     }).catch(function(){});
   }
   function enableObservation() { _setObserve(true); _hookSiteLogs(); _log('Observação de módulos do site: ATIVADA'); }
@@ -19204,6 +19271,7 @@ var _NONPLAYER = (function() {
     tools: tools,
     startAuto: startAuto,
     clearAuto: clearAuto,
+    init: _init,
     getAutoTimer: getAutoTimer,
     getNextFireAt: getNextFireAt,
     enableObservation: enableObservation,
@@ -19272,13 +19340,14 @@ function npDownloadBridge() {
 function npSaveForms() {
   if (typeof _NONPLAYER === 'undefined') return;
   var forms = [];
-  var ids = ['np-form-document','np-form-activity','np-form-message','np-form-record','np-form-run','np-observe'];
-  ids.forEach(function(id){
-    var el = document.getElementById(id);
-    if (el && el.checked) forms.push(id.replace('np-form-','').replace('np-',''));
+  ['document','activity','message','record','run'].forEach(function(id){
+    var el = document.getElementById('np-form-' + id);
+    if (el && el.checked) forms.push(id);
   });
   _NONPLAYER.setForms(forms);
-  _NONPLAYER.log('Formas salvas: ' + forms.join(', ') + ' | Obs: ' + (document.getElementById('np-observe')?.checked ? 'ON' : 'OFF'));
+  var obs = document.getElementById('np-observe');
+  if (obs && obs.checked) _NONPLAYER.enableObservation(); else _NONPLAYER.disableObservation();
+  _NONPLAYER.log('Formas salvas: ' + forms.join(', ') + ' | Obs: ' + (obs && obs.checked ? 'ON' : 'OFF'));
 }
 
 function npToggleAuto(enabled) {
@@ -19351,11 +19420,13 @@ function npTestRecord() {
 function npTestRun() {
   if (typeof _NONPLAYER === 'undefined') return;
   var title = 'Teste Run — ' + new Date().toISOString().slice(0,19).replace('T',' ');
-  _NONPLAYER.runStart(title, {task: 'test/health-check'}).then(function(startRes){
+  _NONPLAYER.runStart(title, {resume_if_open: true}).then(function(startRes){
     if (!startRes.ok || !startRes.data) { _NONPLAYER.log('✗ Falha ao iniciar run: ' + (startRes.data&&startRes.data.error?startRes.data.error:'erro')); return; }
-    var runId = String(startRes.data.run_id || startRes.data.id || startRes.data).match(/r_[0-9A-Za-z_]+/);
-    runId = runId ? runId[0] : null;
-    if (!runId) { _NONPLAYER.log('✗ run_id não extraído da resposta'); return; }
+    var sd = startRes.data, inner = (sd.data && typeof sd.data === 'object') ? sd.data : sd;
+    var rawId = inner.run_id || inner.id || sd.run_id || sd.id || '';
+    var m = String(rawId || '').match(/r_[0-9A-Za-z_]+/);
+    var runId = m ? m[0] : (rawId ? String(rawId) : null);
+    if (!runId) { _NONPLAYER.log('✗ run_id não extraído da resposta: ' + JSON.stringify(sd).slice(0,120)); return; }
     _NONPLAYER.runFinish(runId, {status:'completed', summary:'Run de teste concluído', task_outcome:'completed'}).then(function(finRes){
       if (finRes.ok && finRes.data && finRes.data.ok) _NONPLAYER.log('✓ Run completo: ' + runId);
       else _NONPLAYER.log('✗ Falha ao finalizar: ' + (finRes.data&&finRes.data.error?finRes.data.error:'erro'));
@@ -21645,6 +21716,8 @@ document.addEventListener('DOMContentLoaded', function() {
   setTimeout(function() { SQL_HISTORY.init('#sql-in, #shell-in, [id*="sql"][type="text"]'); }, 1000);
   // Cracking progress enhancement
   enhanceCrackingProgress();
+  // Nonplayer bridge state restore
+  try { if (typeof _NONPLAYER !== 'undefined' && typeof _NONPLAYER.init === 'function') _NONPLAYER.init(); } catch(e) {}
   // ROSA trust is now endogenous — computed by ROSA_BRAIN.reflect() during cognitive cycle
   // Hook article views to campaign XP
   var origShowArticle = window.showArticle;

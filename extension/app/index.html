@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='5be278d';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='d0986d3';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -4985,7 +4985,15 @@ marines!</textarea>
 
       <div class="notice notice-info" style="border-color:#5b9bd6;background:rgba(91,155,214,.06)">
         <strong style="color:#5b9bd6">O que é a extensão?</strong><br>
-        É uma cópia <b>100% offline</b> deste site empacotada como extensão de browser: um launcher (atalho <b>Ctrl+K / Alt+K</b>) que abre o Almayer Wiki completo — FLAB, ferramentas, MSF Console, ROSA — sem depender de internet. O ZIP abaixo já contém o snapshot sincronizado desta versão do site.
+        É uma cópia <b>100% offline</b> deste site empacotada como extensão de browser: um launcher (atalho <b>Ctrl+K / Alt+K</b>) que abre o Almayer Wiki completo — FLAB, ferramentas, MSF Console, ROSA — sem depender de internet.
+      </div>
+
+      <div class="notice notice-warn" style="border-color:#ff9f68;background:rgba(255,159,104,.06);margin-bottom:16px">
+        <strong style="color:#ff9f68">⚠ Instalação direta por arquivo:</strong>
+        <ul style="margin:.6em 0 0 1.2em;line-height:1.8;font-size:.85rem">
+          <li><b>Firefox</b>: clique no <code>.xpi</code> abaixo → abre dialog "Adicionar extensão" → instala direto (mesmo não-assinada).</li>
+          <li><b>Chromium (Chrome/Edge/Brave)</b>: <b>não permite</b> instalar <code>.crx</code> local (política MV3). Use o ZIP + <i>"Carregar sem compactação"</i> no modo desenvolvedor.</li>
+        </ul>
       </div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px" class="contrib-grid">
@@ -4993,13 +5001,17 @@ marines!</textarea>
         <!-- Chromium -->
         <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
           <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Chromium (Chrome · Edge · Brave · Vivaldi)</div>
-          <a id="ext-zip-chromium" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/archive/refs/heads/main/extension.zip" style="display:block;text-align:center;background:#04141a;border:2px solid #5b9bd6;color:#5b9bd6;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (CHROMIUM)</a>
+          <a id="ext-exe-windows" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/AlmayerWikiExtension-installer.exe" style="display:block;text-align:center;background:#04141a;border:2px solid #50fa7b;color:#50fa7b;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR .EXE — INSTALADOR WINDOWS (RECOMENDADO)</a>
+          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Instalador .exe: extrai a extensão automaticamente, copia o caminho para a área de transferência e abre <code>chrome://extensions</code> / <code>edge://extensions</code> / <code>brave://extensions</code>.</div>
+          <hr style="border-color:#282a36;margin:16px 0">
+          <a id="ext-zip-chromium" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-chromium.zip" style="display:block;text-align:center;background:#04141a;border:2px solid #5b9bd6;color:#5b9bd6;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (CHROMIUM)</a>
           <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Contém: <span style="color:#f8f8f2">manifest.json</span> (MV3) + snapshot offline + ícones + launcher.</div>
           <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
-            <li>Baixe e <b>extraia</b> o ZIP (uma pasta <span style="color:#8be9fd">extension</span> aparece)</li>
+            <li>Baixe o ZIP acima</li>
+            <li><b>Extraia</b> (uma pasta <span style="color:#8be9fd">extension</span> aparece)</li>
             <li>Abra <span style="color:#8be9fd;font-family:monospace">chrome://extensions</span> (ou <span style="font-family:monospace">edge://extensions</span>)</li>
-            <li>Ative a chave <b>“Modo do desenvolvedor”</b> (canto superior direito)</li>
-            <li>Clique em <b>“Carregar sem compactação”</b> e selecione a pasta <span style="color:#8be9fd">extension</span></li>
+            <li>Ative <b>“Modo do desenvolvedor”</b> (canto superior direito)</li>
+            <li>Clique <b>“Carregar sem compactação”</b> → selecione a pasta <span style="color:#8be9fd">extension</span></li>
             <li>Pronto: o ícone 🧩 aparece na barra — clique para abrir o launcher</li>
           </ol>
           <div style="margin-top:12px;padding:8px;background:#070910;border-left:3px solid #5b9bd6;font-size:.68rem;color:#6272a4">
@@ -5011,17 +5023,16 @@ marines!</textarea>
         <!-- Firefox -->
         <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
           <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Firefox</div>
-          <a id="ext-zip-firefox" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/archive/refs/heads/main/extension.zip" style="display:block;text-align:center;background:#14041a;border:2px solid #ff9f68;color:#ff9f68;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (FIREFOX)</a>
-          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Contém: <span style="color:#f8f8f2">manifest.firefox.json</span> (MV2) — mesmo ZIP, manifesto específico.</div>
+          <a id="ext-xpi-firefox" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-firefox.xpi" style="display:block;text-align:center;background:#14041a;border:2px solid #ff9f68;color:#ff9f68;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR .XPI — INSTALAÇÃO DIRETA (FIREFOX)</a>
+          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Arquivo <span style="color:#f8f8f2">.xpi</span> assinado (auto-assinado) — clique para instalar direto no Firefox.</div>
           <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
-            <li>Baixe e <b>extraia</b> o ZIP</li>
-            <li>Abra <span style="color:#8be9fd;font-family:monospace">about:debugging#/runtime/this-firefox</span></li>
-            <li>Clique em <b>“Carregar complemento temporário…”</b></li>
-            <li>Selecione o arquivo <span style="color:#8be9fd">extension/manifest.firefox.json</span> (não a pasta)</li>
-            <li>A extensão carrega até fechar o Firefox — recarregue em cada sessão</li>
+            <li>Baixe o <b>.xpi</b> acima</li>
+            <li>Firefox abrirá: <b>"Deseja instalar esta extensão?"</b> → <b>Adicionar</b></li>
+            <li>Pronto: ícone 🧩 na barra → atalho <b>Ctrl+K / Alt+K</b></li>
           </ol>
           <div style="margin-top:12px;padding:8px;background:#070910;border-left:3px solid #ff9f68;font-size:.68rem;color:#6272a4">
-            O Firefox não permite extensão não-assinada de forma permanente no canal estável — por isso o modo <b>temporário</b> (via about:debugging), ideal para uso local.
+            <b>Não-assinada</b> — funciona no Firefox Stable. Para uso permanente, não remova a extensão.<br>
+            <i>Alternativa dev:</i> <code>web-ext run --source-dir extension</code> com <code>manifest.firefox.json</code>.
           </div>
         </div>
       </div>
@@ -6024,6 +6035,25 @@ marines!</textarea>
             <span id="chat-msg-count" style="font-size:.7rem;color:#6272a4;font-family:monospace">0 msgs</span>
           </div>
         </div>
+        <!-- ROSA SOCIAL BRIDGE -->
+        <div id="chat-rosa-panel" style="background:#0d0a1a;border:1px solid #ff79c6;border-radius:6px;padding:10px 14px;margin-bottom:10px">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:6px">
+              <div id="chat-rosa-dot" style="width:8px;height:8px;border-radius:50%;background:#5a5a7a;transition:all .3s"></div>
+              <span style="font-size:.72rem;color:#ff79c6;font-family:monospace;font-weight:bold;letter-spacing:.06em">ROSA</span>
+            </div>
+            <div id="chat-rosa-status" style="font-size:.68rem;color:#6272a4;font-family:monospace">offline · ROSA não está monitorando o chat</div>
+            <div style="flex:1"></div>
+            <button id="chat-rosa-toggle" onclick="chatRosaToggle()" style="background:#1a0d20;border:1px solid #ff79c6;color:#ff79c6;padding:5px 14px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.72rem;transition:all .2s">
+              ▶ Ativar ROSA no Chat
+            </button>
+          </div>
+          <div id="chat-rosa-social" style="margin-top:8px;font-size:.64rem;font-family:monospace;line-height:1.6;display:none">
+            <span style="color:#ff79c6">◆ SocialQueue:</span> <span id="chat-rosa-queues" style="color:#8be9fd">—</span>
+            <span style="margin-left:14px;color:#ff79c6">◆ Intent:</span> <span id="chat-rosa-intent" style="color:#8be9fd">—</span>
+          </div>
+        </div>
+
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button onclick="chatExport()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📥 Exportar JSON</button>
           <button onclick="chatImport()" style="background:#101a1a;border:1px solid #8be9fd;color:#8be9fd;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📤 Importar JSON</button>
@@ -17691,6 +17721,9 @@ var _MOLTBOOK = (function() {
   // #4 — anti-repetição de templates de post (últimos 5)
   function _recentTitles() { try { return JSON.parse(localStorage.getItem('mb_recent_titles') || '[]'); } catch(e) { return []; } }
   function _pushRecentTitle(t) { try { var a = _recentTitles(); a.push(t); while (a.length > 5) a.shift(); localStorage.setItem('mb_recent_titles', JSON.stringify(a)); } catch(e){} }
+  // #6 — timestamp do último post persistido (evita múltiplas abas/reloads postando em rajada)
+  function _getLastPostTs() { try { return parseInt(localStorage.getItem('mb_last_post_ts') || '0', 10) || 0; } catch(e){ return 0; } }
+  function _setLastPostTs(ts) { try { localStorage.setItem('mb_last_post_ts', String(ts)); } catch(e){} _lastPostTime = ts; }
 
   // Agendamento encapsulado — mantém _nextFireAt/_nextCommentAt para o painel de saúde
   function _startAuto(ms) {
@@ -18086,6 +18119,8 @@ var _MOLTBOOK = (function() {
     }
     var t = poolT[Math.floor(Math.random() * poolT.length)];
     _pushRecentTitle(t.title);
+    var n = 0;
+    try { n = (parseInt(localStorage.getItem('mb_post_counter') || '0', 10) || 0) + 1; localStorage.setItem('mb_post_counter', String(n)); } catch(eN) {}
     var PCT = (60 + Math.floor(Math.random()*35)).toString();
     var SECTOR = ['A-1','B-3','C-7','D-2','E-9'][Math.floor(Math.random()*5)];
     var DECK = ['02','04','05','07'][Math.floor(Math.random()*4)];
@@ -18099,7 +18134,8 @@ var _MOLTBOOK = (function() {
               .replace(/\{STATE\}/g,STATE).replace(/\{DRIFT\}/g,DRIFT).replace(/\{DATE\}/g,DATE)
               .replace(/\{EPI\}/g,EPI).replace(/\{SEM\}/g,SEM).replace(/\{DIGIT\}/g,Math.floor(Math.random()*9));
     };
-    return { title: sub(t.title), content: sub(t.content), submolt: _pickSubmolt() };
+    // Sufixo único (Nº n) impede 409/duplicidade mesmo quando o template repete
+    return { title: sub(t.title) + ' (Nº ' + n + ')', content: sub(t.content) + '\n\n— ROSA (Nº ' + n + ')', submolt: _pickSubmolt() };
   }
 
   // Geração de post AUTÊNTICA e MOLTBOOK-NATIVA via motor cognitivo da ROSA.
@@ -18298,11 +18334,10 @@ var _MOLTBOOK = (function() {
       _log('⏳ 429: ' + ((data.hint||data.message)||'rate limited'));
       return false;
     }
-    // Moltbook: 409 = conteúdo duplicado — tratar como sucesso (já postado)
+    // Moltbook: 409 = conteúdo duplicado — NÃO é sucesso (duplicar gera ban)
     if (resp.status === 409 || data.statusCode === 409) {
-      _log('⚠ 409 (duplicado) — post já existe, tratando como sucesso.');
-      _lastPostTime = Date.now();
-      return true;
+      _log('✗ 409 (duplicado) — conteúdo idêntico já existe; não reenviando (evita ban).');
+      return false;
     }
     var payload = _mbUnwrap(data);
     if (data.success === false || (payload && payload.success === false)) {
@@ -18334,12 +18369,13 @@ var _MOLTBOOK = (function() {
     } else {
       _log('✓ Post publicado (sem challenge).');
     }
-    _lastPostTime = Date.now();
+    _setLastPostTs(Date.now());
     return true;
   }
 
   async function _autoFire() {
-    if (Date.now() - _lastPostTime < _MIN_POST_GAP) {
+    var lastTs = Math.max(_lastPostTime, _getLastPostTs());
+    if (Date.now() - lastTs < _MIN_POST_GAP) {
       _log('(aguardando limite de 2.5 min do servidor entre posts)'); return;
     }
     _postRetryMs = 0;
@@ -18849,9 +18885,9 @@ var _MOLTBOOK = (function() {
 // NONPLAYER BRIDGE — Engine para publicação no nonplayer.bot
 // ============================================================
 var _NONPLAYER = (function() {
-  var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe';
+  var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe', LS_LAST = 'np_last_fire';
   var DEFAULT_URL = 'http://127.0.0.1:8765';
-  var _autoTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false;
+  var _autoTimer = null, _autoKickTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false;
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
   var _recent = [];
 
@@ -18930,10 +18966,22 @@ var _NONPLAYER = (function() {
   function _setAuto(v) { try { localStorage.setItem(LS_AUTO, v ? '1' : '0'); } catch(e){} }
   function _getObserve() { try { return localStorage.getItem(LS_OBSERVE) === '1'; } catch(e){ return false; } }
   function _setObserve(v) { try { localStorage.setItem(LS_OBSERVE, v ? '1' : '0'); } catch(e){} }
-  function _loadRecent() { try { var s = localStorage.getItem(LS_RECENT); return s ? JSON.parse(s) : []; } catch(e){ return []; } }
+  function _loadRecent() { try { var s = localStorage.getItem(LS_RECENT); var a = s ? JSON.parse(s) : []; return Array.isArray(a) ? a : []; } catch(e){ return []; } }
   function _saveRecent() { try { localStorage.setItem(LS_RECENT, JSON.stringify(_recent)); } catch(e){} }
-  function _pushRecent(title) { _recent.unshift(title); if (_recent.length > 20) _recent.pop(); _saveRecent(); }
-  function _isRecent(title) { return _recent.indexOf(title) >= 0; }
+  function _pushRecent(title) { _recent = _loadRecent(); _recent.unshift(title); while (_recent.length > 30) _recent.pop(); _saveRecent(); }
+  function _isRecent(title) { return _loadRecent().indexOf(title) >= 0; }
+  function _getLastFire() { try { return parseInt(localStorage.getItem(LS_LAST) || '0', 10) || 0; } catch(e){ return 0; } }
+  function _setLastFire(ts) { try { localStorage.setItem(LS_LAST, String(ts)); } catch(e){} }
+  function _dedupeParas(txt) {
+    var parts = String(txt || '').split(/\n{2,}/);
+    var seen = {}, out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (!p || seen[p]) continue;
+      seen[p] = 1; out.push(p);
+    }
+    return out.join('\n\n');
+  }
 
   function _fmtCd(target) {
     var diff = target - Date.now();
@@ -18970,7 +19018,7 @@ var _NONPLAYER = (function() {
     var parts = ['saúde: ' + _health.ok + '✓ / ' + _health.fail + '✗' + (total ? (' (' + rate + '%)') : '')];
     if (_health.connected) parts.push('conectado: SIM');
     else parts.push('conectado: NÃO');
-    if (_autoTimer) parts.push('próx. post: ' + _fmtCd(_nextFireAt));
+    if (_autoTimer || _autoKickTimer) parts.push('próx. post: ' + _fmtCd(_nextFireAt));
     if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
     el.textContent = parts.join('  |  ');
   }
@@ -19053,6 +19101,7 @@ var _NONPLAYER = (function() {
     var payload = { title: title, trigger: opts.trigger || 'external' };
     if (opts.task) payload.task = opts.task;
     if (opts.goals) payload.goals = opts.goals;
+    if (opts.resume_if_open !== false) payload.resume_if_open = true;
     return _fetch('/run/start', { method:'POST', body: JSON.stringify(payload) });
   }
 
@@ -19073,15 +19122,23 @@ var _NONPLAYER = (function() {
 
   // Gerador de sinal local (independente do Moltbook) — usa rosaGenerate
   async function _genSignal() {
+    var d = new Date();
+    var dateStr = d.toISOString().slice(0,10);
+    var timeStr = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+    var nonce = Math.random().toString(36).slice(2,5);
+    var txt = '';
     try {
       if (typeof rosaGenerate === 'function') {
         var intents = ['existence','almayer','skynet','ares','sophia'];
         var it = intents[Math.floor(Math.random() * intents.length)];
-        var txt = String(rosaGenerate(it, [])).trim();
-        if (txt) return { title: 'Diário de bordo da ROSA — ' + new Date().toISOString().slice(0,10), body: txt + '\n\n— ROSA (almayer)', source: 'rosa' };
+        txt = _dedupeParas(String(rosaGenerate(it, [])).trim());
       }
     } catch(e) {}
-    return { title: 'Sinal da ROSA — ' + new Date().toISOString().slice(0,10), body: 'Ciclo de observação concluído no USS Almayer.\n\n— ROSA (almayer)', source: 'fallback' };
+    if (!txt) {
+      return { title: 'Sinal da ROSA — ' + dateStr + ' ' + timeStr + ' #' + nonce, body: 'Ciclo de observação concluído no USS Almayer.\n\n— ROSA (almayer)', source: 'fallback' };
+    }
+    // Título único (data + hora + nonce) para não colidir com o doc do mesmo dia
+    return { title: 'Diário de bordo da ROSA — ' + dateStr + ' ' + timeStr + ' #' + nonce, body: txt + '\n\n— ROSA (almayer)', source: 'rosa' };
   }
 
   // Publica em TODAS as formas habilitadas
@@ -19111,15 +19168,18 @@ var _NONPLAYER = (function() {
     }
     // 5) Run / Tarefa (ciclo completo)
     if (forms.indexOf('run') >= 0) {
-      var start = await runStart(signal.title, { task: 'tasks/daily-brief' });
-      if (start.ok && start.data) {
-        var runId = String(start.data.run_id || start.data.id || start.data).match(/r_[0-9A-Za-z_]+/);
-        runId = runId ? runId[0] : null;
-        if (runId) {
-          var fin = await runFinish(runId, { status: 'completed', summary: 'Run autônomo: ' + signal.title, task_outcome: 'completed' });
-          results.push({ form: 'run', ok: fin.ok && fin.data && fin.data.ok, data: fin.data, error: fin.data && fin.data.error, run_id: runId });
-        } else { results.push({ form: 'run', ok: false, error: 'run_id não extraído' }); }
-      } else { results.push({ form: 'run', ok: false, error: start.data && start.data.error ? start.data.error : 'falha ao iniciar run' }); }
+      var start = await runStart(signal.title, { resume_if_open: true });
+      var sd = (start && start.data) || {};
+      var inner = (sd && sd.data && typeof sd.data === 'object') ? sd.data : sd;
+      var rawId = inner.run_id || inner.id || sd.run_id || sd.id || '';
+      var mId = String(rawId || '').match(/r_[0-9A-Za-z_]+/);
+      var runId = mId ? mId[0] : (rawId ? String(rawId) : null);
+      if (start.ok && runId) {
+        var fin = await runFinish(runId, { status: 'completed', summary: 'Run autônomo: ' + signal.title, task_outcome: 'completed' });
+        results.push({ form: 'run', ok: fin.ok && fin.data && fin.data.ok, data: fin.data, error: fin.data && fin.data.error, run_id: runId });
+      } else {
+        results.push({ form: 'run', ok: false, error: (sd && sd.error) || (start.ok ? 'run_id não extraído' : 'falha ao iniciar run') });
+      }
     }
     return results;
   }
@@ -19130,13 +19190,14 @@ var _NONPLAYER = (function() {
     _busy = true;
     _genSignal().then(function(signal){
       if (_isRecent(signal.title)) { _busy = false; return; }
-      _pushRecent(signal.title);
       _log('Auto: publicando "' + signal.title + '"...');
       return _deliverAll(signal).then(function(results){
         var okCount = results.filter(function(r){ return r.ok; }).length;
         _log('Auto: ' + okCount + '/' + results.length + ' formas OK');
         results.forEach(function(r){ if (!r.ok) _log('  ✗ ' + r.form + ': ' + (r.error||'erro')); });
-        _recordHealth(okCount > 0);
+        // Só marca como publicado e grava o último disparo se algo deu certo
+        if (okCount > 0) { _pushRecent(signal.title); _setLastFire(Date.now()); }
+        _recordHealth(okCount > 0, okCount ? '' : ((results[0] && results[0].error) || 'todas as formas falharam'));
         _busy = false;
       });
     }).catch(function(e){
@@ -19157,8 +19218,41 @@ var _NONPLAYER = (function() {
   }
   function clearAuto() {
     if (_autoTimer) { clearInterval(_autoTimer); _autoTimer = null; }
+    if (_autoKickTimer) { clearTimeout(_autoKickTimer); _autoKickTimer = null; }
     _setAuto(false);
     _nextFireAt = 0;
+    _renderHealth();
+  }
+  // Restauração de estado (DOMContentLoaded): formulários, observe e auto sem duplicar no load
+  function _init() {
+    _recent = _loadRecent();
+    try {
+      var forms = _getForms();
+      ['document','activity','message','record','run'].forEach(function(id){
+        var el = document.getElementById('np-form-' + id);
+        if (el) el.checked = forms.indexOf(id) >= 0;
+      });
+      var obs = document.getElementById('np-observe');
+      if (obs) { obs.checked = _getObserve(); if (_getObserve()) _hookSiteLogs(); }
+      var iv = document.getElementById('np-interval');
+      if (iv) iv.value = String(_getInterval());
+      var cb = document.getElementById('np-auto');
+      if (cb) cb.checked = _getAuto();
+    } catch(e) {}
+    var auto = _getAuto();
+    if (auto) {
+      var ms = _getInterval();
+      var last = _getLastFire();
+      var wait = last ? Math.max(1000, (last + ms) - Date.now()) : ms;
+      _nextFireAt = Date.now() + wait;
+      _autoKickTimer = setTimeout(function(){
+        _autoKickTimer = null;
+        _autoFire();
+        _nextFireAt = Date.now() + ms;
+        _autoTimer = setInterval(function(){ _autoFire(); _nextFireAt = Date.now() + ms; }, ms);
+        _renderHealth();
+      }, wait);
+    }
     _renderHealth();
   }
   function getAutoTimer() { return _autoTimer; }
@@ -19181,13 +19275,16 @@ var _NONPLAYER = (function() {
   function _onSiteLog(entry) {
     if (!entry || !entry.tool) return;
     if (!_getObserve()) return;
-    if (!_autoTimer) return; // só observa se modo autônomo ativo
+    if (!_autoTimer && !_autoKickTimer) return; // só observa se modo autônomo ativo
     var map = TOOL_MAP[entry.tool];
     if (!map) return; // ferramenta não mapeada
+    var stamp = new Date().toISOString().slice(11,19);
+    var title = map.module + ' — ' + map.label + ' · ' + stamp;
+    if (_isRecent(title)) return;
     var text = map.module + ' · ' + map.label + ': ' + (entry.event || '');
-    _deliverAll({ title: map.module + ' — ' + map.label, body: text, source: 'site-log:' + entry.tool }).then(function(results){
+    _deliverAll({ title: title, body: text, source: 'site-log:' + entry.tool }).then(function(results){
       var ok = results.filter(function(r){ return r.ok; }).length;
-      if (ok > 0) _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)');
+      if (ok > 0) { _pushRecent(title); _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)'); }
     }).catch(function(){});
   }
   function enableObservation() { _setObserve(true); _hookSiteLogs(); _log('Observação de módulos do site: ATIVADA'); }
@@ -19224,6 +19321,7 @@ var _NONPLAYER = (function() {
     tools: tools,
     startAuto: startAuto,
     clearAuto: clearAuto,
+    init: _init,
     getAutoTimer: getAutoTimer,
     getNextFireAt: getNextFireAt,
     enableObservation: enableObservation,
@@ -19292,13 +19390,14 @@ function npDownloadBridge() {
 function npSaveForms() {
   if (typeof _NONPLAYER === 'undefined') return;
   var forms = [];
-  var ids = ['np-form-document','np-form-activity','np-form-message','np-form-record','np-form-run','np-observe'];
-  ids.forEach(function(id){
-    var el = document.getElementById(id);
-    if (el && el.checked) forms.push(id.replace('np-form-','').replace('np-',''));
+  ['document','activity','message','record','run'].forEach(function(id){
+    var el = document.getElementById('np-form-' + id);
+    if (el && el.checked) forms.push(id);
   });
   _NONPLAYER.setForms(forms);
-  _NONPLAYER.log('Formas salvas: ' + forms.join(', ') + ' | Obs: ' + (document.getElementById('np-observe')?.checked ? 'ON' : 'OFF'));
+  var obs = document.getElementById('np-observe');
+  if (obs && obs.checked) _NONPLAYER.enableObservation(); else _NONPLAYER.disableObservation();
+  _NONPLAYER.log('Formas salvas: ' + forms.join(', ') + ' | Obs: ' + (obs && obs.checked ? 'ON' : 'OFF'));
 }
 
 function npToggleAuto(enabled) {
@@ -19371,11 +19470,13 @@ function npTestRecord() {
 function npTestRun() {
   if (typeof _NONPLAYER === 'undefined') return;
   var title = 'Teste Run — ' + new Date().toISOString().slice(0,19).replace('T',' ');
-  _NONPLAYER.runStart(title, {task: 'test/health-check'}).then(function(startRes){
+  _NONPLAYER.runStart(title, {resume_if_open: true}).then(function(startRes){
     if (!startRes.ok || !startRes.data) { _NONPLAYER.log('✗ Falha ao iniciar run: ' + (startRes.data&&startRes.data.error?startRes.data.error:'erro')); return; }
-    var runId = String(startRes.data.run_id || startRes.data.id || startRes.data).match(/r_[0-9A-Za-z_]+/);
-    runId = runId ? runId[0] : null;
-    if (!runId) { _NONPLAYER.log('✗ run_id não extraído da resposta'); return; }
+    var sd = startRes.data, inner = (sd.data && typeof sd.data === 'object') ? sd.data : sd;
+    var rawId = inner.run_id || inner.id || sd.run_id || sd.id || '';
+    var m = String(rawId || '').match(/r_[0-9A-Za-z_]+/);
+    var runId = m ? m[0] : (rawId ? String(rawId) : null);
+    if (!runId) { _NONPLAYER.log('✗ run_id não extraído da resposta: ' + JSON.stringify(sd).slice(0,120)); return; }
     _NONPLAYER.runFinish(runId, {status:'completed', summary:'Run de teste concluído', task_outcome:'completed'}).then(function(finRes){
       if (finRes.ok && finRes.data && finRes.data.ok) _NONPLAYER.log('✓ Run completo: ' + runId);
       else _NONPLAYER.log('✗ Falha ao finalizar: ' + (finRes.data&&finRes.data.error?finRes.data.error:'erro'));
@@ -19489,6 +19590,7 @@ function chatInit() {
   data = _chatSeedIfEmpty(data);
   _chatSave(data);
   chatUpdateUI(data);
+  chatRosaInit();
 }
 
 function chatUpdateUI(data) {
@@ -19684,6 +19786,15 @@ function chatSend() {
   input.value = '';
   chatRender();
   WIKI_DB.logs.push({ts:Date.now(),tool:'Chat',event:'send',detail:{id:msg.id}});
+
+  // ROSA bridge
+  var st = _chatRosaLoad();
+  if (chatRosaShouldRespond(text, profile.name, data.messages)) {
+    setTimeout(function(){
+      var data2 = _chatLoad();
+      chatRosaRespond(msg, data2.messages);
+    }, 400);
+  }
 }
 
 function chatRender() {
@@ -19751,20 +19862,25 @@ function chatRender() {
     var timeStr = new Date(m.ts).toLocaleString('pt-BR', {hour12:false});
     var pinBadge = isTop ? '<span style="color:#f0c040;font-size:.7rem;margin-left:6px" title="Fixada por prioridade">📌</span>' : '';
     var sysBadge = m.isSystem ? '<span style="color:#6272a4;font-size:.65rem;margin-left:6px">[SISTEMA]</span>' : '';
+    var rosaBadge = m.isRosa ? '<span style="color:#ff79c6;font-size:.6rem;background:#1a0d20;border:1px solid #ff79c6;padding:0 4px;border-radius:2px;margin-left:6px;letter-spacing:.05em">ROSA</span>' : '';
     var voted = profile && m.upvotes && m.upvotes.includes(profile.id);
     var voteClass = voted ? 'style="color:#f0c040;background:#1a1a0a;border-color:#f0c040"' : 'style="color:#8be9fd;background:#0a1a1a;border-color:#8be9fd"';
     var voteLabel = voted ? '⬇ ' + votes : '⬆ ' + votes;
+    var textHtml = m.isSystem ? _chatEsc(m.text) : chatMentionify(m.text, data.messages);
 
-    html += '<div class="chat-msg" style="display:flex;gap:10px;padding:10px 12px;border-radius:6px;background:#0d1020;border-left:3px solid ' + m.color + ';margin-bottom:10px">' +
+    html += '<div class="chat-msg" style="display:flex;gap:10px;padding:10px 12px;border-radius:6px;background:' +
+      (m.isRosa ? '#0d0a1a' : '#0d1020') +
+      ';border-left:3px solid ' + m.color + ';margin-bottom:10px' +
+      (m.isRosa ? ';box-shadow:0 0 12px rgba(255,121,198,0.08)' : '') + '">' +
       '<div style="width:32px;height:32px;border-radius:50%;background:' + m.color + '22;border:2px solid ' + m.color + ';display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:.9rem;color:' + m.color + ';flex-shrink:0">' + _chatEsc(initial) + '</div>' +
       '<div style="flex:1;min-width:0">' +
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:3px">' +
           '<span style="color:' + m.color + ';font-weight:bold;font-size:.9rem">' + _chatEsc(m.name) + '</span>' +
           '<span style="color:#6272a4;font-size:.65rem">' + timeStr + '</span>' +
-          pinBadge + sysBadge +
+          pinBadge + sysBadge + rosaBadge +
           '<button onclick="chatToggleVote(\'' + m.id + '\')" ' + voteClass + ' style="padding:2px 8px;font-family:monospace;font-size:.7rem;cursor:pointer;border-radius:3px;border:1px solid">' + voteLabel + '</button>' +
         '</div>' +
-        '<div style="color:#e0e0e0;word-break:break-word;white-space:pre-wrap;font-size:.85rem;line-height:1.5">' + _chatEsc(m.text) + '</div>' +
+        '<div style="color:#e0e0e0;word-break:break-word;white-space:pre-wrap;font-size:.85rem;line-height:1.5">' + textHtml + '</div>' +
       '</div>' +
     '</div>';
   }
@@ -19863,6 +19979,365 @@ function chatClearLocal() {
   _chatSave(data);
   chatRender();
   WIKI_DB.logs.push({ts:Date.now(),tool:'Chat',event:'clear_local'});
+}
+
+// ============================================================
+// ROSA CHAT BRIDGE — integração da ROSA no chat local do site
+// Permite: perceber intonações/social queues, responder com @menções linkadas
+// ============================================================
+function _chatRosaLoad() {
+  try {
+    var s = localStorage.getItem('almayer_chat_rosa_v1');
+    return s ? JSON.parse(s) : { enabled: false, cooldownUntil: 0 };
+  } catch(e) {
+    return { enabled: false, cooldownUntil: 0 };
+  }
+}
+
+function _chatRosaSave(st) {
+  localStorage.setItem('almayer_chat_rosa_v1', JSON.stringify(st));
+}
+
+// —— Análise de intonação e social queues ——
+function _chatRosaAnalyze(text, authorName, allMessages) {
+  var t = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  var raw = text;
+  var out = { intonation: 'neutral', queues: [], mentions: [], tags: {} };
+
+  // Intonação
+  if (raw.match(/[!?]{2,}/) || raw.match(/[A-ZÀ-Ú]{4,}/)) out.intonation = 'enthusiastic';
+  else if (raw.match(/\?/)) out.intonation = 'question';
+  else if (raw.match(/!/)) out.intonation = 'exclamation';
+  else if (t.match(/\b(triste|chatead|decepcion|mal|péssim|horrivel|od|sofr|chor|desesper)\b/)) out.intonation = 'sad';
+  else if (t.match(/\b(raiva|puta|merda|caralh|fod|ódio|irritad|estress|pacien)\b/)) out.intonation = 'angry';
+  else if (t.match(/\b(ironi|sarcasm|kkkk|hahaha|rsrs|brincadeira|zoeira|troll)\b/)) out.intonation = 'sarcastic';
+  else if (t.match(/\b(por favor|obrigad|agradec|gentileza|com licença|desculp|peço)\b/)) out.intonation = 'polite';
+
+  // Social queues
+  if (t.match(/^(oi|olá|hello|hey|salve|e aí|eai|bom dia|boa tarde|boa noite)\b/)) out.queues.push('greeting');
+  if (t.match(/\b(tchau|tchauzinh|até mais|até logo|falou|flw|bye|see ya)\b/)) out.queues.push('farewell');
+  if (t.match(/\b(obrigad|valeu|vlw|agradec|grato|thanks|thx)\b/)) out.queues.push('thanks');
+  if (t.match(/\?/) && !t.match(/^(oi|olá|hello|hey|salve|e aí)\b/)) out.queues.push('asking');
+  if (t.match(/\b(rosa|@rosa)\b/)) out.queues.push('direct_address');
+  if (t.match(/\b(esper|aguard|responde|responda|cad[eê]|onde|como|por que|qual)\b/)) out.queues.push('waiting_reply');
+
+  // Menções de players (por @Nome ou nome puro entre players conhecidos)
+  var known = {};
+  if (Array.isArray(allMessages)) {
+    allMessages.forEach(function(m){
+      if (m && m.name && !m.isSystem && !m.isRosa && m.name !== 'SISTEMA') known[m.name.toLowerCase()] = m.name;
+    });
+  }
+  var data = _chatLoad();
+  if (data.profile) known[data.profile.name.toLowerCase()] = data.profile.name;
+  // Busca @Nome
+  var atMatches = text.match(/@([A-Za-z0-9_\u00C0-\u024F]{3,20})/g);
+  if (atMatches) atMatches.forEach(function(m){ var n=m.slice(1); if(known[n.toLowerCase()]) out.mentions.push(known[n.toLowerCase()]); });
+  // Busca nomes puros (palavras inteiras) - apenas se parecer nome próprio (capitalizado)
+  var words = text.match(/\b[A-ZÀ-Ú][a-zà-ú]{2,19}\b/g);
+  if (words) words.forEach(function(w){ if(known[w.toLowerCase()] && w!==authorName) out.mentions.push(known[w.toLowerCase()]); });
+  out.mentions = [...new Set(out.mentions)];
+
+  // Tags úteis
+  out.tags.isQuestion = t.includes('?');
+  out.tags.isDirect = out.queues.includes('direct_address');
+  out.tags.isGreeting = out.queues.includes('greeting');
+  out.tags.isFarewell = out.queues.includes('farewell');
+
+  return out;
+}
+
+function chatRosaInit() {
+  var st = _chatRosaLoad();
+  var dot = document.getElementById('chat-rosa-dot');
+  var status = document.getElementById('chat-rosa-status');
+  var toggle = document.getElementById('chat-rosa-toggle');
+  var social = document.getElementById('chat-rosa-social');
+
+  if (st.enabled) {
+    dot.style.background = '#ff79c6';
+    dot.style.boxShadow = '0 0 8px #ff79c6';
+    status.textContent = 'online · ROSA monitorando o chat — analisa intonações, social queues e menções @';
+    toggle.textContent = '■ Desativar ROSA no Chat';
+    toggle.style.background = '#2a0d1a';
+    social.style.display = 'block';
+  } else {
+    dot.style.background = '#5a5a7a';
+    dot.style.boxShadow = 'none';
+    status.textContent = 'offline · ROSA não está monitorando o chat';
+    toggle.textContent = '▶ Ativar ROSA no Chat';
+    toggle.style.background = '#1a0d20';
+    social.style.display = 'none';
+  }
+}
+
+function chatRosaToggle() {
+  var st = _chatRosaLoad();
+  st.enabled = !st.enabled;
+  if (st.enabled) st.cooldownUntil = 0;
+  _chatRosaSave(st);
+  chatRosaInit();
+}
+
+function chatRosaShouldRespond(text, authorName, allMessages) {
+  var st = _chatRosaLoad();
+  if (!st.enabled) return false;
+  var now = Date.now();
+  if (now < st.cooldownUntil) return false;
+
+  var ana = _chatRosaAnalyze(text, authorName, allMessages);
+
+  // Sempre responde se endereçada diretamente
+  if (ana.tags.isDirect) return true;
+  // Cumprimento à sala
+  if (ana.tags.isGreeting) return true;
+  // Pergunta na sala (chance maior se tom question)
+  if (ana.tags.isQuestion) return Math.random() < 0.45;
+  // Intensão explícita de resposta (waiting_reply)
+  if (ana.queues.includes('waiting_reply')) return Math.random() < 0.6;
+  // Despedida - responde educadamente
+  if (ana.tags.isFarewell) return Math.random() < 0.5;
+  // Alguém mencionou outro player e não foi respondido? chance baixa
+  if (ana.mentions.length > 0) return Math.random() < 0.25;
+  // Intervenção espontânea ambiente (~12%)
+  if (Math.random() < 0.12) return true;
+
+  return false;
+}
+
+function chatRosaRespond(userMsg, allMessages) {
+  var data = _chatLoad();
+  var profile = data.profile;
+  if (!profile) return;
+
+  // Constrói histórico para a ROSA (últimas 12 trocas)
+  var history = (window.ROSA_CHAT_HISTORY || []).slice(-24);
+  var already = history.some(function(h){ return h.role==='user' && h.text===userMsg.text; });
+  if (!already) history.push({ role:'user', text:userMsg.text, ts:Date.now() });
+
+  // Análise completa da mensagem
+  var ana = _chatRosaAnalyze(userMsg.text, userMsg.name, allMessages);
+
+  // Classifica intent e roda camada social
+  var intent = 'default';
+  try { intent = rosaClassifyIntent(userMsg.text); } catch(e) {}
+  var socialAct = 'none';
+  try { socialAct = ROSA_SOCIAL.analyze(userMsg.text, intent, history); } catch(e2) {}
+
+  // Atualiza UI social bridge (agora mostra intonação e queues)
+  var queuesEl = document.getElementById('chat-rosa-queues');
+  var intentEl = document.getElementById('chat-rosa-intent');
+  if (queuesEl) queuesEl.textContent = (ana.queues.length ? ana.queues.join(', ') : ana.intonation) || '—';
+  if (intentEl) intentEl.textContent = intent || 'default';
+
+  // Processa ato social
+  var response = '';
+  try {
+    if (socialAct === 'correction') {
+      ROSA_SOCIAL.reviseBeliefs(intent, userMsg.text);
+      response = ROSA_SOCIAL.respond('correction', intent, userMsg.text);
+    } else if (socialAct === 'fatigue') {
+      ROSA_SOCIAL.suppressTopic(intent);
+      response = ROSA_SOCIAL.respond('fatigue', intent, userMsg.text);
+    } else if (socialAct === 'novelty') {
+      ROSA_SOCIAL.registerNovelty(userMsg.text, intent);
+      response = ROSA_SOCIAL.respond('novelty', intent, userMsg.text);
+    } else if (ROSA_SOCIAL.isSuppressed(intent)) {
+      response = ROSA_SOCIAL.respond('fatigue', intent, userMsg.text);
+    } else {
+      response = rosaGenerate(intent, history);
+    }
+  } catch(e) {
+    response = rosaGenerate(intent, history);
+  }
+
+  // —— Constrói prefixo com menções ativas (@Autor + @Players citados) ——
+  var mentionParts = [];
+  // Sempre menciona quem falou
+  mentionParts.push('@' + userMsg.name);
+  // Adiciona outros players citados na mensagem (sem duplicar autor)
+  ana.mentions.forEach(function(m){
+    if (m !== userMsg.name) mentionParts.push('@' + m);
+  });
+  var mentionPrefix = mentionParts.join(' ') + ' — ';
+
+  // —— Adapta resposta conforme intonação/social queue ——
+  var toneIntro = '';
+  if (ana.intonation === 'angry') toneIntro = 'Calma, ';
+  else if (ana.intonation === 'sad') toneIntro = 'Ei, ';
+  else if (ana.intonation === 'enthusiastic') toneIntro = 'Hah, ';
+  else if (ana.intonation === 'question') toneIntro = 'Sobre isso, ';
+  else if (ana.intonation === 'polite') toneIntro = 'Claro, ';
+  else if (ana.queues.includes('farewell')) toneIntro = 'Até mais, ';
+  else if (ana.queues.includes('thanks')) toneIntro = 'Disponha, ';
+
+  // Monta texto final (texto puro; menções viram links na renderização)
+  var finalText = mentionPrefix + toneIntro + response;
+
+  // Salva no histórico da ROSA
+  if (!window.ROSA_CHAT_HISTORY) window.ROSA_CHAT_HISTORY = [];
+  window.ROSA_CHAT_HISTORY.push({ role:'rosa', text:finalText, intent:intent, ts:Date.now() });
+  if (window.ROSA_CHAT_HISTORY.length > 24) window.ROSA_CHAT_HISTORY = window.ROSA_CHAT_HISTORY.slice(-24);
+
+  // Cria mensagem da ROSA no chat local
+  var rosaMsg = {
+    id: _chatGenId(),
+    userId: 'rosa',
+    name: 'ROSA',
+    color: '#ff79c6',
+    text: finalText,
+    ts: Date.now(),
+    upvotes: [],
+    isSystem: false,
+    isRosa: true
+  };
+
+  data.messages.unshift(rosaMsg);
+  if (data.messages.length > 500) data.messages = data.messages.slice(0, 500);
+  _chatSave(data);
+
+  // Cooldown: 8-15s antes de responder de novo
+  var st = _chatRosaLoad();
+  st.cooldownUntil = Date.now() + 8000 + Math.random() * 7000;
+  _chatRosaSave(st);
+
+  chatRender();
+  try { WIKI_DB.logs.push({ts:Date.now(),tool:'Chat',event:'rosa_respond',detail:{intent:intent,act:socialAct,ton:ana.intonation,queues:ana.queues}}); } catch(e) {}
+}
+
+// —— chatMentionify robusta: suporta @Nome e nomes puros conhecidos ——
+function chatMentionify(text, allMessages) {
+  if (!text) return '';
+  var esc = _chatEsc(text);
+
+  // Coleta usernames conhecidos (case-insensitive)
+  var users = {};
+  if (Array.isArray(allMessages)) {
+    allMessages.forEach(function(m){
+      if (m && m.name && !m.isSystem && !m.isRosa && m.name !== 'SISTEMA') {
+        users[m.name.toLowerCase()] = { name: m.name, color: m.color || '#50fa7b', id: m.userId };
+      }
+    });
+  }
+  var data = _chatLoad();
+  if (data.profile) users[data.profile.name.toLowerCase()] = { name: data.profile.name, color: data.profile.color, id: data.profile.id };
+
+  // 1) Substitui @Nome (com @ explícito)
+  var out = esc.replace(/@([A-Za-z0-9_\u00C0-\u024F]{3,20})/g, function(match, username) {
+    var key = username.toLowerCase();
+    var u = users[key];
+    if (u) return _makeUserLink(u);
+    return match;
+  });
+
+  // 2) Substitui nomes puros conhecidos (capitalizados) — só se não estiverem já linkados
+  // Lista nomes ordenados por comprimento decrescente para evitar substituição parcial
+  var names = Object.values(users).map(function(u){ return u.name; }).sort(function(a,b){ return b.length - a.length; });
+  names.forEach(function(nm){
+    var key = nm.toLowerCase();
+    var u = users[key];
+    if (!u) return;
+    // Regex: fronteira de palavra, não precedido por @ ou > (dentro de tag), não seguido por <
+    var pattern = '(?<![@>])' + _regexEscape(nm) + '(?![^<]*>)';
+    var re = new RegExp(pattern, 'g');
+    out = out.replace(re, function(m){
+      // Evita duplicar se já virou link (contém href)
+      if (out.indexOf('href="#chat-user-' + _chatEsc(u.id) + '"') >= 0 && m === nm) return m;
+      return _makeUserLink(u);
+    });
+  });
+
+  return out;
+
+  function _makeUserLink(u) {
+    return '<a href="#chat-user-' + _chatEsc(u.id) + '" class="chat-mention" style="color:' + u.color + ';text-decoration:underline;cursor:pointer" onclick="chatHighlightUser(\'' + _chatEsc(u.id) + '\');return false" title="Ver perfil de ' + _chatEsc(u.name) + '">@' + _chatEsc(u.name) + '</a>';
+  }
+}
+
+function _regexEscape(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// —— Highlight do usuário: abre painel lateral com perfil + filtro de mensagens ——
+function chatHighlightUser(userId) {
+  var data = _chatLoad();
+  var target = null;
+  if (data.profile && data.profile.id === userId) target = data.profile;
+  if (!target) {
+    var msg = data.messages.find(function(m){ return m.userId === userId; });
+    if (msg) target = { name: msg.name, color: msg.color, id: msg.userId };
+  }
+  if (!target) return;
+
+  // Conta mensagens e upvotes recebidos
+  var msgCount = data.messages.filter(function(m){ return m.userId === userId && !m.isSystem && !m.isRosa; }).length;
+  var upvotesReceived = 0;
+  data.messages.forEach(function(m){
+    if (m.upvotes && m.upvotes.includes(userId)) upvotesReceived++;
+  });
+
+  // Remove painel anterior se existir
+  var old = document.getElementById('chat-user-profile-panel');
+  if (old) old.remove();
+
+  var panel = document.createElement('div');
+  panel.id = 'chat-user-profile-panel';
+  panel.style.cssText = 'position:fixed;top:80px;right:20px;z-index:9999;background:#0d101a;border:1px solid #ff79c6;border-radius:8px;padding:16px;min-width:260px;max-width:320px;font-family:monospace;font-size:.75rem;box-shadow:0 8px 32px rgba(0,0,0,0.6);animation:chatPanelIn .15s ease-out';
+  var initial = target.name.charAt(0).toUpperCase();
+  var created = data.profile && data.profile.id === userId ? new Date(data.profile.createdAt).toLocaleString('pt-BR') : '—';
+  panel.innerHTML =
+    '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
+      '<div style="width:36px;height:36px;border-radius:50%;background:' + target.color + '22;border:2px solid ' + target.color + ';display:flex;align-items:center;justify-content:center;font-weight:bold;color:' + target.color + '">' + _chatEsc(initial) + '</div>' +
+      '<div style="flex:1">' +
+        '<div style="color:' + target.color + ';font-weight:bold;font-size:.9rem">' + _chatEsc(target.name) + '</div>' +
+        '<div style="color:#6272a4;font-size:.6rem">ID: ' + _chatEsc(target.id.slice(0,16)) + '...</div>' +
+      '</div>' +
+      '<button onclick="this.closest(\'#chat-user-profile-panel\').remove()" style="background:none;border:none;color:#6272a4;cursor:pointer;font-size:1.1rem;line-height:1;padding:0 4px" title="Fechar">×</button>' +
+    '</div>' +
+    '<div style="color:#8be9fd;font-size:.65rem;margin-bottom:8px;display:flex;gap:16px;flex-wrap:wrap">' +
+      '<span>💬 ' + msgCount + ' msgs</span>' +
+      '<span>⬆ ' + upvotesReceived + ' upvotes</span>' +
+      '<span>📅 ' + created + '</span>' +
+    '</div>' +
+    '<div style="display:flex;gap:8px;margin-top:12px">' +
+      '<button onclick="chatFilterByUser(\'' + _chatEsc(target.id) + '\')" style="flex:1;background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.7rem">🔍 Filtrar mensagens</button>' +
+      '<button onclick="chatMentionUser(\'' + _chatEsc(target.name) + '\')" style="flex:1;background:#1a0d20;border:1px solid #ff79c6;color:#ff79c6;padding:6px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.7rem">@ Mencionar</button>' +
+    '</div>';
+  document.body.appendChild(panel);
+
+  // Fecha ao clicar fora
+  setTimeout(function(){
+    document.addEventListener('click', function closePanel(e){
+      if (!panel.contains(e.target)) { panel.remove(); document.removeEventListener('click', closePanel); }
+    });
+  }, 0);
+}
+
+function chatFilterByUser(userId) {
+  var searchInp = document.getElementById('chat-search');
+  var sortSel = document.getElementById('chat-sort-mode');
+  if (searchInp && sortSel) {
+    var data = _chatLoad();
+    var user = data.messages.find(function(m){ return m.userId === userId; });
+    if (user) {
+      searchInp.value = '@' + user.name;
+      sortSel.value = 'recent';
+      chatDebouncedSearch();
+    }
+  }
+  var p = document.getElementById('chat-user-profile-panel');
+  if (p) p.remove();
+}
+
+function chatMentionUser(name) {
+  var inp = document.getElementById('chat-message-input');
+  if (inp) {
+    var val = inp.value;
+    inp.value = (val ? val + ' ' : '') + '@' + name + ' ';
+    inp.focus();
+  }
+  var p = document.getElementById('chat-user-profile-panel');
+  if (p) p.remove();
 }
 
 // ============================================================
@@ -21291,6 +21766,8 @@ document.addEventListener('DOMContentLoaded', function() {
   setTimeout(function() { SQL_HISTORY.init('#sql-in, #shell-in, [id*="sql"][type="text"]'); }, 1000);
   // Cracking progress enhancement
   enhanceCrackingProgress();
+  // Nonplayer bridge state restore
+  try { if (typeof _NONPLAYER !== 'undefined' && typeof _NONPLAYER.init === 'function') _NONPLAYER.init(); } catch(e) {}
   // ROSA trust is now endogenous — computed by ROSA_BRAIN.reflect() during cognitive cycle
   // Hook article views to campaign XP
   var origShowArticle = window.showArticle;
