@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # para criar Release
+  contents: write
 
 jobs:
   build:
@@ -45,10 +45,25 @@ jobs:
           # web-ext build cria .xpi em web-ext-artifacts/
           web-ext build --source-dir . --artifacts-dir ../web-ext-artifacts -o
 
+      - name: Prepare Firefox .xpi with correct name
+        working-directory: extension
+        run: |
+          # Renomeia o .xpi gerado pelo web-ext para o nome esperado pelo site
+          XPI_FILE=$(find ../web-ext-artifacts -name "*.xpi" -o -name "*.zip" | head -1)
+          if [ -f "$XPI_FILE" ]; then
+            cp "$XPI_FILE" ../web-ext-artifacts/almayerwiki-firefox.xpi
+            echo "Created almayerwiki-firefox.xpi"
+          else
+            echo "ERROR: No xpi/zip found in web-ext-artifacts"
+            ls -la ../web-ext-artifacts/
+            exit 1
+          fi
+
       - name: Read VERSION
         id: version
         run: |
-          VERSION=$(cat extension/app/VERSION)
+          # Fallback para git short sha se VERSION não existir
+          VERSION=$(cat extension/app/VERSION 2>/dev/null || git rev-parse --short HEAD)
           echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
 
       - name: Upload artifacts
@@ -57,8 +72,9 @@ jobs:
           name: extension-build
           path: |
             extension/dist/almayerwiki-chromium.zip
+            extension/dist/almayerwiki-firefox.zip
             extension/app/VERSION
-            web-ext-artifacts/*.xpi
+            web-ext-artifacts/almayerwiki-firefox.xpi
 
   build-windows:
     needs: build
@@ -82,15 +98,21 @@ jobs:
       - name: Prepare stage directory for NSIS
         working-directory: extension
         run: |
-          # Extrair o ZIP do chromium (contém manifest.json, src/, app/, icons/)
-          Expand-Archive -Path artifacts\almayerwiki-chromium.zip -DestinationPath stage -Force
-          ls -la stage/
+          # download-artifact preserva a hierarquia, encontrar o zip recursivamente em ..\artifacts
+          $zip = Get-ChildItem -Recurse -Path "..\artifacts" -Filter "almayerwiki-chromium.zip" | Select-Object -First 1
+          if (-not $zip) {
+            Write-Error "ZIP do chromium não encontrado em ..\artifacts"
+            Get-ChildItem -Recurse "..\artifacts"
+            exit 1
+          }
+          Expand-Archive -Path $zip.FullName -DestinationPath stage -Force
+          dir stage
 
       - name: Compile NSIS installer
         working-directory: extension
         run: |
           makensis installer.nsi
-          ls -la dist/
+          dir dist/
 
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
@@ -114,11 +136,11 @@ jobs:
           name: extension-build-windows
           path: artifacts-windows
 
-      - name: Debug VERSION
+      - name: Debug VERSION and artifacts
         run: |
           echo "VERSION from build: '${{ needs.build.outputs.VERSION }}'"
-          ls -la artifacts/
-          ls -la artifacts-windows/
+          find artifacts -type f | sort
+          find artifacts-windows -type f | sort
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -128,7 +150,7 @@ jobs:
           draft: false
           prerelease: false
           files: |
-            artifacts/almayerwiki-chromium.zip
-            artifacts/*.xpi
-            artifacts-windows/AlmayerWikiExtension-installer.exe
+            artifacts/extension/dist/almayerwiki-chromium.zip
+            artifacts/web-ext-artifacts/almayerwiki-firefox.xpi
+            artifacts-windows/extension/dist/AlmayerWikiExtension-installer.exe
           generate_release_notes: true
