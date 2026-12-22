@@ -16,6 +16,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GIT_DEFAULT_HASH: sha256
+    outputs:
+      VERSION: ${{ steps.version.outputs.VERSION }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,8 +60,47 @@ jobs:
             extension/app/VERSION
             web-ext-artifacts/*.xpi
 
-  release:
+  build-windows:
     needs: build
+    runs-on: windows-latest
+    env:
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install NSIS
+        run: choco install nsis -y
+
+      - name: Download Linux artifacts (chromium zip + xpi + VERSION)
+        uses: actions/download-artifact@v4
+        with:
+          name: extension-build
+          path: artifacts
+
+      - name: Prepare stage directory for NSIS
+        working-directory: extension
+        run: |
+          # Extrair o ZIP do chromium (contém manifest.json, src/, app/, icons/)
+          Expand-Archive -Path ..\artifacts\almayerwiki-chromium.zip -DestinationPath stage -Force
+          ls -la stage/
+
+      - name: Compile NSIS installer
+        working-directory: extension
+        run: |
+          makensis installer.nsi
+          ls -la dist/
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-build-windows
+          path: |
+            extension/dist/AlmayerWikiExtension-installer.exe
+
+  release:
+    needs: [build, build-windows]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
@@ -67,6 +108,11 @@ jobs:
         with:
           name: extension-build
           path: artifacts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension-build-windows
+          path: artifacts-windows
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -78,4 +124,5 @@ jobs:
           files: |
             artifacts/almayerwiki-chromium.zip
             artifacts/*.xpi
+            artifacts-windows/AlmayerWikiExtension-installer.exe
           generate_release_notes: true
