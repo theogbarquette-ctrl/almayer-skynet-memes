@@ -14,6 +14,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GIT_DEFAULT_HASH: sha256
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,7 +26,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Install web-ext (Firefox signing/packing)
+      - name: Install web-ext (Firefox packing)
         run: npm install -g web-ext@latest
 
       - name: Build extension (sync snapshot + pack)
@@ -41,12 +43,19 @@ jobs:
           # web-ext build cria .xpi em web-ext-artifacts/
           web-ext build --source-dir . --artifacts-dir ../web-ext-artifacts -o
 
+      - name: Read VERSION
+        id: version
+        run: |
+          VERSION=$(cat extension/app/VERSION)
+          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
+
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: extension-build
           path: |
             extension/dist/almayerwiki-chromium.zip
+            extension/app/VERSION
             web-ext-artifacts/*.xpi
 
   release:
@@ -59,17 +68,11 @@ jobs:
           name: extension-build
           path: artifacts
 
-      - name: Determine version
-        id: version
-        run: |
-          VERSION=$(cat extension/app/VERSION 2>/dev/null || git rev-parse --short HEAD)
-          echo "VERSION=$VERSION" >> $GITHUB_OUTPUT
-
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ext-v${{ steps.version.outputs.VERSION }}
-          name: "AlmayerWiki Launcher v${{ steps.version.outputs.VERSION }}"
+          tag_name: ext-v${{ needs.build.outputs.VERSION }}
+          name: "AlmayerWiki Launcher v${{ needs.build.outputs.VERSION }}"
           draft: false
           prerelease: false
           files: |
