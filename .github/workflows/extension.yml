@@ -108,6 +108,12 @@ jobs:
           Expand-Archive -Path $zip.FullName -DestinationPath stage -Force
           dir stage
 
+      - name: Ensure dist folder exists
+        working-directory: extension
+        run: |
+          if (-not (Test-Path dist)) { New-Item -ItemType Directory -Path dist }
+          dir dist/
+
       - name: Compile NSIS installer
         working-directory: extension
         run: |
