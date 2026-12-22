@@ -164,5 +164,5 @@ jobs:
           files: |
             artifacts/extension/dist/almayerwiki-chromium.zip
             artifacts/web-ext-artifacts/almayerwiki-firefox.xpi
-            artifacts-windows/extension/dist/AlmayerWikiExtension-installer.exe
+            artifacts-windows/AlmayerWikiExtension-installer.exe
           generate_release_notes: true
