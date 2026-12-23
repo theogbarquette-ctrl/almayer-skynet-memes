@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='53e277f';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='cd76bc7';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -16130,8 +16130,9 @@ var ROSA_TRUST = {
     if (!container) return;
     
     var t = ROSA_BRAIN.trust;
-    if (window.CAMPAIGN && CAMPAIGN.state) {
+    if (window.CAMPAIGN && CAMPAIGN.state && CAMPAIGN.state.rosaTrust !== t) {
       CAMPAIGN.state.rosaTrust = t;
+      try { CAMPAIGN.save(); CAMPAIGN.renderCampaignBar(); } catch(e) {}
     }
     var tier = this.getTier();
     var hist = ROSA_BRAIN.trust_history.slice(-5).map(function(h){ 
@@ -21147,13 +21148,10 @@ function chatMentionUser(name) {
 // na hierarquia USCM. NÃO bloqueia nada — é só camada de recompensa.
 // ============================================================
 var _CAMPAIGN = (function() {
-  var XP_KEY = 'almayer_campaign_xp', DONE_KEY = 'almayer_campaign_done', LOG_KEY = 'almayer_campaign_log';
-  // ── Curva de postos (calibrada sobre a superfície REAL de XP do site) ──
-  // Pool único medido ≈ 423 XP (43 artigos×5 + marcos). Curva geométrica suave
-  // (razão ~1.3–1.5× por degrau): E1–E4 rápido (onboarding), E5–E9 = o miolo
-  // (completar o site leva ~até E9), WO/O1–O6 = prestígio de cauda longa (exige
-  // retorno/engajamento repetido — virar Comandante do Almayer é raro de propósito).
-  var THRESH = [0, 10, 25, 50, 90, 145, 215, 300, 410, 560, 760, 1040, 1450, 2050, 2950, 4200];
+  // Fonte única de patente/XP do visitante: CAMPAIGN.state.xp (almayer_campaign_v1)
+  // + _MOLTBOOK.rankFor. A ficha (ROSA), a barra lateral e o badge do chat leem
+  // todos daqui — não existe mais uma segunda curva/contador de patente.
+  var LEGACY_XP_KEY = 'almayer_campaign_xp', DONE_KEY = 'almayer_campaign_done', LOG_KEY = 'almayer_campaign_log';
   // Catálogo de marcos (p/ exibição e XP único). θ-payloads são dinâmicos (ver thetaDecrypt).
   var MILESTONES = [
     { id:'enlist',           label:'Alistamento na estação',           pts:5  },
@@ -21165,41 +21163,45 @@ var _CAMPAIGN = (function() {
     { id:'challenge_solved', label:'Resolver um desafio (solver)',      pts:40 },
     { id:'ares_unlocked',    label:'Desbloquear o ARES (Nível Ω)',      pts:50 }
   ];
-  function _num(k){ var v = parseInt(localStorage.getItem(k) || '0', 10); return isFinite(v) ? v : 0; }
   function _done(){ try { return JSON.parse(localStorage.getItem(DONE_KEY) || '{}') || {}; } catch(e){ return {}; } }
   function _logList(){ try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
-  function xp(){ return _num(XP_KEY); }
+  // Estado unificado da campanha (CAMPAIGN); inicializa sob demanda se preciso.
+  function _state(){
+    try {
+      if (typeof CAMPAIGN === 'undefined' || !CAMPAIGN) return null;
+      if (!CAMPAIGN.state && typeof CAMPAIGN.init === 'function') CAMPAIGN.init();
+      return CAMPAIGN.state || null;
+    } catch(e){ return null; }
+  }
+  function xp(){ var st = _state(); return (st && typeof st.xp === 'number' && isFinite(st.xp)) ? st.xp : 0; }
   function _ranksDef(){
     if (typeof _MOLTBOOK !== 'undefined' && Array.isArray(_MOLTBOOK.ranks) && _MOLTBOOK.ranks.length) return _MOLTBOOK.ranks;
-    return [{ grade:'E1', usmc:'Soldado', abbr:'Pvt', role:'Fuzileiro recruta' }];
+    return [{ min: 0, grade:'E1', usmc:'Soldado', abbr:'Pvt', role:'Fuzileiro recruta' }];
   }
   function rankFor(x){
-    var defs = _ranksDef(), n = Math.min(defs.length, THRESH.length), xx = (typeof x === 'number' && isFinite(x)) ? x : 0;
-    var idx = 0; for (var i = 0; i < n; i++) { if (xx >= THRESH[i]) idx = i; }
-    var cur = defs[idx], nextThresh = (idx + 1 < n) ? THRESH[idx + 1] : null, next = (idx + 1 < n) ? defs[idx + 1] : null;
-    var base = THRESH[idx], pct = nextThresh ? Math.max(0, Math.min(100, Math.round((xx - base) * 100 / (nextThresh - base)))) : 100;
-    return { xp: xx, index: idx, rank: cur, next: next, toNext: nextThresh ? (nextThresh - xx) : 0, pct: pct };
+    var xx = (typeof x === 'number' && isFinite(x)) ? x : 0;
+    if (typeof _MOLTBOOK !== 'undefined' && _MOLTBOOK && typeof _MOLTBOOK.rankFor === 'function') {
+      var r = _MOLTBOOK.rankFor(xx);
+      r.xp = r.karma;   // compat: a ficha e o console leem r.xp
+      return r;
+    }
+    var defs = _ranksDef();
+    return { xp: xx, karma: xx, index: 0, rank: defs[0], next: defs[1] || null, toNext: 0, pct: 100 };
   }
-  function award(id, pts, once){
+  function award(id, pts, once, _tries){
     try {
-      if (once) { var d = _done(); if (d[id]) return false; d[id] = 1; localStorage.setItem(DONE_KEY, JSON.stringify(d)); }
-      var before = rankFor(xp()).index;
-      var nx = xp() + (pts || 0); localStorage.setItem(XP_KEY, String(nx));
-      var after = rankFor(nx);
+      if (once) { if (_done()[id]) return false; }
+      var st = _state();
+      if (!st) {
+        // CAMPAIGN ainda não está pronto (ex.: chamada durante o parse do script) — tenta no próximo tick
+        if ((_tries || 0) < 20) setTimeout(function(){ try { award(id, pts, once, (_tries || 0) + 1); } catch(e){} }, 50);
+        return false;
+      }
+      if (once) { var d = _done(); d[id] = 1; localStorage.setItem(DONE_KEY, JSON.stringify(d)); }
       var lg = _logList(); lg.push({ t: Date.now(), id: id, pts: pts || 0 }); while (lg.length > 40) lg.shift(); localStorage.setItem(LOG_KEY, JSON.stringify(lg));
-      if (after.index > before) _promo(after);
-      try { renderCampaign(); } catch(e){}
-      return true;   // XP aplicado (promoção é sinalizada pelo toast, não pelo retorno)
+      CAMPAIGN.addXP(pts || 0, id);
+      return true;   // XP aplicado (promoção é sinalizada pelo toast do CAMPAIGN)
     } catch(e){ return false; }
-  }
-  function _promo(r){
-    try {
-      var el = document.createElement('div');
-      el.textContent = '🎖️ PROMOÇÃO — ' + r.rank.usmc + ' (' + r.rank.grade + ')';
-      el.style.cssText = 'position:fixed;top:16px;right:16px;z-index:99999;background:#0d001a;border:1px solid #ffb86c;color:#ffb86c;font-family:monospace;font-size:.82rem;padding:10px 14px;border-radius:6px;box-shadow:0 4px 20px rgba(0,0,0,.5)';
-      document.body.appendChild(el);
-      setTimeout(function(){ el.style.transition = 'opacity .6s'; el.style.opacity = '0'; setTimeout(function(){ el.remove(); }, 700); }, 3400);
-    } catch(e){}
   }
   // Marco dos payloads θ (θ-2/θ-3): recompensa por decifrar de verdade. Cap em 2
   // (os dois canônicos) via contagem no DONE, à prova de farm com aes-enc próprio.
@@ -21219,7 +21221,15 @@ var _CAMPAIGN = (function() {
     list.push({ label: 'Payloads θ decifrados (θ-2/θ-3)', pts: 30, done: tcount >= 2, partial: tcount + '/2' });
     return list;
   }
-  function reset(){ localStorage.removeItem(XP_KEY); localStorage.removeItem(DONE_KEY); localStorage.removeItem(LOG_KEY); try { renderCampaign(); } catch(e){} }
+  function reset(){
+    localStorage.removeItem(DONE_KEY); localStorage.removeItem(LOG_KEY); localStorage.removeItem(LEGACY_XP_KEY);
+    var st = _state();
+    if (st) {
+      st.xp = 0; st.level = 1;
+      try { CAMPAIGN.save(); CAMPAIGN.renderCampaignBar(); } catch(e){}
+    }
+    try { renderCampaign(); } catch(e){}
+  }
   function stats(){ return { xp: xp(), rank: rankFor(xp()), done: Object.keys(_done()).length, events: _logList().length }; }
   return { award: award, rankFor: rankFor, xp: xp, reset: reset, stats: stats, log: _logList, thetaDecrypt: thetaDecrypt, milestones: milestones };
 })();
@@ -21231,21 +21241,25 @@ function _rankBarHtml(pct){
          '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#8be9fd,#bd93f9,#ff79c6);transition:width .4s"></div></div>';
 }
 function renderCampaign(){
+  if (typeof _CAMPAIGN === 'undefined') return;
   var el = document.getElementById('campaign-card');
-  if (!el || typeof _CAMPAIGN === 'undefined') return;
-  var r = _CAMPAIGN.rankFor(_CAMPAIGN.xp());
-  var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
-  var html = '🎖️ <span style="color:#ffb86c;font-size:1.05rem">' + esc(r.rank.usmc) + '</span> ' +
-             '<span style="color:#6272a4">(' + esc(r.rank.grade) + ' · ' + esc(r.rank.abbr) + ')</span><br>' +
-             '<span style="color:#8be9fd">' + esc(r.rank.role) + '</span><br>' +
-             '<span style="color:#50fa7b">XP de serviço: ' + r.xp + '</span>';
-  if (r.next) {
-    html += ' · faltam <span style="color:#f1fa8c">' + r.toNext + '</span> para <span style="color:#ffb86c">' + esc(r.next.usmc) + '</span>' +
-            _rankBarHtml(r.pct) + '<div style="text-align:right;font-size:.6rem;color:#6272a4">' + r.pct + '%</div>';
-  } else {
-    html += ' · <span style="color:#ff79c6">posto máximo — comando da expedição</span>' + _rankBarHtml(100);
+  if (el) {
+    var r = _CAMPAIGN.rankFor(_CAMPAIGN.xp());
+    var esc = function(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+    var html = '🎖️ <span style="color:#ffb86c;font-size:1.05rem">' + esc(r.rank.usmc) + '</span> ' +
+               '<span style="color:#6272a4">(' + esc(r.rank.grade) + ' · ' + esc(r.rank.abbr) + ')</span><br>' +
+               '<span style="color:#8be9fd">' + esc(r.rank.role) + '</span><br>' +
+               '<span style="color:#50fa7b">XP de serviço: ' + r.xp + '</span>';
+    if (r.next) {
+      html += ' · faltam <span style="color:#f1fa8c">' + r.toNext + '</span> para <span style="color:#ffb86c">' + esc(r.next.usmc) + '</span>' +
+              _rankBarHtml(r.pct) + '<div style="text-align:right;font-size:.6rem;color:#6272a4">' + r.pct + '%</div>';
+    } else {
+      html += ' · <span style="color:#ff79c6">posto máximo — comando da expedição</span>' + _rankBarHtml(100);
+    }
+    el.innerHTML = html;
   }
-  el.innerHTML = html;
+  // Mantém a barra lateral (mesma fonte) e o badge do chat sincronizados
+  try { if (typeof CAMPAIGN !== 'undefined' && CAMPAIGN && typeof CAMPAIGN.renderCampaignBar === 'function') CAMPAIGN.renderCampaignBar(); } catch(e) {}
   try { if (typeof _chatSyncRank === 'function') _chatSyncRank(); } catch(e) {}
 }
 
@@ -22262,8 +22276,28 @@ var CAMPAIGN = {
   state: null,
   init: function() {
     try {
+      if (this._inited) { this.renderCampaignBar(); return; }
       var saved = localStorage.getItem(this.STORAGE_KEY);
-      this.state = saved ? JSON.parse(saved) : { unlockedArticles: ['main'], unlockedTools: [], unlockedSecrets: [], xp: 0, level: 1, rosaTrust: 0, completedChallenges: [] };
+      this.state = saved ? JSON.parse(saved) : null;
+      if (!this.state || typeof this.state !== 'object') {
+        this.state = { unlockedArticles: ['main'], unlockedTools: [], unlockedSecrets: [], xp: 0, level: 1, rosaTrust: 0, completedChallenges: [] };
+      }
+      if (!Array.isArray(this.state.unlockedArticles)) this.state.unlockedArticles = ['main'];
+      if (!Array.isArray(this.state.unlockedTools)) this.state.unlockedTools = [];
+      if (!Array.isArray(this.state.unlockedSecrets)) this.state.unlockedSecrets = [];
+      if (!Array.isArray(this.state.completedChallenges)) this.state.completedChallenges = [];
+      if (typeof this.state.xp !== 'number' || !isFinite(this.state.xp)) this.state.xp = 0;
+      if (typeof this.state.rosaTrust !== 'number' || !isFinite(this.state.rosaTrust)) this.state.rosaTrust = 0;
+      // Migra o antigo contador de XP da ficha (almayer_campaign_xp) para a fonte única
+      try {
+        var legacy = parseInt(localStorage.getItem('almayer_campaign_xp') || '0', 10);
+        if (isFinite(legacy) && legacy > 0) {
+          this.state.xp += legacy;
+          localStorage.removeItem('almayer_campaign_xp');
+        }
+      } catch(e) {}
+      this.state.level = Math.floor(this.state.xp / 500) + 1;
+      this._inited = true;
       this.save();
       this.renderCampaignBar();
       this.checkUnlocks();
@@ -22271,15 +22305,25 @@ var CAMPAIGN = {
   },
   save: function() { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.state)); },
   reset: function() { this.state = { unlockedArticles: ['main'], unlockedTools: [], unlockedSecrets: [], xp: 0, level: 1, rosaTrust: 0, completedChallenges: [] }; this.save(); },
+  // Patente derivada do XP único (mesma tabela USCM do _MOLTBOOK.rankFor)
+  rankInfo: function(x) {
+    var xx = (typeof x === 'number' && isFinite(x)) ? x : ((this.state && typeof this.state.xp === 'number') ? this.state.xp : 0);
+    try { if (window._MOLTBOOK && typeof _MOLTBOOK.rankFor === 'function') return _MOLTBOOK.rankFor(xx); } catch (e) {}
+    return { karma: xx, index: 0, rank: { grade: 'E1', usmc: 'Soldado', abbr: 'Pvt', role: 'Fuzileiro recruta' }, next: null, toNext: 0, pct: 100 };
+  },
   addXP: function(amount, reason) {
-    this.state.xp += amount;
-    var newLevel = Math.floor(this.state.xp / 500) + 1;
-    if (newLevel > this.state.level) {
-      this.state.level = newLevel;
-      this.showToast('PROMOÇÃO DE PATENTE', 'Nível ' + newLevel + ' alcançado! ' + reason);
-    }
+    if (!this.state) return;
+    var before = this.rankInfo();
+    this.state.xp = (typeof this.state.xp === 'number' && isFinite(this.state.xp) ? this.state.xp : 0) + (amount || 0);
+    if (!isFinite(this.state.xp) || this.state.xp < 0) this.state.xp = 0;
+    this.state.level = Math.floor(this.state.xp / 500) + 1;
+    var after = this.rankInfo();
     this.save();
-    this.renderCampaignBar();
+    if (after.index > before.index) {
+      this.showToast('🎖 PROMOÇÃO DE PATENTE', after.rank.usmc + ' (' + after.rank.grade + ' · ' + after.rank.abbr + ') — ' + after.rank.role);
+    }
+    if (typeof renderCampaign === 'function') { try { renderCampaign(); } catch(e) {} }
+    else this.renderCampaignBar();
   },
   unlockArticle: function(id) {
     if (!this.state.unlockedArticles.includes(id)) {
@@ -22310,16 +22354,12 @@ var CAMPAIGN = {
   },
   renderCampaignBar: function() {
     var container = document.getElementById('campaign-bar');
-    if (!container) return;
-    var progress = Math.min(100, (this.state.xp % 500) / 5);
-    var info = null;
-    try { if (window._MOLTBOOK && _MOLTBOOK.rankFor) info = _MOLTBOOK.rankFor(this.state.xp); } catch (e) {}
-    var cur = info ? info.rank : null;
-    var next = info ? info.next : null;
-    var pct = info ? info.pct : progress;
+    if (!container || !this.state) return;
+    var info = this.rankInfo();
+    var cur = info.rank, next = info.next, pct = info.pct;
     var titleLine = cur
       ? '◈ USCM ' + cur.grade + ' — ' + cur.usmc.toUpperCase() + (cur.abbr ? ' (' + cur.abbr + ')' : '') + (cur.role ? ' · ' + cur.role : '')
-      : 'CAMPANHA ALMAYER — PATENTE Nv ' + this.state.level;
+      : 'CAMPANHA ALMAYER';
     var progressLine = next
       ? 'XP ' + this.state.xp + ' → Próximo: ' + next.grade + ' ' + next.usmc + ' (faltam ' + info.toNext + ')'
       : 'XP ' + this.state.xp + ' — Posto Máximo O6 Atingido';
@@ -22331,7 +22371,6 @@ var CAMPAIGN = {
       '</div>' +
       '<div class="campaign-stats">' +
         '<span>⚡ ' + progressLine + '</span>' +
-        '<span>🎖 Nível ' + this.state.level + ' (' + this.state.xp + ' XP)</span>' +
         '<span>📁 Artigos: ' + this.state.unlockedArticles.length + '/' + this.articles.length + '</span>' +
         '<span>⚙ Ferramentas: ' + this.state.unlockedTools.length + '/' + this.tools.length + '</span>' +
         '<span>🔑 Segredos Ω: ' + this.state.unlockedSecrets.length + '/' + this.secrets.length + '</span>' +
@@ -22603,6 +22642,8 @@ document.addEventListener('DOMContentLoaded', function() {
       sidebar.insertBefore(bar, sidebar.firstChild);
     }
   }
+  // Now that the bar exists, render the unified rank (ficha ROSA + barra lateral)
+  try { renderCampaign(); } catch(e) {}
   // Add ROSA trust meter to ROSA section
   setTimeout(function() {
     var rosaSection = document.querySelector('[id*="rosa"], [onclick*="rosa"]');
