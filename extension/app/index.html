@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='5971ead';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='28297ed';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -19219,6 +19219,7 @@ var _NONPLAYER = (function() {
   var _autoTimer = null, _autoKickTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false;
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
   var _recent = [];
+  var _altBaseCached = null;
 
   // Mapeamento de ferramentas do site (WIKI_DB.logs) → kinds de activity Nonplayer
   var TOOL_MAP = {
@@ -19284,8 +19285,8 @@ var _NONPLAYER = (function() {
   function _getUrl() {
     try { var u = localStorage.getItem(LS_URL); return (u && u.trim()) ? u.trim().replace(/\/+$/,'') : DEFAULT_URL; } catch(e){ return DEFAULT_URL; }
   }
-  function _setUrl(u) { try { new URL(u); localStorage.setItem(LS_URL, u.trim().replace(/\/+$/,'')); } catch(e){ throw new Error('URL inválida'); } }
-  function _clearUrl() { try { localStorage.removeItem(LS_URL); } catch(e){} }
+  function _setUrl(u) { try { new URL(u); localStorage.setItem(LS_URL, u.trim().replace(/\/+$/,'')); _altBaseCached = null; } catch(e){ throw new Error('URL inválida'); } }
+  function _clearUrl() { try { localStorage.removeItem(LS_URL); } catch(e){} _altBaseCached = null; }
   function _getAgent() { try { return localStorage.getItem(LS_AGENT) || 'rosa.almayer'; } catch(e){ return 'rosa.almayer'; } }
   function _getForms() { try { var s = localStorage.getItem(LS_FORMS); if (!s) return FORMS.map(function(f){ return f.id; }); return JSON.parse(s); } catch(e){ return FORMS.map(function(f){ return f.id; }); } }
   function _setForms(arr) { try { localStorage.setItem(LS_FORMS, JSON.stringify(arr)); } catch(e){} }
@@ -19352,32 +19353,54 @@ var _NONPLAYER = (function() {
     el.textContent = parts.join('  |  ');
   }
 
+  // Loopback alternativo: com proxy/VPN, alguns navegadores só liberam localhost OU 127.0.0.1
+  function _altBase(base) {
+    if (/^https?:\/\/127\.0\.0\.1(?::|\/|$)/.test(base)) return base.replace(/\/\/127\.0\.0\.1/, '//localhost');
+    if (/^https?:\/\/localhost(?::|\/|$)/.test(base)) return base.replace(/\/\/localhost/, '//127.0.0.1');
+    if (/^https?:\/\/\[::1\](?::|\/|$)/.test(base)) return base.replace('[::1]', '127.0.0.1');
+    return '';
+  }
+
   // Fetch wrapper com timeout, AbortController e catch obrigatório
-  function _fetch(path, opts, timeoutMs) {
-    timeoutMs = timeoutMs || 15000;
+  function _fetch(path, opts, timeoutMs, baseOverride) {
+    timeoutMs = timeoutMs || 30000;
     var ctrl = null;
     try { ctrl = new AbortController(); } catch(e){}
     var t = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
-    var url = _getUrl() + path;
+    var base = baseOverride || _altBaseCached || _getUrl();
+    var url = base + path;
     var init = Object.assign({ method: (opts && opts.method) || 'GET', headers: { 'Content-Type': 'application/json' } }, opts || {});
     if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
     return fetch(url, init).then(function(resp){
       return resp.text().then(function(txt){
         var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error: 'resposta não-JSON (HTTP '+resp.status+')', raw: txt.slice(0,200) }; }
         clearTimeout(t);
+        _altBaseCached = (base !== _getUrl()) ? base : null;
         if (!resp.ok && data && data.ok === undefined) data.ok = false;
         return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
       });
     }).catch(function(e){
       clearTimeout(t);
       var msg = (e && e.name === 'AbortError') ? 'timeout' : (e && e.message ? e.message : String(e));
-      var hint = /failed to fetch|networkerror|load failed/i.test(msg) ? ' (ponte offline/bloqueada? rode o bridge em ' + _getUrl() + ')' : '';
+      if (!baseOverride && /failed to fetch|networkerror|load failed/i.test(msg)) {
+        var alt = _altBase(_getUrl());
+        if (alt) return _fetch(path, opts, timeoutMs, alt);
+      }
+      var hint = /failed to fetch|networkerror|load failed/i.test(msg) ? ' (ponte offline/bloqueada? rode o bridge em ' + _getUrl() + '; com VPN/proxy, libere o loopback 127.0.0.1/localhost)' : '';
       return { ok:false, status:0, data:{ ok:false, error: msg + hint } };
     });
   }
 
   // API methods
-  function ping() { return _fetch('/health?live=1').then(function(r){ if (r.ok && r.data) { _health.connected = !!r.data.connected; _health.info = r.data; _setStatus('CONECTADO (' + (r.data.agent||'?') + ')', '#50fa7b'); } else { _health.connected = false; _setStatus('DESCONECTADO', '#ff5555'); } _recordHealth(r.ok, r.data&&r.data.error); return r; }); }
+  function ping() { return _fetch('/health?live=1', null, 45000).then(function(r){
+    var conn = !!(r.ok && r.data);
+    _health.connected = conn;
+    _health.info = r.data || null;
+    if (conn) _setStatus('CONECTADO (' + (r.data.agent||'?') + ')', '#50fa7b');
+    else _setStatus('DESCONECTADO', '#ff5555');
+    _recordHealth(conn, r.data && r.data.error);
+    return r;
+  }); }
 
   function context(focus, maxChars) {
     var q = [];
