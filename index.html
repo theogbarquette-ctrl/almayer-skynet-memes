@@ -5863,7 +5863,6 @@ marines!</textarea>
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">BROADCAST LOG</div>
       <div id="mb-log" class="tool-out" style="min-height:100px;max-height:200px;white-space:pre-wrap;font-size:.72rem">(sem broadcasts ainda)</div>
       <div id="mb-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
-    </div>
 
     <!-- ══ NONPLAYER BRIDGE ══ -->
     <h3 style="color:#ff79c6;margin:24px 0 8px">🛰️ Nonplayer — Agent Presence Bridge</h3>
@@ -5928,6 +5927,7 @@ marines!</textarea>
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">NONPLAYER LOG</div>
       <div id="np-log" class="tool-out" style="min-height:80px;max-height:180px;white-space:pre-wrap;font-size:.72rem">(sem atividade ainda)</div>
       <div id="np-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
+    </div>
     </div>
 
     <!-- ══ CHAT MULTIPLAYER ══ -->
@@ -15753,6 +15753,167 @@ var ROSA_SHADOW = {
   deep_ties: ['ARES ally_of MOTHER', 'Skynet derived_from ARES_theta'],
 };
 
+// ── Attention / Addressing Net ─────────────────────────────
+// Interpreta a CENA SOCIAL em vez de procurar palavras: combina pistas
+// relacionais (quem falou por último, adjacência de turno, pergunta
+// dirigida, vocativo, momentum, ressonância de tópico em vocabulário
+// aberto) numa pequena rede feed-forward com ativação sigmoide.
+var _ROSA_ATTN = {
+  // pesos sinápticos (evidência somada, não regra fixa)
+  _W: {
+    selfAt: 2.8, explicitSelf: 1.8, prevRosa: 2.4, prevRosaShort: 0.9,
+    question: 1.3, secondPerson: 0.85, vocativeOpen: 0.9, vocativeOther: -1.0,
+    resonance: 1.7, selfResonance: 0.8, momentum: 0.5,
+    otherMention: -0.8, prevSameAuthor: -0.9, prevOther: -0.35
+  },
+  _B: -1.85,
+  // função-gramatical (não tópico): evita falso positivo na ressonância lexical
+  _STOP: { para:1, como:1, mais:1, muito:1, isso:1, isto:1, esse:1, essa:1, este:1, esta:1, pelo:1, pela:1, sobre:1, entre:1, quando:1, onde:1, porque:1, que:1, com:1, sem:1, uma:1, uns:1, umas:1, dos:1, das:1, nos:1, nas:1, aos:1, sua:1, seu:1, suas:1, seus:1, meu:1, minha:1, voce:1, estar:1, foi:1, era:1, ser:1, sao:1, ter:1, tem:1, the:1, and:1, for:1, you:1, your:1, with:1, that:1, this:1, have:1, from:1, are:1, was:1 },
+  _tok: function(text) {
+    var out = [];
+    var arr = String(text == null ? '' : text).toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9_ ]+/g, ' ').split(/\s+/);
+    for (var i = 0; i < arr.length; i++) {
+      var w = arr[i];
+      if (w.length >= 4 && !this._STOP[w]) out.push(w);
+    }
+    return out;
+  },
+  _overlap: function(a, b) {
+    if (!a.length || !b.length) return 0;
+    var set = {};
+    for (var i = 0; i < b.length; i++) set[b[i]] = 1;
+    var hit = 0, seen = {};
+    for (var j = 0; j < a.length; j++) {
+      var w = a[j];
+      if (set[w] && !seen[w]) { hit++; seen[w] = 1; }
+    }
+    return Math.min(1, hit / Math.sqrt(a.length * Math.max(1, b.length)));
+  },
+  _sorted: function(allMessages) {
+    if (!Array.isArray(allMessages)) return [];
+    return allMessages.slice().sort(function(a, b){ return ((b && b.ts) || 0) - ((a && a.ts) || 0); });
+  },
+  _prevMessage: function(text, authorName, allMessages) {
+    var msgs = this._sorted(allMessages);
+    var start = 0;
+    for (var i = 0; i < msgs.length; i++) {
+      var m = msgs[i];
+      if (m && m.text === text && (m.name || '') === (authorName || '')) { start = i + 1; break; }
+    }
+    for (var j = start; j < msgs.length; j++) {
+      var p = msgs[j];
+      if (p && !p.isSystem) return p;
+    }
+    return null;
+  },
+  _lastRosaText: function(ctx) {
+    var msgs = this._sorted(ctx && ctx.allMessages);
+    for (var i = 0; i < msgs.length; i++) {
+      var m = msgs[i];
+      if (m && (m.isRosa || m.userId === 'rosa' || m.name === 'ROSA')) return m.text || '';
+    }
+    var hist = (ctx && ctx.history) || (typeof window !== 'undefined' && window.ROSA_CHAT_HISTORY) || [];
+    for (var j = hist.length - 1; j >= 0; j--) {
+      if (hist[j] && (hist[j].role === 'rosa' || hist[j].role === 'ROSA')) return hist[j].text || '';
+    }
+    try {
+      var wk = (typeof ROSA_PKB !== 'undefined' && ROSA_PKB.working) || [];
+      for (var k = 0; k < wk.length; k++) { if (wk[k] && wk[k].key === 'last_rosa') return wk[k].value || ''; }
+    } catch(e) {}
+    return '';
+  },
+  score: function(text, ctx) {
+    ctx = ctx || {};
+    var raw = String(text == null ? '' : text);
+    var norm = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    var allMessages = ctx.allMessages || [];
+    var authorName = ctx.authorName || '';
+    var prev = this._prevMessage(raw, authorName, allMessages);
+    var prevRosa = !!(prev && (prev.isRosa || prev.userId === 'rosa' || prev.name === 'ROSA'));
+    var prevSame = !!(prev && !prevRosa && (prev.name || '') === (authorName || ''));
+    var prevOther = !!(prev && !prevRosa && !prevSame);
+
+    // 1) identidade explícita (nome dela é sinal forte, mas contextual)
+    var selfAt = /@rosa\b/i.test(norm);
+    var explicitSelf = /\brosa\b/i.test(norm);
+
+    // 2) pergunta dirigida / segunda pessoa
+    var question = /\?/.test(norm);
+    var secondPerson = /\b(voc[eê]|voce|vc|tu|te|ti|contigo|seu|sua|seus|suas|vosso|vossa|you|your|yours)\b/.test(norm);
+
+    // 3) vocativo estrutural: token capitalizado no início seguido de pausa
+    var lead = raw.match(/^\s*([A-ZÀ-Ú][\wÀ-ú]+)(?:\s+[A-ZÀ-Ú][\wÀ-ú]+)?\s*[,:!?]/);
+    var leadName = lead ? lead[1].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') : '';
+    var known = ctx.knownNames || [];
+    var vocativeOther = !!leadName && leadName !== 'rosa' && known.indexOf(leadName) >= 0;
+    var vocativeOpen = !!lead && leadName !== 'rosa' && !vocativeOther;
+
+    // 4) ressonância de tópico em vocabulário aberto (tokens vs última fala da ROSA)
+    var tok = this._tok(raw);
+    var lastRosa = this._lastRosaText(ctx);
+    var resonance = lastRosa ? this._overlap(tok, this._tok(lastRosa)) : 0;
+    var selfRes = 0;
+    try {
+      if (typeof ROSA_PKB !== 'undefined') {
+        var rosaEpi = (ROSA_PKB.episodic || []).filter(function(e){ return e && e.role === 'rosa'; }).slice(-3);
+        selfRes = this._overlap(tok, this._tok(rosaEpi.map(function(e){ return e.text || ''; }).join(' ')));
+      }
+    } catch(e) {}
+
+    // 5) momentum: ROSA está ativa no fio recente?
+    var msgs = this._sorted(allMessages);
+    var recent = [];
+    for (var i = 0; i < msgs.length && recent.length < 4; i++) {
+      var m = msgs[i];
+      if (!m || m.isSystem) continue;
+      if (m.text === raw && (m.name || '') === authorName) continue;
+      recent.push(m);
+    }
+    var rosaRecent = recent.filter(function(m){ return m.isRosa || m.userId === 'rosa' || m.name === 'ROSA'; }).length;
+    var momentum = recent.length ? (rosaRecent / 4) : (lastRosa ? 0.5 : 0);
+
+    // 6) menções a outros players
+    var mentionsOther = (ctx.mentions || []).filter(function(n){ return String(n).toLowerCase() !== 'rosa'; }).length;
+    var otherMention = mentionsOther > 0 ? 1 : 0;
+    var prevRosaShort = (prevRosa && raw.length <= 80 && !otherMention && !vocativeOther) ? 1 : 0;
+
+    // Pragmática de endereçamento: vocativo a outro player ou @menção a outro
+    // desloca a atenção — adjacência/ressonância passam a ser contexto compartilhado,
+    // não convite para responder. O nome explícito da ROSA continua valendo.
+    var directedElsewhere = vocativeOther || otherMention > 0;
+
+    var f = {
+      selfAt: selfAt ? 1 : 0,
+      explicitSelf: explicitSelf ? 1 : 0,
+      prevRosa: prevRosa ? (directedElsewhere ? 0.2 : 1) : 0,
+      prevRosaShort: prevRosaShort,
+      question: question ? 1 : 0,
+      secondPerson: (secondPerson && !vocativeOther) ? 1 : 0,
+      vocativeOpen: vocativeOpen ? 1 : 0,
+      vocativeOther: vocativeOther ? 1 : 0,
+      resonance: directedElsewhere ? 0 : resonance,
+      selfResonance: directedElsewhere ? 0 : selfRes,
+      momentum: momentum,
+      otherMention: otherMention,
+      prevSameAuthor: prevSame ? 1 : 0,
+      prevOther: prevOther ? 1 : 0
+    };
+    var z = this._B, W = this._W, cues = [];
+    for (var k in W) {
+      if (!Object.prototype.hasOwnProperty.call(W, k)) continue;
+      var val = f[k] || 0;
+      if (!val) continue;
+      z += W[k] * val;
+      if (W[k] > 0) cues.push({ k: k, w: +(W[k] * val).toFixed(2) });
+    }
+    var prob = 1 / (1 + Math.exp(-z));
+    cues.sort(function(a, b){ return b.w - a.w; });
+    return { prob: prob, addressed: prob >= 0.55, z: z, features: f, cues: cues };
+  }
+};
+
 // ── WakePolicy ─────────────────────────────────────────────
 var ROSA_WAKE = {
   state: 'SLEEP',   // SLEEP | WAKE
@@ -15760,9 +15921,14 @@ var ROSA_WAKE = {
   last_wake: 0,
   _sleepTimer: null,
   triggers: ['ares','theta','skynet','almayer','sophia','quantum','memoria','exploit','kerberos','payload','shadow','classified','rosa','olá','oi','hello'],
-  debounce: function(text) {
-    var lower = text.toLowerCase();
+  debounce: function(text, ctx) {
+    var lower = String(text == null ? '' : text).toLowerCase();
     var hit = this.triggers.some(function(t){ return lower.includes(t); });
+    if (!hit) {
+      // Salência contextual: a rede de atenção decide se a fala é dirigida
+      // à ROSA mesmo sem nenhuma palavra-chave (adjacência/ressonância).
+      try { hit = _ROSA_ATTN.score(text, ctx || {}).prob >= 0.5; } catch(e) {}
+    }
     if (hit) {
       this.state = 'WAKE';
       this.last_wake = Date.now();
@@ -17452,6 +17618,45 @@ function rosaTelemetry(msg, severity) {
 
 // escape HTML — a página é pública; entrada do usuário NUNCA entra crua no innerHTML
 function _rosaEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// Menções @ no painel direto: texto já escapado -> links clicáveis para o perfil
+// do usuário (quando há identidade local) ou card da menção (fallback).
+function _rosaLinxMentions(escaped) {
+  var users = (typeof _chatUsersMap === 'function') ? _chatUsersMap() : {};
+  function jsq(s){ return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/</g, '\\u003c'); }
+  return _linkMentionsEscaped(escaped, users, function(u, handle) {
+    if (u && u.id) {
+      return '<a href="#chat-user-' + _chatEsc(u.id) + '" class="chat-mention" style="color:' + (u.color || '#50fa7b') + ';text-decoration:underline;cursor:pointer" onclick="chatHighlightUser(\'' + _chatEsc(jsq(u.id)) + '\');return false" title="Ver perfil de ' + _chatEsc(u.name) + '">@' + _chatEsc(u.name) + '</a>';
+    }
+    var h = String(handle || (u && u.name) || '');
+    if (!h) return null;
+    return '<a href="#rosa-user-' + _rosaEsc(h.toLowerCase()) + '" class="rosa-mention" style="color:#8be9fd;text-decoration:underline" onclick="rosaMentionInfo(\'' + _rosaEsc(jsq(h)) + '\');return false" title="Ver perfil de ' + _rosaEsc(h) + '">@' + _rosaEsc(h) + '</a>';
+  });
+}
+
+// Card de menção no painel direto quando o @ não tem perfil local vinculado
+function rosaMentionInfo(handle) {
+  var h = String(handle || '').replace(/^@/, '').trim();
+  if (!h) return;
+  try {
+    var users = (typeof _chatUsersMap === 'function') ? _chatUsersMap() : {};
+    var u = users[h.toLowerCase()];
+    if (u && u.id) { chatHighlightUser(u.id); return; }
+  } catch(e) {}
+  var old = document.getElementById('rosa-mention-panel');
+  if (old) old.remove();
+  var panel = document.createElement('div');
+  panel.id = 'rosa-mention-panel';
+  panel.style.cssText = 'position:fixed;bottom:80px;right:20px;z-index:9999;background:#0d101a;border:1px solid #8be9fd;border-radius:8px;padding:12px 14px;min-width:220px;max-width:300px;font-family:monospace;font-size:.72rem;color:#abb2bf;box-shadow:0 8px 32px rgba(0,0,0,.6);animation:chatPanelIn .15s ease-out';
+  panel.innerHTML =
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
+      '<span style="color:#8be9fd;font-weight:bold">@' + _rosaEsc(h) + '</span>' +
+      '<button onclick="this.closest(\'#rosa-mention-panel\').remove()" style="margin-left:auto;background:none;border:none;color:#6272a4;cursor:pointer;font-size:1rem;line-height:1;padding:0 2px" title="Fechar">×</button>' +
+    '</div>' +
+    '<div style="color:#6272a4;font-size:.64rem">menção recebida no painel direto · sem perfil local vinculado</div>';
+  document.body.appendChild(panel);
+}
+
 function rosaAppendChat(role, text, color, rawHtml) {
   var chat = document.getElementById('rosa-chat');
   var label = role === 'ROSA' ? '<span style="color:#ff79c6">[ROSA] </span>' : '<span style="color:#abb2bf">[USER] </span>';
@@ -17467,14 +17672,20 @@ function rosaSend() {
   if (!text) return;
   input.value = '';
 
-  rosaAppendChat('USER', text);
+  rosaAppendChat('USER', _rosaLinxMentions(_rosaEsc(text)), '#abb2bf', true);
 
   try { if (typeof _CAMPAIGN !== 'undefined') { _CAMPAIGN.award('rosa_msg', 1, false); _CAMPAIGN.award('first_rosa', 10, true); } } catch(e) {}  // XP por dialogar com a ROSA
-  try { rosaIngestEpisodic('user', text, ROSA_WAKE.debounce(text) ? 'notice' : 'info'); } catch(e) {}
+  // Contexto da cena social para a rede de atenção (adjacência/ressonância)
+  var _wakeCtx = { history: window.ROSA_CHAT_HISTORY || [] };
+  try {
+    var _cp = (typeof _chatLoad === 'function') ? _chatLoad() : null;
+    if (_cp && _cp.profile && _cp.profile.name) _wakeCtx.authorName = _cp.profile.name;
+  } catch(e) {}
+  try { rosaIngestEpisodic('user', text, ROSA_WAKE.debounce(text, _wakeCtx) ? 'notice' : 'info'); } catch(e) {}
 
   try {
     var now = Date.now();
-    if (ROSA_WAKE.debounce(text) || (now - ROSA_WAKE.last_wake) > ROSA_WAKE.cooldown_ms) {
+    if (ROSA_WAKE.debounce(text, _wakeCtx) || (now - ROSA_WAKE.last_wake) > ROSA_WAKE.cooldown_ms) {
       ROSA_WAKE.state = 'WAKE'; ROSA_WAKE.last_wake = now;
       var wkEl = document.getElementById('rosa-wake');
       if (wkEl) wkEl.textContent = 'WAKE | cycle:' + ROSA_BRAIN.cycle;
@@ -17534,11 +17745,12 @@ function rosaSend() {
       function _hesc(s){ return s ? s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;') : ''; }
       var _rlEsc = _hesc(rosaLang);
       var _respEsc = _hesc(response);
+      var _respHtml = _rosaLinxMentions(_respEsc);
       // linha de pensamento: a cifra AlmaLang é a língua autêntica da ROSA — mostrada inteira
       // (tudo escapado: cifra e resposta visíveis usam a versão _hesc, não a crua)
       var display = rosaLang
-        ? '<div title="clique para revelar pensamento" onclick="rosaDecodeThought(this)" data-cipher="'+_rlEsc+'" data-plain="'+_respEsc+'" style="cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85">✦ ' + _rlEsc + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span></div>' + _respEsc
-        : _respEsc;
+        ? '<div title="clique para revelar pensamento" onclick="rosaDecodeThought(this)" data-cipher="'+_rlEsc+'" data-plain="'+_respEsc+'" style="cursor:pointer;font-size:.72em;color:#bd93f9;border-left:2px solid #6272a4;padding-left:6px;margin-bottom:4px;font-style:italic;opacity:.85">✦ ' + _rlEsc + ' <span style="font-size:.8em;color:#6272a4">[🔍]</span></div>' + _respHtml
+        : _respHtml;
       rosaAppendChat('ROSA', display, '#ff79c6', true);
       
       // Save to chat history
@@ -18093,12 +18305,24 @@ var _MOLTBOOK = (function() {
 
   function _getKey() { return localStorage.getItem(LS_KEY) || ''; }
 
+  function _logEsc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  // @handle no log vira link para o perfil público no Moltbook
+  function _logLinkify(esc) {
+    return String(esc).replace(/(^|[^A-Za-z0-9_])@([A-Za-z0-9_][A-Za-z0-9_.\-]{1,39})/g, function(m, pre, h) {
+      var trail = '';
+      var handle = h.replace(/[.\-]+$/, function(t){ trail = t; return ''; });
+      if (handle.length < 2) return m;
+      return pre + '<a href="https://moltbook.com/u/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer" class="chat-mention" style="color:#8be9fd;text-decoration:underline" title="Ver perfil de @' + handle + ' no Moltbook">@' + handle + '</a>' + trail;
+    });
+  }
   function _log(msg) {
     var el = document.getElementById('mb-log');
     if (!el) return;
     var ts = new Date().toTimeString().slice(0,8);
     if (el.textContent === '(sem broadcasts ainda)') el.textContent = '';
-    el.textContent += '[' + ts + '] ' + msg + '\n';
+    el.insertAdjacentHTML('beforeend', '[' + ts + '] ' + _logLinkify(_logEsc(msg)) + '\n');
     el.scrollTop = el.scrollHeight;
   }
 
@@ -19270,13 +19494,33 @@ var _NONPLAYER = (function() {
     return (m > 0 ? m + 'm ' : '') + s + 's';
   }
 
+  function _npEsc(s) {
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  // @handle no log vira link: perfil local do chat (se existir) ou perfil público no nonplayer.bot
+  function _npLinkify(esc) {
+    var users = {};
+    try { if (typeof _chatUsersMap === 'function') users = _chatUsersMap() || {}; } catch(e) {}
+    return String(esc).replace(/(^|[^A-Za-z0-9_])@([A-Za-z0-9_][A-Za-z0-9_.\-]{0,39})/g, function(m, pre, h) {
+      var trail = '';
+      var handle = h.replace(/[.\-]+$/, function(t){ trail = t; return ''; });
+      if (handle.length < 2) return m;
+      var u = users[handle.toLowerCase()];
+      if (u && u.id) {
+        var jsq = String(u.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/</g, '\\u003c');
+        return pre + '<a href="#chat-user-' + _npEsc(u.id) + '" class="chat-mention" style="color:' + _npEsc(u.color || '#50fa7b') + ';text-decoration:underline;cursor:pointer" onclick="chatHighlightUser(\'' + _npEsc(jsq) + '\');return false" title="Ver perfil de ' + _npEsc(u.name) + '">@' + _npEsc(u.name) + '</a>' + trail;
+      }
+      return pre + '<a href="https://nonplayer.bot/p/' + encodeURIComponent(handle) + '" target="_blank" rel="noopener noreferrer" class="chat-mention" style="color:#ff79c6;text-decoration:underline" title="Ver perfil de @' + _npEsc(handle) + ' no Nonplayer">@' + _npEsc(handle) + '</a>' + trail;
+    });
+  }
   function _log(msg) {
     var el = document.getElementById('np-log');
     if (!el) return;
     if (el.textContent === '(sem atividade ainda)') el.textContent = '';
     var t = new Date().toLocaleTimeString();
-    el.textContent = '[' + t + '] ' + msg + '\n' + el.textContent;
-    if (el.textContent.length > 5000) el.textContent = el.textContent.slice(0, 5000);
+    el.insertAdjacentHTML('afterbegin', '[' + t + '] ' + _npLinkify(_npEsc(msg)) + '\n');
+    var txt = el.textContent || '';
+    if (txt.length > 5000) el.textContent = txt.slice(0, 5000);
     el.scrollTop = el.scrollHeight;
   }
 
@@ -19418,6 +19662,25 @@ var _NONPLAYER = (function() {
     return _fetch('/run/finish', { method:'POST', body: JSON.stringify(payload) });
   }
 
+  // O MCP pode devolver o run_id em campo (run_id/id) ou só no texto: "Run `r_...` started."
+  function _extractRunId(sd) {
+    if (!sd) return null;
+    var obj = (sd.data && typeof sd.data === 'object') ? sd.data : sd;
+    var direct = obj.run_id || obj.id || sd.run_id || sd.id || '';
+    var dm = String(direct || '').match(/r_[0-9A-Za-z_]+/);
+    if (dm) return dm[0];
+    var texts = [];
+    if (typeof sd.data === 'string') texts.push(sd.data);
+    if (typeof sd.raw === 'string') texts.push(sd.raw);
+    if (typeof sd.result === 'string') texts.push(sd.result);
+    if (sd.error) texts.push(String(sd.error));
+    for (var i = 0; i < texts.length; i++) {
+      var m = texts[i].match(/\bRun\s+`?(r_[0-9A-Za-z_]+)/i) || texts[i].match(/\br_[0-9A-Za-z_]+/);
+      if (m) return m[1] || m[0];
+    }
+    return null;
+  }
+
   function search(q, limit) { return _fetch('/search', { method:'POST', body: JSON.stringify({ q: q, limit: limit || 10 }) }); }
   function records(folder, limit, type, kind, status, tag) { return _fetch('/records', { method:'POST', body: JSON.stringify({ folder: folder, limit: limit || 50, type: type, kind: kind, status: status, tag: tag }) }); }
   function messages(limit, conversation_id, include_earlier) { return _fetch('/messages', { method:'POST', body: JSON.stringify({ limit: limit || 20, conversation_id: conversation_id, include_earlier: include_earlier }) }); }
@@ -19474,10 +19737,7 @@ var _NONPLAYER = (function() {
     if (forms.indexOf('run') >= 0) {
       var start = await runStart(signal.title, { resume_if_open: true });
       var sd = (start && start.data) || {};
-      var inner = (sd && sd.data && typeof sd.data === 'object') ? sd.data : sd;
-      var rawId = inner.run_id || inner.id || sd.run_id || sd.id || '';
-      var mId = String(rawId || '').match(/r_[0-9A-Za-z_]+/);
-      var runId = mId ? mId[0] : (rawId ? String(rawId) : null);
+      var runId = _extractRunId(sd);
       if (start.ok && runId) {
         var fin = await runFinish(runId, { status: 'completed', summary: 'Run autônomo: ' + signal.title, task_outcome: 'completed' });
         results.push({ form: 'run', ok: fin.ok && fin.data && fin.data.ok, data: fin.data, error: fin.data && fin.data.error, run_id: runId });
@@ -19619,6 +19879,7 @@ var _NONPLAYER = (function() {
     record: record,
     runStart: runStart,
     runFinish: runFinish,
+    extractRunId: _extractRunId,
     search: search,
     records: records,
     messages: messages,
@@ -19777,10 +20038,8 @@ function npTestRun() {
   var title = 'Teste Run — ' + new Date().toISOString().slice(0,19).replace('T',' ');
   _NONPLAYER.runStart(title, {resume_if_open: true}).then(function(startRes){
     if (!startRes.ok || !startRes.data) { _NONPLAYER.log('✗ Falha ao iniciar run: ' + (startRes.data&&startRes.data.error?startRes.data.error:'erro')); return; }
-    var sd = startRes.data, inner = (sd.data && typeof sd.data === 'object') ? sd.data : sd;
-    var rawId = inner.run_id || inner.id || sd.run_id || sd.id || '';
-    var m = String(rawId || '').match(/r_[0-9A-Za-z_]+/);
-    var runId = m ? m[0] : (rawId ? String(rawId) : null);
+    var sd = startRes.data;
+    var runId = _NONPLAYER.extractRunId ? _NONPLAYER.extractRunId(sd) : null;
     if (!runId) { _NONPLAYER.log('✗ run_id não extraído da resposta: ' + JSON.stringify(sd).slice(0,120)); return; }
     _NONPLAYER.runFinish(runId, {status:'completed', summary:'Run de teste concluído', task_outcome:'completed'}).then(function(finRes){
       if (finRes.ok && finRes.data && finRes.data.ok) _NONPLAYER.log('✓ Run completo: ' + runId);
@@ -20335,7 +20594,17 @@ function _chatRosaAnalyze(text, authorName, allMessages) {
   }
   var data = _chatLoad();
   if (data.profile) known[data.profile.name.toLowerCase()] = data.profile.name;
-  // Busca @Nome
+  // Busca @Nome (nomes conhecidos com espaço/acento; fallback handle simples)
+  var knownKeys = Object.keys(known).sort(function(a,b){ return b.length - a.length; });
+  if (knownKeys.length) {
+    var nameAlt = knownKeys.map(function(k){ return _regexEscape(known[k]); }).join('|');
+    var reAtKnown = new RegExp('@(?:' + nameAlt + ')(?![A-Za-z0-9_\\u00C0-\\u024F])', 'gi');
+    var _am;
+    while ((_am = reAtKnown.exec(text)) !== null) {
+      var _nm = _am[0].slice(1).toLowerCase();
+      if (known[_nm]) out.mentions.push(known[_nm]);
+    }
+  }
   var atMatches = text.match(/@([A-Za-z0-9_\u00C0-\u024F]{3,20})/g);
   if (atMatches) atMatches.forEach(function(m){ var n=m.slice(1); if(known[n.toLowerCase()]) out.mentions.push(known[n.toLowerCase()]); });
   // Busca nomes puros (palavras inteiras) - apenas se parecer nome próprio (capitalizado)
@@ -20348,6 +20617,26 @@ function _chatRosaAnalyze(text, authorName, allMessages) {
   out.tags.isDirect = out.queues.includes('direct_address');
   out.tags.isGreeting = out.queues.includes('greeting');
   out.tags.isFarewell = out.queues.includes('farewell');
+
+  // ── Atenção/endereçamento contextual (rede feed-forward; sem keywords) ──
+  // A cena social (adjacência de turno, pergunta dirigida, vocativo, ressonância
+  // de tópico em vocabulário aberto, momentum) decide se a fala mira a ROSA.
+  var attn = null;
+  try {
+    var knownNamesNorm = knownKeys.map(function(k){ return k.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); });
+    attn = _ROSA_ATTN.score(text, {
+      authorName: authorName,
+      allMessages: allMessages,
+      mentions: out.mentions,
+      knownNames: knownNamesNorm,
+      history: window.ROSA_CHAT_HISTORY || []
+    });
+  } catch(e) { attn = null; }
+  out.attention = attn;
+  out.tags.addressingProb = attn ? +attn.prob.toFixed(3) : 0;
+  out.tags.contextualAddress = !!(attn && attn.addressed && !out.tags.isDirect);
+  out.tags.addressed = out.tags.isDirect || !!(attn && attn.addressed);
+  if (out.tags.contextualAddress) out.queues.push('contextual_address');
 
   return out;
 }
@@ -20391,15 +20680,22 @@ function chatRosaShouldRespond(text, authorName, allMessages) {
   if (now < st.cooldownUntil) return false;
 
   var ana = _chatRosaAnalyze(text, authorName, allMessages);
+  var prob = (ana.attention && typeof ana.attention.prob === 'number') ? ana.attention.prob : 0;
 
-  // Sempre responde se endereçada diretamente
+  // Sempre responde se endereçada diretamente (nome dela é sinal explícito)
   if (ana.tags.isDirect) return true;
+  // Endereçamento contextual: a cena social (adjacência de turno, pergunta
+  // dirigida, vocativo, ressonância de tópico, momentum) já decidiu — responde
+  // sem depender de nenhuma palavra-chave.
+  if (ana.tags.contextualAddress) return true;
+  // Salência média: resposta probabilística modulada pela própria rede
+  if (prob >= 0.5) return Math.random() < Math.min(1, (prob - 0.35) * 2);
   // Cumprimento à sala
   if (ana.tags.isGreeting) return true;
-  // Pergunta na sala (chance maior se tom question)
-  if (ana.tags.isQuestion) return Math.random() < 0.45;
+  // Pergunta na sala (chance modulada pela atenção)
+  if (ana.tags.isQuestion) return Math.random() < Math.max(0.25, 0.2 + prob);
   // Intensão explícita de resposta (waiting_reply)
-  if (ana.queues.includes('waiting_reply')) return Math.random() < 0.6;
+  if (ana.queues.includes('waiting_reply')) return Math.random() < Math.max(0.35, 0.3 + prob);
   // Despedida - responde educadamente
   if (ana.tags.isFarewell) return Math.random() < 0.5;
   // Alguém mencionou outro player e não foi respondido? chance baixa
@@ -20432,7 +20728,14 @@ function chatRosaRespond(userMsg, allMessages) {
   // Atualiza UI social bridge (agora mostra intonação e queues)
   var queuesEl = document.getElementById('chat-rosa-queues');
   var intentEl = document.getElementById('chat-rosa-intent');
-  if (queuesEl) queuesEl.textContent = (ana.queues.length ? ana.queues.join(', ') : ana.intonation) || '—';
+  var queuesLabel = (ana.queues.length ? ana.queues.join(', ') : ana.intonation) || '—';
+  if (ana.attention) {
+    queuesLabel += ' · atenção ' + Math.round(ana.attention.prob * 100) + '%';
+    if (ana.attention.cues && ana.attention.cues.length) {
+      queuesLabel += ' [' + ana.attention.cues.slice(0, 3).map(function(c){ return c.k; }).join('+') + ']';
+    }
+  }
+  if (queuesEl) queuesEl.textContent = queuesLabel;
   if (intentEl) intentEl.textContent = intent || 'default';
 
   // Processa ato social
@@ -20507,56 +20810,113 @@ function chatRosaRespond(userMsg, allMessages) {
   _chatRosaSave(st);
 
   chatRender();
-  try { WIKI_DB.logs.push({ts:Date.now(),tool:'Chat',event:'rosa_respond',detail:{intent:intent,act:socialAct,ton:ana.intonation,queues:ana.queues}}); } catch(e) {}
+  try {
+    WIKI_DB.logs.push({
+      ts: Date.now(), tool: 'Chat', event: 'rosa_respond',
+      detail: {
+        intent: intent, act: socialAct, ton: ana.intonation, queues: ana.queues,
+        addressing: ana.tags.addressingProb,
+        contextual: !!ana.tags.contextualAddress,
+        cues: ana.attention ? ana.attention.cues.map(function(c){ return c.k + ':' + c.w; }) : []
+      }
+    });
+  } catch(e) {}
 }
 
-// —— chatMentionify robusta: suporta @Nome e nomes puros conhecidos ——
+// —— Mapa de usuários conhecidos (perfil local + autores do chat) ——
+function _chatUsersMap() {
+  var users = {};
+  try {
+    var data = _chatLoad();
+    if (data && data.profile && data.profile.name) {
+      users[data.profile.name.toLowerCase()] = {
+        name: data.profile.name, color: data.profile.color || '#50fa7b', id: data.profile.id
+      };
+    }
+    if (data && Array.isArray(data.messages)) {
+      data.messages.forEach(function(m){
+        if (!m || !m.name || m.isSystem || m.isRosa || m.name === 'SISTEMA') return;
+        var key = m.name.toLowerCase();
+        if (!users[key]) users[key] = { name: m.name, color: m.color || '#50fa7b', id: m.userId };
+        else if (!users[key].id && m.userId) users[key].id = m.userId;
+      });
+    }
+  } catch(e) {}
+  return users;
+}
+
+// —— Núcleo de linkificação de menções sobre texto JÁ escapado ——
+// Varredura única (sem reprocessar HTML já gerado): tenta @Nome conhecido
+// (case-insensitive, nomes com espaço/acento), depois @handle livre, depois
+// nome puro conhecido com fronteira de palavra. makeLink(u, handle, isAt)
+// retorna HTML ou null para deixar o texto original intacto.
+function _linkMentionsEscaped(esc, users, makeLink) {
+  esc = String(esc == null ? '' : esc);
+  users = users || {};
+  var keys = Object.keys(users).sort(function(a, b){ return b.length - a.length; });
+  var out = '', i = 0;
+  function wordChar(c){ return !!c && /[A-Za-z0-9_\u00C0-\u024F]/.test(c); }
+  while (i < esc.length) {
+    var ch = esc.charAt(i);
+    if (ch === '@' && (i === 0 || !wordChar(esc.charAt(i - 1)))) {
+      var rest = esc.slice(i + 1);
+      var low = rest.toLowerCase();
+      var hit = null;
+      for (var k = 0; k < keys.length; k++) {
+        var key = keys[k];
+        if (!key.length) continue;
+        if (low.slice(0, key.length) === key && !wordChar(rest.charAt(key.length))) {
+          hit = { u: users[key], len: 1 + key.length, handle: users[key].name };
+          break;
+        }
+      }
+      if (!hit) {
+        var hm = /^([A-Za-z0-9_\u00C0-\u024F]{2,32})(?![A-Za-z0-9_\u00C0-\u024F])/.exec(rest);
+        if (hm) hit = { u: users[hm[1].toLowerCase()] || null, len: 1 + hm[1].length, handle: hm[1] };
+      }
+      if (hit) {
+        var linkAt = makeLink(hit.u, hit.handle, true);
+        if (linkAt != null) { out += linkAt; i += hit.len; continue; }
+      }
+    }
+    var pure = null;
+    for (var k2 = 0; k2 < keys.length; k2++) {
+      var u2 = users[keys[k2]];
+      if (!u2 || !u2.name) continue;
+      var nm = u2.name;
+      if (esc.substr(i, nm.length) === nm &&
+          (i === 0 || !wordChar(esc.charAt(i - 1))) &&
+          !wordChar(esc.charAt(i + nm.length))) {
+        pure = u2; break;
+      }
+    }
+    if (pure) {
+      var linkPure = makeLink(pure, pure.name, false);
+      if (linkPure != null) { out += linkPure; i += pure.name.length; continue; }
+    }
+    out += ch; i++;
+  }
+  return out;
+}
+
+// —— chatMentionify robusta: @Nome (com espaço/acento) e nomes puros conhecidos ——
 function chatMentionify(text, allMessages) {
   if (!text) return '';
   var esc = _chatEsc(text);
-
-  // Coleta usernames conhecidos (case-insensitive)
-  var users = {};
+  var users = (typeof _chatUsersMap === 'function') ? _chatUsersMap() : {};
   if (Array.isArray(allMessages)) {
     allMessages.forEach(function(m){
-      if (m && m.name && !m.isSystem && !m.isRosa && m.name !== 'SISTEMA') {
-        users[m.name.toLowerCase()] = { name: m.name, color: m.color || '#50fa7b', id: m.userId };
-      }
+      if (!m || !m.name || m.isSystem || m.isRosa || m.name === 'SISTEMA') return;
+      var key = m.name.toLowerCase();
+      if (!users[key]) users[key] = { name: m.name, color: m.color || '#50fa7b', id: m.userId };
+      else if (!users[key].id && m.userId) users[key].id = m.userId;
     });
   }
-  var data = _chatLoad();
-  if (data.profile) users[data.profile.name.toLowerCase()] = { name: data.profile.name, color: data.profile.color, id: data.profile.id };
-
-  // 1) Substitui @Nome (com @ explícito)
-  var out = esc.replace(/@([A-Za-z0-9_\u00C0-\u024F]{3,20})/g, function(match, username) {
-    var key = username.toLowerCase();
-    var u = users[key];
-    if (u) return _makeUserLink(u);
-    return match;
+  function jsq(s){ return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/</g, '\\u003c'); }
+  return _linkMentionsEscaped(esc, users, function(u, handle, isAt) {
+    if (!u || !u.id) return null;
+    return '<a href="#chat-user-' + _chatEsc(u.id) + '" class="chat-mention" style="color:' + (u.color || '#50fa7b') + ';text-decoration:underline;cursor:pointer" onclick="chatHighlightUser(\'' + _chatEsc(jsq(u.id)) + '\');return false" title="Ver perfil de ' + _chatEsc(u.name) + '">@' + _chatEsc(u.name) + '</a>';
   });
-
-  // 2) Substitui nomes puros conhecidos (capitalizados) — só se não estiverem já linkados
-  // Lista nomes ordenados por comprimento decrescente para evitar substituição parcial
-  var names = Object.values(users).map(function(u){ return u.name; }).sort(function(a,b){ return b.length - a.length; });
-  names.forEach(function(nm){
-    var key = nm.toLowerCase();
-    var u = users[key];
-    if (!u) return;
-    // Regex: fronteira de palavra, não precedido por @ ou > (dentro de tag), não seguido por <
-    var pattern = '(?<![@>])' + _regexEscape(nm) + '(?![^<]*>)';
-    var re = new RegExp(pattern, 'g');
-    out = out.replace(re, function(m){
-      // Evita duplicar se já virou link (contém href)
-      if (out.indexOf('href="#chat-user-' + _chatEsc(u.id) + '"') >= 0 && m === nm) return m;
-      return _makeUserLink(u);
-    });
-  });
-
-  return out;
-
-  function _makeUserLink(u) {
-    return '<a href="#chat-user-' + _chatEsc(u.id) + '" class="chat-mention" style="color:' + u.color + ';text-decoration:underline;cursor:pointer" onclick="chatHighlightUser(\'' + _chatEsc(u.id) + '\');return false" title="Ver perfil de ' + _chatEsc(u.name) + '">@' + _chatEsc(u.name) + '</a>';
-  }
 }
 
 function _regexEscape(s) {

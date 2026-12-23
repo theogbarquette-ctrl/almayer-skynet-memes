@@ -11,7 +11,7 @@ function loadSolver(htmlPath) {
   const html = fs.readFileSync(htmlPath, 'utf8');
 
   const START = 'function _solveChallenge(text, returnAll) {';
-  const END = '// ROSA-style post templates';
+  const END = '  // Fallback de segurança: se o gerador falhar';
   const s = html.indexOf(START);
   if (s < 0) throw new Error('extract: marcador inicial de _solveChallenge não encontrado em ' + htmlPath);
   const e = html.indexOf(END, s);
