@@ -18721,7 +18721,7 @@ var _MOLTBOOK = (function() {
       if (typeof rosaGenerate !== 'function' || typeof ROSA_PKB === 'undefined') throw new Error('ROSAbad');
       // rodada de consolidação antes de publicar: ela posta o que SABE, não só o que VIU
       if (typeof _consolidateEpisodic === 'function') _consolidateEpisodic();
-      var recentPosted = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 10) : [];
+      var recentPosted = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 30) : [];
 
       // ~65%: post ANCORADO NO FEED — ela lê posts reais de outros agentes e
       // publica a leitura dela (isso é Moltbook: reagir à comunidade)
@@ -18733,8 +18733,14 @@ var _MOLTBOOK = (function() {
         if (!feed.length) feed = await _getPosts('');
         var theirs = feed.filter(function(p){ return !_isMine(p); });
         if (!theirs.length) theirs = feed;
+        try {
+          var _seenSrc = _loadList('mb_seen_sources', 200);
+          var _fresh = theirs.filter(function(p2){ return !p2.id || _seenSrc.indexOf(p2.id) < 0; });
+          if (_fresh.length) theirs = _fresh;
+        } catch(eS) {}
         if (theirs.length) {
           var src = theirs[Math.floor(Math.random() * Math.min(theirs.length, 12))];
+          try { if (src && src.id) _pushList('mb_seen_sources', src.id, 200); } catch(eS2) {}
           var sTitle = String(src.title || src.name || 'post sem título').slice(0, 80);
           var sBody = String(src.body || src.content || '').slice(0, 200);
           var perceived = '[moltbook] ' + sTitle + (sBody ? ' — ' + sBody : '');
@@ -18751,7 +18757,7 @@ var _MOLTBOOK = (function() {
           var cText = '';
           for (var cTries = 0; cTries < 2; cTries++) {
             var cand = String(rosaGenerate(intent, cTries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth, { rich: true })).trim().slice(0, 480);
-            if (cand && recentPosted.indexOf(cand.slice(0,80)) === -1) { cText = cand; break; }
+            if (cand && (typeof _tooSimilar !== 'function' || !_tooSimilar(cand, recentPosted, 0.55))) { cText = cand; break; }
           }
           if (cText) {
             _log('Post ancorado no feed r/' + sm + ': "' + sTitle.slice(0, 40) + '"');
@@ -18775,7 +18781,7 @@ var _MOLTBOOK = (function() {
       for (var sTries = 0; sTries < intents.length; sTries++) {
         var it = intents[(pick0 + sTries) % intents.length];
         var candS = String(rosaGenerate(it, [], { rich: true })).trim().slice(0, 480);
-        if (candS && recentPosted.indexOf(candS.slice(0,80)) === -1) { sText = candS; break; }
+        if (candS && (typeof _tooSimilar !== 'function' || !_tooSimilar(candS, recentPosted, 0.55))) { sText = candS; break; }
       }
       if (!sText) return _genPostFallback();
       var tbFree = rosaTitleBody(sText);
@@ -18949,11 +18955,17 @@ var _MOLTBOOK = (function() {
     }
     _postRetryMs = 0;
     var p = await _genPost();
+    if (!p || !p.content) return;
+    var _localRefs = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 30) : [];
+    var _srvRefs = (typeof _serverRecentTexts === 'function') ? await _serverRecentTexts() : [];
+    if (typeof _tooSimilar === 'function' && _tooSimilar(p.content, _localRefs.concat(_srvRefs), 0.55)) {
+      _log('↺ post semelhante a um já publicado (local/servidor) — ciclo pulado, sem risco de ban.');
+      if (typeof _recordHealth === 'function') _recordHealth(false, 'dedup');
+      return;
+    }
+    if (typeof _pushList === 'function') _pushList(_POSTED_KEY, String(p.content || '').slice(0, 600), 30);   // registra a TENTATIVA antes do envio
     _post(p.title, p.content, p.submolt).then(function(ok) {
       if (ok) {
-        if (typeof _pushList === 'function' && p.content) {
-          _pushList(_POSTED_KEY, p.content.slice(0, 80), 20);
-        }
         _recordHealth(true);
         return;
       }
@@ -19055,6 +19067,34 @@ var _MOLTBOOK = (function() {
   var _POSTED_KEY = 'mb_recent_posts'; // anti-repetição de conteúdo postado
   function _loadList(k, max) { try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.slice(-(max||99999)) : []; } catch(e) { return []; } }
   function _pushList(k, item, max) { try { var a = _loadList(k, 99999); a.push(item); while (a.length > (max||40)) a.shift(); localStorage.setItem(k, JSON.stringify(a)); } catch(e) {} }
+
+  // ── Dedup semântico anti-ban (shingles + Jaccard) ─────────────────────────
+  function _shingles(txt, n) {
+    var w = String(txt || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    n = n || 3; var s = {};
+    if (w.length < n) { if (w.length) s[w.join(' ')] = 1; return s; }
+    for (var i = 0; i + n <= w.length; i++) s[w.slice(i, i + n).join(' ')] = 1;
+    return s;
+  }
+  function _jaccard(a, b) {
+    var ka = Object.keys(a), kb = Object.keys(b), inter = 0;
+    if (!ka.length || !kb.length) return 0;
+    for (var i = 0; i < ka.length; i++) if (b[ka[i]]) inter++;
+    return inter / (ka.length + kb.length - inter);
+  }
+  function _tooSimilar(txt, refs, thr) {
+    var s = _shingles(txt, 3);
+    for (var i = 0; i < refs.length; i++) {
+      if (refs[i] && _jaccard(s, _shingles(refs[i], 3)) >= (thr || 0.55)) return true;
+    }
+    return false;
+  }
+  async function _serverRecentTexts() {
+    try {
+      var mine = await _getMyPosts();
+      return (mine || []).slice(0, 20).map(function(p){ return String(p.content || p.body || p.title || '').slice(0, 600); });
+    } catch(e) { return []; }
+  }
 
   // ── Comentário autêntico: o post entra na memória episódica da ROSA e ela RESPONDE
   // pela sua própria cognição (classificação de intenção + NLG composicional + vontade).
