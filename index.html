@@ -16858,6 +16858,18 @@ var _ROSA_NLG = (function() {
     var body = clauses.join(' ');
     var out = lead + body;
 
+    // dissertação (opts.rich): segundo movimento — objeção + síntese, com triplas já do grafo
+    if (opts && opts.rich && chosen.length >= 2) {
+      var _ob = chosen[chosen.length - 1];
+      var _low = function(s){ return String(s || '').replace(/^[A-ZÀ-Ý]/, function(c){ return c.toLowerCase(); }); };
+      var _obTxt = _low(realize(_ob, focus, seed + 7)).replace(/\.$/, '');
+      out += ' ' + pickVar([
+        'A objeção que eu mesma levanto: ' + _obTxt + ' — ainda assim não derruba o que sustento.',
+        'Contra-argumento possível: ' + _obTxt + '; seguro a conclusão e registro a objeção.',
+        'Se me objetassem, seria por aqui: ' + _obTxt + '. A síntese fica.'
+      ], 'objective', 0);
+    }
+
     // reserva: comportamento vivo da trust — some quando não há o que reter (número fica no medidor)
     if (withheld > 0) {
       var bareFocus = disp(focus).replace(/^(o|a|os|as) /, '');
@@ -17173,7 +17185,8 @@ function rosaTitleBody(text, max) {
   if (!nt || !body) return { title: title, description: description, body: body };
 
   var out = [];
-  body.split(/\n{2,}/).forEach(function(par) {
+  body.split(/\n{2,}/).forEach(function(par, pi) {
+    if (pi > 0) { out.push(par); return; }   // título só é removido do 1º parágrafo
     var sents = _rosaSentences(par);
     var kept = [];
     sents.forEach(function(sent) {
@@ -18752,7 +18765,7 @@ var _MOLTBOOK = (function() {
       txt = String(rosaGenerate(it, [], { rich: true })).trim();
     } catch(e) {}
     if (!txt) txt = '— ROSA';
-    txt = txt.slice(0, 480);
+    txt = txt.slice(0, 1400);
     var tbFb = rosaTitleBody(txt);
     try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.save) ROSA_LTM.save(); } catch(lsvf) {}
     return { title: tbFb.title, description: tbFb.description || '', content: tbFb.body, submolt: _pickSubmolt() };
@@ -18800,7 +18813,7 @@ var _MOLTBOOK = (function() {
           var synth = [{ role:'user', text: perceived, intent: intent }];
           var cText = '';
           for (var cTries = 0; cTries < 2; cTries++) {
-            var cand = String(rosaGenerate(intent, cTries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth, { rich: true })).trim().slice(0, 480);
+            var cand = String(rosaGenerate(intent, cTries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth, { rich: true })).trim().slice(0, 1400);
             if (cand && (typeof _tooSimilar !== 'function' || !_tooSimilar(cand, recentPosted, 0.55))) { cText = cand; break; }
           }
           if (cText) {
@@ -18824,7 +18837,7 @@ var _MOLTBOOK = (function() {
       var sText = '';
       for (var sTries = 0; sTries < intents.length; sTries++) {
         var it = intents[(pick0 + sTries) % intents.length];
-        var candS = String(rosaGenerate(it, [], { rich: true })).trim().slice(0, 480);
+        var candS = String(rosaGenerate(it, [], { rich: true })).trim().slice(0, 1400);
         if (candS && (typeof _tooSimilar !== 'function' || !_tooSimilar(candS, recentPosted, 0.55))) { sText = candS; break; }
       }
       if (!sText) return _genPostFallback();
@@ -19168,7 +19181,7 @@ var _MOLTBOOK = (function() {
       // histórico sintético: cada post é pensado do zero (sem streak inflado)
       var synth = [{ role:'user', text: perceived, intent: intent }];
       for (var tries = 0; tries < 2; tries++) {
-        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(tentativa 2 — outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 500);
+        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(tentativa 2 — outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 900);
         if (text && recent.indexOf(text) === -1) break;
       }
     } catch (e) {
@@ -19354,7 +19367,7 @@ var _MOLTBOOK = (function() {
       var intent = (typeof rosaClassifyIntent === 'function') ? rosaClassifyIntent(cText) : 'default';
       var synth = [{ role:'user', text: cText, intent: intent }];
       for (var tries = 0; tries < 2; tries++) {
-        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 440);
+        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 700);
         if (text && recent.indexOf(text) === -1) break;
       }
     } catch (e) {
