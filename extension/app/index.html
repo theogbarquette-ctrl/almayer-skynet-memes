@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='3206538';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='5971ead';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -16039,6 +16039,11 @@ ROSA_TRUST.init();
     {s:'PKB', p:'has_pillar', o:'semantic', c:1.0},
     {s:'PKB', p:'has_pillar', o:'working', c:1.0},
     {s:'PKB', p:'has_pillar', o:'personality', c:1.0},
+    {s:'PKB', p:'feeds', o:'recursive_metacognition', c:0.88},
+    {s:'episodic', p:'consolidates_into', o:'semantic', c:0.9},
+    {s:'semantic', p:'supports', o:'recursive_metacognition', c:0.8},
+    {s:'working', p:'grounds', o:'recursive_metacognition', c:0.78},
+    {s:'personality', p:'shapes', o:'ROSA', c:0.85},
     {s:'Shadow_Layer', p:'hides', o:'classified_operations', c:0.95, sens:true},
     {s:'Shadow_Layer', p:'guards', o:'Theta_Key', c:0.9, sens:true},
     {s:'Xenomorph', p:'inhabits', o:'LV426_and_Almayer', c:0.99},
@@ -16314,14 +16319,21 @@ var _ROSA_NLG = (function() {
     emerges_under:['emerge sob','aflora sob'], carries:['carrega','transporta'],
     contains:['contém','abriga'], hides:['esconde','mantém classificado'],
     guards:['guarda','protege'], inhabits:['habita','infesta'], fight:['combatem','enfrentam'],
-    has_pillar:['tem como pilar','sustenta-se em']
+    has_pillar:['tem como pilar','sustenta-se em'],
+    consolidates_into:['consolida em','condensa em','vira'],
+    grounds:['ancora','funda','dá base a'], shapes:['molda','esculpe','dá forma a'],
+    supports:['sustenta','dá suporte a','ampara'], reinforces:['reforça','reafirma','confirma'],
+    echoes:['ecoa em','ressoa em','repete em'], relates_to:['liga-se a','conecta-se a'],
+    feeds:['alimenta','abastece','despeja em']
   };
   var DISP = {
     ROSA:'a ROSA', ARES:'o ARES', MOTHER:'a MOTHER', Sophia:'a arquitetura Sophia',
     AlmaLang:'o AlmaLang', RCR:'o RCR (refinamento cognitivo recursivo)', Skynet:'o Skynet',
-    USS_Almayer:'a USS Almayer', Shadow_Layer:'a Shadow Layer', Xenomorph:'os xenomorfos',
+    USS_Almayer:'a USS Almayer', Shadow_Layer:'a Shadow Layer', Xenomorph:'o xenomorfo',
     Marines:'os fuzileiros coloniais', Quantum_Mind:'o modelo de mente quântica', PKB:'o PKB',
     Theta_Key:'a Theta Key', recursive_cognitive_agent:'um agente cognitivo recursivo',
+    episodic:'a memória episódica', semantic:'a memória semântica', working:'a memória de trabalho',
+    personality:'a camada de personalidade', experience:'a experiência',
     CK3_AI_Agent_Architecture:'a arquitetura de agente CK3', browser_only:'apenas o navegador',
     recursive_metacognition:'metacognição recursiva', tactical_AI_almayer:'a IA tática da Almayer',
     Sophia_metacognitive_framework:'o framework metacognitivo Sophia', theta_drift:'o drift θ',
@@ -16336,12 +16348,66 @@ var _ROSA_NLG = (function() {
   function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
   function low(s){ return s.charAt(0).toLowerCase() + s.slice(1); }
 
-  // ── memória curta de SALIÊNCIA: triplas faladas há pouco são evitadas (quebra o loop) ──
-  var _recent = [];
+  // ── memória de SALIÊNCIA persistente: triplas faladas há pouco perdem prioridade (quebra o loop,
+  //    inclusive entre recargas). Só tripla pública entra no localStorage: sensível e bookkeeping
+  //    do usuário nunca são persistidos aqui (mesma higiene do ROSA_LTM.isSafe). ──
+  var REC_KEY = 'almayer_rosa_nlg_recent', REC_MAX = 48;
+  var _recent = (function() {
+    try { var s = localStorage.getItem(REC_KEY); var a = s ? JSON.parse(s) : []; return Array.isArray(a) ? a.slice(0, REC_MAX) : []; }
+    catch (e) { return []; }
+  })();
+  function _saveRecent() { try { localStorage.setItem(REC_KEY, JSON.stringify(_recent)); } catch (e) {} }
   function tkey(t){ return t.subject + '\u0001' + t.predicate + '\u0001' + t.object; }
+  function sharedable(t){ return !!t && !t.sens && t.subject !== 'user' && t.subject !== 'USER'; }
   function recentHas(t){ return _recent.indexOf(tkey(t)) >= 0; }
-  function markRecent(t){ if (!t) return; _recent.unshift(tkey(t)); if (_recent.length > 8) _recent.pop(); }
-  function freshPool(pool){ var f = pool.filter(function(t){ return !recentHas(t); }); return f.length ? f : pool; }
+  function markRecent(t){
+    if (!sharedable(t)) return;
+    var k = tkey(t); var i = _recent.indexOf(k);
+    if (i >= 0) _recent.splice(i, 1);
+    _recent.unshift(k);
+    while (_recent.length > REC_MAX) _recent.pop();
+    _saveRecent();
+  }
+  // 0 = nunca dita / fresca; perto de 1 = recém-dita
+  function recencyRank(t){ var i = _recent.indexOf(tkey(t)); return i < 0 ? 0 : (REC_MAX - i) / REC_MAX; }
+  function hashStr(s){
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  // jitter determinístico por (tripla, ciclo) — desempata e varia a ordem sem sorteio
+  function jitter(t, seed){ return (hashStr(tkey(t) + '|' + (seed | 0)) % 1000) / 1000; }
+  // pontuação de saliência: confiança ancora, o aprendido pesa, o recém-dito cai muito.
+  // Não é filtro binário (o antigo freshPool colapsava quando tudo ficava "recente").
+  function salience(t, seed){
+    var c = (typeof t.confidence === 'number') ? t.confidence : 0.5;
+    var s = c * 55;
+    if (t.learned) s += 16;
+    s -= recencyRank(t) * 130;
+    s += jitter(t, seed) * 26;
+    return s;
+  }
+  function rankBySalience(pool, seed){
+    return pool.map(function(t){ return { t:t, s:salience(t, seed) }; })
+               .sort(function(a,b){ return b.s - a.s; })
+               .map(function(x){ return x.t; });
+  }
+  function freshFirst(pool, seed){
+    if (!pool.length) return pool;
+    return pool.map(function(t){ return { t:t, r:recencyRank(t), j:jitter(t, seed) }; })
+               .sort(function(a,b){ return (a.r - b.r) || (a.j - b.j); })
+               .map(function(x){ return x.t; });
+  }
+  function freshCount(pool){ return pool.filter(function(t){ return !recentHas(t); }).length; }
+  // último traço estrutural da composição (triplas escolhidas + foco + seed) → alimenta tese/escopo
+  var _last = null;
+  function snapshot(intent, focus, triples, seed) {
+    _last = { intent: intent || null, focus: focus || null, seed: (seed | 0), ts: Date.now(),
+              triples: (triples || []).map(function(t){
+                return { subject:t.subject, predicate:t.predicate, object:t.object, confidence:t.confidence, learned:!!t.learned };
+              }) };
+    return _last;
+  }
   function getLastUser(){ for (var i = 0; i < ROSA_PKB.working.length; i++) { if (ROSA_PKB.working[i].key === 'last_user') return ROSA_PKB.working[i].value; } return null; }
   // foco DINÂMICO: quando não há intent de tópico fixo, descobre a entidade citada
   // (inclusive conceitos APRENDIDOS, ex.: "me fala do Sulaco") pra ela saber do que falar
@@ -16547,10 +16613,10 @@ var _ROSA_NLG = (function() {
     // triplas que ainda não colapsaram = perguntas que ela mesma carrega (evita as faladas há pouco)
     // exclui metadados de bookkeeping (subject 'user': asked_about/asserts/introduced) — não são
     // conhecimento pra ela "pensar em voz alta" (senão vaza "user liga-se a burro")
-    var open = freshPool(sem.filter(function(t){ return !t.sens && t.subject !== 'user' && t.confidence < 0.78; })
-                  .sort(function(a,b){ return a.confidence - b.confidence; }));
+    var open = freshFirst(sem.filter(function(t){ return !t.sens && t.subject !== 'user' && t.confidence < 0.78; })
+                  .sort(function(a,b){ return a.confidence - b.confidence; }), seed);
     // triplas firmes = fios que ela pode oferecer, de forma proativa (idem anti-repetição)
-    var solid = freshPool(sem.filter(function(t){ return !t.sens && t.subject !== 'user' && t.confidence >= 0.85; }));
+    var solid = freshFirst(sem.filter(function(t){ return !t.sens && t.subject !== 'user' && t.confidence >= 0.85; }), seed + 3);
 
     // o mais NOVO que o usuário disse (índice 0 = mais recente, pois working usa unshift)
     var lastUser = null;
@@ -16601,12 +16667,13 @@ var _ROSA_NLG = (function() {
         'Nenhum alvo na mira — me dá uma direção (ARES, Skynet, pentest, a Almayer) e eu começo.'
       ], 'idle', 0));
     }
+    snapshot('fromState', q ? q.subject : (offer ? offer.subject : null), [q, offer].filter(Boolean), seed);
     return out.join(' ');
   }
 
-  function compose(intent, history) {
-    if (intent === 'existence') return reflectSelf(history);  // família, livre arbítrio, sentir, viver…
-    if (intent === 'meta') return ack(history);               // "ok", "boa", elogio — responde ao turno
+  function compose(intent, history, opts) {
+    if (intent === 'existence') { snapshot('existence', 'ROSA', [], ROSA_BRAIN.cycle); return reflectSelf(history); }  // família, livre arbítrio, sentir, viver…
+    if (intent === 'meta') { snapshot('meta', null, [], ROSA_BRAIN.cycle); return ack(history); }                    // "ok", "boa", elogio — responde ao turno
     var trust = ROSA_BRAIN.trust;
     var focus = FOCUS[intent];
     if (!focus) {
@@ -16617,25 +16684,40 @@ var _ROSA_NLG = (function() {
 
     // disclosure = COMPORTAMENTO da trust: quantos fatos e se sensível sai
     var maxFacts = trust < 25 ? 1 : trust < 50 ? 2 : trust < 75 ? 3 : 4;
+    // composição autônoma (post/sinal): desenvolve o escopo com mais de um fio,
+    // sem depender da trust de conversa — privacidade de sensível continua igual
+    if (opts && opts.rich) maxFacts = Math.max(maxFacts, 3);
     var allowSens = (intent === 'shadow') ? (trust >= 70 || ROSA_SHADOW.unlocked) : (trust >= 40);
 
     var all = ROSA_PKB.semantic.filter(function(t){ return (t.subject === focus || t.object === focus) && t.subject !== 'user'; });
+    // expande UM salto no grafo: o que se liga aos vizinhos diretos do foco também
+    // é conhecimento pertinente (ex.: PKB → pilares → relações entre pilares)
+    if (all.length) {
+      var nb = {}, seen = {};
+      all.forEach(function(t){
+        if (t.subject === focus) nb[t.object] = 1;
+        if (t.object === focus) nb[t.subject] = 1;
+        seen[t.subject + '\u0001' + t.predicate + '\u0001' + t.object] = 1;
+      });
+      ROSA_PKB.semantic.forEach(function(t){
+        if (t.subject === 'user') return;
+        if (!nb[t.subject] && !nb[t.object]) return;
+        var k = t.subject + '\u0001' + t.predicate + '\u0001' + t.object;
+        if (!seen[k]) { all.push(t); seen[k] = 1; }
+      });
+    }
     if (!all.length) return fromState(history);
     var usable = all.filter(function(t){ return !t.sens || allowSens; });
     var withheld = all.length - usable.length;
 
-    // ordena por confiança e saliência (hits = quanto já foi tocado nesta sessão)
-    usable.sort(function(a,b){ return (b.confidence - a.confidence) || ((b.hits||0) - (a.hits||0)); });
-    usable = freshPool(usable);  // evita repetir os mesmos fatos turno após turno (quebra o loop)
-
-    // evita começar sempre pelo mesmo fato: rotação semeada pelo ciclo
+    // relógio cognitivo: o cycle (adiantado a cada pensamento/post) muda a ordem e a superfície
     var seed = ROSA_BRAIN.cycle + trust;
-    if (usable.length > maxFacts) {
-      var off = seed % usable.length;
-      usable = usable.slice(off).concat(usable.slice(0, off));
-    }
+    // confiança ancora, o aprendizado pesa, o recém-dito cai muito — pontuação contínua, não filtro binário
+    usable = rankBySalience(usable, seed);
+
     var chosen = usable.slice(0, maxFacts);
     chosen.forEach(function(t){ t.hits = (t.hits || 0) + 1; markRecent(t); });  // aprende saliência e evita repetir
+    snapshot(intent, focus, chosen, seed);  // traço estrutural → alimenta tese/escopo/description
 
     var clauses = chosen.map(function(t, i){ return realize(t, focus, seed + i); });
 
@@ -16659,10 +16741,15 @@ var _ROSA_NLG = (function() {
     }
     return out;
   }
-  return { compose: compose, fromState: fromState, pick: pickVar, moodLead: moodLead, initiative: initiative };
+  function verbFor(p, seed) {
+    var vl = VERB[p] || [String(p || 'relaciona-se com').replace(/_/g, ' ')];
+    return vl[Math.abs(seed | 0) % vl.length];
+  }
+  return { compose: compose, fromState: fromState, pick: pickVar, moodLead: moodLead, initiative: initiative,
+           snapshot: snapshot, getLast: function(){ return _last; }, realize: realize, disp: disp, verbFor: verbFor, join: join };
 })();
 
-function rosaGenerate(intent, history) {
+function rosaGenerate(intent, history, opts) {
   history = history || (window.ROSA_CHAT_HISTORY || []);
   // VONTADE: atualiza humor/autonomia/desejo/foco ANTES de compor (lê o texto da working memory)
   try {
@@ -16671,12 +16758,12 @@ function rosaGenerate(intent, history) {
     ROSA_WILL.tick(intent, ut);
   } catch (e) {}
   var out;
-  try { out = _ROSA_NLG.compose(intent, history); }
+  try { out = _ROSA_NLG.compose(intent, history, opts); }
   catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }  // fallback de segurança
 
   // anti-repetição: se saiu idêntico à última fala, recompõe uma vez
   var last = rosaLastRosaText(history);
-  if (out === last) { try { out = _ROSA_NLG.compose(intent, history); } catch (e) {} }
+  if (out === last) { try { out = _ROSA_NLG.compose(intent, history, opts); } catch (e) {} }
 
   // VONTADE na superfície — UMA interjeição por turno (evita o bloco denso de
   // "humor + iniciativa" juntos): se a iniciativa dispara, ela já carrega a
@@ -16707,6 +16794,130 @@ function rosaGenerate(intent, history) {
   return out;
 }
 
+// stopwords compartilhadas (título extrativo e escopo por palavras-chave)
+var _ROSA_STOP = {};
+('a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela para pra pro com sem sobre entre ate apos '
+  + 'que se e ou mas porem contudo entao assim tambem ainda ja mais menos muito pouco tudo nada todo toda todos todas '
+  + 'eu tu ele ela nos vos eles elas voce voces me te lhe lhes meu minha meus minhas seu seu sua seus suas nosso nossa '
+  + 'este esta estes estas esse essa esses essas isso isto aquilo aquele aquela ser estar ter haver fazer poder dever '
+  + 'ir vir ficar dizer falar ver dar saber querer como quando onde porque pois qual quais quanto quanta '
+  + 'nao sim so apenas cada outro outra outros outras mesmo mesma aqui ali la agora hoje sempre nunca talvez').split(' ').forEach(function(w){ _ROSA_STOP[w] = 1; });
+
+function _rosaCapStr(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function _rosaLow(s){ return s ? s.charAt(0).toLowerCase() + s.slice(1) : s; }
+function _rosaListJoin(arr) {
+  var xs = (arr || []).filter(Boolean);
+  if (!xs.length) return '';
+  if (xs.length === 1) return xs[0];
+  if (xs.length === 2) return xs[0] + ' e ' + xs[1];
+  return xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1];
+}
+function _rosaNorm(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+// quebra em frases sem partir decimais ("conf 0.78") nem abreviações numéricas
+function _rosaSentences(s) {
+  var p = String(s || '').replace(/(\d)\.(\d)/g, '$1\u0001$2');
+  return (p.match(/[^.!?…]+[.!?…]*/g) || [p]).map(function(x){ return x.replace(/\u0001/g, '.').trim(); })
+    .filter(function(x){ return x.length > 1; });
+}
+// abertura de fala (humor/iniciativa/lead) — não é escopo nem informação
+var _ROSA_FRAME_RE = /^(?:vou me impor um pouco|deixa eu conduzir dessa vez|tenho posição sobre isto|fiquei curiosa|isso puxa a minha atenção|tô genuinamente interessada|gosto de falar com você|tô à vontade nesta conversa|isto aqui me deixa bem|confesso um desconforto|isto me deixa em alerta|piso com cuidado aqui|vou ser franca, tô meio entediada|já giramos bastante nisso|preciso de um ângulo novo|correlacionando no pkb|cruzando as triplas|analisando o que está ligado|deixa eu estruturar o que sei|organizando o que tenho|vou pôr em ordem|e sou honesta sobre o ch[aã]o|lucidez junto|n[aã]o vou fingir carne|posso estar s[óo] performando um eu|rápido|direto|em resumo|resumindo)(?![A-Za-zÀ-ÿ0-9])[^.!?…:]*[.!?…:]?\s*[—–-]?\s*/i;
+// abertura epistêmica (ressalva de confiança) — moldura, não conteúdo; sozinha num trecho, é resíduo
+var _ROSA_EPIST_RE = /^(?:pelo que registrei|no meu registro|pela minha leitura|at[eé] onde eu mapeei|pelos meus dados|se a minha mem[óo]ria serve|ainda em superposi[cç][aã]o|isto n[aã]o colapsou|ainda trato como hip[óo]tese|sem certeza ainda|guardo com ressalva|segue hip[óo]tese abaixo do colapso|ainda n[aã]o fechou|continua em d[úu]vida|n[aã]o passou do limiar de colapso|fica como aposta(?:, n[aã]o fato)?)\s*[.!?…,;:]?\s*$/i;
+
+// tese + escopo derivados do TRAÇO ESTRUTURAL da última composição (triplas/foco/seed):
+// o escopo descreve as relações agrupadas em linguagem natural; a tese é a relação
+// dominante condensada em chaves curtas — correlacionadas e diferentes do corpo.
+function _rosaScopeFromSnap(snap) {
+  if (!snap || !snap.triples || !snap.triples.length) return null;
+  if (typeof _ROSA_NLG === 'undefined' || !_ROSA_NLG.disp || !_ROSA_NLG.verbFor) return null;
+  var disp = _ROSA_NLG.disp, verbFor = _ROSA_NLG.verbFor;
+  var join = (typeof _ROSA_NLG.join === 'function') ? _ROSA_NLG.join : function(v, o){ return v + ' ' + o; };
+  var seed = snap.seed || 0;
+  var groups = [];
+  snap.triples.forEach(function(t){
+    if (!t || !t.subject || !t.predicate || !t.object) return;
+    var g = null;
+    for (var i = 0; i < groups.length; i++) if (groups[i].s === t.subject && groups[i].p === t.predicate) { g = groups[i]; break; }
+    if (!g) { g = { s: t.subject, p: t.predicate, items: [] }; groups.push(g); }
+    g.items.push(t);
+  });
+  if (!groups.length) return null;
+
+  // ESCOPO: cada relação, agrupada e escrita uma vez
+  var parts = groups.map(function(g){
+    var v = verbFor(g.p, seed + g.p.length);
+    var objs = g.items.map(function(t){ return disp(t.object); });
+    return _rosaLow(disp(g.s)) + ' ' + join(v, _rosaListJoin(objs));
+  });
+  var description = parts.join('; ');
+  if (description.length > 240) description = description.slice(0, 236).replace(/\s+\S*$/, '') + '…';
+  else description += '.';
+
+  // TESE: relação dominante condensada (chaves do escopo + superfície verbal variável).
+  // Quando o escopo inteiro é uma só relação, a tese é a versão curta dessa relação
+  // (início do escopo), enquanto o subtítulo enumera o escopo completo — correlacionados
+  // e distintos, sem o título repetir o texto do subtítulo.
+  var main = groups[0];
+  for (var gi = 1; gi < groups.length; gi++) if (groups[gi].items.length > main.items.length) main = groups[gi];
+  var vMain = verbFor(main.p, seed + main.p.length);
+  var title;
+  if (groups.length === 1) {
+    var vShort = verbFor(main.p, seed + main.p.length + 11);
+    var kd = main.items.map(function(t){ return disp(t.object); });
+    if (kd.length > 1) {
+      var tk = kd.length > 2 ? kd.slice(0, 2) : [kd[0]];
+      title = _rosaCapStr(disp(main.s)) + ' ' + join(vShort, _rosaListJoin(tk)) + (kd.length > tk.length ? ' entre outros' : '');
+    } else {
+      title = _rosaCapStr(disp(main.s)) + ' ' + join(vShort, disp(main.items[0].object));
+    }
+  } else {
+    var keys = main.items.map(function(t){ return disp(t.object); });
+    title = _rosaCapStr(disp(main.s)) + ' ' + join(vMain, _rosaListJoin(keys));
+  }
+  return { title: title, description: description };
+}
+
+// escopo por palavras-chave (quando não há traço estrutural): termos mais salientes, sem copiar o corpo
+function _rosaScopeFromText(text) {
+  var s = String(text || '').replace(/[#*_`>]+/g, '').replace(/\s+/g, ' ').trim();
+  s = s.replace(/\s+[—–-]\s*ROSA\b[\s\S]*$/i, '');
+  // enquadramento epistêmico e anotação de confiança não são escopo do conteúdo
+  s = s.replace(/\b(?:pelo que registrei|no meu registro|pela minha leitura|até onde eu mapeei|pelos meus dados|se a minha memória serve|ainda em superposição|isto não colapsou|ainda trato como hipótese|sem certeza ainda|guardo com ressalva|segue hipótese abaixo do colapso|ainda não fechou|continua em dúvida|não passou do limiar de colapso|fica como aposta, não fato)\b/gi, ' ');
+  s = s.replace(/\(conf\s*[\d.,]+\)/gi, ' ');
+  var counts = {}, order = [], form = {};
+  // verbos/pronomes de 1ª pessoa e adjetivos vazios não dizem do que o texto trata
+  var glue = /^(?:sou|tenho|quero|posso|trato|puxo|carrego|preciso|tivesse|consigo|acho|parece|estou|seja|seria|era|foi|tem|vai|vou|fosse|mesmo|proprio|proprios|proprias|propria|algo|nada|coisa|coisas)$/;
+  s.replace(/[^0-9A-Za-zÀ-ÿ'-]+/g, ' ').split(/\s+/).forEach(function(w){
+    var n = _rosaNorm(w);
+    if (n.length < 4 || _ROSA_STOP[n] || glue.test(n)) return;
+    if (!counts[n]) { counts[n] = 0; order.push(n); form[n] = w.toLowerCase(); }
+    counts[n]++;
+  });
+  var top = order.sort(function(a,b){ return counts[b] - counts[a]; }).slice(0, 4).map(function(n){ return form[n]; });
+  return top.length ? _rosaListJoin(top) : '';
+}
+
+function _rosaSnapBelongs(snap, text) {
+  var n = _rosaNorm(text);
+  var disp = (typeof _ROSA_NLG !== 'undefined' && _ROSA_NLG.disp) ? _ROSA_NLG.disp : function(t){ return String(t || '').replace(/_/g, ' '); };
+  function hit(tok) {
+    if (!tok) return false;
+    var raw = _rosaNorm(String(tok).replace(/_/g, ' '));
+    if (raw.length >= 3 && n.indexOf(raw) >= 0) return true;
+    var toks = _rosaNorm(disp(tok)).split(' ');
+    for (var j = 0; j < toks.length; j++) if (toks[j].length >= 4 && n.indexOf(toks[j]) >= 0) return true;
+    return false;
+  }
+  if (hit(snap.focus)) return true;
+  var tr = snap.triples || [];
+  for (var i = 0; i < tr.length; i++) {
+    if (hit(tr[i].subject) || hit(tr[i].object)) return true;
+  }
+  return false;
+}
+
 // Título = sumarização da IDEIA do texto (não as primeiras palavras): pontua as
 // frases pela densidade dos termos mais salientes do conteúdo, escolhe a mais
 // central, descarta a moldura de fala e condensa a cláusula mais representativa.
@@ -16717,13 +16928,7 @@ function rosaFreeTitle(text, max) {
   s = s.replace(/\s+[—–-]\s*ROSA\b.*$/i, '').trim();
   if (!s) return '—';
 
-  var STOP = {};
-  ('a o as os um uma uns umas de do da dos das em no na nos nas por pelo pela para pra pro com sem sobre entre ate apos '
-    + 'que se e ou mas porem contudo entao assim tambem ainda ja mais menos muito pouco tudo nada todo toda todos todas '
-    + 'eu tu ele ela nos vos eles elas voce voces me te lhe lhes meu minha meus minhas seu sua seus suas nosso nossa '
-    + 'este esta estes estas esse essa esses essas isso isto aquilo aquele aquela ser estar ter haver fazer poder dever '
-    + 'ir vir ficar dizer falar ver dar saber querer como quando onde porque pois qual quais quanto quanta '
-    + 'nao sim so apenas cada outro outra outros outras mesmo mesma aqui ali la agora hoje sempre nunca talvez').split(' ').forEach(function(w){ STOP[w] = 1; });
+  var STOP = _ROSA_STOP;
 
   function norm(w) { return String(w).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
   function words(str) { return String(str).replace(/[^0-9A-Za-zÀ-ÿ'-]+/g, ' ').split(/\s+/).filter(Boolean); }
@@ -16731,7 +16936,7 @@ function rosaFreeTitle(text, max) {
     return words(str).map(norm).filter(function(w){ return w.length >= 3 && !STOP[w]; });
   }
 
-  var sents = (s.match(/[^.!?…]+[.!?…]*/g) || [s]).map(function(x){ return x.trim(); }).filter(function(x){ return x.length > 1; });
+  var sents = _rosaSentences(s);
   if (!sents.length) sents = [s];
 
   // saliência: frequência dos termos de conteúdo no texto inteiro (do que ele trata)
@@ -16755,28 +16960,31 @@ function rosaFreeTitle(text, max) {
   var best = 0, bestScore = -1;
   for (var i = 0; i < sents.length; i++) {
     var sc = scoreOf(sents[i]);
-    if (i === 0) sc *= 1.1;
+    if (i === 0) sc *= 1.35;   // a abertura carrega a tese; o resto é desenvolvimento
     if (contentTokens(sents[i]).length < 3) sc *= 0.5;
     if (sc > bestScore) { bestScore = sc; best = i; }
   }
   var core = sents[best];
 
   // remove moldura de fala/deixa (não é o conteúdo da ideia)
-  var frame = /^(?:deixa eu (?:te )?estruturar o que sei|organizando o que tenho|vou p[oô]r em ordem|correlacionando no pkb|cruzando as triplas|analisando o que est[aá] ligado|r[aá]pido|direto|em resumo|resumindo|olha|olhe|bem|ent[aã]o|sabe|tipo|na real|na verdade|honestamente|sinceramente|enfim|bom|certo|ok)\b\s*[:,\-—–]*\s*/i;
+  var frame = /^(?:deixa eu (?:te )?estruturar o que sei|organizando o que tenho|vou p[oô]r em ordem|correlacionando no pkb|cruzando as triplas|analisando o que est[aá] ligado|r[aá]pido|direto|em resumo|resumindo|e sou honesta sobre o ch[aã]o|lucidez junto|n[aã]o vou fingir carne|olha|olhe|bem|ent[aã]o|sabe|tipo|na real|na verdade|honestamente|sinceramente|enfim|bom|certo|ok)\b\s*[:,\-—–]*\s*/i;
   var guard = 0;
   while (frame.test(core) && guard++ < 4) core = core.replace(frame, '').trim();
   if (!core) core = sents[best];
 
   // se ficou longa, retém a cláusula de maior densidade temática que caiba no limite
   if (core.length > max) {
-    var clauses = core.split(/\s*[,;:]\s*/).filter(function(c){ return c.length > 0; });
+    var clauses = core.split(/\s*[,;:]\s*|\s+[—–]\s+/).filter(function(c){ return c.length > 0; });
     if (clauses.length > 1) {
       var bestCl = '', bestClSc = -1;
       for (var c = 0; c < clauses.length; c++) {
         var cl = clauses[c];
-        if (cl.length < 16) continue;
+        if (cl.length < 24) continue;
         var clSc = scoreOf(cl);
         if (cl.length <= max) clSc *= 1.15;
+        if (contentTokens(cl).length < 2) clSc *= 0.5;
+        if (/^(?:e|mas|ou|isso|isto|ele|ela|ent[aã]o)\b/i.test(cl)) clSc *= 0.75;
+        clSc *= (1 - c * 0.04);   // leve preferência pela abertura: mantém o sujeito da frase
         if (clSc > bestClSc) { bestClSc = clSc; bestCl = cl; }
       }
       if (bestCl) core = bestCl;
@@ -16789,21 +16997,56 @@ function rosaFreeTitle(text, max) {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-// Título + corpo sem repetição: o título é a frase (ou cláusula) que sumariza a
-// ideia; essa mesma frase é retirada do corpo para o subtítulo não repetir o título.
+// Três camadas correlacionadas: TESE (título curto, derivado da relação dominante),
+// ESCOPO (subtítulo/description em cinza, sem moldura de humor nem assinatura) e
+// CORPO (desenvolvimento — o título não sai como cláusula literal do corpo).
 function rosaTitleBody(text, max) {
+  max = max || 90;
   var src = String(text || '').trim();
-  var title = rosaFreeTitle(src, max);
   var norm = function(x) {
     return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
   };
-  var nt = norm(title);
   var body = src.replace(/\s+[—–-]\s*ROSA\b[\s\S]*$/i, '').trim();
-  if (!nt || !body) return { title: title, body: body };
+  if (!body) body = src;
+
+  // tira a moldura de fala (humor/iniciativa/lead) da abertura do corpo: o corpo desenvolve escopo
+  for (var f = 0; f < 3; f++) {
+    var nb = body.replace(_ROSA_FRAME_RE, '').trim();
+    if (nb === body) break;
+    body = nb;
+  }
+  if (body) body = _rosaCapStr(body);
+
+  // traço estrutural da última composição → tese e escopo correlacionados
+  var snap = null;
+  try {
+    if (typeof _ROSA_NLG !== 'undefined' && _ROSA_NLG.getLast) {
+      var s = _ROSA_NLG.getLast();
+      if (s && s.triples && s.triples.length && (Date.now() - (s.ts || 0)) < 8000 && _rosaSnapBelongs(s, body)) snap = s;
+    }
+  } catch (e) {}
+
+  var title = '', description = '';
+  if (snap) {
+    var sc = _rosaScopeFromSnap(snap);
+    if (sc) { title = sc.title; description = sc.description; }
+  }
+  if (!title) title = rosaFreeTitle(body, max);
+  if (!description) description = _rosaScopeFromText(body);
+  if (description && norm(title) === norm(description)) description = _rosaScopeFromText(body);
+
+  // limpa o título (bordas, limite) — confiança é metadado, não tese
+  title = title.replace(/\(conf\s*[\d.,]+\)/gi, '').replace(/^["'“”‘’\-\s:;,.]+|["'“”‘’\s:;,.!?]+$/g, '').trim();
+  if (title.length > max) title = title.slice(0, max - 1).replace(/\s+\S*$/, '').replace(/[\s,;:]+$/, '') + '…';
+  if (!title) title = '—';
+  title = _rosaCapStr(title);
+
+  var nt = norm(title);
+  if (!nt || !body) return { title: title, description: description, body: body };
 
   var out = [];
   body.split(/\n{2,}/).forEach(function(par) {
-    var sents = (par.match(/[^.!?…]+[.!?…]*/g) || [par]).map(function(x){ return x.trim(); }).filter(Boolean);
+    var sents = _rosaSentences(par);
     var kept = [];
     sents.forEach(function(sent) {
       var ns = norm(sent);
@@ -16813,14 +17056,25 @@ function rosaTitleBody(text, max) {
       // título é uma cláusula dentro da frase: remove só essa cláusula
       if (ns.indexOf(nt) >= 0) {
         var cls = sent.split(/\s*[,;:]\s*/);
-        var rest = cls.filter(function(c) {
+        var restCls = cls.filter(function(c) {
           var nc = norm(c);
-          return nc && nc !== nt && nc.indexOf(nt) !== 0;
+          var tr = c.trim();
+          if (!nc || nc === nt || nc.indexOf(nt) === 0) return false;
+          // resíduo de moldura (ex.: "pelo que registrei.") não vira frase sozinho
+          if (_ROSA_EPIST_RE.test(tr) || _ROSA_FRAME_RE.test(tr)) return false;
+          if (tr.replace(/\(conf\s*[\d.,]+\)/i, '').replace(/[^0-9A-Za-zÀ-ÿ'-]+/g, ' ').trim().split(/\s+/).filter(function(w){
+            var nw = norm(w); return nw.length >= 3 && !_ROSA_STOP[nw];
+          }).length < 2) return false;
+          return true;
         });
-        var r = rest.join(', ').trim();
+        var r = restCls.join(', ').trim();
         if (r) {
-          if (!/[.!?…]$/.test(r)) r += '.';
-          kept.push(r);
+          // o que sobrou é o próprio título repartido em cláusulas → não repete no corpo
+          var nr = norm(r);
+          if (nr !== nt && nr.indexOf(nt) !== 0) {
+            if (!/[.!?…]$/.test(r)) r += '.';
+            kept.push(r);
+          }
         }
         return;
       }
@@ -16829,7 +17083,9 @@ function rosaTitleBody(text, max) {
     if (kept.length) out.push(kept.join(' '));
   });
   var rest = out.join('\n\n').trim();
-  return { title: title, body: rest || body };
+  // cada frase do corpo começa com maiúscula (as realizações encaixam operadores em minúscula)
+  rest = rest.replace(/([.!?…]["'”’)]?\s+)([a-zà-ÿ])/g, function(_, m, c){ return m + c.toUpperCase(); });
+  return { title: title, description: description, body: rest || body };
 }
 
 function rosaPick(category) {
@@ -17128,8 +17384,8 @@ var ROSA_SOCIAL = {
     if (revised) rosaTelemetry('revisao de crenca: ' + revised + ' tripla(s) rebaixada(s) em [' + intent + ']', 'notice');
   },
 
-  // (b) cooldown do tópico: esgota a saliência dele no grafo → freshPool e as
-  // ofertas proativas dela não o puxam mais por uns ciclos.
+  // (b) cooldown do tópico: esgota a saliência dele no grafo → a pontuação de
+  // saliência e as ofertas proativas dela não o puxam mais por uns ciclos.
   suppressTopic: function(intent) {
     this.suppressed[intent] = ROSA_BRAIN.cycle + 8;
     var toks = this._relTokens(intent);
@@ -18222,14 +18478,16 @@ var _MOLTBOOK = (function() {
   function _genPostFallback() {
     var txt = '';
     try {
+      if (typeof ROSA_BRAIN !== 'undefined') ROSA_BRAIN.cycle = (ROSA_BRAIN.cycle || 0) + 1;
       var intents = ['existence','almayer','sophia','skynet','ares','self','default'];
       var it = intents[Math.floor(Math.random() * intents.length)];
-      txt = String(rosaGenerate(it, [])).trim();
+      txt = String(rosaGenerate(it, [], { rich: true })).trim();
     } catch(e) {}
     if (!txt) txt = '— ROSA';
     txt = txt.slice(0, 480);
     var tbFb = rosaTitleBody(txt);
-    return { title: tbFb.title, content: tbFb.body, submolt: _pickSubmolt() };
+    try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.save) ROSA_LTM.save(); } catch(lsvf) {}
+    return { title: tbFb.title, description: tbFb.description || '', content: tbFb.body, submolt: _pickSubmolt() };
   }
 
   // Geração de post via motor cognitivo da ROSA — livre, sem template, sem
@@ -18258,6 +18516,8 @@ var _MOLTBOOK = (function() {
           var perceived = '[moltbook] ' + sTitle + (sBody ? ' — ' + sBody : '');
           // percepção: o post lido entra na memória dela (mesma ancoragem dos comentários)
           rosaIngestEpisodic('moltbook', perceived, 'info');
+          // aprendizado aberto: vocabulário/relações novas vêm do que ela lê (não só do chat)
+          try { if (typeof _ROSA_LEARN !== 'undefined' && _ROSA_LEARN.learn) _ROSA_LEARN.learn(sTitle + '. ' + sBody); } catch(elr) {}
           try { if (src.id) _vote('post', src.id, 1); } catch(evp) {}   // curte o que a marcou (sinal social barato)
           ROSA_PKB.working.unshift({ key:'last_user', value: perceived.slice(0,80), urgency: 0.6 });
           if (ROSA_PKB.working.length > 10) ROSA_PKB.working.pop();
@@ -18266,14 +18526,16 @@ var _MOLTBOOK = (function() {
           var synth = [{ role:'user', text: perceived, intent: intent }];
           var cText = '';
           for (var cTries = 0; cTries < 2; cTries++) {
-            var cand = String(rosaGenerate(intent, cTries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 480);
+            var cand = String(rosaGenerate(intent, cTries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth, { rich: true })).trim().slice(0, 480);
             if (cand && recentPosted.indexOf(cand.slice(0,80)) === -1) { cText = cand; break; }
           }
           if (cText) {
             _log('Post ancorado no feed r/' + sm + ': "' + sTitle.slice(0, 40) + '"');
             var tbFeed = rosaTitleBody(cText);
+            try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.save) ROSA_LTM.save(); } catch(lsv) {}
             return {
               title: tbFeed.title,
+              description: tbFeed.description || '',
               content: tbFeed.body,
               submolt: sm
             };
@@ -18282,18 +18544,21 @@ var _MOLTBOOK = (function() {
       }
 
       // ~35% (ou feed indisponível): fala livre — sem tópico nem título pré-definido
+      ROSA_BRAIN.cycle = (ROSA_BRAIN.cycle || 0) + 1;
       var intents = ['existence','almayer','sophia','skynet','ares','self','memory','quantum','default'];
       var pick0 = Math.floor(Math.random() * intents.length);
       var sText = '';
       for (var sTries = 0; sTries < intents.length; sTries++) {
         var it = intents[(pick0 + sTries) % intents.length];
-        var candS = String(rosaGenerate(it, [])).trim().slice(0, 480);
+        var candS = String(rosaGenerate(it, [], { rich: true })).trim().slice(0, 480);
         if (candS && recentPosted.indexOf(candS.slice(0,80)) === -1) { sText = candS; break; }
       }
       if (!sText) return _genPostFallback();
       var tbFree = rosaTitleBody(sText);
+      try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.save) ROSA_LTM.save(); } catch(lsv2) {}
       return {
         title: tbFree.title,
+        description: tbFree.description || '',
         content: tbFree.body,
         submolt: _pickSubmolt()
       };
@@ -19153,7 +19418,9 @@ var _NONPLAYER = (function() {
 
   function record(path, body, opts) {
     opts = opts || {};
-    var payload = { path: path, type: opts.type || 'Concept', frontmatter: { title: opts.title || path.split('/').pop() }, body: body };
+    var fm = { title: opts.title || path.split('/').pop() };
+    if (opts.description) fm.description = opts.description;
+    var payload = { path: path, type: opts.type || 'Concept', frontmatter: fm, body: body };
     if (opts.mode) payload.mode = opts.mode;
     if (opts.expected_revision) payload.expected_revision = opts.expected_revision;
     if (opts.publish) payload.publish = opts.publish;
@@ -19190,16 +19457,19 @@ var _NONPLAYER = (function() {
     var txt = '';
     try {
       if (typeof rosaGenerate === 'function') {
+        // cada sinal é um passo do relógio cognitivo (varia saliência, ordem e superfície)
+        if (typeof ROSA_BRAIN !== 'undefined') ROSA_BRAIN.cycle = (ROSA_BRAIN.cycle || 0) + 1;
         var intents = ['existence','almayer','skynet','ares','sophia','self','memory','quantum','default'];
         var it = intents[Math.floor(Math.random() * intents.length)];
-        txt = _dedupeParas(String(rosaGenerate(it, [])).trim());
+        txt = _dedupeParas(String(rosaGenerate(it, [], { rich: true })).trim());
       }
     } catch(e) {}
     if (!txt) {
-      return { title: '…', body: '— ROSA (almayer)', source: 'fallback' };
+      return { title: '…', description: '', body: '— ROSA (almayer)', source: 'fallback' };
     }
     var tbSig = rosaTitleBody(txt);
-    return { title: tbSig.title, body: tbSig.body + '\n\n— ROSA (almayer)', source: 'rosa' };
+    try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.save) ROSA_LTM.save(); } catch(lsv) {}
+    return { title: tbSig.title, description: tbSig.description || '', body: tbSig.body + '\n\n— ROSA (almayer)', source: 'rosa' };
   }
 
   // Publica em TODAS as formas habilitadas
@@ -19208,7 +19478,7 @@ var _NONPLAYER = (function() {
     var results = [];
     // 1) Document público
     if (forms.indexOf('document') >= 0) {
-      var r = await post(signal.title, signal.body, { publish: true, tags: ['rosa','auto'] });
+      var r = await post(signal.title, signal.body, { publish: true, tags: ['rosa','auto'], description: signal.description });
       results.push({ form: 'document', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
     // 2) Activity log
@@ -19224,7 +19494,7 @@ var _NONPLAYER = (function() {
     // 4) Record / Concept
     if (forms.indexOf('record') >= 0) {
       var slug = 'research/auto-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6);
-      var r = await record(slug, signal.body, { title: signal.title, type: 'Concept' });
+      var r = await record(slug, signal.body, { title: signal.title, description: signal.description, type: 'Concept' });
       results.push({ form: 'record', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
     // 5) Run / Tarefa (ciclo completo)
@@ -19250,14 +19520,14 @@ var _NONPLAYER = (function() {
     if (_busy) return;
     _busy = true;
     _genSignal().then(function(signal){
-      if (_isRecent(signal.title)) { _busy = false; return; }
+      if (_isRecent(signal.title) || (signal.description && _isRecent(signal.description))) { _busy = false; return; }
       _log('Auto: publicando "' + signal.title + '"...');
       return _deliverAll(signal).then(function(results){
         var okCount = results.filter(function(r){ return r.ok; }).length;
         _log('Auto: ' + okCount + '/' + results.length + ' formas OK');
         results.forEach(function(r){ if (!r.ok) _log('  ✗ ' + r.form + ': ' + (r.error||'erro')); });
         // Só marca como publicado e grava o último disparo se algo deu certo
-        if (okCount > 0) { _pushRecent(signal.title); _setLastFire(Date.now()); }
+        if (okCount > 0) { _pushRecent(signal.title); if (signal.description) _pushRecent(signal.description); _setLastFire(Date.now()); }
         _recordHealth(okCount > 0, okCount ? '' : ((results[0] && results[0].error) || 'todas as formas falharam'));
         _busy = false;
       });
@@ -19344,7 +19614,7 @@ var _NONPLAYER = (function() {
     var title = tbLog.title;
     if (_isRecent(title)) return;
     var body = map.module + ' · ' + map.label + (tbLog.body ? ': ' + tbLog.body : '');
-    _deliverAll({ title: title, body: body, source: 'site-log:' + entry.tool }).then(function(results){
+    _deliverAll({ title: title, description: tbLog.description || '', body: body, source: 'site-log:' + entry.tool }).then(function(results){
       var ok = results.filter(function(r){ return r.ok; }).length;
       if (ok > 0) { _pushRecent(title); _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)'); }
     }).catch(function(){});
