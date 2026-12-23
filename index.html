@@ -18207,7 +18207,7 @@ var _MOLTBOOK = (function() {
   function _recordFail(label, challenge, info) {
     try {
       var arr = JSON.parse(localStorage.getItem(_FAIL_KEY) || '[]');
-      arr.push({ t:new Date().toISOString(), label:label||'', challenge:String(challenge||'').slice(0,400),
+      arr.push({ t:new Date().toISOString(), label:label||'', challenge:String(challenge||'').slice(0,2000),
                  nums:(info&&info.nums)||[], ops:(info&&info.ops)||[], confidence:(info&&info.confidence)||'',
                  tried:(info&&info.tried)||[], verdict:(info&&info.verdict)||'', reason:(info&&info.reason)||'' });
       while (arr.length > 80) arr.shift();
@@ -18521,7 +18521,7 @@ var _MOLTBOOK = (function() {
           }
         }
       }
-      tagged.push({kind:'num', val:val, pos: runEntries[ri] ? runEntries[ri].pos : 999999});
+      tagged.push({kind:'num', val:val, pos: runEntries[ri] ? runEntries[ri].pos : 999999, ri: ri, endRi: ri + span + peekSpan});
       ri += span + peekSpan;
     }
     var wordOps  = tagged.filter(function(t){ return t.kind==='op';  }).map(function(t){ return t.val; });
@@ -18548,6 +18548,52 @@ var _MOLTBOOK = (function() {
     var allOps = wordOps.length ? wordOps : symOps.slice();
     var _hadExplicitOps = allOps.length > 0;   // false → operador será inferido (ambíguo)
 
+    // ── Papéis semânticos (multi-causal): taxa × duração / distância ──────────
+    // Interpreta o ENUNCIADO inteiro (não um fragmento): "four meters per second
+    // ... for six seconds, how far" → taxa = número antes de "per <tempo>",
+    // duração = número antes de "<tempo>" (fora de "per"), e a operação vem da
+    // PERGUNTA (how far/distance → taxa × tempo; how long → distância ÷ taxa).
+    // Trabalha sobre o stream concatenado (tolerante a letras picadas/pontuação).
+    var _roleCue = '';
+    if (!_hadExplicitOps) {
+      var _catStarts = [], _acc = 0;
+      for (var _ci2 = 0; _ci2 < runs.length; _ci2++) { _catStarts[_ci2] = _acc; _acc += runs[_ci2].length; }
+      var _cat2 = runs.join('');
+      var _atoms = tagged.filter(function(t){ return t.kind === 'num' && typeof t.ri === 'number'; }).map(function(t){
+        return { val: t.val, s: _catStarts[t.ri] || 0, e: (_catStarts[t.endRi] != null ? _catStarts[t.endRi] : _acc) };
+      });
+      var _lastAtomBefore = function(pos, maxGap){
+        var best = null;
+        for (var i = 0; i < _atoms.length; i++) {
+          var a = _atoms[i];
+          if (a.e <= pos && (pos - a.e) <= (maxGap || 16) && (!best || a.e > best.e)) best = a;
+        }
+        return best;
+      };
+      var _rate = null, _dur = null;
+      var _perRe = /per(second|minute|hour|day)/g, _pm;
+      while ((_pm = _perRe.exec(_cat2)) !== null) {
+        var _ra = _lastAtomBefore(_pm.index, 24);
+        if (_ra && _rate === null) _rate = _ra.val;
+      }
+      var _tuRe = /(second|minute|hour|day)s?/g, _tm2;
+      while ((_tm2 = _tuRe.exec(_cat2)) !== null) {
+        if (_tm2.index >= 3 && _cat2.slice(_tm2.index - 3, _tm2.index) === 'per') continue;   // unidade da taxa
+        var _da = _lastAtomBefore(_tm2.index, 14);
+        if (_da && _dur === null) _dur = _da.val;
+      }
+      if (_rate !== null && _dur !== null && _rate !== _dur) {
+        if (/howlong|howmuchtime|howmany(?:second|minute|hour)|time(?:taken|needed)/.test(_cat2)) {
+          _roleCue = 'time:dist÷rate';
+          allOps = ['/']; allNums = [_rate * _dur, _rate];
+        } else if (/howfar|distance|traveled|travelled|howmuchfarther|totaldistance/.test(_cat2)) {
+          _roleCue = 'rate×time';
+          allOps = ['*']; allNums = [_rate, _dur];
+        }
+      }
+      if (_roleCue) _log('  [roles] ' + _roleCue + ' → ' + allNums.join('×÷') + '  [ops] ' + allOps);
+    }
+
     // ── Semantic operator inference (no explicit operator word/symbol found) ──
     // These are "lobster claw force" word problems with two shapes:
     //   additive      : two DIFFERENT claws each exert a force → sum them
@@ -18569,6 +18615,9 @@ var _MOLTBOOK = (function() {
       else
         { allOps = ['+']; _cue = 'default'; }
     }
+    // Papel semântico (taxa×duração) já define operação e operandos: vira pista real
+    // (sem isso a confiança cai para 'low' mesmo com resposta deduzida do enunciado).
+    if (_roleCue && !_cue) _cue = _roleCue;
 
     // ── Noise-number removal ────────────────────────────────────────────────
     // Obfuscation sprinkles stray quantifiers ("with ONE claw", a lone "one")
@@ -18631,7 +18680,7 @@ var _MOLTBOOK = (function() {
     // Primário primeiro; acrescenta alternativas de operador APENAS quando o
     // operador foi inferido (texto ambíguo), nunca quando era explícito.
     var cands = [primary];
-    if (!_hadExplicitOps) {
+    if (!_hadExplicitOps && !_roleCue) {
       ['*','+','-','/'].forEach(function(o){
         try { var s = _evalWith(o); if (s != null && cands.indexOf(s) < 0) cands.push(s); } catch(e){}
       });
@@ -18642,7 +18691,7 @@ var _MOLTBOOK = (function() {
     // sem nenhuma pista (palpite mais arriscado).
     _lastParse = {
       answer: primary, candidates: cands.slice(), nums: allNums.slice(), ops: allOps.slice(),
-      confidence: _hadExplicitOps ? 'high' : (_cue && _cue !== 'default') ? 'medium' : 'low',
+      confidence: (_hadExplicitOps || /^rate×/.test(_cue || '')) ? 'high' : (_cue && _cue !== 'default') ? 'medium' : 'low',
       cue: _hadExplicitOps ? '(explicit)' : (_cue || '')
     };
     return returnAll ? cands : primary;
@@ -18742,9 +18791,9 @@ var _MOLTBOOK = (function() {
     }
   }
 
-  // Resolve o challenge e tenta verificar; em caso de resposta incorreta, tenta
-  // interpretações alternativas do operador (ex.: soma vs multiplicação) no MESMO
-  // verification_code, até 3 candidatos. Recupera casos ambíguos sem perder o ciclo.
+  // Resolve o challenge e tenta verificar. O servidor QUEIMA o verification_code na
+  // primeira resposta errada ("Already answered"), então retry com outro candidato é
+  // desperdício: manda UMA resposta; só repete em falha de rede (nada foi consumido).
   async function _verifyWithRetry(key, vcode, challenge, label) {
     challenge = String(challenge == null ? '' : challenge);
     var cands = _solveChallenge(challenge, true);
@@ -18757,11 +18806,9 @@ var _MOLTBOOK = (function() {
     }
     _log('  [parse] nums=' + JSON.stringify(meta.nums) + ' ops=' + JSON.stringify(meta.ops) +
          ' conf=' + meta.confidence + (meta.cue?(' cue='+meta.cue):''));
-    var maxTries = Math.min(cands.length, 3);
-    var lastVerdict = '';
-    for (var ai = 0; ai < maxTries; ai++) {
-      var answer = cands[ai];
-      _log('  resposta' + (ai ? ' (alt ' + (ai+1) + ')' : '') + '=' + answer);
+    var answer = cands[0];
+    for (var attempt = 0; attempt < 2; attempt++) {
+      _log('  resposta=' + answer + (attempt ? ' (retry de rede)' : ''));
       var vresp, vdata;
       try {
         vresp = await fetch(API + '/verify', {
@@ -18771,19 +18818,18 @@ var _MOLTBOOK = (function() {
         });
         vdata = await vresp.json();
       } catch(e) {
+        if (attempt === 0) { await new Promise(function(r){ setTimeout(r, 800); }); continue; }
         _log('ERRO verificação' + (label?' ('+label+')':'') + ': ' + (e.message||e));
-        _recordFail(label, challenge, { reason:'network', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:cands.slice(0,ai+1), verdict:(e.message||''+e) });
+        _recordFail(label, challenge, { reason:'network', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:[answer], verdict:String(e.message||e) });
         return false;
       }
       if (vdata && vdata.success) return true;
-      lastVerdict = (vdata && (vdata.message||vdata.error)) || 'incorreta';
-      // Após uma resposta errada o servidor marca "already answered" e queima o
-      // código: tentar alternativas é inútil, então abortamos imediatamente.
-      if (/already/i.test(lastVerdict)) { _log('  ✗ ' + lastVerdict + ' — código consumido, abortando retry'); break; }
-      _log('  ✗ ' + lastVerdict + (ai < maxTries-1 ? ' — tentando alternativa...' : ''));
-      if (ai < maxTries - 1) await new Promise(function(r){ setTimeout(r, 500); });
+      var verdict = (vdata && (vdata.message||vdata.error)) || 'incorreta';
+      _log('  ✗ ' + verdict);
+      _recordFail(label, challenge, { reason: /already/i.test(verdict) ? 'code-consumed' : 'verify',
+        nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:[answer], verdict:verdict });
+      return false;
     }
-    _recordFail(label, challenge, { reason:'verify', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:cands.slice(0,maxTries), verdict:lastVerdict });
     return false;
   }
 

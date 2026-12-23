@@ -33,6 +33,8 @@ const realCases = [
  ['25+33 threty',"DuRiNg] a] doMiNaNcE- fIgHt, lO.oBstErS^ um lOoobsssster ClAwS scRaP^, ThE/ fiRsT lO.bStEr' s ClAw ApPlIiEs- tWeNtY fIiV/e NoOtOnS~ aNd{ tHe/ oThEr- clAw }aDdS tHrEeTy- tHrEe NooToNs|, WhAt'S< tHe/ ToTaL^ fOrCe>?","58.00"],
  ['32+7 antenna',"A] LoOoBbSsStEr^ ClAw- ExErTs~ ThIrTy tWo] NeWtOnS, Um{ AnD- AnTeNnA/ ApPlIeS~ SeVeN} NeWtOnS, HoW+ MuCh< ToTaL> FoRcE?","39.00"],
  ['32+7 antenna v2',"A] LoOoBbSsStEr^ ClAw- ExErTs~ ThIrTy tWo] NeWtOnS, Um AnD- AnTeNnA ApPlIeS~ SeVeN NeWtOnS, HoW MuCh ToTaL FoRcE?","39.00"],
+ ['rate×time how far',"four meters per second and swam four for six seconds, how far","24.00"],
+ ['rate×time how long',"swims at four meters per second for six seconds, how long does it take","6.00"],
 ];
 
 console.log('── Bloco 1: ' + realCases.length + ' desafios reais do log (1ª resposta) ──');
