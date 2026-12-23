@@ -16795,6 +16795,11 @@ var _ROSA_NLG = (function() {
     var focus = FOCUS[intent];
     if (!focus) {
       var mf = focusFromText();                 // "me fala do Sulaco" → foca no conceito aprendido/citado
+      if (!mf && typeof _ROSA_RECALL !== 'undefined') {   // sem conceito no grafo: puxa da LTM
+        var ru = (typeof getLastUser === 'function') ? getLastUser() : '';
+        var rt = ru ? _ROSA_RECALL.recall(ru, 1) : [];
+        if (rt.length) mf = rt[0].subject;
+      }
       if (mf) { focus = mf; }
       else return (intent === 'greet' ? greetLead() + ' ' : '') + fromState(history);
     }
@@ -16807,6 +16812,12 @@ var _ROSA_NLG = (function() {
     var allowSens = (intent === 'shadow') ? (trust >= 70 || ROSA_SHADOW.unlocked) : (trust >= 40);
 
     var all = ROSA_PKB.semantic.filter(function(t){ return (t.subject === focus || t.object === focus) && t.subject !== 'user'; });
+    // reforço de pool: triplas recuperadas da LTM pelo texto que chegou agora
+    if (typeof _ROSA_RECALL !== 'undefined') {
+      var ru2 = (typeof getLastUser === 'function') ? getLastUser() : '';
+      var rt2 = ru2 ? _ROSA_RECALL.recall(ru2, 3) : [];
+      rt2.forEach(function(t2){ if (all.indexOf(t2) < 0) all.push(t2); });
+    }
     // expande UM salto no grafo: o que se liga aos vizinhos diretos do foco também
     // é conhecimento pertinente (ex.: PKB → pilares → relações entre pilares)
     if (all.length) {
@@ -17395,9 +17406,42 @@ var _ROSA_LEARN = (function() {
       ROSA_PKB.semantic.push(nt); created++;
       touched.push({ s:c.s, p:c.p, o:c.o, kind:'nova', conf:fresh });
     });
+    // persistência IMEDIATA: o que ela acabou de aprender não espera o beforeunload
+    if (created || reinforced) {
+      try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.save) ROSA_LTM.save(); } catch (e) {}
+    }
     return { created: created, reinforced: reinforced, triples: touched };
   }
   return { learn: learn, extract: extract, countLearned: countLearned };
+})();
+
+// ══ RECALL — puxa da LTM o que se liga ao que chegou agora ═══════════════════
+// Sem isto, o que ela aprende fica no grafo mas não entra na hora de falar.
+// Pontua por sobreposição de tokens + confiança + bônus de aprendido; exclui
+// sensíveis e bookkeeping do usuário (mesma higiene do ROSA_LTM.isSafe).
+var _ROSA_RECALL = (function() {
+  function toks(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .split(/[^a-z0-9]+/).filter(function(w){ return w.length >= 3 && !_ROSA_STOP[w]; });
+  }
+  function recall(text, n) {
+    n = n || 4;
+    var q = toks(text); if (!q.length) return [];
+    var qset = {}; q.forEach(function(w){ qset[w] = 1; });
+    var out = [];
+    ROSA_PKB.semantic.forEach(function(t){
+      if (!t || t.sens || t.subject === 'user' || t.subject === 'USER') return;
+      try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.isSafe && !ROSA_LTM.isSafe(t)) return; } catch (e) {}
+      var tt = toks((t.subject || '') + ' ' + (t.predicate || '') + ' ' + (t.object || ''));
+      var hit = 0, seen = {};
+      tt.forEach(function(w){ if (qset[w] && !seen[w]) { seen[w] = 1; hit++; } });
+      if (!hit) return;
+      out.push({ t: t, sc: hit * 10 + (t.confidence || 0) * 5 + (t.learned ? 2 : 0) });
+    });
+    out.sort(function(a, b){ return b.sc - a.sc; });
+    return out.slice(0, n).map(function(x){ return x.t; });
+  }
+  return { recall: recall };
 })();
 
 // ══ ROSA SOCIAL — camada pragmática (speech-acts) ═════════════════════════
@@ -19297,6 +19341,7 @@ var _MOLTBOOK = (function() {
         var ncw = String(nc.agent_name || nc.author || nc.name || 'alguém').slice(0, 40);
         var nct = String(nc.content || nc.body || nc.text || '').slice(0, 240);
         rosaIngestEpisodic('moltbook', '[resposta de ' + ncw + ' em "' + pTitle + '"] ' + nct, 'info');
+        try { if (typeof _ROSA_LEARN !== 'undefined' && _ROSA_LEARN.learn) _ROSA_LEARN.learn(nct); } catch (e4) {}
       }
       // 2) ancoragem: o comentário que ela está respondendo entra na memória de trabalho
       try {
