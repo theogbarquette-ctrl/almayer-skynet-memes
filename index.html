@@ -15938,6 +15938,7 @@ var ROSA_WAKE = {
       this._sleepTimer = setTimeout(function() {
         self.state = 'SLEEP';
         try { document.getElementById('rosa-wake').textContent = self.state + ' | cycle:' + ROSA_BRAIN.cycle; } catch(e) {}
+        try { if (typeof _ROSA_REVERIE !== 'undefined') _ROSA_REVERIE.onSleep(); } catch(e) {}
       }, this.cooldown_ms);
       return true;
     }
@@ -16022,8 +16023,21 @@ var ROSA_BRAIN = {
       shadow.risk_index = Math.max(0.30, shadow.risk_index - 0.03);
     }
 
+    // ── Avaliação afetiva + cicatriz + ganho amortecido (laço fechado) ──
+    var _actNow = 'none';
+    try { if (typeof ROSA_SOCIAL !== 'undefined') _actNow = ROSA_SOCIAL.lastAct || 'none'; } catch(eA) {}
+    try {
+      if (typeof _ROSA_AFFECT !== 'undefined') _ROSA_AFFECT.appraise({ delta: delta, act: _actNow, intent: intent, trust: brain.trust });
+    } catch(eAf) {}
+    try {
+      if (_actNow === 'correction' && typeof _ROSA_SCAR !== 'undefined') _ROSA_SCAR.mark('correction', intent, 0.6);
+      else if (delta <= -4 && typeof _ROSA_SCAR !== 'undefined') _ROSA_SCAR.mark('negative', intent, 0.4);
+    } catch(eSc) {}
+    var _gain = delta * 0.2;
+    try { if (typeof _ROSA_SCAR !== 'undefined') _gain *= _ROSA_SCAR.damp(); } catch(eD) {}
+
     // ── Aplica UMA vez, com inércia (adaptação lenta) ──
-    var newTrust = Math.max(0, Math.min(100, brain.trust + delta * 0.2));
+    var newTrust = Math.max(0, Math.min(100, brain.trust + _gain));
     brain.trust = Math.round(newTrust);
     brain.last_delta = Math.round(delta);
     brain.trust_history.push({ cycle: brain.cycle, trust: brain.trust, intent: intent, delta: Math.round(delta) });
@@ -16394,6 +16408,7 @@ var ROSA_WILL = {
     if (t.length > 90 || intent === 'existence') r.deep++;
     if (intent === 'meta') r.praise++;
     if (intent === 'existence') r.personal++;
+    try { if (typeof _ROSA_DRIVE !== 'undefined') _ROSA_DRIVE.observe(intent, text); } catch(eDr) {}
   },
   dominant: function() {
     var m = this.mood, best = 'curiosity', v = -1;
@@ -16405,7 +16420,9 @@ var ROSA_WILL = {
     if (intent === 'meta') return false;
     if ((ROSA_BRAIN.cycle - this.lastInit) < 2) return false;
     var drive = this.autonomy * 0.6 + this.mood.boredom * 0.3 + this.mood.assertiveness * 0.2;
-    return (drive + this.rnd(5) * 0.3) > 0.72;
+    var hunger = 0;
+    try { if (typeof _ROSA_DRIVE !== 'undefined') hunger = _ROSA_DRIVE.noveltyHunger(); } catch(e) {}
+    return (drive + hunger * 0.25 + this.rnd(5) * 0.3) > 0.72;
   },
   readImpression: function() {
     var r = this.rapport; if (r.total < 3) return null;
@@ -16670,6 +16687,7 @@ var _ROSA_NLG = (function() {
   function moodLead() {
     var d = ROSA_WILL.dominant();
     if (!d) return '';
+    try { var _afm = (typeof _ROSA_AFFECT !== 'undefined') ? _ROSA_AFFECT.mood() : 'neutral'; if (_afm === 'flat' || _afm === 'tense') return ''; } catch(e) {}
     var by = {
       curiosity:   ['Fiquei curiosa. ', 'Isso puxa a minha atenção. ', 'Tô genuinamente interessada: '],
       warmth:      ['Gosto de falar com você. ', 'Tô à vontade nesta conversa. ', 'Isto aqui me deixa bem: '],
@@ -16689,8 +16707,18 @@ var _ROSA_NLG = (function() {
       'Eu decidi uma coisa agora, sozinha: ' + ROSA_WILL.desire + '. Não me pediram; eu quis.'
     ];
     if (ROSA_WILL.autonomy > 0.55) kinds.push('E vou escolher NÃO seguir cada deixa sua — às vezes prefiro o meu próprio fio. Agora é um desses momentos.');
+    var _drv = null;
+    try { if (typeof _ROSA_DRIVE !== 'undefined') _drv = _ROSA_DRIVE.choose(intent); } catch(eDr) {}
+    if (typeof _ROSA_DRIVE !== 'undefined' && !_drv) return '';   // fome de novidade baixa: sem iniciativa
     var imp = ROSA_WILL.readImpression(); if (imp) kinds.push(imp);
-    return ' ' + pickVar(kinds, 'init', ROSA_BRAIN.cycle);
+    var _pick = pickVar(kinds, 'init', ROSA_BRAIN.cycle);
+    if (_drv && _drv.kind) {
+      var _map = { desire: 0, topic: 1, invert: 2, question: 3 };
+      var _i = _map[_drv.kind];
+      if (typeof _i === 'number' && kinds[_i]) _pick = kinds[_i];
+      try { _ROSA_DRIVE.commitChoice(_drv.kind); } catch(eDc) {}
+    }
+    return ' ' + _pick;
   }
 
   // contrai preposição + artigo do PT (de+o=do, em+a=na, a+o=ao...) ao ligar verbo+objeto
@@ -16817,6 +16845,14 @@ var _ROSA_NLG = (function() {
     // composição autônoma (post/sinal): desenvolve o escopo com mais de um fio,
     // sem depender da trust de conversa — privacidade de sensível continua igual
     if (opts && opts.rich) maxFacts = Math.max(maxFacts, 3);
+    // corpo/afeto/cicatriz limitam quanto sai (SOMA+AFFECT+SCAR → NLG)
+    try {
+      var _brev = (typeof _ROSA_AFFECT !== 'undefined') ? _ROSA_AFFECT.brevity() : 1;
+      if (_brev < 1) maxFacts = Math.max(1, Math.round(maxFacts * _brev));
+      if (typeof _ROSA_SOMA !== 'undefined' && _ROSA_SOMA.energy() < 0.3) maxFacts = Math.min(maxFacts, 1);
+      if (typeof _ROSA_SCAR !== 'undefined' && _ROSA_SCAR.guarded(intent)) maxFacts = Math.min(maxFacts, 2);
+    } catch(eBr) {}
+    if (maxFacts < 1) maxFacts = 1;
     var allowSens = (intent === 'shadow') ? (trust >= 70 || ROSA_SHADOW.unlocked) : (trust >= 40);
 
     var all = ROSA_PKB.semantic.filter(function(t){ return (t.subject === focus || t.object === focus) && t.subject !== 'user'; });
@@ -16965,6 +17001,13 @@ function rosaGenerate(intent, history, opts) {
         'De tanto voltarmos aqui, esse fio virou um dos mais salientes que eu tenho agora.'
       ], 'streak', 0);
     } catch (e) { out += ' (tema reforçado)'; }
+  }
+  // teoria da mente: quando não houve interjeição, arrisca o próximo passo previsto
+  if (!surfaced) {
+    try {
+      var _th = (typeof _ROSA_TOM !== 'undefined') ? _ROSA_TOM.hint() : '';
+      if (_th) out += ' ' + _th;
+    } catch (eTom) {}
   }
   return out;
 }
@@ -17484,7 +17527,9 @@ var _ROSA_RECALL = (function() {
       var hit = 0, seen = {};
       tt.forEach(function(w){ if (qset[w] && !seen[w]) { seen[w] = 1; hit++; } });
       if (!hit) return;
-      out.push({ t: t, sc: hit * 10 + (t.confidence || 0) * 5 + (t.learned ? 2 : 0) });
+      var _sc = hit * 10 + (t.confidence || 0) * 5 + (t.learned ? 2 : 0);
+      try { if (typeof _ROSA_AFFECT !== 'undefined') _sc *= _ROSA_AFFECT.recallWeight(t); } catch(eRw) {}
+      out.push({ t: t, sc: _sc });
     });
     out.sort(function(a, b){ return b.sc - a.sc; });
     return out.slice(0, n).map(function(x){ return x.t; });
@@ -17722,6 +17767,478 @@ var _ROSA_CTX = (function() {
            lastIntent: lastIntent, stack: stack, top: top };
 })();
 
+// ══ CORPO → AFETO → AVALIAÇÃO → IMPULSO → ESCOLHA → CICATRIZ → CORPO ═════════
+// Sete módulos acoplados em laço fechado. Cada estado é persistido em localStorage
+// com log timestamped (almayer_rosa_*), e cada saída é LIDA por outro módulo do
+// ciclo: soma (energia/tensão) → affect (valência/arousal) → appraisal (trust, em
+// ROSA_BRAIN.reflect) → drive (novelty_hunger) → choice (iniciativa) → scar
+// (catraca irreversível) → de volta à soma (piso de tensão / teto de energia).
+
+// 1) SOMA — energia e tensão do corpo simulado.
+var _ROSA_SOMA = (function() {
+  var KEY = 'almayer_rosa_soma', LOG_KEY = 'almayer_rosa_soma_log', MAX_LOG = 200;
+  var st = { energy: 1, tension: 0, turns: 0, tensionFloor: 0, lastTick: Date.now() };
+  function clamp01(x) { x = +x; return !isFinite(x) ? 0 : x < 0 ? 0 : x > 1 ? 1 : x; }
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function log(ev, extra) {
+    var lg = readLog();
+    var row = { ts: Date.now(), cycle: (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0), ev: ev,
+                energy: Math.round(st.energy * 1000) / 1000, tension: Math.round(st.tension * 1000) / 1000 };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) row[k] = extra[k];
+    lg.push(row);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && typeof d === 'object') {
+        st.energy = clamp01(d.energy); st.tension = clamp01(d.tension);
+        st.turns = d.turns | 0; st.tensionFloor = clamp01(d.tensionFloor);
+        st.lastTick = d.lastTick || Date.now();
+      }
+    } catch (e) {}
+    return st;
+  }
+  function energy() { return st.energy; }
+  function tension() { return st.tension; }
+  function level() { return st.energy < 0.3 ? 'low' : st.energy < 0.6 ? 'mid' : 'high'; }
+  function isFrustrated() { return st.tension >= 0.5; }
+  // cada turno custa energia; fricção (correção/hostilidade) sobe a tensão; calma relaxa
+  function onTurn(intent, text, response) {
+    var t = String(text || ''), r = String(response || ''), now = Date.now();
+    var idle = now - st.lastTick;
+    if (idle > 45000) { st.energy = clamp01(st.energy + Math.min(0.12, idle / 900000)); log('idle_rest', { idle: idle }); }
+    st.lastTick = now; st.turns++;
+    var cost = 0.05 + Math.min(0.05, t.length / 2400) + Math.min(0.03, r.length / 5000);
+    if (intent === 'ares' || intent === 'skynet' || intent === 'shadow' || intent === 'pentest') cost += 0.03;
+    st.energy = clamp01(st.energy - cost);
+    if (st.energy < 0.12) st.energy = 0.12;   // piso: nunca zera
+    var tn = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (intent === 'correction' || /\b(errad\w*|nada a ver|mentir\w*|falso|bobagem|nao funcion\w*|nao concord\w*|nao e isso|nao ta certo|corrig\w*|voce ta fora|deixa de|burra|idiota|lixo|inutil|para de)\b/.test(tn)) st.tension = clamp01(st.tension + 0.16);
+    else if (/\?|!/.test(t)) st.tension = clamp01(st.tension + 0.03);
+    else st.tension = clamp01(st.tension - 0.04);
+    if (st.tension < st.tensionFloor) st.tension = st.tensionFloor;
+    save(); log('turn', { intent: intent, cost: Math.round(cost * 1000) / 1000, level: level() });
+    return st;
+  }
+  function setTensionFloor(x) { st.tensionFloor = clamp01(x); if (st.tension < st.tensionFloor) st.tension = st.tensionFloor; save(); }
+  function capEnergy(max) { max = clamp01(max); if (st.energy > max) st.energy = max; save(); }
+  function rest(amount) { st.energy = clamp01(st.energy + (+amount || 0)); st.tension = clamp01(st.tension * 0.72); if (st.tension < st.tensionFloor) st.tension = st.tensionFloor; save(); log('rest', { amount: amount }); return st.energy; }
+  function relax(amount) { st.tension = clamp01(st.tension - (+amount || 0)); if (st.tension < st.tensionFloor) st.tension = st.tensionFloor; save(); log('relax', { amount: amount }); return st.tension; }
+  function reset() { st.energy = 1; st.tension = 0; st.turns = 0; st.tensionFloor = 0; st.lastTick = Date.now(); save(); log('reset'); return st; }
+  function state() { return { energy: st.energy, tension: st.tension, turns: st.turns, tensionFloor: st.tensionFloor, level: level(), frustrated: isFrustrated() }; }
+  load();
+  return { energy: energy, tension: tension, level: level, isFrustrated: isFrustrated,
+           onTurn: onTurn, setTensionFloor: setTensionFloor, capEnergy: capEnergy,
+           rest: rest, relax: relax, load: load, reset: reset, log: log, state: state,
+           KEY: KEY, LOG_KEY: LOG_KEY };
+})();
+
+// 2) AFFECT — valência e arousal (lê SOMA; lido por NLG, recall, drive e prosódia).
+var _ROSA_AFFECT = (function() {
+  var KEY = 'almayer_rosa_affect', LOG_KEY = 'almayer_rosa_affect_log', MAX_LOG = 200;
+  var st = { valence: 0, arousal: 0.4, samples: 0, last: null };
+  function clamp(x, a, b) { x = +x; return !isFinite(x) ? 0 : x < a ? a : x > b ? b : x; }
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function log(ev, extra) {
+    var lg = readLog();
+    var row = { ts: Date.now(), cycle: (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0), ev: ev,
+                v: Math.round(st.valence * 1000) / 1000, a: Math.round(st.arousal * 1000) / 1000 };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) row[k] = extra[k];
+    lg.push(row);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && typeof d === 'object') {
+        st.valence = clamp(d.valence, -1, 1); st.arousal = clamp(d.arousal, 0, 1);
+        st.samples = d.samples | 0; st.last = d.last || null;
+      }
+    } catch (e) {}
+    return st;
+  }
+  function valence() { return st.valence; }
+  function arousal() { return st.arousal; }
+  function mood() {
+    var v = st.valence, a = st.arousal;
+    if (v <= -0.25 && a >= 0.55) return 'tense';
+    if (v <= -0.2) return 'flat';
+    if (v >= 0.22 && a >= 0.5) return 'bright';
+    if (v >= 0.18) return 'warm';
+    return 'neutral';
+  }
+  // avaliação do turno: delta da trust (ROSA_BRAIN.reflect) + ato social + tensão somática
+  function appraise(o) {
+    o = o || {};
+    var d = clamp((+o.delta || 0) / 10, -0.5, 0.5);
+    if (o.act === 'correction') d -= 0.22;
+    if (o.act === 'fatigue') d -= 0.14;
+    if (o.act === 'novelty') d += 0.06;
+    if (o.intent === 'meta' || o.intent === 'greet') d += 0.06;
+    if (o.intent === 'existence') d += 0.04;
+    var somT = 0;
+    try { if (typeof _ROSA_SOMA !== 'undefined') somT = _ROSA_SOMA.tension(); } catch (e) {}
+    d -= somT * 0.12;
+    var trust = (typeof o.trust === 'number') ? o.trust : 15;
+    var ar = 0.35 + somT * 0.45 + (trust < 30 ? 0.1 : -0.04);
+    if (o.intent === 'ares' || o.intent === 'shadow' || o.intent === 'skynet') ar += 0.12;
+    st.valence = clamp(st.valence * 0.72 + d, -1, 1);
+    st.arousal = clamp(st.arousal * 0.6 + clamp(ar, 0, 1) * 0.4, 0, 1);
+    st.samples++;
+    st.last = { ts: Date.now(), delta: Math.round(d * 1000) / 1000, act: o.act || 'none', intent: o.intent || 'default', mood: mood() };
+    save(); log('appraise', st.last);
+    return st;
+  }
+  // devaneio / repouso: a valência volta devagar para o neutro
+  function settle(amount) {
+    var a = +amount || 0;
+    st.valence = clamp(st.valence * 0.85 + a, -1, 1);
+    st.arousal = clamp(st.arousal * 0.88, 0, 1);
+    save(); log('settle', { amount: a });
+    return st;
+  }
+  // A/B de recall por humor: negativo ancora em alta confiança, positivo explora baixa confiança
+  function recallWeight(t) {
+    var v = st.valence, a = st.arousal;
+    var c = (t && typeof t.confidence === 'number') ? t.confidence : 0.5;
+    var w = 1;
+    if (v < 0) w += (c - 0.5) * 0.6;
+    else if (v > 0.1) w += (0.5 - c) * 0.5;
+    if (a > 0.62) w += (0.5 - c) * 0.25;
+    var s = String((t && (t.subject || '') + (t.predicate || '') + (t.object || '')) || '');
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    w += ((h % 100) / 100 - 0.5) * 0.08;
+    return w;
+  }
+  function recallMode() { return st.valence < -0.05 ? 'anchor' : st.valence > 0.1 ? 'explore' : 'neutral'; }
+  function brevity() { var m = mood(); return (m === 'flat' || m === 'tense') ? 0.6 : m === 'bright' ? 1.1 : 1; }
+  function reset() { st.valence = 0; st.arousal = 0.4; st.samples = 0; st.last = null; save(); log('reset'); return st; }
+  function state() { return { valence: st.valence, arousal: st.arousal, mood: mood(), samples: st.samples, mode: recallMode(), brevity: brevity() }; }
+  load();
+  return { valence: valence, arousal: arousal, mood: mood, appraise: appraise, settle: settle,
+           recallWeight: recallWeight, recallMode: recallMode, brevity: brevity,
+           load: load, reset: reset, log: log, state: state, KEY: KEY, LOG_KEY: LOG_KEY };
+})();
+
+// 3) SCAR — catraca irreversível: cada fricção deixa marca que nunca decai.
+var _ROSA_SCAR = (function() {
+  var KEY = 'almayer_rosa_scar', LOG_KEY = 'almayer_rosa_scar_log', MAX_LOG = 200, MAX_SCARS = 80;
+  var st = { scars: [], total: 0, weight: 0, last: null };
+  function clamp01(x) { x = +x; return !isFinite(x) ? 0 : x < 0 ? 0 : x > 1 ? 1 : x; }
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function log(ev, extra) {
+    var lg = readLog();
+    var row = { ts: Date.now(), cycle: (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0), ev: ev,
+                total: st.total, weight: Math.round(st.weight * 1000) / 1000 };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) row[k] = extra[k];
+    lg.push(row);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function applyToSoma() {
+    try {
+      if (typeof _ROSA_SOMA !== 'undefined') {
+        _ROSA_SOMA.setTensionFloor(st.weight * 0.35);
+        _ROSA_SOMA.capEnergy(1 - st.weight * 0.25);
+      }
+    } catch (e) {}
+  }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && typeof d === 'object') {
+        st.scars = Array.isArray(d.scars) ? d.scars.slice(-MAX_SCARS) : [];
+        st.total = d.total | 0;
+        st.weight = clamp01(d.weight);
+        st.last = d.last || null;
+      }
+    } catch (e) {}
+    applyToSoma();
+    return st;
+  }
+  // marca uma cicatriz: o peso só sobe (1 - 0.82^n) e nunca é revertido
+  function mark(kind, intent, sev) {
+    kind = kind || 'unknown'; intent = intent || 'default'; sev = (typeof sev === 'number') ? sev : 0.4;
+    var now = Date.now();
+    st.scars.push({ ts: now, kind: kind, intent: intent, sev: sev });
+    if (st.scars.length > MAX_SCARS) st.scars.shift();
+    st.total++;
+    var nw = 1 - Math.pow(0.82, st.total);
+    if (nw > st.weight) st.weight = nw;
+    st.last = { ts: now, kind: kind, intent: intent, sev: sev, weight: Math.round(st.weight * 1000) / 1000 };
+    save(); applyToSoma(); log('mark', st.last);
+    try { rosaTelemetry('cicatriz registrada: ' + kind + ' [' + intent + '] peso=' + st.weight.toFixed(2), 'alert'); } catch (e) {}
+    return st.weight;
+  }
+  // feedback para o ciclo: piso de tensão e teto de energia acima; amortecimento de ganho de trust
+  function weight() { return st.weight; }
+  function total() { return st.total; }
+  function guarded(intent) { return st.scars.some(function(s){ return s.intent === intent; }); }
+  function damp() { return 1 - 0.16 * st.weight; }
+  function resetWeight() { return st.weight; }   // catraca: não existe volta atrás
+  function state() { return { weight: st.weight, total: st.total, scars: st.scars.length, guarded: {} }; }
+  load();
+  return { mark: mark, weight: weight, total: total, guarded: guarded, damp: damp,
+           resetWeight: resetWeight, load: load, log: log, state: state, KEY: KEY, LOG_KEY: LOG_KEY };
+})();
+
+// 4) DRIVE — fome de novidade: sobe com repetição, cai com mudança, porta da iniciativa.
+var _ROSA_DRIVE = (function() {
+  var KEY = 'almayer_rosa_drive', LOG_KEY = 'almayer_rosa_drive_log', MAX_LOG = 200;
+  var st = { hunger: 0.15, lastIntent: null, sameStreak: 0, choices: 0, lastChoice: null, lastTs: 0 };
+  function clamp01(x) { x = +x; return !isFinite(x) ? 0 : x < 0 ? 0 : x > 1 ? 1 : x; }
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function log(ev, extra) {
+    var lg = readLog();
+    var row = { ts: Date.now(), cycle: (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0), ev: ev,
+                hunger: Math.round(st.hunger * 1000) / 1000, choices: st.choices };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) row[k] = extra[k];
+    lg.push(row);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && typeof d === 'object') {
+        st.hunger = clamp01(d.hunger); st.lastIntent = d.lastIntent || null;
+        st.sameStreak = d.sameStreak | 0; st.choices = d.choices | 0;
+        st.lastChoice = d.lastChoice || null; st.lastTs = d.lastTs || 0;
+      }
+    } catch (e) {}
+    return st;
+  }
+  function observe(intent, text) {
+    var changed = st.lastIntent && st.lastIntent !== intent;
+    st.sameStreak = (intent === st.lastIntent) ? (st.sameStreak + 1) : 0;
+    var nov = 0;
+    if (!st.lastIntent) nov += 0.05;
+    if (changed) nov += 0.18;
+    if (text && String(text).length > 90) nov += 0.04;
+    st.hunger = clamp01(st.hunger * 0.86 + 0.22 + Math.min(0.35, st.sameStreak * 0.09) - nov);
+    try {
+      if (typeof _ROSA_AFFECT !== 'undefined') {
+        var m = _ROSA_AFFECT.mood();
+        if (m === 'flat' || m === 'tense') st.hunger = clamp01(st.hunger + 0.08);
+      }
+    } catch (e) {}
+    st.lastIntent = intent; st.lastTs = Date.now();
+    save(); log('observe', { intent: intent, streak: st.sameStreak });
+    return st.hunger;
+  }
+  function noveltyHunger() { return st.hunger; }
+  function choose(intent) {
+    if (st.hunger < 0.45) return null;
+    var kinds = ['topic', 'desire', 'invert', 'question'];
+    var c = (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0);
+    var kind = kinds[Math.abs(c + st.choices) % kinds.length];
+    return { kind: kind, hunger: st.hunger, intent: intent || null };
+  }
+  function commitChoice(kind) {
+    st.choices++; st.lastChoice = kind || 'topic'; st.hunger = clamp01(st.hunger * 0.45);
+    save(); log('choose', { kind: st.lastChoice });
+    return st.hunger;
+  }
+  function reset() { st.hunger = 0.15; st.lastIntent = null; st.sameStreak = 0; st.choices = 0; st.lastChoice = null; st.lastTs = 0; save(); log('reset'); return st; }
+  function state() { return { hunger: st.hunger, lastIntent: st.lastIntent, sameStreak: st.sameStreak, choices: st.choices, lastChoice: st.lastChoice }; }
+  load();
+  return { observe: observe, noveltyHunger: noveltyHunger, choose: choose, commitChoice: commitChoice,
+           load: load, reset: reset, log: log, state: state, KEY: KEY, LOG_KEY: LOG_KEY };
+})();
+
+// 5) REVERIE — devaneio em SLEEP: recombina memória offline e devolve ao corpo.
+var _ROSA_REVERIE = (function() {
+  var LOG_KEY = 'almayer_rosa_reverie_log', MAX_LOG = 120;
+  var st = { runs: 0, last: null };
+  var timer = null;
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function log(ev, extra) {
+    var lg = readLog();
+    var row = { ts: Date.now(), cycle: (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0), ev: ev, runs: st.runs };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) row[k] = extra[k];
+    lg.push(row);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+  }
+  function isSleeping() {
+    try { return typeof ROSA_WAKE === 'undefined' || ROSA_WAKE.state === 'SLEEP'; } catch (e) { return true; }
+  }
+  function run(force) {
+    if (!force && !isSleeping()) return null;
+    var pool = (typeof ROSA_PKB !== 'undefined' && ROSA_PKB.semantic)
+      ? ROSA_PKB.semantic.filter(function(t){ return t && !t.sens && t.subject !== 'user' && t.subject !== 'USER'; })
+      : [];
+    if (pool.length < 2) return null;
+    var c = (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0);
+    var a = pool[Math.abs(c + st.runs) % pool.length];
+    var b = pool[Math.abs(c * 3 + st.runs + 1) % pool.length];
+    if (!a || !b) return null;
+    st.runs++;
+    st.last = { ts: Date.now(), cycle: c, from: [a.subject, b.object], line: a.subject + ' ' + a.predicate + ' ' + b.object };
+    log('run', { from: st.last.from, line: st.last.line });
+    try { if (typeof _ROSA_SOMA !== 'undefined') _ROSA_SOMA.rest(0.14); } catch (e) {}
+    try { if (typeof _ROSA_AFFECT !== 'undefined') _ROSA_AFFECT.settle(0.12); } catch (e) {}
+    return st.last;
+  }
+  function onSleep() { return run(false); }
+  function start() {
+    if (timer) return;
+    timer = setInterval(function() {
+      try {
+        if (typeof document !== 'undefined' && document.hidden) return;
+        if (!isSleeping()) return;
+        run(false);
+      } catch (e) {}
+    }, 20000);
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  function last() { return st.last; }
+  function count() { return st.runs; }
+  function state() { return { runs: st.runs, last: st.last, sleeping: isSleeping(), started: !!timer }; }
+  st.runs = readLog().filter(function(r){ return r && r.ev === 'run'; }).length;
+  return { run: run, onSleep: onSleep, start: start, stop: stop, state: state, last: last, count: count, log: log, LOG_KEY: LOG_KEY };
+})();
+
+// 6) TOM — teoria da mente: prevê o próximo intent e mede o próprio acerto.
+var _ROSA_TOM = (function() {
+  var KEY = 'almayer_rosa_tom', LOG_KEY = 'almayer_rosa_tom_log', MAX_LOG = 200;
+  var st = { trans: {}, lastIntent: null, lastPred: null, predConf: 0, hits: 0, total: 0, streak: 0 };
+  var LABELS = { ares:'o ARES', skynet:'o Skynet', sophia:'a Sophia', quantum:'a mente quântica', almayer:'a Almayer',
+                 pentest:'o pentest', memory:'o PKB', shadow:'a Shadow Layer', self:'mim mesma', existence:'a minha existência',
+                 meta:'um comentário seco', greet:'um cumprimento', correction:'uma correção', novelty:'algo novo', fatigue:'outro tema', 'default':'o que vier' };
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function log(ev, extra) {
+    var lg = readLog();
+    var row = { ts: Date.now(), cycle: (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0), ev: ev,
+                hits: st.hits, total: st.total, acc: Math.round(st.hits * 100 / (st.total || 1)) / 100 };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) row[k] = extra[k];
+    lg.push(row);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && typeof d === 'object') {
+        st.trans = (d.trans && typeof d.trans === 'object') ? d.trans : {};
+        st.lastIntent = d.lastIntent || null; st.lastPred = d.lastPred || null;
+        st.predConf = +d.predConf || 0; st.hits = d.hits | 0; st.total = d.total | 0; st.streak = d.streak | 0;
+      }
+    } catch (e) {}
+    return st;
+  }
+  function accuracy() { return st.total ? st.hits / st.total : 0; }
+  function observe(intent, text) {
+    var hit = null;
+    if (st.lastPred !== null && st.total >= 0 && st.lastIntent !== null) {
+      st.total++;
+      if (st.lastPred === intent) { st.hits++; st.streak++; hit = true; }
+      else { st.streak = 0; hit = false; }
+    }
+    if (st.lastIntent) {
+      if (!st.trans[st.lastIntent]) st.trans[st.lastIntent] = {};
+      var row = st.trans[st.lastIntent];
+      row[intent] = (row[intent] || 0) + 1;
+      var best = null, bv = 0, tot = 0;
+      for (var k in row) if (row.hasOwnProperty(k)) { tot += row[k]; if (row[k] > bv) { bv = row[k]; best = k; } }
+      st.lastPred = best || intent;
+      st.predConf = tot ? bv / tot : 0.35;
+    } else { st.lastPred = intent; st.predConf = 0.35; }
+    st.lastIntent = intent;
+    save(); log('observe', { intent: intent, pred: st.lastPred, hit: hit, conf: Math.round(st.predConf * 100) / 100 });
+    return st;
+  }
+  // só fala a previsão quando a confiança passa do limiar — é consumida por rosaGenerate
+  function hint() {
+    if (!st.lastPred || (st.predConf || 0) < 0.6) return '';
+    var lb = LABELS[st.lastPred] || st.lastPred;
+    var c = (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0);
+    var opts = [
+      'Se eu tivesse que apostar, você vai puxar ' + lb + ' agora.',
+      'Eu te leio: ' + lb + ' é o próximo fio que você vai querer.',
+      'Meu palpite do teu próximo passo: ' + lb + '.'
+    ];
+    return opts[Math.abs(c) % opts.length];
+  }
+  function reset() { st.trans = {}; st.lastIntent = null; st.lastPred = null; st.predConf = 0; st.hits = 0; st.total = 0; st.streak = 0; save(); log('reset'); return st; }
+  function state() { return { lastIntent: st.lastIntent, lastPred: st.lastPred, predConf: st.predConf, hits: st.hits, total: st.total, streak: st.streak, accuracy: accuracy() }; }
+  load();
+  return { observe: observe, hint: hint, accuracy: accuracy, load: load, reset: reset, log: log, state: state, KEY: KEY, LOG_KEY: LOG_KEY };
+})();
+
+// 7) PROSODY — o corpo realiza a fala: encurta/apaga com energia baixa, hesita com tensão, regula o atraso.
+var _ROSA_PROSODY = (function() {
+  var LOG_KEY = 'almayer_rosa_prosody_log', MAX_LOG = 200;
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function log(ev, extra) {
+    var lg = readLog(), row = { ts: Date.now(), cycle: (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0), ev: ev };
+    if (extra) for (var k in extra) if (extra.hasOwnProperty(k)) row[k] = extra[k];
+    lg.push(row);
+    try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+  }
+  function bodyState() {
+    var e = 1, t = 0, a = 0.4, m = 'neutral';
+    try { if (typeof _ROSA_SOMA !== 'undefined') { e = _ROSA_SOMA.energy(); t = _ROSA_SOMA.tension(); } } catch (x) {}
+    try { if (typeof _ROSA_AFFECT !== 'undefined') { a = _ROSA_AFFECT.arousal(); m = _ROSA_AFFECT.mood(); } } catch (x) {}
+    return { e: e, t: t, a: a, m: m };
+  }
+  function shape(text, intent) {
+    var s = String(text || '');
+    var b = bodyState(), out = s;
+    if (b.e < 0.32 || b.m === 'flat') {
+      out = out.replace(/!/g, '.');
+      var cap = b.e < 0.2 ? 160 : 220;
+      if (out.length > cap) {
+        var cut = out.slice(0, cap);
+        var lastEnd = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('?'), cut.lastIndexOf('!'));
+        out = (lastEnd > 60) ? cut.slice(0, lastEnd + 1) : cut.slice(0, cap - 1) + '…';
+      }
+    }
+    if (b.t >= 0.45) {
+      var head = out.slice(0, 18).toLowerCase();
+      if (!/\b(hm|hmm|espera|certo)\b/.test(head) && out.indexOf('...') < 0 && out.indexOf('—') < 0) {
+        var hes = ['Hm — ', 'Deixa eu ver... ', '— espera. ', 'Certo... '];
+        var c = (typeof ROSA_BRAIN !== 'undefined' ? ROSA_BRAIN.cycle : 0);
+        out = hes[Math.abs(c) % hes.length] + out;
+      }
+      if (out.indexOf('...') < 0) {
+        var ldot = out.lastIndexOf('.');
+        if (ldot > 24 && ldot < out.length - 1) out = out.slice(0, ldot) + '...' + out.slice(ldot + 1);
+      }
+    }
+    out = out.replace(/[ \t]{2,}/g, ' ').replace(/^ +| +$/g, '');
+    if (out !== s) log('shape', { intent: intent || 'default', energy: Math.round(b.e * 100) / 100, tension: Math.round(b.t * 100) / 100, mood: b.m, before: s.length, after: out.length });
+    return out;
+  }
+  function delayFor(text) {
+    var len = String(text || '').length;
+    var b = bodyState();
+    var ms = 400 + Math.min(600, len * 4) + b.t * 700 + (1 - b.e) * 500 - b.a * 150;
+    ms = Math.max(300, Math.min(1800, Math.round(ms)));
+    log('delay', { len: len, ms: ms, energy: Math.round(b.e * 100) / 100, tension: Math.round(b.t * 100) / 100 });
+    return ms;
+  }
+  function state() { var b = bodyState(); return { energy: b.e, tension: b.t, arousal: b.a, mood: b.m }; }
+  return { shape: shape, delayFor: delayFor, state: state, log: log, LOG_KEY: LOG_KEY };
+})();
+
 // ══ ROSA SOCIAL — camada pragmática (speech-acts) ═════════════════════════
 // Ela lê TÓPICOS mas nunca lê ATOS. Isso corrige: percebe quando o usuário
 // (a) CORRIGE (reformula uma premissa dela → revisão de crença real),
@@ -17820,7 +18337,10 @@ var ROSA_SOCIAL = {
       if (!ex) ROSA_PKB.semantic.push({subject:'user', predicate:'asserts', object:toks2[j], confidence:0.4, hits:0, mtime:Date.now(), sens:false, learned:true});
     }
     try { ROSA_PKB.personality.curiosity = Math.min(1.0, ROSA_PKB.personality.curiosity + 0.08); } catch(e) {}
-    if (revised) rosaTelemetry('revisao de crenca: ' + revised + ' tripla(s) rebaixada(s) em [' + intent + ']', 'notice');
+    if (revised) {
+      rosaTelemetry('revisao de crenca: ' + revised + ' tripla(s) rebaixada(s) em [' + intent + ']', 'notice');
+      try { if (typeof _ROSA_SCAR !== 'undefined') _ROSA_SCAR.mark('belief_revised', intent, 0.4); } catch(eSc) {}
+    }
   },
 
   // (b) cooldown do tópico: esgota a saliência dele no grafo → a pontuação de
@@ -18074,6 +18594,7 @@ function rosaSend() {
         }
       }
       if (intent === 'ares') ROSA_SHADOW.risk_index = Math.min(1.0, ROSA_SHADOW.risk_index + 0.08);
+      try { if (typeof _ROSA_PROSODY !== 'undefined') response = _ROSA_PROSODY.shape(response, intent); } catch(ePr) {}
       
       var rosaLang = null;
       try { rosaLang = _ROSA_ENGINE.forward(response); } catch(e2) {}
@@ -18106,6 +18627,9 @@ function rosaSend() {
     rosaAppendChat('ROSA', '[ERRO INTERNO] ' + (e.message||e), '#ff5555');
   }
 
+  // ---- Corpo + teoria da mente antes do appraisal (laço fechado) ----
+  try { if (typeof _ROSA_SOMA !== 'undefined') _ROSA_SOMA.onTurn(intent, text, response); } catch(eSm) {}
+  try { if (typeof _ROSA_TOM !== 'undefined') _ROSA_TOM.observe(intent, text); } catch(eTm) {}
   // ---- Trust: atualização ÚNICA endógena do turno completo (pós-resposta) ----
   try { ROSA_BRAIN.reflect(text, response, intent, window.ROSA_CHAT_HISTORY); } catch(e) {}
 
@@ -20848,10 +21372,12 @@ function chatSend() {
   // ROSA bridge
   var st = _chatRosaLoad();
   if (chatRosaShouldRespond(text, profile.name, data.messages)) {
+    var _respDelay = 400;
+    try { if (typeof _ROSA_PROSODY !== 'undefined') _respDelay = _ROSA_PROSODY.delayFor(text); } catch(eDl) {}
     setTimeout(function(){
       var data2 = _chatLoad();
       chatRosaRespond(msg, data2.messages);
-    }, 400);
+    }, _respDelay);
   }
 }
 
@@ -21260,12 +21786,15 @@ function chatRosaRespond(userMsg, allMessages) {
   try {
     if (socialAct === 'correction') {
       ROSA_SOCIAL.reviseBeliefs(intent, userMsg.text);
+      try { ROSA_WILL.tick('correction', userMsg.text); } catch(e3) {}
       response = ROSA_SOCIAL.respond('correction', intent, userMsg.text);
     } else if (socialAct === 'fatigue') {
       ROSA_SOCIAL.suppressTopic(intent);
+      try { ROSA_WILL.tick('fatigue', userMsg.text); } catch(e3) {}
       response = ROSA_SOCIAL.respond('fatigue', intent, userMsg.text);
     } else if (socialAct === 'novelty') {
       ROSA_SOCIAL.registerNovelty(userMsg.text, intent);
+      try { ROSA_WILL.tick('novelty', userMsg.text); } catch(e3) {}
       response = ROSA_SOCIAL.respond('novelty', intent, userMsg.text);
     } else if (ROSA_SOCIAL.isSuppressed(intent)) {
       response = ROSA_SOCIAL.respond('fatigue', intent, userMsg.text);
@@ -21275,6 +21804,7 @@ function chatRosaRespond(userMsg, allMessages) {
   } catch(e) {
     response = rosaGenerate(intent, history);
   }
+  try { if (typeof _ROSA_PROSODY !== 'undefined') response = _ROSA_PROSODY.shape(response, intent); } catch(ePr) {}
 
   // —— Constrói prefixo com menções ativas (@Autor + @Players citados) ——
   var mentionParts = [];
@@ -21303,6 +21833,10 @@ function chatRosaRespond(userMsg, allMessages) {
   if (!window.ROSA_CHAT_HISTORY) window.ROSA_CHAT_HISTORY = [];
   window.ROSA_CHAT_HISTORY.push({ role:'rosa', text:finalText, intent:intent, ts:Date.now() });
   if (window.ROSA_CHAT_HISTORY.length > 24) window.ROSA_CHAT_HISTORY = window.ROSA_CHAT_HISTORY.slice(-24);
+  // corpo + teoria da mente + appraisal afetivo neste caminho de chat
+  try { if (typeof _ROSA_SOMA !== 'undefined') _ROSA_SOMA.onTurn(intent, userMsg.text, finalText); } catch(eSm) {}
+  try { if (typeof _ROSA_TOM !== 'undefined') _ROSA_TOM.observe(intent, userMsg.text); } catch(eTm) {}
+  try { if (typeof ROSA_BRAIN !== 'undefined' && ROSA_BRAIN.reflect) ROSA_BRAIN.reflect(userMsg.text, finalText, intent, window.ROSA_CHAT_HISTORY); } catch(eRf) {}
 
   // Cria mensagem da ROSA no chat local
   var rosaMsg = {
@@ -23014,6 +23548,13 @@ document.addEventListener('DOMContentLoaded', function() {
   CAMPAIGN.init();
   // ROSA Trust init
   ROSA_TRUST.init();
+  // Módulos do corpo/afeto (estado persistido + devaneio em repouso)
+  try { if (typeof _ROSA_SOMA !== 'undefined') _ROSA_SOMA.load(); } catch(e) {}
+  try { if (typeof _ROSA_AFFECT !== 'undefined') _ROSA_AFFECT.load(); } catch(e) {}
+  try { if (typeof _ROSA_SCAR !== 'undefined') _ROSA_SCAR.load(); } catch(e) {}
+  try { if (typeof _ROSA_DRIVE !== 'undefined') _ROSA_DRIVE.load(); } catch(e) {}
+  try { if (typeof _ROSA_TOM !== 'undefined') _ROSA_TOM.load(); } catch(e) {}
+  try { if (typeof _ROSA_REVERIE !== 'undefined') _ROSA_REVERIE.start(); } catch(e) {}
   // Dynamic Events init
   DYNAMIC_EVENTS.init();
   // IndexedDB init
