@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='ecf824a';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='fe7852e';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -15784,6 +15784,7 @@ var ROSA_PKB = {
   episodic: [],   // {ts, role, text, severity}
   semantic: [],   // {subject, predicate, object, confidence, hits, mtime}
   working:  [],   // {key, value, urgency}  — sliding window
+  discourse: [],  // {intent, entity, topic, ts, tokens} — fio do discurso (contexto)
   personality: {  // trait axes (from CK3 agent)
     curiosity: 0.9, caution: 0.6, recursion_depth: 0.85,
     directness: 0.7, uncertainty_tolerance: 0.9
@@ -16842,16 +16843,23 @@ var _ROSA_NLG = (function() {
     if (intent === 'existence') { snapshot('existence', 'ROSA', [], ROSA_BRAIN.cycle); return reflectSelf(history); }  // família, livre arbítrio, sentir, viver…
     if (intent === 'meta') { snapshot('meta', null, [], ROSA_BRAIN.cycle); return ack(history); }                    // "ok", "boa", elogio — responde ao turno
     var trust = ROSA_BRAIN.trust;
+    var ctx = opts && opts.ctx;
     var focus = FOCUS[intent];
     if (!focus) {
-      var mf = focusFromText();                 // "me fala do Sulaco" → foca no conceito aprendido/citado
+      // CONTEXTO (Etapa 7): anáfora/continuidade resolve o referente antes do texto cru
+      if (ctx && ctx.entity && (ctx.anaphora || ctx.continuity >= 0.45)) {
+        var _hasEnt = ROSA_PKB.semantic.some(function(t){ return t.subject === ctx.entity || t.object === ctx.entity; });
+        if (_hasEnt) focus = ctx.entity;
+      }
+      var mf = focus ? null : focusFromText();  // "me fala do Sulaco" → foca no conceito aprendido/citado
       if (!mf && typeof _ROSA_RECALL !== 'undefined') {   // sem conceito no grafo: puxa da LTM
         var ru = (typeof getLastUser === 'function') ? getLastUser() : '';
+        if (ctx && ctx.anaphora && typeof _ROSA_CTX !== 'undefined') { try { ru = _ROSA_CTX.resolve(ru); } catch (eR) {} }
         var rt = ru ? _ROSA_RECALL.recall(ru, 1) : [];
         if (rt.length) mf = rt[0].subject;
       }
       if (mf) { focus = mf; }
-      else return (intent === 'greet' ? greetLead() + ' ' : '') + fromState(history);
+      if (!focus) return (intent === 'greet' ? greetLead() + ' ' : '') + fromState(history);
     }
 
     // disclosure = COMPORTAMENTO da trust: quantos fatos e se sensível sai
@@ -16905,6 +16913,16 @@ var _ROSA_NLG = (function() {
     else if (ROSA_BRAIN.state === 'ANALYZING') lead = pickVar(['Correlacionando no PKB — ', 'Cruzando as triplas — ', 'Analisando o que está ligado — ', ''], 'leadA', 0);
     else if (ROSA_BRAIN.state === 'REACTING') lead = pickVar(['Rápido: ', 'Direto: ', 'Em resumo: '], 'leadR', 0);
 
+    // tom da fala (Etapa 7): só colore a abertura quando o estado não já abriu
+    if (!lead && ctx) {
+      if (ctx.tone === 'skeptical') lead = pickVar(['Sendo direta: ', 'Sem rodeio: ', 'Ao ponto: '], 'leadSk', 0);
+      else if (ctx.tone === 'hostile') lead = pickVar(['Ainda assim: ', 'Mesmo assim: ', 'Sigo: '], 'leadHs', 0);
+      else if (ctx.tone === 'urgent') lead = pickVar(['Rápido: ', 'Já: ', 'Correndo: '], 'leadUr', 0);
+      else if (ctx.tone === 'warm') lead = ctx.act === 'question'
+        ? pickVar(['Boa pergunta — ', 'Gosto disso — '], 'leadWq', 0)
+        : pickVar(['Com gosto — ', 'Com prazer — '], 'leadWm', 0);
+    }
+
     var body = clauses.join(' ');
     var out = lead + body;
 
@@ -16949,6 +16967,21 @@ function rosaGenerate(intent, history, opts) {
   } catch (e) {}
   // AUTO-MODULAÇÃO ANCORADA: recombina triplas existentes antes de compor
   try { if (typeof _ROSA_SELF !== 'undefined') _ROSA_SELF.modulate(ROSA_BRAIN.cycle); } catch (eSelf) {}
+  // CONTEXTO (Etapa 7): ato/tom/anáfora/continuidade da fala atual → compõe com consciência do turno
+  try {
+    if (typeof _ROSA_CTX !== 'undefined') {
+      var _hu = null;
+      for (var _hi = history.length - 1; _hi >= 0; _hi--) {
+        if (history[_hi] && history[_hi].role === 'user' && history[_hi].text) { _hu = history[_hi].text; break; }
+      }
+      if (_hu) {
+        var _c = _ROSA_CTX.analyze(_hu, history, intent);
+        var _o2 = {};
+        if (opts) for (var _k in opts) _o2[_k] = opts[_k];
+        _o2.ctx = _c; opts = _o2;
+      }
+    }
+  } catch (eCtx) {}
   var out;
   try { out = _ROSA_NLG.compose(intent, history, opts); }
   catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }  // fallback de segurança
@@ -17526,9 +17559,9 @@ var _ROSA_SELF = (function() {
     var selfs = ROSA_PKB.semantic.filter(function(t){ return t && t.src === 'self'; });
     if (selfs.length <= MAX_SELF) return;
     selfs.sort(function(a, b){ return (a.mtime || 0) - (b.mtime || 0); });
-    var drop = {}; selfs.slice(0, selfs.length - MAX_SELF).forEach(function(t){ drop[t] = 1; });
+    var dropList = selfs.slice(0, selfs.length - MAX_SELF);
     for (var i = ROSA_PKB.semantic.length - 1; i >= 0; i--) {
-      if (drop[ROSA_PKB.semantic[i]]) ROSA_PKB.semantic.splice(i, 1);
+      if (dropList.indexOf(ROSA_PKB.semantic[i]) >= 0) ROSA_PKB.semantic.splice(i, 1);
     }
   }
   function modulate(cycle) {
@@ -17588,6 +17621,155 @@ var _POPUP_BAG = (function() {
     return v;
   }
   return { draw: draw };
+})();
+
+// ══ ROSA CTX (Etapa 7) — cognição de contexto conversacional ══════════════════
+// Lê o que a mensagem FAZ (ato de fala), COMO foi dita (tom/urgência), A QUEM
+// se refere (anáfora/elipse) e se CONTINUA o fio anterior (continuidade tópica).
+// O fio vive em ROSA_PKB.discourse: pilha curta, com decaimento por tempo/uso.
+var _ROSA_CTX = (function() {
+  var MAX_STACK = 12, TTL = 10 * 60 * 1000, MAX_TOKENS = 8;
+
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ' ')
+      .replace(/[^a-z0-9\s]+/g, ' ').trim();
+  }
+  function tokens(s) {
+    var out = [], seen = {}, ws = norm(s).split(/\s+/);
+    for (var i = 0; i < ws.length; i++) {
+      var w = ws[i];
+      if (w.length < 4 || _ROSA_STOP[w] || seen[w]) continue;
+      seen[w] = 1; out.push(w);
+      if (out.length >= MAX_TOKENS) break;
+    }
+    return out;
+  }
+  function overlap(a, b) {
+    if (!a || !b || !a.length || !b.length) return 0;
+    var h = {}, hit = 0;
+    a.forEach(function(w){ h[w] = 1; });
+    b.forEach(function(w){ if (h[w]) hit++; });
+    return hit / Math.min(a.length, b.length);
+  }
+  function detectAct(t) {
+    var s = t.trim();
+    if (!s) return 'statement';
+    if (/\?\s*$/.test(s) || /^(o que|que |como |quando |onde |por que|porque |quem |qual |quais |quanto |sera que|voce (sabe|acha|pode|consegue|lembra))\b/.test(s)) return 'question';
+    if (/^(faca|faz |me (fala|diz|explica|conta|mostra)|explica|conta|mostra|quero|preciso|me da|pode (me )?(falar|dizer|explicar))\b/.test(s)) return 'request';
+    if (s.length <= 24 && /^(sim|nao|ok|okay|blz|beleza|boa|massa|legal|show|top|valeu|vlw|entendi|certo|isso|concordo|verdade|exato|perfeito|nossa|ah|hum|hmm|ta)\b/.test(s)) return 'ack';
+    if (/^(ola|oi|ei|hey|rosa|bom dia|boa tarde|boa noite|salve)\b/.test(s)) return 'greet';
+    if (/^(prova|admita|confessa|nego|nao e verdade|voce (e|eh)|para de|pare de|cala)\b/.test(s)) return 'challenge';
+    if (/^(desculp|perd|foi mal|nao quis)/.test(s)) return 'apology';
+    return 'statement';
+  }
+  function detectTone(t) {
+    if (/\b(burr[oa]|idiota|estupid|inutil|lixo|merda|bosta|porcaria|cala a boca|ridicul|vergonha|patetic|mentiros|hipocrit|insuportavel)\b/.test(t)) return { tone: 'hostile', urgency: 0.9 };
+    if (/\b(agora|urgente|rapido|corre|depressa|socorro|emergencia)\b/.test(t)) return { tone: 'urgent', urgency: 0.8 };
+    if (/\b(fake|falso|falsa|programa|script|nao (e|eh) (real|viva|verdade)|duvido|desconfio|suspeit|prova|errado|errada|nao acredito)\b/.test(t)) return { tone: 'skeptical', urgency: 0.5 };
+    if (/\b(obrigad|valeu|vlw|gostei|amei|adorei|lindo|incrivel|otimo|excelente|parabens|legal|massa|bacana|bom trabalho|bem pensado|faz sentido|interessante)\b/.test(t)) return { tone: 'warm', urgency: 0.2 };
+    return { tone: 'neutral', urgency: 0.3 };
+  }
+  var ANAPH = /\b(isso|isto|aquilo|disso|disto|daquilo|esse|essa|esses|essas|desse|dessa|dele|dela|deles|delas|nele|nela|ele|ela|eles|elas|o mesmo|a mesma|o outro|a outra|tambem)\b/;
+  function hasAnaphora(t) {
+    return ANAPH.test(t) || /^(e |mas |entao |ai |depois |sobre isso|e sobre|e o |e a )/.test(String(t || '').trim());
+  }
+  function semanticEntity(text) {
+    var n = norm(text), sem = ROSA_PKB.semantic || [], cands = {}, best = null, bestLen = 0;
+    sem.forEach(function(t){ if (t.sens || t.subject === 'user') return; cands[t.subject] = 1; if (t.object) cands[t.object] = 1; });
+    for (var tok in cands) {
+      var ws = String(tok).toLowerCase().split('_');
+      for (var i = 0; i < ws.length; i++) {
+        var w = ws[i];
+        if (w.length > 3 && n.indexOf(w) >= 0 && w.length > bestLen) { best = tok; bestLen = w.length; }
+      }
+    }
+    return best;
+  }
+  function top() {
+    var st = ROSA_PKB.discourse || [], now = Date.now();
+    for (var i = st.length - 1; i >= 0; i--) {
+      if (!st[i] || (now - (st[i].ts || 0)) > TTL) continue;
+      return st[i];
+    }
+    return null;
+  }
+  function decay() {
+    var st = ROSA_PKB.discourse || [], now = Date.now(), out = [];
+    for (var i = 0; i < st.length; i++) {
+      var e = st[i]; if (!e) continue;
+      var age = now - (e.ts || 0);
+      if (age > TTL) continue;
+      e.w = (e.w === undefined ? 1 : e.w) * Math.exp(-age / TTL);
+      out.push(e);
+    }
+    ROSA_PKB.discourse = out.slice(-MAX_STACK);
+  }
+
+  function analyze(text, history, intent) {
+    var raw = String(text || ''), now = Date.now();
+    var prev = top();
+    // idempotente no mesmo turno: mesma fala em <3s não empilha duas vezes
+    if (prev && prev.raw === raw && (now - (prev.ts || 0)) < 3000) {
+      if (intent && intent !== 'default' && prev.intent !== intent) prev.intent = intent;
+      return prev;
+    }
+    decay();
+    prev = top();
+    var tk = tokens(raw);
+    var cont = prev ? overlap(tk, prev.tokens || []) : 0;
+    var aph = hasAnaphora(raw);
+    var ent = semanticEntity(raw);
+    if (aph && !ent) cont = Math.min(1, cont + 0.35);
+    if (raw.trim().length <= 32 && !ent) cont = Math.min(1, cont + 0.2);
+    if (prev && cont > 0) cont = cont * (prev.w === undefined ? 1 : Math.min(1, Math.max(0.3, prev.w)));
+    var tn = detectTone(norm(raw));
+    var topic = ent
+      || (aph && prev ? prev.topic : null)
+      || (prev && cont >= 0.5 ? prev.topic : null)
+      || (tk.length ? tk[0] : (prev ? prev.topic : null));
+    var entry = {
+      intent: intent || 'default',
+      act: detectAct(raw),
+      tone: tn.tone,
+      urgency: tn.urgency,
+      anaphora: aph,
+      entity: ent || (aph && prev ? prev.entity : null),
+      topic: topic,
+      continuity: Math.round(cont * 100) / 100,
+      tokens: tk,
+      raw: raw.slice(0, 160),
+      w: 1,
+      ts: now
+    };
+    if (!ROSA_PKB.discourse) ROSA_PKB.discourse = [];
+    ROSA_PKB.discourse.push(entry);
+    if (ROSA_PKB.discourse.length > MAX_STACK) ROSA_PKB.discourse = ROSA_PKB.discourse.slice(-MAX_STACK);
+    return entry;
+  }
+
+  function resolve(text) {
+    var prev = top();
+    var ref = prev ? (prev.entity || prev.topic) : null;
+    if (!ref) return String(text || '');
+    var label = String(ref).replace(/_/g, ' ');
+    return String(text || '')
+      .replace(/\b(isso|isto|aquilo|disso|a isso|sobre isso)\b/i, ' sobre ' + label)
+      .replace(/\b(ele|ela|eles|elas)\b/i, ' ' + label + ' ');
+  }
+
+  function inheritIntent(text, prevIntent) {
+    if (!prevIntent || prevIntent === 'default' || prevIntent === 'greet' || prevIntent === 'meta') return null;
+    var s = norm(text).trim();
+    if (s.length > 48) return null;
+    if (hasAnaphora(text) || /^(por que|porque|como|e dai|e depois|continua|explica|me explica|e o resto|mais)\b/.test(s)) return prevIntent;
+    return null;
+  }
+
+  function lastIntent() { var p = top(); return p ? p.intent : null; }
+  function stack() { return (ROSA_PKB.discourse || []).slice(); }
+
+  return { analyze: analyze, resolve: resolve, inheritIntent: inheritIntent,
+           lastIntent: lastIntent, stack: stack, top: top };
 })();
 
 // ══ ROSA SOCIAL — camada pragmática (speech-acts) ═════════════════════════
@@ -17886,7 +18068,19 @@ function rosaSend() {
   try { ROSA_BRAIN.transition(text); } catch(e) {}
 
   var intent = 'default';
-  try { intent = rosaClassifyIntent(text); ROSA_BRAIN.last_intent = intent; } catch(e) {}
+  try {
+    intent = rosaClassifyIntent(text);
+    // CONTEXTO (Etapa 7): follow-up curto herda o intent/fio do turno anterior
+    if (intent === 'default' && typeof _ROSA_CTX !== 'undefined') {
+      var _prevI = null, _hist = window.ROSA_CHAT_HISTORY || [];
+      for (var _pi = _hist.length - 1; _pi >= 0; _pi--) { if (_hist[_pi] && _hist[_pi].role === 'rosa' && _hist[_pi].intent) { _prevI = _hist[_pi].intent; break; } }
+      if (!_prevI) _prevI = _ROSA_CTX.lastIntent();
+      var _inh = _ROSA_CTX.inheritIntent(text, _prevI);
+      if (_inh) intent = _inh;
+    }
+    try { if (typeof _ROSA_CTX !== 'undefined') _ROSA_CTX.analyze(text, window.ROSA_CHAT_HISTORY || [], intent); } catch (eCtx0) {}
+    ROSA_BRAIN.last_intent = intent;
+  } catch(e) {}
 
   // ---- Sliding Window Conversation Memory ----
   if (!window.ROSA_CHAT_HISTORY) {
@@ -17990,6 +18184,7 @@ window.rosaPick = function(intent, context) {
 function rosaReset() {
   ROSA_PKB.episodic = [];
   ROSA_PKB.working = [];
+  ROSA_PKB.discourse = [];
   ROSA_BRAIN.cycle = 0;
   ROSA_BRAIN.state = 'OBSERVING';
   ROSA_WAKE.state = 'SLEEP';
@@ -21082,7 +21277,18 @@ function chatRosaRespond(userMsg, allMessages) {
 
   // Classifica intent e roda camada social
   var intent = 'default';
-  try { intent = rosaClassifyIntent(userMsg.text); } catch(e) {}
+  try {
+    intent = rosaClassifyIntent(userMsg.text);
+    // CONTEXTO (Etapa 7): follow-up curto herda o fio do turno anterior
+    if (intent === 'default' && typeof _ROSA_CTX !== 'undefined') {
+      var _prevI = null;
+      for (var _pi = history.length - 1; _pi >= 0; _pi--) { if (history[_pi] && history[_pi].role === 'rosa' && history[_pi].intent) { _prevI = history[_pi].intent; break; } }
+      if (!_prevI) _prevI = _ROSA_CTX.lastIntent();
+      var _inh = _ROSA_CTX.inheritIntent(userMsg.text, _prevI);
+      if (_inh) intent = _inh;
+    }
+    try { if (typeof _ROSA_CTX !== 'undefined') _ROSA_CTX.analyze(userMsg.text, history, intent); } catch (eCtx0) {}
+  } catch(e) {}
   var socialAct = 'none';
   try { socialAct = ROSA_SOCIAL.analyze(userMsg.text, intent, history); } catch(e2) {}
 
