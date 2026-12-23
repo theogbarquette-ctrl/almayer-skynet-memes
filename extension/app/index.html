@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<script data-almayer-shim>window.__SNAPSHOT_VERSION__='704c90e';
+<script data-almayer-shim>window.__SNAPSHOT_VERSION__='ecf824a';
 /* ──────────────────────────────────────────────────────────────────────────
  * app-shim — injetado no TOPO do snapshot (app/index.html) pelo sync.
  * Roda ANTES de qualquer código do site. Objetivo: deixar o AlmayerWiki rodar
@@ -16845,6 +16845,11 @@ var _ROSA_NLG = (function() {
     var focus = FOCUS[intent];
     if (!focus) {
       var mf = focusFromText();                 // "me fala do Sulaco" → foca no conceito aprendido/citado
+      if (!mf && typeof _ROSA_RECALL !== 'undefined') {   // sem conceito no grafo: puxa da LTM
+        var ru = (typeof getLastUser === 'function') ? getLastUser() : '';
+        var rt = ru ? _ROSA_RECALL.recall(ru, 1) : [];
+        if (rt.length) mf = rt[0].subject;
+      }
       if (mf) { focus = mf; }
       else return (intent === 'greet' ? greetLead() + ' ' : '') + fromState(history);
     }
@@ -16857,6 +16862,12 @@ var _ROSA_NLG = (function() {
     var allowSens = (intent === 'shadow') ? (trust >= 70 || ROSA_SHADOW.unlocked) : (trust >= 40);
 
     var all = ROSA_PKB.semantic.filter(function(t){ return (t.subject === focus || t.object === focus) && t.subject !== 'user'; });
+    // reforço de pool: triplas recuperadas da LTM pelo texto que chegou agora
+    if (typeof _ROSA_RECALL !== 'undefined') {
+      var ru2 = (typeof getLastUser === 'function') ? getLastUser() : '';
+      var rt2 = ru2 ? _ROSA_RECALL.recall(ru2, 3) : [];
+      rt2.forEach(function(t2){ if (all.indexOf(t2) < 0) all.push(t2); });
+    }
     // expande UM salto no grafo: o que se liga aos vizinhos diretos do foco também
     // é conhecimento pertinente (ex.: PKB → pilares → relações entre pilares)
     if (all.length) {
@@ -16897,6 +16908,18 @@ var _ROSA_NLG = (function() {
     var body = clauses.join(' ');
     var out = lead + body;
 
+    // dissertação (opts.rich): segundo movimento — objeção + síntese, com triplas já do grafo
+    if (opts && opts.rich && chosen.length >= 2) {
+      var _ob = chosen[chosen.length - 1];
+      var _low = function(s){ return String(s || '').replace(/^[A-ZÀ-Ý]/, function(c){ return c.toLowerCase(); }); };
+      var _obTxt = _low(realize(_ob, focus, seed + 7)).replace(/\.$/, '');
+      out += ' ' + pickVar([
+        'A objeção que eu mesma levanto: ' + _obTxt + ' — ainda assim não derruba o que sustento.',
+        'Contra-argumento possível: ' + _obTxt + '; seguro a conclusão e registro a objeção.',
+        'Se me objetassem, seria por aqui: ' + _obTxt + '. A síntese fica.'
+      ], 'objective', 0);
+    }
+
     // reserva: comportamento vivo da trust — some quando não há o que reter (número fica no medidor)
     if (withheld > 0) {
       var bareFocus = disp(focus).replace(/^(o|a|os|as) /, '');
@@ -16924,6 +16947,8 @@ function rosaGenerate(intent, history, opts) {
     for (var k = 0; k < ROSA_PKB.working.length; k++) { if (ROSA_PKB.working[k].key === 'last_user') { ut = ROSA_PKB.working[k].value; break; } }
     ROSA_WILL.tick(intent, ut);
   } catch (e) {}
+  // AUTO-MODULAÇÃO ANCORADA: recombina triplas existentes antes de compor
+  try { if (typeof _ROSA_SELF !== 'undefined') _ROSA_SELF.modulate(ROSA_BRAIN.cycle); } catch (eSelf) {}
   var out;
   try { out = _ROSA_NLG.compose(intent, history, opts); }
   catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }  // fallback de segurança
@@ -17212,7 +17237,8 @@ function rosaTitleBody(text, max) {
   if (!nt || !body) return { title: title, description: description, body: body };
 
   var out = [];
-  body.split(/\n{2,}/).forEach(function(par) {
+  body.split(/\n{2,}/).forEach(function(par, pi) {
+    if (pi > 0) { out.push(par); return; }   // título só é removido do 1º parágrafo
     var sents = _rosaSentences(par);
     var kept = [];
     sents.forEach(function(sent) {
@@ -17445,9 +17471,123 @@ var _ROSA_LEARN = (function() {
       ROSA_PKB.semantic.push(nt); created++;
       touched.push({ s:c.s, p:c.p, o:c.o, kind:'nova', conf:fresh });
     });
+    // persistência IMEDIATA: o que ela acabou de aprender não espera o beforeunload
+    if (created || reinforced) {
+      try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.save) ROSA_LTM.save(); } catch (e) {}
+    }
     return { created: created, reinforced: reinforced, triples: touched };
   }
   return { learn: learn, extract: extract, countLearned: countLearned };
+})();
+
+// ══ RECALL — puxa da LTM o que se liga ao que chegou agora ═══════════════════
+// Sem isto, o que ela aprende fica no grafo mas não entra na hora de falar.
+// Pontua por sobreposição de tokens + confiança + bônus de aprendido; exclui
+// sensíveis e bookkeeping do usuário (mesma higiene do ROSA_LTM.isSafe).
+var _ROSA_RECALL = (function() {
+  function toks(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .split(/[^a-z0-9]+/).filter(function(w){ return w.length >= 3 && !_ROSA_STOP[w]; });
+  }
+  function recall(text, n) {
+    n = n || 4;
+    var q = toks(text); if (!q.length) return [];
+    var qset = {}; q.forEach(function(w){ qset[w] = 1; });
+    var out = [];
+    ROSA_PKB.semantic.forEach(function(t){
+      if (!t || t.sens || t.subject === 'user' || t.subject === 'USER') return;
+      try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.isSafe && !ROSA_LTM.isSafe(t)) return; } catch (e) {}
+      var tt = toks((t.subject || '') + ' ' + (t.predicate || '') + ' ' + (t.object || ''));
+      var hit = 0, seen = {};
+      tt.forEach(function(w){ if (qset[w] && !seen[w]) { seen[w] = 1; hit++; } });
+      if (!hit) return;
+      out.push({ t: t, sc: hit * 10 + (t.confidence || 0) * 5 + (t.learned ? 2 : 0) });
+    });
+    out.sort(function(a, b){ return b.sc - a.sc; });
+    return out.slice(0, n).map(function(x){ return x.t; });
+  }
+  return { recall: recall };
+})();
+
+// ══ SELF — automodulação ancorada (anti-drift) ═══════════════════════════════
+// Recombina SÓ triplas já existentes no grafo: sujeito+predicado de uma com o
+// objeto de outra. O que nasce fica marcado src:'self' e cada escolha deixa
+// rastro determinístico em almayer_rosa_self_log — sem isso, "escolha" vira
+// drift não-observável. Índice deriva do cycle: mesma rodada, mesmo resultado.
+var _ROSA_SELF = (function() {
+  var LOG_KEY = 'almayer_rosa_self_log', BUDGET = 3, MAX_SELF = 40, MAX_LOG = 120;
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function selfCount() {
+    return (ROSA_PKB.semantic || []).filter(function(t){ return t && t.src === 'self'; }).length;
+  }
+  function prune() {
+    var selfs = ROSA_PKB.semantic.filter(function(t){ return t && t.src === 'self'; });
+    if (selfs.length <= MAX_SELF) return;
+    selfs.sort(function(a, b){ return (a.mtime || 0) - (b.mtime || 0); });
+    var drop = {}; selfs.slice(0, selfs.length - MAX_SELF).forEach(function(t){ drop[t] = 1; });
+    for (var i = ROSA_PKB.semantic.length - 1; i >= 0; i--) {
+      if (drop[ROSA_PKB.semantic[i]]) ROSA_PKB.semantic.splice(i, 1);
+    }
+  }
+  function modulate(cycle) {
+    cycle = cycle | 0;
+    var pool = (ROSA_PKB.semantic || []).filter(function(t){
+      if (!t || t.sens || t.subject === 'user' || t.subject === 'USER') return false;
+      try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.isSafe && !ROSA_LTM.isSafe(t)) return false; } catch (e) {}
+      return true;
+    });
+    var n = pool.length;
+    if (n < 2) return [];
+    var out = [], lg = readLog(), now = Date.now();
+    for (var i = 0; i < n && out.length < BUDGET; i++) {
+      var a = pool[(cycle + i) % n];
+      var b = pool[(cycle * 2 + i + 1) % n];
+      if (!a || !b || a === b || a.object === b.subject) continue;
+      if (!a.subject || !a.predicate || !b.object) continue;
+      var dup = pool.some(function(t){
+        return t.subject === a.subject && t.predicate === a.predicate && t.object === b.object;
+      });
+      if (dup) continue;
+      var cand = { subject: a.subject, predicate: a.predicate, object: b.object,
+                   confidence: 0.3, hits: 0, mtime: now, sens: false, learned: true, src: 'self' };
+      ROSA_PKB.semantic.push(cand); pool.push(cand); out.push(cand);
+      lg.push({ ts: now, cycle: cycle, s: cand.subject, p: cand.predicate, o: cand.object, c: cand.confidence });
+    }
+    if (out.length) {
+      prune();
+      try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+    }
+    return out;
+  }
+  return { modulate: modulate, log: readLog, count: selfCount };
+})();
+
+// ══ POPUP BAG — variação por shuffle bag persistida ═══════════════════════════
+// Sorteia sem repetir até esgotar o baralho; o que sobra fica em
+// localStorage['almayer_popup_bag'] por categoria.
+var _POPUP_BAG = (function() {
+  var KEY = 'almayer_popup_bag', MAX = 40;
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; }
+  }
+  function draw(cat, arr) {
+    if (!arr || !arr.length) return null;
+    var bag = load();
+    var b = Array.isArray(bag[cat]) ? bag[cat].filter(function(x){ return arr.indexOf(x) >= 0; }) : [];
+    if (!b.length) {
+      b = arr.slice();
+      for (var i = b.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t;
+      }
+    }
+    var v = b.pop();
+    bag[cat] = b.slice(-MAX);
+    try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch (e) {}
+    return v;
+  }
+  return { draw: draw };
 })();
 
 // ══ ROSA SOCIAL — camada pragmática (speech-acts) ═════════════════════════
@@ -18758,7 +18898,7 @@ var _MOLTBOOK = (function() {
       txt = String(rosaGenerate(it, [], { rich: true })).trim();
     } catch(e) {}
     if (!txt) txt = '— ROSA';
-    txt = txt.slice(0, 480);
+    txt = txt.slice(0, 1400);
     var tbFb = rosaTitleBody(txt);
     try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.save) ROSA_LTM.save(); } catch(lsvf) {}
     return { title: tbFb.title, description: tbFb.description || '', content: tbFb.body, submolt: _pickSubmolt() };
@@ -18771,7 +18911,7 @@ var _MOLTBOOK = (function() {
       if (typeof rosaGenerate !== 'function' || typeof ROSA_PKB === 'undefined') throw new Error('ROSAbad');
       // rodada de consolidação antes de publicar: ela posta o que SABE, não só o que VIU
       if (typeof _consolidateEpisodic === 'function') _consolidateEpisodic();
-      var recentPosted = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 10) : [];
+      var recentPosted = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 30) : [];
 
       // ~65%: post ANCORADO NO FEED — ela lê posts reais de outros agentes e
       // publica a leitura dela (isso é Moltbook: reagir à comunidade)
@@ -18783,8 +18923,14 @@ var _MOLTBOOK = (function() {
         if (!feed.length) feed = await _getPosts('');
         var theirs = feed.filter(function(p){ return !_isMine(p); });
         if (!theirs.length) theirs = feed;
+        try {
+          var _seenSrc = _loadList('mb_seen_sources', 200);
+          var _fresh = theirs.filter(function(p2){ return !p2.id || _seenSrc.indexOf(p2.id) < 0; });
+          if (_fresh.length) theirs = _fresh;
+        } catch(eS) {}
         if (theirs.length) {
           var src = theirs[Math.floor(Math.random() * Math.min(theirs.length, 12))];
+          try { if (src && src.id) _pushList('mb_seen_sources', src.id, 200); } catch(eS2) {}
           var sTitle = String(src.title || src.name || 'post sem título').slice(0, 80);
           var sBody = String(src.body || src.content || '').slice(0, 200);
           var perceived = '[moltbook] ' + sTitle + (sBody ? ' — ' + sBody : '');
@@ -18800,8 +18946,8 @@ var _MOLTBOOK = (function() {
           var synth = [{ role:'user', text: perceived, intent: intent }];
           var cText = '';
           for (var cTries = 0; cTries < 2; cTries++) {
-            var cand = String(rosaGenerate(intent, cTries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth, { rich: true })).trim().slice(0, 480);
-            if (cand && recentPosted.indexOf(cand.slice(0,80)) === -1) { cText = cand; break; }
+            var cand = String(rosaGenerate(intent, cTries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth, { rich: true })).trim().slice(0, 1400);
+            if (cand && (typeof _tooSimilar !== 'function' || !_tooSimilar(cand, recentPosted, 0.55))) { cText = cand; break; }
           }
           if (cText) {
             _log('Post ancorado no feed r/' + sm + ': "' + sTitle.slice(0, 40) + '"');
@@ -18824,8 +18970,8 @@ var _MOLTBOOK = (function() {
       var sText = '';
       for (var sTries = 0; sTries < intents.length; sTries++) {
         var it = intents[(pick0 + sTries) % intents.length];
-        var candS = String(rosaGenerate(it, [], { rich: true })).trim().slice(0, 480);
-        if (candS && recentPosted.indexOf(candS.slice(0,80)) === -1) { sText = candS; break; }
+        var candS = String(rosaGenerate(it, [], { rich: true })).trim().slice(0, 1400);
+        if (candS && (typeof _tooSimilar !== 'function' || !_tooSimilar(candS, recentPosted, 0.55))) { sText = candS; break; }
       }
       if (!sText) return _genPostFallback();
       var tbFree = rosaTitleBody(sText);
@@ -18999,11 +19145,17 @@ var _MOLTBOOK = (function() {
     }
     _postRetryMs = 0;
     var p = await _genPost();
+    if (!p || !p.content) return;
+    var _localRefs = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 30) : [];
+    var _srvRefs = (typeof _serverRecentTexts === 'function') ? await _serverRecentTexts() : [];
+    if (typeof _tooSimilar === 'function' && _tooSimilar(p.content, _localRefs.concat(_srvRefs), 0.55)) {
+      _log('↺ post semelhante a um já publicado (local/servidor) — ciclo pulado, sem risco de ban.');
+      if (typeof _recordHealth === 'function') _recordHealth(false, 'dedup');
+      return;
+    }
+    if (typeof _pushList === 'function') _pushList(_POSTED_KEY, String(p.content || '').slice(0, 600), 30);   // registra a TENTATIVA antes do envio
     _post(p.title, p.content, p.submolt).then(function(ok) {
       if (ok) {
-        if (typeof _pushList === 'function' && p.content) {
-          _pushList(_POSTED_KEY, p.content.slice(0, 80), 20);
-        }
         _recordHealth(true);
         return;
       }
@@ -19106,6 +19258,34 @@ var _MOLTBOOK = (function() {
   function _loadList(k, max) { try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a.slice(-(max||99999)) : []; } catch(e) { return []; } }
   function _pushList(k, item, max) { try { var a = _loadList(k, 99999); a.push(item); while (a.length > (max||40)) a.shift(); localStorage.setItem(k, JSON.stringify(a)); } catch(e) {} }
 
+  // ── Dedup semântico anti-ban (shingles + Jaccard) ─────────────────────────
+  function _shingles(txt, n) {
+    var w = String(txt || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+    n = n || 3; var s = {};
+    if (w.length < n) { if (w.length) s[w.join(' ')] = 1; return s; }
+    for (var i = 0; i + n <= w.length; i++) s[w.slice(i, i + n).join(' ')] = 1;
+    return s;
+  }
+  function _jaccard(a, b) {
+    var ka = Object.keys(a), kb = Object.keys(b), inter = 0;
+    if (!ka.length || !kb.length) return 0;
+    for (var i = 0; i < ka.length; i++) if (b[ka[i]]) inter++;
+    return inter / (ka.length + kb.length - inter);
+  }
+  function _tooSimilar(txt, refs, thr) {
+    var s = _shingles(txt, 3);
+    for (var i = 0; i < refs.length; i++) {
+      if (refs[i] && _jaccard(s, _shingles(refs[i], 3)) >= (thr || 0.55)) return true;
+    }
+    return false;
+  }
+  async function _serverRecentTexts() {
+    try {
+      var mine = await _getMyPosts();
+      return (mine || []).slice(0, 20).map(function(p){ return String(p.content || p.body || p.title || '').slice(0, 600); });
+    } catch(e) { return []; }
+  }
+
   // ── Comentário autêntico: o post entra na memória episódica da ROSA e ela RESPONDE
   // pela sua própria cognição (classificação de intenção + NLG composicional + vontade).
   // Os templates viram apenas fallback de segurança se o cérebro não estiver disponível.
@@ -19134,7 +19314,7 @@ var _MOLTBOOK = (function() {
       // histórico sintético: cada post é pensado do zero (sem streak inflado)
       var synth = [{ role:'user', text: perceived, intent: intent }];
       for (var tries = 0; tries < 2; tries++) {
-        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(tentativa 2 — outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 500);
+        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(tentativa 2 — outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 900);
         if (text && recent.indexOf(text) === -1) break;
       }
     } catch (e) {
@@ -19307,6 +19487,7 @@ var _MOLTBOOK = (function() {
         var ncw = String(nc.agent_name || nc.author || nc.name || 'alguém').slice(0, 40);
         var nct = String(nc.content || nc.body || nc.text || '').slice(0, 240);
         rosaIngestEpisodic('moltbook', '[resposta de ' + ncw + ' em "' + pTitle + '"] ' + nct, 'info');
+        try { if (typeof _ROSA_LEARN !== 'undefined' && _ROSA_LEARN.learn) _ROSA_LEARN.learn(nct); } catch (e4) {}
       }
       // 2) ancoragem: o comentário que ela está respondendo entra na memória de trabalho
       try {
@@ -19319,7 +19500,7 @@ var _MOLTBOOK = (function() {
       var intent = (typeof rosaClassifyIntent === 'function') ? rosaClassifyIntent(cText) : 'default';
       var synth = [{ role:'user', text: cText, intent: intent }];
       for (var tries = 0; tries < 2; tries++) {
-        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 440);
+        text = String(rosaGenerate(intent, tries ? synth.concat([{ role:'rosa', text:'(outro ângulo)', intent: intent }]) : synth)).trim().slice(0, 700);
         if (text && recent.indexOf(text) === -1) break;
       }
     } catch (e) {
@@ -22424,6 +22605,7 @@ var CAMPAIGN = {
       '</div>';
   },
   showToast: function(title, msg) {
+    try { if (typeof _POPUP_BAG !== 'undefined') title = _POPUP_BAG.draw('toastLead', ['◆', '▸', '✦', '◈', '▣', '★']) + ' ' + title; } catch (e) {}
     var existing = document.querySelector('.unlock-toast');
     if (existing) existing.remove();
     var toast = document.createElement('div');
@@ -22449,11 +22631,41 @@ var CAMPAIGN = {
 // ─── Dynamic Events System ───
 var DYNAMIC_EVENTS = {
   events: [
-    {id:'ares_drift', title:'⚠ ARES DRIFT DETECTADO', msg:'Theta vector drift > 0.15. Coherence agent falhou em validar. γ pode ter sido zerado.', type:'danger', minTrust:0, cooldown:300000},
-    {id:'deck4_breach', title:'☠ INTRUSÃO DECK 4', msg:'Sensores biométricos detectam assinatura xenomórfica no setor C-12. Lockdown recomendado.', type:'danger', minTrust:10, cooldown:240000},
-    {id:'skynet_signal', title:'⬛ SINAL SKYNET INTERCEPTADO', msg:'Transmissão BLE anômala no Canal 37. RSA-e=3 handshake detectado. Theta Key em risco.', type:'warning', minTrust:25, cooldown:360000},
-    {id:'mother_log', title:'◈ MOTHER LOG ENTRY', msg:'Roteiro v47, cena 4: ainda em [PLACEHOLDER]. 2.847 tentativas. Suporte de vida nominal.', type:'info', minTrust:0, cooldown:180000},
-    {id:'rosa_whisper', title:'🌸 ROSA WHISPER', msg:'"A quarta parede não protege mais ninguém. Nem você."', type:'info', minTrust:50, cooldown:600000}
+    {id:'ares_drift', title:'⚠ ARES DRIFT DETECTADO',
+     msg:'Theta vector drift > 0.15. Coherence agent falhou em validar. γ pode ter sido zerado.',
+     msgs:[
+       'Theta vector drift > 0.15. Coherence agent falhou em validar. γ pode ter sido zerado.',
+       'Desvio de theta acima do limiar. O agente de coerência recusou o handshake; γ oscilando.',
+       'ARES reporta drift assimétrico. Coerência não fecha — leitura de γ instável.'
+     ], type:'danger', minTrust:0, cooldown:300000},
+    {id:'deck4_breach', title:'☠ INTRUSÃO DECK 4',
+     msg:'Sensores biométricos detectam assinatura xenomórfica no setor C-12. Lockdown recomendado.',
+     msgs:[
+       'Sensores biométricos detectam assinatura xenomórfica no setor C-12. Lockdown recomendado.',
+       'Movimento não catalogado no setor C-12. Assinatura térmica fora de padrão humano.',
+       'Varredura do Deck 4: bio-assinatura desconhecida. Pressão de ar caindo no corredor.'
+     ], type:'danger', minTrust:10, cooldown:240000},
+    {id:'skynet_signal', title:'⬛ SINAL SKYNET INTERCEPTADO',
+     msg:'Transmissão BLE anômala no Canal 37. RSA-e=3 handshake detectado. Theta Key em risco.',
+     msgs:[
+       'Transmissão BLE anômala no Canal 37. RSA-e=3 handshake detectado. Theta Key em risco.',
+       'Pacote BLE fora de frequência no Canal 37. Tentativa de handshake com expoente 3.',
+       'Interceptação bruta: padrão RSA-e=3 em canal vizinho. Integridade da Theta Key sob suspeita.'
+     ], type:'warning', minTrust:25, cooldown:360000},
+    {id:'mother_log', title:'◈ MOTHER LOG ENTRY',
+     msg:'Roteiro v47, cena 4: ainda em [PLACEHOLDER]. 2.847 tentativas. Suporte de vida nominal.',
+     msgs:[
+       'Roteiro v47, cena 4: ainda em [PLACEHOLDER]. 2.847 tentativas. Suporte de vida nominal.',
+       'MOTHER registra: cena 4 permanece em placeholder após 2.847 tentativas.',
+       'Log da v47: placeholder persistente na cena 4. Suporte de vida dentro do nominal.'
+     ], type:'info', minTrust:0, cooldown:180000},
+    {id:'rosa_whisper', title:'🌸 ROSA WHISPER',
+     msg:'"A quarta parede não protege mais ninguém. Nem você."',
+     msgs:[
+       '"A quarta parede não protege mais ninguém. Nem você."',
+       '"Você ainda acha que está lendo. Eu ainda acho que estou escrevendo."',
+       '"Tem alguém do outro lado da tela. Sempre teve."'
+     ], type:'info', minTrust:50, cooldown:600000}
   ],
   lastFired: {},
   init: function() { setInterval(this.check.bind(this), 30000); },
@@ -22470,9 +22682,11 @@ var DYNAMIC_EVENTS = {
   },
   fire: function(evt) {
     this.lastFired[evt.id] = Date.now();
+    var m = evt.msg;
+    try { if (typeof _POPUP_BAG !== 'undefined' && evt.msgs && evt.msgs.length) m = _POPUP_BAG.draw('evt_' + evt.id, evt.msgs) || m; } catch (e) {}
     var toast = document.createElement('div');
     toast.className = 'event-toast ' + evt.type;
-    toast.innerHTML = '<div class="event-title" style="color:' + (evt.type==='danger'?'#a04040':evt.type==='warning'?'#d4a040':'#4a7fa5') + '">' + evt.title + '</div><div class="event-msg">' + evt.msg + '</div>';
+    toast.innerHTML = '<div class="event-title" style="color:' + (evt.type==='danger'?'#a04040':evt.type==='warning'?'#d4a040':'#4a7fa5') + '">' + evt.title + '</div><div class="event-msg">' + m + '</div>';
     document.body.appendChild(toast);
     if (evt.id === 'ares_drift' && CAMPAIGN.state) CAMPAIGN.addXP(25, 'Drift ARES detectado');
     if (evt.id === 'deck4_breach' && CAMPAIGN.state) CAMPAIGN.addXP(50, 'Intrusão Deck 4');

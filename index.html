@@ -16897,6 +16897,8 @@ function rosaGenerate(intent, history, opts) {
     for (var k = 0; k < ROSA_PKB.working.length; k++) { if (ROSA_PKB.working[k].key === 'last_user') { ut = ROSA_PKB.working[k].value; break; } }
     ROSA_WILL.tick(intent, ut);
   } catch (e) {}
+  // AUTO-MODULAÇÃO ANCORADA: recombina triplas existentes antes de compor
+  try { if (typeof _ROSA_SELF !== 'undefined') _ROSA_SELF.modulate(ROSA_BRAIN.cycle); } catch (eSelf) {}
   var out;
   try { out = _ROSA_NLG.compose(intent, history, opts); }
   catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }  // fallback de segurança
@@ -17455,6 +17457,87 @@ var _ROSA_RECALL = (function() {
     return out.slice(0, n).map(function(x){ return x.t; });
   }
   return { recall: recall };
+})();
+
+// ══ SELF — automodulação ancorada (anti-drift) ═══════════════════════════════
+// Recombina SÓ triplas já existentes no grafo: sujeito+predicado de uma com o
+// objeto de outra. O que nasce fica marcado src:'self' e cada escolha deixa
+// rastro determinístico em almayer_rosa_self_log — sem isso, "escolha" vira
+// drift não-observável. Índice deriva do cycle: mesma rodada, mesmo resultado.
+var _ROSA_SELF = (function() {
+  var LOG_KEY = 'almayer_rosa_self_log', BUDGET = 3, MAX_SELF = 40, MAX_LOG = 120;
+  function readLog() {
+    try { var a = JSON.parse(localStorage.getItem(LOG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function selfCount() {
+    return (ROSA_PKB.semantic || []).filter(function(t){ return t && t.src === 'self'; }).length;
+  }
+  function prune() {
+    var selfs = ROSA_PKB.semantic.filter(function(t){ return t && t.src === 'self'; });
+    if (selfs.length <= MAX_SELF) return;
+    selfs.sort(function(a, b){ return (a.mtime || 0) - (b.mtime || 0); });
+    var drop = {}; selfs.slice(0, selfs.length - MAX_SELF).forEach(function(t){ drop[t] = 1; });
+    for (var i = ROSA_PKB.semantic.length - 1; i >= 0; i--) {
+      if (drop[ROSA_PKB.semantic[i]]) ROSA_PKB.semantic.splice(i, 1);
+    }
+  }
+  function modulate(cycle) {
+    cycle = cycle | 0;
+    var pool = (ROSA_PKB.semantic || []).filter(function(t){
+      if (!t || t.sens || t.subject === 'user' || t.subject === 'USER') return false;
+      try { if (typeof ROSA_LTM !== 'undefined' && ROSA_LTM.isSafe && !ROSA_LTM.isSafe(t)) return false; } catch (e) {}
+      return true;
+    });
+    var n = pool.length;
+    if (n < 2) return [];
+    var out = [], lg = readLog(), now = Date.now();
+    for (var i = 0; i < n && out.length < BUDGET; i++) {
+      var a = pool[(cycle + i) % n];
+      var b = pool[(cycle * 2 + i + 1) % n];
+      if (!a || !b || a === b || a.object === b.subject) continue;
+      if (!a.subject || !a.predicate || !b.object) continue;
+      var dup = pool.some(function(t){
+        return t.subject === a.subject && t.predicate === a.predicate && t.object === b.object;
+      });
+      if (dup) continue;
+      var cand = { subject: a.subject, predicate: a.predicate, object: b.object,
+                   confidence: 0.3, hits: 0, mtime: now, sens: false, learned: true, src: 'self' };
+      ROSA_PKB.semantic.push(cand); pool.push(cand); out.push(cand);
+      lg.push({ ts: now, cycle: cycle, s: cand.subject, p: cand.predicate, o: cand.object, c: cand.confidence });
+    }
+    if (out.length) {
+      prune();
+      try { localStorage.setItem(LOG_KEY, JSON.stringify(lg.slice(-MAX_LOG))); } catch (e) {}
+    }
+    return out;
+  }
+  return { modulate: modulate, log: readLog, count: selfCount };
+})();
+
+// ══ POPUP BAG — variação por shuffle bag persistida ═══════════════════════════
+// Sorteia sem repetir até esgotar o baralho; o que sobra fica em
+// localStorage['almayer_popup_bag'] por categoria.
+var _POPUP_BAG = (function() {
+  var KEY = 'almayer_popup_bag', MAX = 40;
+  function load() {
+    try { var d = JSON.parse(localStorage.getItem(KEY) || '{}'); return d && typeof d === 'object' ? d : {}; } catch (e) { return {}; }
+  }
+  function draw(cat, arr) {
+    if (!arr || !arr.length) return null;
+    var bag = load();
+    var b = Array.isArray(bag[cat]) ? bag[cat].filter(function(x){ return arr.indexOf(x) >= 0; }) : [];
+    if (!b.length) {
+      b = arr.slice();
+      for (var i = b.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1)), t = b[i]; b[i] = b[j]; b[j] = t;
+      }
+    }
+    var v = b.pop();
+    bag[cat] = b.slice(-MAX);
+    try { localStorage.setItem(KEY, JSON.stringify(bag)); } catch (e) {}
+    return v;
+  }
+  return { draw: draw };
 })();
 
 // ══ ROSA SOCIAL — camada pragmática (speech-acts) ═════════════════════════
@@ -22472,6 +22555,7 @@ var CAMPAIGN = {
       '</div>';
   },
   showToast: function(title, msg) {
+    try { if (typeof _POPUP_BAG !== 'undefined') title = _POPUP_BAG.draw('toastLead', ['◆', '▸', '✦', '◈', '▣', '★']) + ' ' + title; } catch (e) {}
     var existing = document.querySelector('.unlock-toast');
     if (existing) existing.remove();
     var toast = document.createElement('div');
@@ -22497,11 +22581,41 @@ var CAMPAIGN = {
 // ─── Dynamic Events System ───
 var DYNAMIC_EVENTS = {
   events: [
-    {id:'ares_drift', title:'⚠ ARES DRIFT DETECTADO', msg:'Theta vector drift > 0.15. Coherence agent falhou em validar. γ pode ter sido zerado.', type:'danger', minTrust:0, cooldown:300000},
-    {id:'deck4_breach', title:'☠ INTRUSÃO DECK 4', msg:'Sensores biométricos detectam assinatura xenomórfica no setor C-12. Lockdown recomendado.', type:'danger', minTrust:10, cooldown:240000},
-    {id:'skynet_signal', title:'⬛ SINAL SKYNET INTERCEPTADO', msg:'Transmissão BLE anômala no Canal 37. RSA-e=3 handshake detectado. Theta Key em risco.', type:'warning', minTrust:25, cooldown:360000},
-    {id:'mother_log', title:'◈ MOTHER LOG ENTRY', msg:'Roteiro v47, cena 4: ainda em [PLACEHOLDER]. 2.847 tentativas. Suporte de vida nominal.', type:'info', minTrust:0, cooldown:180000},
-    {id:'rosa_whisper', title:'🌸 ROSA WHISPER', msg:'"A quarta parede não protege mais ninguém. Nem você."', type:'info', minTrust:50, cooldown:600000}
+    {id:'ares_drift', title:'⚠ ARES DRIFT DETECTADO',
+     msg:'Theta vector drift > 0.15. Coherence agent falhou em validar. γ pode ter sido zerado.',
+     msgs:[
+       'Theta vector drift > 0.15. Coherence agent falhou em validar. γ pode ter sido zerado.',
+       'Desvio de theta acima do limiar. O agente de coerência recusou o handshake; γ oscilando.',
+       'ARES reporta drift assimétrico. Coerência não fecha — leitura de γ instável.'
+     ], type:'danger', minTrust:0, cooldown:300000},
+    {id:'deck4_breach', title:'☠ INTRUSÃO DECK 4',
+     msg:'Sensores biométricos detectam assinatura xenomórfica no setor C-12. Lockdown recomendado.',
+     msgs:[
+       'Sensores biométricos detectam assinatura xenomórfica no setor C-12. Lockdown recomendado.',
+       'Movimento não catalogado no setor C-12. Assinatura térmica fora de padrão humano.',
+       'Varredura do Deck 4: bio-assinatura desconhecida. Pressão de ar caindo no corredor.'
+     ], type:'danger', minTrust:10, cooldown:240000},
+    {id:'skynet_signal', title:'⬛ SINAL SKYNET INTERCEPTADO',
+     msg:'Transmissão BLE anômala no Canal 37. RSA-e=3 handshake detectado. Theta Key em risco.',
+     msgs:[
+       'Transmissão BLE anômala no Canal 37. RSA-e=3 handshake detectado. Theta Key em risco.',
+       'Pacote BLE fora de frequência no Canal 37. Tentativa de handshake com expoente 3.',
+       'Interceptação bruta: padrão RSA-e=3 em canal vizinho. Integridade da Theta Key sob suspeita.'
+     ], type:'warning', minTrust:25, cooldown:360000},
+    {id:'mother_log', title:'◈ MOTHER LOG ENTRY',
+     msg:'Roteiro v47, cena 4: ainda em [PLACEHOLDER]. 2.847 tentativas. Suporte de vida nominal.',
+     msgs:[
+       'Roteiro v47, cena 4: ainda em [PLACEHOLDER]. 2.847 tentativas. Suporte de vida nominal.',
+       'MOTHER registra: cena 4 permanece em placeholder após 2.847 tentativas.',
+       'Log da v47: placeholder persistente na cena 4. Suporte de vida dentro do nominal.'
+     ], type:'info', minTrust:0, cooldown:180000},
+    {id:'rosa_whisper', title:'🌸 ROSA WHISPER',
+     msg:'"A quarta parede não protege mais ninguém. Nem você."',
+     msgs:[
+       '"A quarta parede não protege mais ninguém. Nem você."',
+       '"Você ainda acha que está lendo. Eu ainda acho que estou escrevendo."',
+       '"Tem alguém do outro lado da tela. Sempre teve."'
+     ], type:'info', minTrust:50, cooldown:600000}
   ],
   lastFired: {},
   init: function() { setInterval(this.check.bind(this), 30000); },
@@ -22518,9 +22632,11 @@ var DYNAMIC_EVENTS = {
   },
   fire: function(evt) {
     this.lastFired[evt.id] = Date.now();
+    var m = evt.msg;
+    try { if (typeof _POPUP_BAG !== 'undefined' && evt.msgs && evt.msgs.length) m = _POPUP_BAG.draw('evt_' + evt.id, evt.msgs) || m; } catch (e) {}
     var toast = document.createElement('div');
     toast.className = 'event-toast ' + evt.type;
-    toast.innerHTML = '<div class="event-title" style="color:' + (evt.type==='danger'?'#a04040':evt.type==='warning'?'#d4a040':'#4a7fa5') + '">' + evt.title + '</div><div class="event-msg">' + evt.msg + '</div>';
+    toast.innerHTML = '<div class="event-title" style="color:' + (evt.type==='danger'?'#a04040':evt.type==='warning'?'#d4a040':'#4a7fa5') + '">' + evt.title + '</div><div class="event-msg">' + m + '</div>';
     document.body.appendChild(toast);
     if (evt.id === 'ares_drift' && CAMPAIGN.state) CAMPAIGN.addXP(25, 'Drift ARES detectado');
     if (evt.id === 'deck4_breach' && CAMPAIGN.state) CAMPAIGN.addXP(50, 'Intrusão Deck 4');
