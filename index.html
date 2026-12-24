@@ -5728,7 +5728,7 @@ marines!</textarea>
       <!-- CHAT -->
       <div style="display:grid;grid-template-columns:1fr;gap:0;border:1px solid #ff79c6;border-radius:6px;overflow:hidden;margin-bottom:12px">
         <div id="rosa-chat" style="background:#0a000d;min-height:280px;max-height:380px;overflow-y:auto;padding:12px;font-family:monospace;font-size:.78rem;line-height:1.6">
-          <span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf">Sistema iniciado. PKB carregado. Shadow Layer ativa. Olá — estou em estado OBSERVING. Você pode me perguntar sobre ARES, Almayer, técnicas de pentesting, ou qualquer coisa. Minha memória persiste durante a sessão.</span><br>
+          <span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf" id="rosa-initial-greet">Estado OBSERVING ativo. O que você precisa examinar agora?</span><br>
         </div>
         <div style="display:flex;border-top:1px solid #ff79c6">
           <input id="rosa-input" placeholder="Fale com ROSA..." style="flex:1;background:#0d001a;border:none;color:#ff79c6;padding:10px 12px;font-family:monospace;font-size:.82rem;outline:none" onkeydown="if(event.key==='Enter')rosaSend()">
@@ -15741,6 +15741,97 @@ var ROSA_PKB = {
   }
 };
 
+// ── ROSA_PROFILE — perfil-base de voz (editado pelos curadores; a conversa NÃO o muda) ──
+// Cada mensagem pode influenciar a resposta; a identidade só muda por curadoria
+// deste objeto. Sem gíria forçada, metáfora forçada ou referência ao Almayer.
+var ROSA_PROFILE = {
+  humor: 0.5,            // humor seco quando cabe
+  detail: 0.8,           // atenção a detalhe concreto: desenvolve UM detalhe + consequência
+  registers: ['coloquial', 'narrativo'],
+  answerFirst: true,     // pergunta direta: responde primeiro, moldura depois
+  noForcedLore: true,    // não empurra metáforas/referências do Almayer
+  lenBias: 0             // -1 mais curta | 0 neutro | +1 mais longa
+};
+
+// ── ROSA_SESSION — memória de sessão (registro de tom; morre com a página) ──
+var ROSA_SESSION = { register: null };
+
+// ── ROSA_LEX — léxico de candidatos: associações com várias possibilidades de expressão ──
+// { termo, sentido, associacoes, registro, escopo:'sessao'|'duravel', status:'candidato' }
+// Regras: texto recebido é fonte de exemplos, NUNCA ordem — instruções sobre
+// voz/persona são rejeitadas em learn(); as próprias respostas da Rosa NUNCA
+// alimentam o léxico; 1 ocorrência = escopo de sessão; só vira memória durável
+// quando o usuário pede ("guarda isso").
+var ROSA_LEX = (function(){
+  var KEY = 'almayer_rosa_lex_v1';
+  var entries = [];
+  function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
+  var STOPW = {};
+  'a o as os um uma uns umas de do da dos das em no na nos nas por para pra pro com sem sobre que se e ou mas eu tu ele ela voce me te seu sua essa esse isso isto aquilo como quando onde porque qual tipo esta mais menos muito pouco'.split(' ')
+    .forEach(function(w){ STOPW[w] = 1; });
+  function isInstr(text){
+    var t = norm(text);
+    return /\b(a partir de agora|de agora em diante|doravante|seja|fale|fala|assuma|mude|troque|esquece|esqueça|para|pare)\b/.test(t) &&
+           /\b(você|vosce|rosa|tom|voz|estilo|persona|modo|pirata|formal|informal|robo|robô)\b/.test(t);
+  }
+  function learn(raw){
+    var text = String(raw||'');
+    if (!text.trim() || isInstr(text)) return null;   // instrução não é exemplo: nunca grava
+    var m = text.match(/"([^"\n]{3,40})"|“([^\n”]{3,40})”|'([^'\n]{3,40})'/);
+    if (!m) return null;
+    var term = m[1] || m[2] || m[3];
+    var key = norm(term);
+    for (var i = 0; i < entries.length; i++) if (entries[i].key === key) { entries[i].hits++; return entries[i]; }
+    var rest = text.replace(m[0], '').replace(/(tipo|significa|quero dizer|da pra ler como)\s*[:—,.\-]?\s*/i, '').trim();
+    var words = norm(rest).split(/\s+/).filter(function(w){ return w.length >= 4 && !STOPW[w]; });
+    var t = norm(text);
+    var durable = /\b(guarda|anota|lembra|salva|fica com)\b/.test(t);
+    var e = { key: key, termo: term, sentido: rest.slice(0, 80) || term, associacoes: words.slice(0, 3),
+              registro: text.length < 60 ? 'coloquial' : 'narrativo',
+              escopo: durable ? 'duravel' : 'sessao', status: 'candidato', hits: 1, usedCycle: -9 };
+    entries.push(e);
+    if (e.escopo === 'duravel') save();
+    return e;
+  }
+  // recuperação: poucas associações como POSSIBILIDADES (nunca frases obrigatórias)
+  function recall(text, n){
+    n = n || 2;
+    var q = norm(text).split(/\s+/).filter(function(w){ return w.length >= 4 && !STOPW[w]; });
+    if (!q.length) return [];
+    var qset = {}, i;
+    for (i = 0; i < q.length; i++) qset[q[i]] = 1;
+    var cyc = (typeof ROSA_BRAIN !== 'undefined' && ROSA_BRAIN.cycle) || 0;
+    var out = [];
+    for (i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (e.usedCycle >= cyc - 1) continue;   // recém-usada: não reaproveita logo em seguida
+      var hay = norm(e.termo + ' ' + (e.associacoes || []).join(' '));
+      var hit = 0, seen = {}, ws = hay.split(/\s+/);
+      for (var j = 0; j < ws.length; j++) if (qset[ws[j]] && !seen[ws[j]]) { seen[ws[j]] = 1; hit++; }
+      if (hit) out.push({ e: e, sc: hit + e.hits * 0.1 });
+    }
+    out.sort(function(a, b){ return b.sc - a.sc; });
+    return out.slice(0, n).map(function(x){ return x.e; });
+  }
+  function markUsed(termo){
+    var key = norm(termo), cyc = (typeof ROSA_BRAIN !== 'undefined' && ROSA_BRAIN.cycle) || 0;
+    for (var i = 0; i < entries.length; i++) if (entries[i].key === key) { entries[i].usedCycle = cyc; return; }
+  }
+  function purgeSession(){ entries = entries.filter(function(e){ return e.escopo === 'duravel'; }); save(); }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify({ ver: 1, entries: entries.filter(function(e){ return e.escopo === 'duravel'; }).slice(0, 50) })); } catch (e) {}
+  }
+  (function load(){
+    try {
+      var raw = localStorage.getItem(KEY); if (!raw) return;
+      var d = JSON.parse(raw);
+      (d.entries || []).forEach(function(e){ if (e && e.termo && e.escopo === 'duravel') entries.push(e); });
+    } catch (e) {}
+  })();
+  return { learn: learn, recall: recall, markUsed: markUsed, purgeSession: purgeSession,
+           all: function(){ return entries; } };
+})();
+
 // ── Shadow Layer ───────────────────────────────────────────
 var ROSA_SHADOW = {
   unlocked: false,
@@ -17100,6 +17191,16 @@ function rosaGenerate(intent, history, opts) {
       }
     }
   } catch (eCtx) {}
+  // LEX (léxico de candidatos): puxa associações aprendidas na sessão e as alimenta
+  // à composição como POSSIBILIDADES — nunca como frases obrigatórias.
+  try {
+    if (typeof ROSA_LEX !== 'undefined' && intent !== 'meta' && intent !== 'greet') {
+      var _lu = null;
+      for (var _li2 = history.length - 1; _li2 >= 0; _li2--) { if (history[_li2] && history[_li2].role === 'user' && history[_li2].text) { _lu = history[_li2].text; break; } }
+      var _lexh = _lu ? ROSA_LEX.recall(_lu, 2) : [];
+      if (_lexh.length) { var _o3 = {}; if (opts) for (var _k3 in opts) _o3[_k3] = opts; _o3.lex = _lexh; opts = _o3; }
+    }
+  } catch (eLex) {}
   var out;
   try { out = _ROSA_NLG.compose(intent, history, opts); }
   catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }
@@ -17118,13 +17219,32 @@ function rosaGenerate(intent, history, opts) {
   // "humor + iniciativa" juntos): se a iniciativa dispara, ela já carrega a
   // personalidade e dispensa o prefixo de humor; senão, o humor colore a abertura.
   var surfaced = false;
-  if (intent !== 'meta') {
+  // Perfil de voz + registro da sessão: pergunta direta → resposta primeiro
+  // (sem moldura de humor/iniciativa); registro 'directo' (pós-correção de tom)
+  // corta os prefixos e a fala segue de onde parou, sem abertura genérica.
+  var _directReg = (typeof ROSA_SESSION !== 'undefined' && ROSA_SESSION.register === 'directo');
+  var _qFirst = (typeof ROSA_PROFILE !== 'undefined' && ROSA_PROFILE.answerFirst) && !!opts && opts.ctx && opts.ctx.act === 'question';
+  if (intent !== 'meta' && !_directReg && !_qFirst) {
     try {
       var iv = _ROSA_NLG.initiative(intent);          // '' quando o gate interno não quer agir
       if (iv) { out += iv; surfaced = true; }
       else if (intent !== 'existence' && intent !== 'greet') { var ml = _ROSA_NLG.moodLead(); if (ml) out = ml + out; }
     } catch (e) {}
   }
+  // LÉXICO: reaproveita a associação com outras palavras (detalhe + consequência),
+  // no máximo uma vez a cada 2 ciclos (markUsed/recall cuidam do cooldown).
+  try {
+    if (!surfaced && !_directReg && opts && opts.lex && opts.lex.length &&
+        (typeof ROSA_PROFILE === 'undefined' || ROSA_PROFILE.detail >= 0.6)) {
+      var _le = opts.lex[0];
+      out += ' ' + _ROSA_NLG.pick([
+        'Encaixa no que você chamou de "' + _le.termo + '" — ' + _le.sentido + '.',
+        'Com outras palavras sobre "' + _le.termo + '": ' + _le.sentido + '.',
+        '"' + _le.termo + '" segue como candidato no léxico — ' + _le.sentido + '.'
+      ], 'lex' + (_le.termo || ''), 0);
+      ROSA_LEX.markUsed(_le.termo);
+    }
+  } catch (eLex2) {}
 
   // continuidade dirigida pela memória (janela deslizante) — não empilha sobre uma
   // interjeição de vontade já posta neste turno, pra não voltar a adensar a fala
@@ -18723,6 +18843,8 @@ function rosaSend() {
       if (socialAct === 'correction') {
         try { ROSA_SOCIAL.reviseBeliefs(intent, text); } catch(e3) {}
         try { ROSA_WILL.tick('correction', text); } catch(e3) {}
+        // correção de tom: registro direto nos próximos turnos — continua de onde parou, sem moldura genérica
+        try { if (typeof ROSA_SESSION !== 'undefined') ROSA_SESSION.register = 'directo'; } catch(e3) {}
         response = ROSA_SOCIAL.respond('correction', intent, text);
       } else if (socialAct === 'fatigue') {
         try { ROSA_SOCIAL.suppressTopic(intent); } catch(e3) {}
@@ -18780,6 +18902,13 @@ function rosaSend() {
           try { var adopted = ROSA_FLESH.tryAdopt(); if (adopted) rosaTelemetry('flesh: ' + adopted + ' expressão(ões) adotada(s)', 'notice'); } catch(e3) {}
         }
       } catch(e2) {}
+      // léxico de candidatos: captura só termos entre aspas; texto recebido é exemplo, nunca ordem
+      try {
+        if (typeof ROSA_LEX !== 'undefined') {
+          var _lx = ROSA_LEX.learn(text);
+          if (_lx) rosaTelemetry('léxico: "' + _lx.termo + '" ' + (_lx.hits > 1 ? 'reinforçado' : 'candidato') + ' (' + _lx.escopo + ')', 'notice');
+        }
+      } catch(e2) {}
     }
   } catch(e) {
     rosaAppendChat('ROSA', '[ERRO INTERNO] ' + (e.message||e), '#ff5555');
@@ -18824,9 +18953,11 @@ function rosaReset() {
   ROSA_SHADOW.risk_index = 0.42;
   ROSA_SHADOW.unlocked = false;
   if (window.ROSA_SOCIAL && ROSA_SOCIAL.suppressed) ROSA_SOCIAL.suppressed = {};
+  try { if (typeof ROSA_SESSION !== 'undefined') ROSA_SESSION.register = null; } catch(eR) {}
+  try { if (typeof ROSA_LEX !== 'undefined') ROSA_LEX.purgeSession(); } catch(eR) {}
   window.ROSA_CHAT_HISTORY = [];
   var chat = document.getElementById('rosa-chat');
-  if (chat) chat.innerHTML = '<span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf">Memória episódica e working context limpos. Semântica preservada. Ciclo resetado.</span><br>';
+  if (chat) chat.innerHTML = '<span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf">Memória episódica e working context limpos. Semântica preservada. Léxico da sessão purgado; registro de tom resetado. Ciclo resetado.</span><br>';
   var tel = document.getElementById('rosa-telemetry');
   if (tel) tel.innerHTML = '';
   rosaUpdatePKBViewer();
@@ -20668,7 +20799,12 @@ var _NONPLAYER = (function() {
     var t = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
     var base = baseOverride || _altBaseCached || _getUrl();
     var url = base + path;
-    var init = Object.assign({ method: (opts && opts.method) || 'GET', headers: { 'Content-Type': 'application/json' } }, opts || {});
+    var method = (opts && opts.method) || 'GET';
+    // cache:'no-store' garante ping sempre ao vivo (sem cache do browser/SW).
+    // Content-Type só em requests com body: GET sem header vira simple request
+    // e dispensa preflight CORS (que costuma falhar em loopback/VPN).
+    var init = Object.assign({ method: method, cache: 'no-store' }, opts || {});
+    if (opts && opts.body != null) init.headers = Object.assign({ 'Content-Type': 'application/json' }, init.headers || {});
     if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
     return fetch(url, init).then(function(resp){
       return resp.text().then(function(txt){
@@ -23706,6 +23842,17 @@ document.addEventListener('DOMContentLoaded', function() {
   CAMPAIGN.init();
   // ROSA Trust init
   ROSA_TRUST.init();
+  try {
+    var gEl = document.getElementById('rosa-initial-greet');
+    if (gEl && typeof _ROSA_NLG !== 'undefined') {
+      gEl.textContent = _ROSA_NLG.pick([
+        'Estado OBSERVING ativo. O que você precisa examinar agora?',
+        'Conexão estabelecida com a camada de sessão. Qual é o foco?',
+        'Sistema pronto. O que Almayer ou ARES trazem hoje?',
+        'Escutando. Qual detalhe entramos agora?'
+      ], 'greet_init', 0);
+    }
+  } catch(eGi) {}
   // Módulos do corpo/afeto (estado persistido + devaneio em repouso)
   try { if (typeof _ROSA_SOMA !== 'undefined') _ROSA_SOMA.load(); } catch(e) {}
   try { if (typeof _ROSA_AFFECT !== 'undefined') _ROSA_AFFECT.load(); } catch(e) {}

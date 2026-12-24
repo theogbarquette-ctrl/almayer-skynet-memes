@@ -1,4 +1,4 @@
-const CACHE_NAME = 'almayer-wiki-v3';
+const CACHE_NAME = 'almayer-wiki-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html'
@@ -37,6 +37,11 @@ function isNavigation(request) {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
+  // Só intercepta same-origin. Requests externos (ex.: ponte Nonplayer em
+  // http://127.0.0.1:8765/health?live=1) precisam ir direto à rede: cachear
+  // esse GET fazia o ping devolver "Conectado" de cache antigo enquanto os
+  // POSTs falhavam com "Failed to fetch" por a ponte estar offline/bloqueada.
+  if (new URL(request.url).origin !== self.location.origin) return;
 
   // ── HTML/navegação: NETWORK-FIRST ──────────────────────────────────────────
   // Busca a versão mais nova na rede; cai no cache só quando offline. Isso
