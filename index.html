@@ -17472,7 +17472,7 @@ function rosaClassifyIntent(text) {
   if (t.includes('memor') || t.includes('pkb') || t.includes('episod') || t.includes('semant') || t.includes('working') || t.includes('lembr') || t.includes('esquec')) return 'memory';
   if (t.includes('almayer') || t.includes('nave') || t.includes('uscm') || t.includes('xeno') || t.includes('alien') || t.includes('marine') || t.includes('colonial') || t.includes('missao') || t.includes('facehug') || t.includes('ovomorf')) return 'almayer';
   if (t.includes('skynet') || t.includes('drift') || t.includes('terminat') || t.match(/\bia\b/) || t.includes('inteligencia artificial') || t.includes('maquina')) return 'skynet';
-  if (t.includes('quem e voce') || t.includes('o que e rosa') || t.includes('o que voce') || t.includes('me fale') || t.includes('conte sobre') || t.includes('explique') || t.includes('como voce') || t.includes('voce e uma') || t.includes('o que vc')) return 'self';
+  if (t.includes('quem e voce') || t.includes('o que e rosa') || t.includes('o que e a rosa') || t.includes('quem e a rosa') || t.includes('sobre a rosa') || t.match(/\brosa\b/) || t.includes('o que voce') || t.includes('me fale') || t.includes('conte sobre') || t.includes('explique') || t.includes('como voce') || t.includes('voce e uma') || t.includes('o que vc')) return 'self';
   return 'default';
 }
 
