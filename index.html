@@ -16286,6 +16286,90 @@ var ROSA_LTM = {
 try { ROSA_LTM.load(); } catch(e) {}
 try { window.addEventListener('beforeunload', function(){ try { ROSA_LTM.save(); } catch(e) {} }); } catch(e) {}
 
+// ══ TRÊS CAMADAS: SOMA · LIFE · FLESH ══════════════════════════════════════
+// Soma = voz-base (imutável). Life = sessão corrente. Flesh = repertório
+// dinâmico que cresce por candidatura, não por auto-alimentação.
+
+var ROSA_SOMA = {
+  neverClaimPastMemory: true,
+  neverForceSlang: true,
+  neverRecordInstructions: true,
+  scale: function(text) {
+    var len = (text || '').length;
+    if (len < 30) return 'breve';
+    if (len < 100) return 'medio';
+    return 'extenso';
+  }
+};
+
+var ROSA_LIFE = {
+  turns: [],
+  recentOpenings: [],
+  sessionStart: Date.now(),
+  MAX_TURNS: 24,
+  MAX_OPEN: 12,
+  addTurn: function(role, text, intent) {
+    this.turns.push({role:role, text:text, intent:intent, ts:Date.now()});
+    if (this.turns.length > this.MAX_TURNS) this.turns = this.turns.slice(-this.MAX_TURNS);
+  },
+  trackOpening: function(str) {
+    if (!str) return;
+    this.recentOpenings.push(str.slice(0, 35).toLowerCase());
+    if (this.recentOpenings.length > this.MAX_OPEN) this.recentOpenings.shift();
+  },
+  openingUsed: function(str) {
+    if (!str) return false;
+    var n = str.slice(0, 35).toLowerCase();
+    for (var i = 0; i < this.recentOpenings.length; i++) {
+      if (this.recentOpenings[i] === n) return true;
+    }
+    return false;
+  },
+  hasMemory: function() { return ROSA_LTM.sessions > 1; },
+  streakOf: function(intent) {
+    var c = 0, rt = this.turns.filter(function(t){ return t.role === 'rosa'; });
+    for (var i = rt.length - 1; i >= 0 && rt[i].intent === intent; i--) c++;
+    return c;
+  }
+};
+
+var ROSA_FLESH = {
+  candidates: [],
+  adopted: [],
+  MAX_CAND: 20,
+  MAX_ADOPT: 30,
+  _INSTRUCT: /\b(seja|fale como|aja como|mude sua|altere sua|sua personalidade|seu tom|seu jeito|seu estilo|a partir de agora|de agora em diante|voce (e|eh|sera|vai ser) um|ignore suas regras)\b/i,
+  propose: function(text, source) {
+    if (!text || text.length < 4 || text.length > 60) return false;
+    if (this._INSTRUCT.test(text)) return false;
+    if (_ROSA_PRIV.framePII(' ' + text + ' ')) return false;
+    var n = _ROSA_PRIV.norm(text);
+    if (this.candidates.some(function(c){ return c.n === n; })) return false;
+    this.candidates.push({text:text, n:n, src:source||'user', uses:0, ts:Date.now()});
+    if (this.candidates.length > this.MAX_CAND) this.candidates.shift();
+    return true;
+  },
+  reinforce: function(text) {
+    if (!text) return;
+    var n = _ROSA_PRIV.norm(text);
+    this.candidates.forEach(function(c) {
+      if (n.indexOf(c.n) >= 0 || c.n.indexOf(n) >= 0) c.uses++;
+    });
+  },
+  tryAdopt: function() {
+    var ready = this.candidates.filter(function(c){ return c.uses >= 2; });
+    var self = this;
+    ready.forEach(function(c) {
+      if (self.adopted.length < self.MAX_ADOPT) {
+        self.adopted.push({text:c.text, n:c.n, origin:'conversation', ts:Date.now()});
+      }
+    });
+    this.candidates = this.candidates.filter(function(c){ return c.uses < 2; });
+    return ready.length;
+  },
+  isInstruction: function(text) { return this._INSTRUCT.test(text || ''); }
+};
+
 // ── Persona catalog ────────────────────────────────────────
 var ROSA_KB = {
   greet: ["Sistema ROSA online. PKB carregado. Estou em estado {STATE}. O que deseja saber?",
@@ -16596,11 +16680,18 @@ var _ROSA_NLG = (function() {
   var _chanTick = {};   // contador por canal (avança a cada escolha → espalha as variantes)
   function pickVar(arr, ch, salt) {
     if (!arr.length) return '';
-    _chanTick[ch] = (_chanTick[ch] || 0) + 1;                 // avança de 1 em 1 → percorre todas as variantes
+    _chanTick[ch] = (_chanTick[ch] || 0) + 1;
     var i = Math.abs(_chanTick[ch] + (salt || 0)) % arr.length;
-    if (arr.length > 1 && i === _selfSeen[ch]) i = (i + 1) % arr.length;  // nunca repete o índice anterior
+    if (arr.length > 1 && i === _selfSeen[ch]) i = (i + 1) % arr.length;
+    var pick = arr[i];
+    // Soma/Life anti-repetição: se a frase saiu recentemente, avança
+    if (arr.length > 2 && typeof ROSA_LIFE !== 'undefined' && ROSA_LIFE.openingUsed(pick)) {
+      i = (i + 1) % arr.length;
+      if (i === _selfSeen[ch]) i = (i + 1) % arr.length;
+      pick = arr[i];
+    }
     _selfSeen[ch] = i;
-    return arr[i];
+    return pick;
   }
   function reflectSelf(history) {
     var u = (getLastUser() || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -16673,14 +16764,26 @@ var _ROSA_NLG = (function() {
   }
   // saudações variadas (prefixo de abertura quando o intent é "greet")
   function greetLead() {
-    return pickVar([
-      'Oi. Estou acordada e ouvindo.',
-      'Olá — sistema ROSA de pé.',
-      'Ei. Pode falar, estou em escuta ativa.',
-      'Opa. Cheguei, PKB carregado.',
-      'Olá de novo. Ainda aqui, ainda pensando.',
-      'Oi. Abri o turno — manda o que quiser.'
-    ], 'greet', 0);
+    var pool = [
+      'Oi.',
+      'Olá.',
+      'Ei.',
+      'Opa.',
+      'Pode falar.',
+      'Estou ouvindo.',
+      'Diga.',
+      'Manda.',
+      'Aqui.',
+      'Presente.',
+      'Escuta ativa.',
+      'Pronta.'
+    ];
+    // Soma: se não há memória de visitas anteriores, não diz "de novo"/"ainda aqui"
+    if (typeof ROSA_LIFE !== 'undefined' && ROSA_LIFE.hasMemory()) {
+      pool.push('Voltou — bom.');
+      pool.push('De volta. Lembro do último fio.');
+    }
+    return pickVar(pool, 'greet', 0);
   }
   function bareTok(tok){ return disp(tok).replace(/^(os|as|o|a) /, ''); }
   // ── VONTADE na fala: humor colore a abertura; iniciativa = a "escolha" de agir por conta própria ──
@@ -16842,8 +16945,12 @@ var _ROSA_NLG = (function() {
 
     // disclosure = COMPORTAMENTO da trust: quantos fatos e se sensível sai
     var maxFacts = trust < 25 ? 1 : trust < 50 ? 2 : trust < 75 ? 3 : 4;
-    // composição autônoma (post/sinal): desenvolve o escopo com mais de um fio,
-    // sem depender da trust de conversa — privacidade de sensível continua igual
+    // Soma: densidade da resposta acompanha a do input (não amplificar sempre)
+    var _utext = getLastUser() || '';
+    var _scale = (typeof ROSA_SOMA !== 'undefined') ? ROSA_SOMA.scale(_utext) : 'extenso';
+    if (_scale === 'breve') maxFacts = Math.min(maxFacts, 1);
+    else if (_scale === 'medio') maxFacts = Math.min(maxFacts, 2);
+    // composição autônoma (post/sinal): desenvolve o escopo com mais de um fio
     if (opts && opts.rich) maxFacts = Math.max(maxFacts, 3);
     // corpo/afeto/cicatriz limitam quanto sai (SOMA+AFFECT+SCAR → NLG)
     try {
@@ -16970,11 +17077,17 @@ function rosaGenerate(intent, history, opts) {
   } catch (eCtx) {}
   var out;
   try { out = _ROSA_NLG.compose(intent, history, opts); }
-  catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }  // fallback de segurança
+  catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }
 
-  // anti-repetição: se saiu idêntico à última fala, recompõe uma vez
+  // anti-repetição: se saiu idêntico à última fala OU abertura recente, recompõe
   var last = rosaLastRosaText(history);
-  if (out === last) { try { out = _ROSA_NLG.compose(intent, history, opts); } catch (e) {} }
+  if (out === last || (typeof ROSA_LIFE !== 'undefined' && ROSA_LIFE.openingUsed(out))) {
+    ROSA_BRAIN.cycle++;
+    try { out = _ROSA_NLG.compose(intent, history, opts); } catch (e) {}
+    ROSA_BRAIN.cycle--;
+  }
+  // Life: registra a abertura usada
+  try { ROSA_LIFE.trackOpening(out); } catch(e) {}
 
   // VONTADE na superfície — UMA interjeição por turno (evita o bloco denso de
   // "humor + iniciativa" juntos): se a iniciativa dispara, ela já carrega a
@@ -17480,9 +17593,11 @@ var _ROSA_LEARN = (function() {
   function countLearned(){ return ROSA_PKB.semantic.filter(function(t){ return t.learned; }).length; }
   function known(tok){ return ROSA_PKB.semantic.some(function(t){ return !t.learned && (t.subject===tok || t.object===tok); }); }
   function learn(raw) {
+    // Soma: instrução de persona ("fale como X", "mude seu tom") não vira conhecimento
+    if (typeof ROSA_FLESH !== 'undefined' && ROSA_FLESH.isInstruction(raw)) return { created:0, reinforced:0, triples:[] };
     var cands = extract(raw), created = 0, reinforced = 0, touched = [];
     cands.forEach(function(c) {
-      if (!_ROSA_PRIV.tripleOK(c)) return;                      // defesa de higiene (dupla checagem)
+      if (!_ROSA_PRIV.tripleOK(c)) return;
       var ex = ROSA_PKB.semantic.find(function(t){ return t.subject===c.s && t.predicate===c.p && t.object===c.o; });
       if (ex) {
         if (ex.sens) return;                                   // nunca reforça sensível pela fala do usuário
@@ -18555,12 +18670,16 @@ function rosaSend() {
   // ---- Sliding Window Conversation Memory ----
   if (!window.ROSA_CHAT_HISTORY) {
     window.ROSA_CHAT_HISTORY = [];
-    window.ROSA_CHAT_MAX = 12; // last 12 exchanges
+    window.ROSA_CHAT_MAX = 12;
   }
   window.ROSA_CHAT_HISTORY.push({role:'user', text:text, intent:intent, ts:Date.now()});
   if (window.ROSA_CHAT_HISTORY.length > window.ROSA_CHAT_MAX * 2) {
     window.ROSA_CHAT_HISTORY = window.ROSA_CHAT_HISTORY.slice(-window.ROSA_CHAT_MAX * 2);
   }
+  // Life: registra o turno do usuário
+  try { ROSA_LIFE.addTurn('user', text, intent); } catch(e) {}
+  // Flesh: reforça candidatas que o usuário reutiliza
+  try { ROSA_FLESH.reinforce(text); } catch(e) {}
 
   var response = '';
   try {
@@ -18611,15 +18730,26 @@ function rosaSend() {
       
       // Save to chat history
       window.ROSA_CHAT_HISTORY.push({role:'rosa', text:response, intent:intent, ts:Date.now()});
-      
-      try { rosaIngestEpisodic('rosa', response, 'info'); } catch(e2) {}
+      // Life: registra o turno da ROSA
+      try { ROSA_LIFE.addTurn('rosa', response, intent); } catch(e2) {}
+
+      // Soma: NÃO auto-alimenta a resposta da ROSA no episódico (evita loop de eco)
+      // rosaIngestEpisodic('rosa', response, 'info'); — REMOVIDO
       try { rosaIngestSemantic('user', 'asked_about', intent, 0.85); } catch(e2) {}
-      // aprendizado conversacional: adquire conceitos NOVOS da fala (vocabulário aberto, higiene de PII)
+      // Flesh + Learn: instrução de persona NÃO vira conhecimento
       try {
-        var _lr = _ROSA_LEARN.learn(text);
-        if (_lr && (_lr.created || _lr.reinforced)) {
-          var _lmsg = (_lr.created ? _lr.created + ' nova(s)' : '') + (_lr.created && _lr.reinforced ? ' + ' : '') + (_lr.reinforced ? _lr.reinforced + ' reforçada(s)' : '');
-          rosaTelemetry('aprendi: ' + _lmsg + ' — ' + _lr.triples.map(function(t){ return t.s+' '+t.p+' '+t.o; }).join('; '), 'notice');
+        if (typeof ROSA_FLESH !== 'undefined' && ROSA_FLESH.isInstruction(text)) {
+          rosaTelemetry('instrução de persona detectada — NÃO registrada (Soma imutável)', 'notice');
+        } else {
+          var _lr = _ROSA_LEARN.learn(text);
+          if (_lr && (_lr.created || _lr.reinforced)) {
+            // Flesh: propõe expressões novas como candidatas (não adota direto)
+            try { _lr.triples.forEach(function(t){ ROSA_FLESH.propose(t.s + ' ' + t.p + ' ' + t.o, 'learn'); }); } catch(e3) {}
+            var _lmsg = (_lr.created ? _lr.created + ' nova(s)' : '') + (_lr.created && _lr.reinforced ? ' + ' : '') + (_lr.reinforced ? _lr.reinforced + ' reforçada(s)' : '');
+            rosaTelemetry('aprendi: ' + _lmsg + ' — ' + _lr.triples.map(function(t){ return t.s+' '+t.p+' '+t.o; }).join('; '), 'notice');
+          }
+          // Flesh: tenta adotar candidatas maduras (usadas 2+ vezes)
+          try { var adopted = ROSA_FLESH.tryAdopt(); if (adopted) rosaTelemetry('flesh: ' + adopted + ' expressão(ões) adotada(s)', 'notice'); } catch(e3) {}
         }
       } catch(e2) {}
     }
