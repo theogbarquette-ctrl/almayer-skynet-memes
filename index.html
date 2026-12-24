@@ -17983,8 +17983,11 @@ var _ROSA_AFFECT = (function() {
   function arousal() { return st.arousal; }
   function mood() {
     var v = st.valence, a = st.arousal;
+    var somFrust = false;
+    try { if (typeof _ROSA_SOMA !== 'undefined') somFrust = _ROSA_SOMA.isFrustrated(); } catch (e) {}
     if (v <= -0.25 && a >= 0.55) return 'tense';
     if (v <= -0.2) return 'flat';
+    if (somFrust) return v >= 0.18 ? 'neutral' : (v >= 0 ? 'neutral' : 'flat');
     if (v >= 0.22 && a >= 0.5) return 'bright';
     if (v >= 0.18) return 'warm';
     return 'neutral';
@@ -17993,8 +17996,8 @@ var _ROSA_AFFECT = (function() {
   function appraise(o) {
     o = o || {};
     var d = clamp((+o.delta || 0) / 10, -0.5, 0.5);
-    if (o.act === 'correction') d -= 0.22;
-    if (o.act === 'fatigue') d -= 0.14;
+    if (o.act === 'correction') { d = Math.min(d, 0); d -= 0.22; }
+    if (o.act === 'fatigue') { d = Math.min(d, 0); d -= 0.14; }
     if (o.act === 'novelty') d += 0.06;
     if (o.intent === 'meta' || o.intent === 'greet') d += 0.06;
     if (o.intent === 'existence') d += 0.04;
