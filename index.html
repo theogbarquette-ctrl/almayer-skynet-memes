@@ -8148,7 +8148,7 @@ var MSF = {
     if (cmd === 'npconnect') {
       if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
       var url = (parts[1]||'').trim();
-      if (url) { try { new URL(url); _NONPLAYER.setBridgeUrl(url); print(row('t-ok','[+] URL da ponte definida: '+url)); } catch(e) { print(row('t-err','[-] URL inválida')); return; } }
+      if (url) { try { url = _NONPLAYER.setBridgeUrl(url); print(row('t-ok','[+] URL da ponte definida: '+url)); } catch(e) { print(row('t-err','[-] URL inválida')); return; } }
       _NONPLAYER.ping().then(function(res){
         if (res.ok && res.data && res.data.connected) {
           print(row('t-ok','[+] Conectado ao Nonplayer como '+(res.data.agent||'rosa.almayer')));
@@ -20695,7 +20695,15 @@ var _NONPLAYER = (function() {
   function _getUrl() {
     try { var u = localStorage.getItem(LS_URL); return (u && u.trim()) ? u.trim().replace(/\/+$/,'') : DEFAULT_URL; } catch(e){ return DEFAULT_URL; }
   }
-  function _setUrl(u) { try { new URL(u); localStorage.setItem(LS_URL, u.trim().replace(/\/+$/,'')); _altBaseCached = null; } catch(e){ throw new Error('URL inválida'); } }
+  function _normUrl(u) {
+    var s = String(u == null ? '' : u).trim();
+    if (!s) return '';
+    if (!/^[a-z][a-z0-9+.\-]*:\/\//i.test(s)) s = 'http://' + s;
+    var p = new URL(s); // valida (joga se invalido)
+    if (!/^https?:$/.test(p.protocol)) throw new Error('URL inválida');
+    return (p.origin + p.pathname).replace(/\/+$/, '');
+  }
+  function _setUrl(u) { var n = _normUrl(u); if (!n) throw new Error('URL inválida'); localStorage.setItem(LS_URL, n); _altBaseCached = null; return n; }
   function _clearUrl() { try { localStorage.removeItem(LS_URL); } catch(e){} _altBaseCached = null; }
   function _getAgent() { try { return localStorage.getItem(LS_AGENT) || 'rosa.almayer'; } catch(e){ return 'rosa.almayer'; } }
   function _getForms() { try { var s = localStorage.getItem(LS_FORMS); if (!s) return FORMS.map(function(f){ return f.id; }); return JSON.parse(s); } catch(e){ return FORMS.map(function(f){ return f.id; }); } }
@@ -21154,8 +21162,8 @@ function npConnect() {
   if (typeof _NONPLAYER === 'undefined') { console.error('[np] modulo indisponivel'); return; }
   var url = document.getElementById('np-bridge-url');
   if (url && url.value.trim()) {
-    try { new URL(url.value.trim()); _NONPLAYER.setBridgeUrl(url.value.trim()); }
-    catch(e) { _NONPLAYER.log('URL inválida: ' + e.message); return; }
+    try { url.value = _NONPLAYER.setBridgeUrl(url.value.trim()); }
+    catch(e) { _NONPLAYER.log('URL inválida: ' + url.value.trim() + ' (use ex.: http://127.0.0.1:8765)'); return; }
   }
   _NONPLAYER.log('Conectando à ponte Nonplayer...');
   _NONPLAYER.setStatus('VERIFICANDO...', '#f1fa8c');
@@ -21184,14 +21192,7 @@ function npDisconnect() {
 
 function npDownloadBridge() {
   if (typeof _NONPLAYER === 'undefined') { console.error('[np] modulo indisponivel'); return; }
-  var bridgeCode = '(function(){\n  // Nonplayer Bridge - Almayer/ROSA\n  // Minimal bridge for nonplayer.bot MCP\n  // Full source at: https://github.com/your-org/almayer-skynet-memes\n  // Run: python nonplayer_bridge.py\n  console.log("Use the Python bridge: python nonplayer_bridge.py");\n})();';
-  var blob = new Blob([bridgeCode], {type: 'application/javascript'});
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'nonplayer_bridge.min.js';
-  a.click();
-  URL.revokeObjectURL(a.href);
-  _NONPLAYER.log('Download do bridge JS iniciado. Use a versão Python completa em nonplayer_bridge.py');
+  _NONPLAYER.log('A ponte real é o nonplayer_bridge.py (pasta almayer). Rode localmente: py -3 nonplayer_bridge.py --host 0.0.0.0');
 }
 
 function npSaveForms() {
