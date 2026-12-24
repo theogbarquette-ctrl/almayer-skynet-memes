@@ -16372,8 +16372,12 @@ var ROSA_FLESH = {
   reinforce: function(text) {
     if (!text) return;
     var n = _ROSA_PRIV.norm(text);
+    var words = n.split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2; });
     this.candidates.forEach(function(c) {
-      if (n.indexOf(c.n) >= 0 || c.n.indexOf(n) >= 0) c.uses++;
+      var cToks = c.n.split(/[^a-z0-9]+/).filter(function(w){ return w.length > 2 && w !== 'is_a' && w !== 'has' && w !== 'does'; });
+      if (cToks.length === 0) return;
+      var hits = cToks.filter(function(t){ return words.indexOf(t) >= 0; }).length;
+      if (hits >= Math.min(2, cToks.length)) c.uses++;
     });
   },
   tryAdopt: function() {
@@ -17462,12 +17466,12 @@ function rosaClassifyIntent(text) {
     return 'meta';
   if (t.includes('ares') || t.includes('theta') || t.includes('rcr') || t.includes('senha') || t.includes('password')) return 'ares';
   if (t.includes('sophia') || t.includes('almalang') || t.includes('metacog')) return 'sophia';
-  if (t.includes('quantum') || t.includes('superposi') || t.includes('colapso') || t.includes('quant')) return 'quantum';
-  if (t.includes('almayer') || t.includes('nave') || t.includes('uscm') || t.includes('xeno') || t.includes('alien') || t.includes('marine') || t.includes('colonial') || t.includes('missao') || t.includes('facehug') || t.includes('ovomorf') || t.includes('colonial')) return 'almayer';
-  if (t.includes('skynet') || t.includes('drift') || t.includes('terminat') || t.includes('ia') || t.includes('inteligencia artificial') || t.includes('maquina')) return 'skynet';
+  if (t.includes('quantum') || t.includes('superposi') || t.includes('colapso') || t.match(/\bquant\b/)) return 'quantum';
+  if (t.includes('shadow') || t.includes('classific') || t.includes('secreto') || t.includes('oculto') || t.includes('nivel omega') || t.includes('classified')) return 'shadow';
   if (t.includes('pentest') || t.includes('exploit') || t.includes('hack') || t.includes('kali') || t.includes('msf') || t.includes('shell') || t.includes('ataque') || t.includes('vulnerab') || t.includes('injecao') || t.includes('sql') || t.includes('payload') || t.includes('crack')) return 'pentest';
   if (t.includes('memor') || t.includes('pkb') || t.includes('episod') || t.includes('semant') || t.includes('working') || t.includes('lembr') || t.includes('esquec')) return 'memory';
-  if (t.includes('shadow') || t.includes('classific') || t.includes('secreto') || t.includes('oculto') || t.includes('nivel omega') || t.includes('classified')) return 'shadow';
+  if (t.includes('almayer') || t.includes('nave') || t.includes('uscm') || t.includes('xeno') || t.includes('alien') || t.includes('marine') || t.includes('colonial') || t.includes('missao') || t.includes('facehug') || t.includes('ovomorf')) return 'almayer';
+  if (t.includes('skynet') || t.includes('drift') || t.includes('terminat') || t.match(/\bia\b/) || t.includes('inteligencia artificial') || t.includes('maquina')) return 'skynet';
   if (t.includes('quem e voce') || t.includes('o que e rosa') || t.includes('o que voce') || t.includes('me fale') || t.includes('conte sobre') || t.includes('explique') || t.includes('como voce') || t.includes('voce e uma') || t.includes('o que vc')) return 'self';
   return 'default';
 }
