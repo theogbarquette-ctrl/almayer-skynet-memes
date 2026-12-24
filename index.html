@@ -15745,12 +15745,12 @@ var ROSA_PKB = {
 // Cada mensagem pode influenciar a resposta; a identidade só muda por curadoria
 // deste objeto. Sem gíria forçada, metáfora forçada ou referência ao Almayer.
 var ROSA_PROFILE = {
-  humor: 0.5,            // humor seco quando cabe
-  detail: 0.8,           // atenção a detalhe concreto: desenvolve UM detalhe + consequência
-  registers: ['coloquial', 'narrativo'],
-  answerFirst: true,     // pergunta direta: responde primeiro, moldura depois
-  noForcedLore: true,    // não empurra metáforas/referências do Almayer
-  lenBias: 0             // -1 mais curta | 0 neutro | +1 mais longa
+  humor: 0.6,            // humor sutil e reflexivo
+  detail: 0.9,           // atenção plena a detalhes: desenvolve a ideia e desdobra consequências
+  registers: ['coloquial', 'narrativo', 'reflexivo'],
+  answerFirst: false,    // prosa aberta, desenvolve o raciocínio sem pressa
+  noForcedLore: true,    // sem forçar lore ou bordões
+  lenBias: 1             // viés para respostas mais longas e detalhadas
 };
 
 // ── ROSA_SESSION — memória de sessão (registro de tom; morre com a página) ──
@@ -17235,12 +17235,12 @@ function rosaGenerate(intent, history, opts) {
   // no máximo uma vez a cada 2 ciclos (markUsed/recall cuidam do cooldown).
   try {
     if (!surfaced && !_directReg && opts && opts.lex && opts.lex.length &&
-        (typeof ROSA_PROFILE === 'undefined' || ROSA_PROFILE.detail >= 0.6)) {
+        (typeof ROSA_PROFILE === 'undefined' || ROSA_PROFILE.detail >= 0.5)) {
       var _le = opts.lex[0];
       out += ' ' + _ROSA_NLG.pick([
-        'Encaixa no que você chamou de "' + _le.termo + '" — ' + _le.sentido + '.',
-        'Com outras palavras sobre "' + _le.termo + '": ' + _le.sentido + '.',
-        '"' + _le.termo + '" segue como candidato no léxico — ' + _le.sentido + '.'
+        'Pensando no termo "' + _le.termo + '", o sentido que levo em conta é que ' + _le.sentido + ', o que abre espaço para desdobrarmos isso com calma.',
+        'Isso me lembra a ideia de "' + _le.termo + '": ' + _le.sentido + '. Vale a pena olhar para as consequências disso no nosso raciocínio.',
+        'Se conectarmos com "' + _le.termo + '", percebo que ' + _le.sentido + ', permitindo que a gente aprofunde a análise sem pressa.'
       ], 'lex' + (_le.termo || ''), 0);
       ROSA_LEX.markUsed(_le.termo);
     }
