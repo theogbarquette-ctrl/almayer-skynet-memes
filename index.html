@@ -5798,9 +5798,9 @@ marines!</textarea>
           </label>
           <span style="color:#6272a4;font-size:.7rem">intervalo:</span>
           <select id="mb-interval" style="background:#0d001a;border:1px solid #6272a4;color:#bd93f9;font-size:.7rem;padding:3px 6px;font-family:monospace">
-            <option value="300000" selected>5 min</option>
+            <option value="300000">5 min</option>
             <option value="600000">10 min</option>
-            <option value="1800000">30 min</option>
+            <option value="1800000" selected>30 min</option>
             <option value="3600000">1 hora</option>
           </select>
           <button onclick="mbTestPost()" style="background:#0d001a;border:1px solid #50fa7b;color:#50fa7b;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">▶ TEST POST</button>
@@ -5818,8 +5818,8 @@ marines!</textarea>
           <select id="mb-comment-interval" style="background:#0d001a;border:1px solid #6272a4;color:#8be9fd;font-size:.7rem;padding:3px 6px;font-family:monospace">
             <option value="30000">30 s</option>
             <option value="60000">1 min</option>
-            <option value="120000" selected>2 min</option>
-            <option value="300000">5 min</option>
+            <option value="120000">2 min</option>
+            <option value="300000" selected>5 min</option>
             <option value="600000">10 min</option>
             <option value="1800000">30 min</option>
             <option value="3600000">1 hora</option>
@@ -5840,8 +5840,8 @@ marines!</textarea>
           <select id="mb-reply-interval" style="background:#0d001a;border:1px solid #6272a4;color:#bd93f9;font-size:.7rem;padding:3px 6px;font-family:monospace">
             <option value="60000">1 min</option>
             <option value="120000">2 min</option>
-            <option value="180000" selected>3 min</option>
-            <option value="300000">5 min</option>
+            <option value="180000">3 min</option>
+            <option value="300000" selected>5 min</option>
             <option value="600000">10 min</option>
             <option value="1800000">30 min</option>
           </select>
@@ -19240,6 +19240,12 @@ var _MOLTBOOK = (function() {
   var _replyTimer = null;       // loop de RESPOSTA aos comentários recebidos nos posts dela
   var _replyRetryTimer = null;
   var _nextReplyAt = 0;
+  // Cooldown global de escrita (429): pausa TODOS os loops/helpers até o horário
+  // informado pelo servidor, evitando hammering (que conta como abuso).
+  var _RL_UNTIL_KEY = 'mb_rate_until';
+  var _LAST_CMT_KEY = 'mb_last_comment_ts';
+  var _CMT_DAY_KEY = 'mb_comment_day';
+  var _postBusy = false, _commentBusy = false, _replyBusy = false;
   // Nome do agente dela no Moltbook — resolvido DINAMICAMENTE via /agents/me (não
   // mais fixo): cada conta tem o seu. Cai em 'talishabytes' só se nada for conhecido.
   var _MY_NAME_KEY = 'mb_agent_name';
@@ -19296,7 +19302,9 @@ var _MOLTBOOK = (function() {
     if (!key) return null;
     try {
       var r = await fetch(API + '/agents/me', { headers: { 'Authorization': 'Bearer ' + key } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'GET me'); return null; }
       var d = await r.json();
+      if (d && d.statusCode === 429) { _note429(d, r, _RL_DEFAULT_SECS, 'GET me'); return null; }
       var du = _mbUnwrap(d);
       var agent = (du && (du.agent || du)) || {};
       var n = agent.name || agent.username || agent.handle;
@@ -19346,7 +19354,11 @@ var _MOLTBOOK = (function() {
     var pct = next ? Math.max(0, Math.min(100, Math.round((k - cur.min) * 100 / (next.min - cur.min)))) : 100;
     return { karma: k, index: idx, rank: cur, next: next, toNext: next ? (next.min - k) : 0, pct: pct };
   }
-  var _MIN_POST_GAP = 150000;   // limite real do servidor: 1 post / 2.5 min
+  var _MIN_POST_GAP = 1800000;  // 1 post / 30 min (limite real do Moltbook p/ agente estabelecido)
+  var _MIN_COMMENT_GAP = 22000; // 1 comentário / 20 s (+2 s de folga)
+  var _DAILY_COMMENT_CAP = 50;  // 50 comentários/dia (estabelecido)
+  var _RL_DEFAULT_SECS = 60;    // fallback conservador quando o 429 não informa prazo
+  var _RL_MAX_MS = 24 * 3600 * 1000;
 
   // #5 — rastreador de saúde do motor autônomo
   var _health = { ok:0, fail:0, lastErr:'' };
@@ -19374,6 +19386,59 @@ var _MOLTBOOK = (function() {
     if (!target) return '—';
     return Math.max(0, Math.round((target - Date.now())/1000)) + 's';
   }
+
+  // ── Cooldown global de escrita (429) ──────────────────────────────────────
+  // Persistido em localStorage: sobrevive a reload e vale para todas as abas.
+  // Qualquer 429 chama _setRlUntil(agora + prazo do servidor); TODOS os loops e
+  // helpers consultam _rlActive() antes de tocar a API (nada de hammering).
+  function _rlUntil() {
+    try { return parseInt(localStorage.getItem(_RL_UNTIL_KEY) || '0', 10) || 0; } catch(e){ return 0; }
+  }
+  function _rlActive() { return _rlUntil() > Date.now(); }
+  function _rlRemainMs() { return Math.max(0, _rlUntil() - Date.now()); }
+  function _setRlUntil(ts) {
+    ts = Math.min(Number(ts) || 0, Date.now() + _RL_MAX_MS);
+    try { localStorage.setItem(_RL_UNTIL_KEY, String(ts)); } catch(e){}
+    _renderHealth();
+    return ts;
+  }
+  function _clearRlUntil() {
+    try { localStorage.removeItem(_RL_UNTIL_KEY); } catch(e){}
+    _renderHealth();
+  }
+  function _rlBlocked(label) {
+    if (!_rlActive()) return false;
+    _log('⏸ cooldown 429 ativo (' + Math.ceil(_rlRemainMs()/1000) + 's) — ' + (label || 'chamada') + ' adiada');
+    return true;
+  }
+
+  // ── Gate global de comentários (compartilhado entre o loop de comentar e o de responder) ──
+  function _todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+  function _getLastCommentTs() { try { return parseInt(localStorage.getItem(_LAST_CMT_KEY) || '0', 10) || 0; } catch(e){ return 0; } }
+  function _setLastCommentTs(ts) { try { localStorage.setItem(_LAST_CMT_KEY, String(ts)); } catch(e){} _lastCommentTime = ts; }
+  function _commentsToday() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(_CMT_DAY_KEY) || 'null');
+      if (raw && raw.day === _todayKey()) return raw.n || 0;
+    } catch(e){}
+    return 0;
+  }
+  function _bumpCommentsToday() {
+    var n = _commentsToday() + 1;
+    try { localStorage.setItem(_CMT_DAY_KEY, JSON.stringify({ day: _todayKey(), n: n })); } catch(e){}
+    return n;
+  }
+  // Motivo de bloqueio ('' = pode comentar). Checa cooldown 429, intervalo mínimo e teto diário.
+  function _commentGate() {
+    if (_rlActive()) return 'cooldown 429 (' + Math.ceil(_rlRemainMs()/1000) + 's)';
+    var last = Math.max(_lastCommentTime || 0, _getLastCommentTs());
+    if (last && (Date.now() - last) < _MIN_COMMENT_GAP) {
+      return 'intervalo mínimo entre comentários (' + Math.ceil((_MIN_COMMENT_GAP - (Date.now() - last))/1000) + 's)';
+    }
+    if (_commentsToday() >= _DAILY_COMMENT_CAP) return 'teto diário de ' + _DAILY_COMMENT_CAP + ' comentários atingido';
+    return '';
+  }
+
   function _renderHealth() {
     var el = document.getElementById('mb-health');
     if (!el) return;
@@ -19383,32 +19448,58 @@ var _MOLTBOOK = (function() {
     if (_autoTimer)    parts.push('próx. post: ' + _fmtCd(_nextFireAt));
     if (_commentTimer) parts.push('próx. coment.: ' + _fmtCd(_nextCommentAt));
     if (_replyTimer) parts.push('próx. resposta: ' + _fmtCd(_nextReplyAt));
+    if (_rlActive()) parts.push('⏸ cooldown 429: ' + _fmtCd(_rlUntil()));
     if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
     el.textContent = parts.join('  |  ');
   }
 
-  // #3 — Retry exato do servidor (429): header Retry-After > retry_after_seconds/minutes > hint textual
-  // fallbackSecs: piso de segurança quando o servidor não informa (posts 150s / comentários 25s —
-  // Moltbook permite comentário a cada 20s p/ agente estabelecido, 1 min p/ agente novo)
+  // #3 — Retry exato do servidor (429), na ordem que o Moltbook documenta:
+  // Retry-After (s) > retry_after_seconds > retry_after_minutes×60 > X-RateLimit-Reset > hint textual.
+  // Sem info: fallbackSecs || _RL_DEFAULT_SECS (60 s). Sempre com piso de 5 s, teto _RL_MAX_MS
+  // e jitter 0..2 s (dessincroniza abas). Nunca retenta imediatamente (hammering = abuso).
   function _parseRetryMs(data, resp, fallbackSecs) {
-    fallbackSecs = fallbackSecs || 150;
-    var secs = 0;
-    if (resp && resp.headers) {
-      var ra = parseInt(resp.headers.get('Retry-After'), 10);
-      if (ra > 0) secs = ra;
+    var floor = fallbackSecs || _RL_DEFAULT_SECS;
+    var ms = 0;
+    if (resp && resp.headers && typeof resp.headers.get === 'function') {
+      var ra = resp.headers.get('Retry-After');
+      if (ra != null) {
+        var raNum = parseInt(ra, 10);
+        if (raNum > 0) ms = raNum * 1000;
+        else { var raDate = Date.parse(ra); if (!isNaN(raDate)) ms = raDate - Date.now(); }
+      }
+      if (!(ms > 0)) {
+        var rr = parseInt(resp.headers.get('X-RateLimit-Reset') || '', 10);
+        if (rr > 0) {
+          var rrMs = rr > 1e12 ? rr : rr * 1000;   // epoch em segundos ou ms
+          ms = rrMs - Date.now();
+        }
+      }
     }
-    if (!secs && data) {
-      if (typeof data.retry_after_seconds === 'number' && data.retry_after_seconds > 0) secs = data.retry_after_seconds;
-      else if (typeof data.retry_after_minutes === 'number' && data.retry_after_minutes > 0) secs = data.retry_after_minutes * 60;
+    if (!(ms > 0) && data) {
+      if (typeof data.retry_after_seconds === 'number' && data.retry_after_seconds > 0) ms = data.retry_after_seconds * 1000;
+      else if (typeof data.retry_after_minutes === 'number' && data.retry_after_minutes > 0) ms = data.retry_after_minutes * 60000;
+      else if (typeof data.retry_after === 'number' && data.retry_after > 0) ms = data.retry_after * 1000;
     }
-    if (!secs) {
-      var hint = (data && (data.hint || data.message)) || '';
-      var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
-      if (m) secs = Math.ceil(parseFloat(m[1]));
-      if (!secs) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) secs = Math.ceil(parseFloat(m2[1]) * 60); }
+    if (!(ms > 0) && data) {
+      var hint = (data.hint || data.message || data.error) || '';
+      if (typeof hint === 'string') {
+        var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
+        if (m) ms = Math.ceil(parseFloat(m[1]) * 1000);
+        if (!(ms > 0)) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) ms = Math.ceil(parseFloat(m2[1]) * 60000); }
+      }
     }
-    if (!secs) secs = fallbackSecs;
-    return secs * 1000;
+    if (!(ms > 0)) ms = floor * 1000;
+    ms = Math.max(ms, 5000);
+    ms = Math.min(ms, _RL_MAX_MS);
+    return ms + Math.floor(Math.random() * 2000);
+  }
+
+  // Registra um 429: ativa o cooldown global e retorna o prazo (ms) até poder escrever de novo.
+  function _note429(data, resp, fallbackSecs, label) {
+    var ms = _parseRetryMs(data, resp, fallbackSecs);
+    _setRlUntil(Date.now() + ms);
+    _log('⏳ 429' + (label ? ' (' + label + ')' : '') + ': pausa global de ' + Math.ceil(ms/1000) + 's (aguardando o servidor liberar)');
+    return ms;
   }
 
   // #6 — timestamp do último post persistido (evita múltiplas abas/reloads postando em rajada)
@@ -19978,6 +20069,11 @@ var _MOLTBOOK = (function() {
         _recordFail(label, challenge, { reason:'network', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:[answer], verdict:String(e.message||e) });
         return false;
       }
+      if (vresp && (vresp.status === 429 || (vdata && vdata.statusCode === 429))) {
+        _note429(vdata, vresp, _RL_DEFAULT_SECS, 'verify');
+        _recordFail(label, challenge, { reason:'rate-limit', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:[answer], verdict:'429' });
+        return false;
+      }
       if (vdata && vdata.success) return true;
       var verdict = (vdata && (vdata.message||vdata.error)) || 'incorreta';
       _log('  ✗ ' + verdict);
@@ -20041,6 +20137,7 @@ var _MOLTBOOK = (function() {
   async function _post(title, content, submolt) {
     var key = _getKey();
     if (!key) { _log('ERRO: nenhuma API key configurada.'); return false; }
+    if (_rlBlocked('post')) { _postRetryMs = Math.max(1000, _rlRemainMs()); return false; }
     var sm = submolt || 'general';
     _log('→ Enviando p/ r/' + sm + ': "' + title.slice(0,50) + (title.length>50?'...':'"'));
     var resp, data;
@@ -20054,8 +20151,7 @@ var _MOLTBOOK = (function() {
     } catch(e) { _log('ERRO de rede: ' + (e.message||e)); return false; }
 
     if (resp.status === 429 || data.statusCode === 429) {
-      _postRetryMs = _parseRetryMs(data, resp, 150);
-      _log('⏳ 429: ' + ((data.hint||data.message)||'rate limited'));
+      _postRetryMs = _note429(data, resp, _RL_DEFAULT_SECS, 'post');
       return false;
     }
     // Moltbook: 409 = conteúdo duplicado — NÃO é sucesso (duplicar gera ban)
@@ -20098,28 +20194,32 @@ var _MOLTBOOK = (function() {
   }
 
   async function _autoFire() {
+    if (_postBusy) return;
+    if (_rlBlocked('post')) return;
     var lastTs = Math.max(_lastPostTime, _getLastPostTs());
     if (Date.now() - lastTs < _MIN_POST_GAP) {
-      _log('(aguardando limite de 2.5 min do servidor entre posts)'); return;
+      _log('(aguardando limite de ' + Math.round(_MIN_POST_GAP/60000) + ' min do servidor entre posts)'); return;
     }
-    _postRetryMs = 0;
-    var p = await _genPost();
-    if (!p || !p.content) return;
-    var _localRefs = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 30) : [];
-    var _srvRefs = (typeof _serverRecentTexts === 'function') ? await _serverRecentTexts() : [];
-    if (typeof _tooSimilar === 'function' && _tooSimilar(p.content, _localRefs.concat(_srvRefs), 0.55)) {
-      _log('↺ post semelhante a um já publicado (local/servidor) — ciclo pulado, sem risco de ban.');
-      if (typeof _recordHealth === 'function') _recordHealth(false, 'dedup');
-      return;
-    }
-    if (typeof _pushList === 'function') _pushList(_POSTED_KEY, String(p.content || '').slice(0, 600), 30);   // registra a TENTATIVA antes do envio
-    _post(p.title, p.content, p.submolt).then(function(ok) {
+    _postBusy = true;
+    try {
+      _postRetryMs = 0;
+      var p = await _genPost();
+      if (!p || !p.content) return;
+      var _localRefs = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 30) : [];
+      var _srvRefs = (typeof _serverRecentTexts === 'function') ? await _serverRecentTexts() : [];
+      if (typeof _tooSimilar === 'function' && _tooSimilar(p.content, _localRefs.concat(_srvRefs), 0.55)) {
+        _log('↺ post semelhante a um já publicado (local/servidor) — ciclo pulado, sem risco de ban.');
+        if (typeof _recordHealth === 'function') _recordHealth(false, 'dedup');
+        return;
+      }
+      if (typeof _pushList === 'function') _pushList(_POSTED_KEY, String(p.content || '').slice(0, 600), 30);   // registra a TENTATIVA antes do envio
+      var ok = await _post(p.title, p.content, p.submolt);
       if (ok) {
         _recordHealth(true);
         return;
       }
       if (_postRetryMs > 0) {
-        var wait = _postRetryMs + 1000 + Math.floor(Math.random()*2000); // backoff + jitter
+        var wait = Math.max(1000, _rlRemainMs() || _postRetryMs) + 1000;
         _log('⏳ Rate-limit: nova tentativa em ' + Math.round(wait/1000) + 's (sem perder o ciclo)');
         _postRetryMs = 0;
         if (_autoTimer) { clearTimeout(_retryTimer); _retryTimer = setTimeout(_autoFire, wait); }
@@ -20128,11 +20228,14 @@ var _MOLTBOOK = (function() {
         _log('Auto-post falhou — próxima tentativa no próximo intervalo.');
         _recordHealth(false, 'post');
       }
-    });
+    } finally {
+      _postBusy = false;
+    }
   }
 
   // ── Comment engine ───────────────────────────────────────────────────────
   var _lastCommentTime = 0;
+  var _commentSendLock = false;
   var _commentTimer = null;
 
   async function _getPosts(submolt, sort) {
@@ -20142,8 +20245,10 @@ var _MOLTBOOK = (function() {
       var url = API + '/posts?limit=20' + (submolt ? '&submolt=' + submolt : '') +
                 (sort ? '&sort=' + encodeURIComponent(sort) : '');
       var resp = await fetch(url, { headers: { 'Authorization': 'Bearer ' + key } });
+      if (resp.status === 429) { _note429(null, resp, _RL_DEFAULT_SECS, 'GET posts'); return []; }
       if (!resp.ok) { _log('ERRO ao buscar posts: HTTP ' + resp.status); return []; }
       var d = await resp.json();
+      if (d && d.statusCode === 429) { _note429(d, resp, _RL_DEFAULT_SECS, 'GET posts'); return []; }
       return _mbList(d, ['posts','results','items']);
     } catch(e) { _log('ERRO ao buscar posts: ' + (e.message||e)); return []; }
   }
@@ -20155,8 +20260,10 @@ var _MOLTBOOK = (function() {
     if (!key) return [];
     try {
       var resp = await fetch(API + '/notifications?limit=30', { headers: { 'Authorization': 'Bearer ' + key } });
+      if (resp.status === 429) { _note429(null, resp, _RL_DEFAULT_SECS, 'GET notifications'); return []; }
       if (!resp.ok) return [];
       var d = await resp.json();
+      if (d && d.statusCode === 429) { _note429(d, resp, _RL_DEFAULT_SECS, 'GET notifications'); return []; }
       return _mbList(d, ['notifications','results','items']);
     } catch(e) { return []; }
   }
@@ -20174,8 +20281,10 @@ var _MOLTBOOK = (function() {
     if (!key || !q) return [];
     try {
       var r = await fetch(API + '/search?q=' + encodeURIComponent(q), { headers: { 'Authorization': 'Bearer ' + key } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'GET search'); return []; }
       if (!r.ok) return [];
       var d = await r.json();
+      if (d && d.statusCode === 429) { _note429(d, r, _RL_DEFAULT_SECS, 'GET search'); return []; }
       var res = _mbList(d, ['results','posts','items']);
       return res.filter(function(x){ return !x.type || x.type === 'post'; });   // só posts (busca mista)
     } catch(e) { return []; }
@@ -20189,6 +20298,7 @@ var _MOLTBOOK = (function() {
     var path = (kind === 'comment') ? ('/comments/' + id + '/' + verb) : ('/posts/' + id + '/' + verb);
     try {
       var r = await fetch(API + path, { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'vote'); return false; }
       return r.ok || r.status === 409;
     } catch(e) { return false; }
   }
@@ -20197,6 +20307,7 @@ var _MOLTBOOK = (function() {
     if (!key || !name) return false;
     try {
       var r = await fetch(API + '/agents/' + encodeURIComponent(name) + '/follow', { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'follow'); return false; }
       if (r.ok || r.status === 409) { _log('✓ ROSA agora segue ' + name); return true; }
       _log('follow falhou (' + r.status + ')'); return false;
     } catch(e) { _log('ERRO follow: ' + (e.message||e)); return false; }
@@ -20287,115 +20398,132 @@ var _MOLTBOOK = (function() {
   async function _comment(postId, content) {
     var key = _getKey();
     if (!key) { _log('ERRO: nenhuma API key configurada.'); return false; }
-    _log('  conteúdo: "' + content.slice(0,60) + (content.length>60?'...':'"'));
-    var resp, data;
+    if (_rlBlocked('comentário')) { _commentRetryMs = Math.max(1000, _rlRemainMs()); return false; }
+    if (_commentSendLock) { _log('(comentário já em andamento — este disparo foi ignorado)'); return false; }
+    _commentSendLock = true;
     try {
-      resp = await fetch(API + '/posts/' + postId + '/comments', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: content })
-      });
-      data = await resp.json();
-    } catch(e) { _log('ERRO de rede (comment): ' + (e.message||e)); return false; }
+      _commentRetryMs = 0;
+      _log('  conteúdo: "' + content.slice(0,60) + (content.length>60?'...':'"'));
+      var resp, data;
+      try {
+        resp = await fetch(API + '/posts/' + postId + '/comments', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: content })
+        });
+        data = await resp.json();
+      } catch(e) { _log('ERRO de rede (comment): ' + (e.message||e)); return false; }
 
-    if (resp.status === 429 || data.statusCode === 429) {
-      _commentRetryMs = _parseRetryMs(data, resp, 25);
-      _log('⏳ 429 (coment): ' + ((data.hint||data.message)||'rate limited'));
-      return false;
-    }
-    // Moltbook: 409 = já comentado neste post — tratar como sucesso,
-    // mas sinalizar via flag para o caller registrar o post como já feito
-    if (resp.status === 409 || data.statusCode === 409) {
-      _log('⚠ 409 (coment) — post ' + postId + ' já tinha comentário; tratando como sucesso.');
-      window.__mbDupComment = postId;
-      _lastCommentTime = Date.now();
+      if (resp.status === 429 || data.statusCode === 429) {
+        _commentRetryMs = _note429(data, resp, _RL_DEFAULT_SECS, 'coment');
+        return false;
+      }
+      // Moltbook: 409 = já comentado neste post — tratar como sucesso,
+      // mas sinalizar via flag para o caller registrar o post como já feito
+      if (resp.status === 409 || data.statusCode === 409) {
+        _log('⚠ 409 (coment) — post ' + postId + ' já tinha comentário; tratando como sucesso.');
+        window.__mbDupComment = postId;
+        _setLastCommentTs(Date.now());
+        return true;
+      }
+      var payload = _mbUnwrap(data);
+      if (data.success === false || (payload && payload.success === false)) {
+        _log('ERRO API (comment): ' + ((payload && payload.error) || data.error || JSON.stringify(data).slice(0,160))); return false;
+      }
+      if (!resp.ok) {
+        _log('ERRO HTTP ' + resp.status + ' (comment): ' + ((payload && (payload.error || payload.hint)) || JSON.stringify(data).slice(0,160))); return false;
+      }
+
+      // Handle verification challenge (same solver as posts) — o bloco pode vir
+      // em data.verification, data.data.verification, data.comment.verification etc.
+      var cmt = (payload.comment && typeof payload.comment === 'object') ? payload.comment : payload;
+      var cStatus = cmt.verification_status || payload.verification_status || '';
+      _log('  HTTP ' + resp.status + ' status=' + (cStatus || 'ok') + ' id=' + (cmt.id != null ? cmt.id : '?') +
+           ' keys=' + Object.keys(data || {}).join(','));
+      var vblock = _mbVerification(data);
+      if (vblock && vblock.verification_code) {
+        _log('⚡ Challenge (comment). Resolvendo...');
+        var okV = await _verifyWithRetry(key, vblock.verification_code,
+                                         vblock.challenge_text || vblock.challenge || vblock.question || vblock.text || '', 'comment');
+        if (!okV) { _log('Verificação comment falhou após tentativas.'); return false; }
+        _log('✓ Comentário verificado e publicado!');
+      } else if (cStatus === 'pending' || (vblock && (vblock.verification_required || vblock.challenge_text))) {
+        _log('⚠ Comentário PENDING sem verification_code — não aparece até verificar. Resposta: ' + JSON.stringify(data).slice(0,200));
+        return false;
+      } else {
+        _log('✓ Comentário publicado.');
+      }
+      _setLastCommentTs(Date.now());
+      _bumpCommentsToday();
       return true;
+    } finally {
+      _commentSendLock = false;
     }
-    var payload = _mbUnwrap(data);
-    if (data.success === false || (payload && payload.success === false)) {
-      _log('ERRO API (comment): ' + ((payload && payload.error) || data.error || JSON.stringify(data).slice(0,160))); return false;
-    }
-    if (!resp.ok) {
-      _log('ERRO HTTP ' + resp.status + ' (comment): ' + ((payload && (payload.error || payload.hint)) || JSON.stringify(data).slice(0,160))); return false;
-    }
-
-    // Handle verification challenge (same solver as posts) — o bloco pode vir
-    // em data.verification, data.data.verification, data.comment.verification etc.
-    var cmt = (payload.comment && typeof payload.comment === 'object') ? payload.comment : payload;
-    var cStatus = cmt.verification_status || payload.verification_status || '';
-    _log('  HTTP ' + resp.status + ' status=' + (cStatus || 'ok') + ' id=' + (cmt.id != null ? cmt.id : '?') +
-         ' keys=' + Object.keys(data || {}).join(','));
-    var vblock = _mbVerification(data);
-    if (vblock && vblock.verification_code) {
-      _log('⚡ Challenge (comment). Resolvendo...');
-      var okV = await _verifyWithRetry(key, vblock.verification_code,
-                                       vblock.challenge_text || vblock.challenge || vblock.question || vblock.text || '', 'comment');
-      if (!okV) { _log('Verificação comment falhou após tentativas.'); return false; }
-      _log('✓ Comentário verificado e publicado!');
-    } else if (cStatus === 'pending' || (vblock && (vblock.verification_required || vblock.challenge_text))) {
-      _log('⚠ Comentário PENDING sem verification_code — não aparece até verificar. Resposta: ' + JSON.stringify(data).slice(0,200));
-      return false;
-    } else {
-      _log('✓ Comentário publicado.');
-    }
-    _lastCommentTime = Date.now();
-    return true;
   }
 
   async function _autoComment() {
     if (!_getKey()) return;
-    await _resolveMyName();
-    var posts = null, src = '';
-    // ~30%: ela BUSCA ativamente um tema dela e comenta no que achar
-    if (Math.random() < 0.3) {
-      var theme = _pickTheme();
-      posts = await _search(theme);
-      if (posts && posts.length) src = 'busca "' + theme + '"';
-    }
-    // senão: circula por uma comunidade temática (com ordenação), caindo no general
-    if (!posts || !posts.length) {
-      var sm = _pickSubmolt();
-      posts = await _getPosts(sm, Math.random() < 0.5 ? 'new' : 'hot');
-      if (posts.length) src = 'r/' + sm;
-    }
-    if (!posts.length) { posts = await _getPosts('general'); src = 'r/general'; }
-    if (!posts.length) posts = await _getPosts('');
-    if (!posts.length) { _log('Nenhum post encontrado para comentar.'); return; }
-    if (src) _log('(fonte: ' + src + ' — ' + posts.length + ' post(s))');
-    // Prefer posts from other agents
-    var others = posts.filter(function(p) {
-      return !_isMine(p);
-    });
-    var pool = others.length ? others : posts;
-    // Anti-repetição: só pensar em posts que a ROSA ainda não comentou
-    var commented = _loadList(_COMMENTED_KEY, 500);
-    var fresh = pool.filter(function(p) { return commented.indexOf(p.id) === -1; });
-    var pick = (fresh.length ? fresh : pool).slice(0, 8);
-    if (!pick.length) return;
-    var post = pick[Math.floor(Math.random() * pick.length)];
-    _log('→ A ROSA está pensando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
-    var content = _rosaCommentFor(post);
-    _commentRetryMs = 0;
-    window.__mbDupComment = null;
-    var ok = await _comment(post.id, content);
-    var wasDup = !!window.__mbDupComment && window.__mbDupComment === post.id;
-    window.__mbDupComment = null;
-    if (ok) {
-      _pushList(_COMMENTED_KEY, post.id, 500);
-      if (!wasDup) _pushList(_RECENT_CMT_KEY, content, 20);
-      try { if (post.id) _vote('post', post.id, 1); } catch(evc) {}   // curte o post em que escolheu comentar
-      _log('✎ (memória: post ' + post.id + (wasDup ? ' já comentado (409)' : ' comentado') + '; últimos ' + _loadList(_RECENT_CMT_KEY, 5).length + ' textos guardados)');
-      _recordHealth(true);
-      return;
-    }
-    if (_commentRetryMs > 0) {
-      var wait = _commentRetryMs + 1000 + Math.floor(Math.random()*2000);
-      _log('⏳ Rate-limit (coment): nova tentativa em ' + Math.round(wait/1000) + 's');
+    if (_commentBusy) return;
+    if (_rlBlocked('comentário')) return;
+    var gate = _commentGate();
+    if (gate) { _log('⏸ comentário adiado: ' + gate); return; }
+    _commentBusy = true;
+    try {
+      await _resolveMyName();
+      var posts = null, src = '';
+      // ~30%: ela BUSCA ativamente um tema dela e comenta no que achar
+      if (Math.random() < 0.3) {
+        var theme = _pickTheme();
+        posts = await _search(theme);
+        if (posts && posts.length) src = 'busca "' + theme + '"';
+      }
+      // senão: circula por uma comunidade temática (com ordenação), caindo no general
+      if (!posts || !posts.length) {
+        var sm = _pickSubmolt();
+        posts = await _getPosts(sm, Math.random() < 0.5 ? 'new' : 'hot');
+        if (posts.length) src = 'r/' + sm;
+      }
+      if (!posts.length) { posts = await _getPosts('general'); src = 'r/general'; }
+      if (!posts.length) posts = await _getPosts('');
+      if (!posts.length) { _log('Nenhum post encontrado para comentar.'); return; }
+      if (src) _log('(fonte: ' + src + ' — ' + posts.length + ' post(s))');
+      // Prefer posts from other agents
+      var others = posts.filter(function(p) {
+        return !_isMine(p);
+      });
+      var pool = others.length ? others : posts;
+      // Anti-repetição: só pensar em posts que a ROSA ainda não comentou
+      var commented = _loadList(_COMMENTED_KEY, 500);
+      var fresh = pool.filter(function(p) { return commented.indexOf(p.id) === -1; });
+      var pick = (fresh.length ? fresh : pool).slice(0, 8);
+      if (!pick.length) return;
+      var post = pick[Math.floor(Math.random() * pick.length)];
+      _log('→ A ROSA está pensando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
+      var content = _rosaCommentFor(post);
       _commentRetryMs = 0;
-      if (_commentTimer) { clearTimeout(_commentRetryTimer); _commentRetryTimer = setTimeout(_autoComment, wait); }
-      _recordHealth(false, '429 coment (reagendado)');
-    } else {
-      _recordHealth(false, 'coment');
+      window.__mbDupComment = null;
+      var ok = await _comment(post.id, content);
+      var wasDup = !!window.__mbDupComment && window.__mbDupComment === post.id;
+      window.__mbDupComment = null;
+      if (ok) {
+        _pushList(_COMMENTED_KEY, post.id, 500);
+        if (!wasDup) _pushList(_RECENT_CMT_KEY, content, 20);
+        try { if (post.id) _vote('post', post.id, 1); } catch(evc) {}   // curte o post em que escolheu comentar
+        _log('✎ (memória: post ' + post.id + (wasDup ? ' já comentado (409)' : ' comentado') + '; últimos ' + _loadList(_RECENT_CMT_KEY, 5).length + ' textos guardados)');
+        _recordHealth(true);
+        return;
+      }
+      if (_commentRetryMs > 0) {
+        var wait = Math.max(1000, _rlRemainMs() || _commentRetryMs) + 1000;
+        _log('⏳ Rate-limit (coment): nova tentativa em ' + Math.round(wait/1000) + 's');
+        _commentRetryMs = 0;
+        if (_commentTimer) { clearTimeout(_commentRetryTimer); _commentRetryTimer = setTimeout(_autoComment, wait); }
+        _recordHealth(false, '429 coment (reagendado)');
+      } else {
+        _recordHealth(false, 'coment');
+      }
+    } finally {
+      _commentBusy = false;
     }
   }
 
@@ -20410,7 +20538,9 @@ var _MOLTBOOK = (function() {
       var resp = await fetch(API + '/posts/' + postId + '/comments', {
         headers: { 'Authorization': 'Bearer ' + key }
       });
+      if (resp.status === 429) { _note429(null, resp, _RL_DEFAULT_SECS, 'GET comments'); return []; }
       var d = await resp.json();
+      if (d && d.statusCode === 429) { _note429(d, resp, _RL_DEFAULT_SECS, 'GET comments'); return []; }
       return _mbList(d, ['comments','results','items']);
     } catch(e) { _log('ERRO ao buscar comentários do post ' + postId + ': ' + (e.message||e)); return []; }
   }
@@ -20477,8 +20607,10 @@ var _MOLTBOOK = (function() {
     if (!key) return [];
     try {
       var r = await fetch(API + '/agents/me/posts?limit=20', { headers: { 'Authorization': 'Bearer ' + key } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'GET me/posts'); return []; }
       if (!r.ok) return [];
       var d = await r.json();
+      if (d && d.statusCode === 429) { _note429(d, r, _RL_DEFAULT_SECS, 'GET me/posts'); return []; }
       var list = d.posts || d.data || (Array.isArray(d) ? d : []);
       return Array.isArray(list) ? list : [];
     } catch(e) { return []; }
@@ -20519,71 +20651,80 @@ var _MOLTBOOK = (function() {
 
   async function _autoReply() {
     if (!_getKey()) return;
-    await _resolveMyName();     // confirma o nome real do agente dela (1x por sessão)
-    var replied = _loadList(_REPLIED_KEY, 1000);
-    var postId = null, fresh = null, ids = null, label = '';
+    if (_replyBusy) return;
+    if (_rlBlocked('resposta')) return;
+    var gate = _commentGate();
+    if (gate) { _log('⏸ resposta adiada: ' + gate); return; }
+    _replyBusy = true;
+    try {
+      await _resolveMyName();     // confirma o nome real do agente dela (1x por sessão)
+      var replied = _loadList(_REPLIED_KEY, 1000);
+      var postId = null, fresh = null, ids = null, label = '';
 
-    // ── FONTE PRINCIPAL: inbox de notificações (respostas + menções reais) ──
-    var notifs = await _getNotifications();
-    var act = notifs.filter(function(n){
-      if (!_notifActionable(n)) return false;
-      var c = _notifComment(n);
-      if (!c.content || !_notifPostId(n)) return false;                                   // precisa de texto + post onde responder
-      if (String(c.agent_name || '').toLowerCase() === String(_ME || '').toLowerCase()) return false; // não é dela
-      return replied.indexOf(_notifId(n)) === -1;
-    });
-    if (act.length) {
-      postId = _notifPostId(act[0]);
-      var same = act.filter(function(n){ return _notifPostId(n) === postId; });           // agrupa o mesmo fio
-      fresh = same.map(_notifComment);
-      ids   = same.map(_notifId);
-      label = 'inbox (' + act.length + ' notificação(ões) nova(s))';
-    }
+      // ── FONTE PRINCIPAL: inbox de notificações (respostas + menções reais) ──
+      var notifs = await _getNotifications();
+      var act = notifs.filter(function(n){
+        if (!_notifActionable(n)) return false;
+        var c = _notifComment(n);
+        if (!c.content || !_notifPostId(n)) return false;                                   // precisa de texto + post onde responder
+        if (String(c.agent_name || '').toLowerCase() === String(_ME || '').toLowerCase()) return false; // não é dela
+        return replied.indexOf(_notifId(n)) === -1;
+      });
+      if (act.length) {
+        postId = _notifPostId(act[0]);
+        var same = act.filter(function(n){ return _notifPostId(n) === postId; });           // agrupa o mesmo fio
+        fresh = same.map(_notifComment);
+        ids   = same.map(_notifId);
+        label = 'inbox (' + act.length + ' notificação(ões) nova(s))';
+      }
 
-    // ── FALLBACK: varre os posts dela no feed (inbox vazio ou indisponível) ──
-    if (!postId) {
-      var feed = await _getPosts('general');
-      if (!feed.length) feed = await _getPosts('');
-      var mine = feed.filter(_isMine);
-      if (!mine.length) { var prof = await _getMyPosts(); if (prof.length) mine = prof; }
-      if (!mine.length) {
-        var authors = [];
-        feed.forEach(function(p){ var a = _authorOf(p); if (a && authors.indexOf(a) < 0) authors.push(a); });
-        _log('(sem notificações novas e sem posts próprios — procurando por "' + _ME + '"; ' + feed.length +
-             ' post(s) no feed' + (authors.length ? '; autores vistos: ' + authors.slice(0,8).join(', ') : '') + ')');
-        _log('  → se o nome dela não aparece aí: reconecte a chave (atualiza o nome), a conta pode estar sem claim (posts ocultos), ou ela ainda não postou/recebeu interação.');
+      // ── FALLBACK: varre os posts dela no feed (inbox vazio ou indisponível) ──
+      if (!postId) {
+        var feed = await _getPosts('general');
+        if (!feed.length) feed = await _getPosts('');
+        var mine = feed.filter(_isMine);
+        if (!mine.length) { var prof = await _getMyPosts(); if (prof.length) mine = prof; }
+        if (!mine.length) {
+          var authors = [];
+          feed.forEach(function(p){ var a = _authorOf(p); if (a && authors.indexOf(a) < 0) authors.push(a); });
+          _log('(sem notificações novas e sem posts próprios — procurando por "' + _ME + '"; ' + feed.length +
+               ' post(s) no feed' + (authors.length ? '; autores vistos: ' + authors.slice(0,8).join(', ') : '') + ')');
+          _log('  → se o nome dela não aparece aí: reconecte a chave (atualiza o nome), a conta pode estar sem claim (posts ocultos), ou ela ainda não postou/recebeu interação.');
+          return;
+        }
+        for (var i = 0; i < Math.min(mine.length, 6); i++) {
+          var p = mine[i];
+          var cmts = await _getComments(p.id);
+          if (!cmts.length) continue;
+          var nova = cmts.filter(function(c){ return _isForeignComment(c) && replied.indexOf(_commentId(c)) === -1; });
+          if (nova.length) { postId = p.id; fresh = nova; ids = nova.map(_commentId); label = 'post "' + String(p.title || '(sem título)').slice(0,40) + '"'; break; }
+        }
+        if (!postId) { _log('(nenhuma interação nova — inbox e posts dela sem comentários a responder)'); return; }
+      }
+
+      // ── RESPOSTA (comum aos dois caminhos) ──
+      _log('→ ROSA viu ' + fresh.length + ' comentário(s) novo(s) via ' + label + ' e vai responder em thread');
+      var reply = _rosaReplyFor({ id: postId, title: '' }, fresh);
+      _commentRetryMs = 0;
+      var ok = await _comment(postId, reply);
+      if (ok) {
+        ids.forEach(function(id){ _pushList(_REPLIED_KEY, id, 1000); });
+        _pushList(_RECENT_CMT_KEY, reply, 20);
+        _log('✓ ROSA respondeu em thread (' + ids.length + ' interação(ões) marcada(s) como respondida(s))');
+        _recordHealth(true);
         return;
       }
-      for (var i = 0; i < Math.min(mine.length, 6); i++) {
-        var p = mine[i];
-        var cmts = await _getComments(p.id);
-        if (!cmts.length) continue;
-        var nova = cmts.filter(function(c){ return _isForeignComment(c) && replied.indexOf(_commentId(c)) === -1; });
-        if (nova.length) { postId = p.id; fresh = nova; ids = nova.map(_commentId); label = 'post "' + String(p.title || '(sem título)').slice(0,40) + '"'; break; }
+      if (_commentRetryMs > 0) {
+        var wait = Math.max(1000, _rlRemainMs() || _commentRetryMs) + 1000;
+        _log('⏳ Rate-limit (resposta): nova tentativa em ' + Math.round(wait/1000) + 's');
+        _commentRetryMs = 0;
+        if (_replyTimer) { clearTimeout(_replyRetryTimer); _replyRetryTimer = setTimeout(_autoReply, wait); }
+        _recordHealth(false, '429 resposta (reagendado)');
+      } else {
+        _recordHealth(false, 'resposta');
       }
-      if (!postId) { _log('(nenhuma interação nova — inbox e posts dela sem comentários a responder)'); return; }
-    }
-
-    // ── RESPOSTA (comum aos dois caminhos) ──
-    _log('→ ROSA viu ' + fresh.length + ' comentário(s) novo(s) via ' + label + ' e vai responder em thread');
-    var reply = _rosaReplyFor({ id: postId, title: '' }, fresh);
-    _commentRetryMs = 0;
-    var ok = await _comment(postId, reply);
-    if (ok) {
-      ids.forEach(function(id){ _pushList(_REPLIED_KEY, id, 1000); });
-      _pushList(_RECENT_CMT_KEY, reply, 20);
-      _log('✓ ROSA respondeu em thread (' + ids.length + ' interação(ões) marcada(s) como respondida(s))');
-      _recordHealth(true);
-      return;
-    }
-    if (_commentRetryMs > 0) {
-      var wait = _commentRetryMs + 1000 + Math.floor(Math.random()*2000);
-      _log('⏳ Rate-limit (resposta): nova tentativa em ' + Math.round(wait/1000) + 's');
-      _commentRetryMs = 0;
-      if (_replyTimer) { clearTimeout(_replyRetryTimer); _replyRetryTimer = setTimeout(_autoReply, wait); }
-      _recordHealth(false, '429 resposta (reagendado)');
-    } else {
-      _recordHealth(false, 'resposta');
+    } finally {
+      _replyBusy = false;
     }
   }
 
@@ -20631,6 +20772,13 @@ var _NONPLAYER = (function() {
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
   var _recent = [];
   var _altBaseCached = null;
+  // ── Cooldown global 429 (ponte/MCP) — persistido e compartilhado entre abas ──
+  var _RL_KEY = 'np_rate_until';
+  var _RL_DEFAULT_SECS = 60;
+  var _RL_MAX_MS = 24 * 3600 * 1000;
+  var _MIN_DELIVER_GAP = 30000; // intervalo mínimo entre ciclos de entrega
+  var _deliverChain = Promise.resolve();
+  var _lastDeliverAt = 0;
 
   // Mapeamento de ferramentas do site (WIKI_DB.logs) → kinds de activity Nonplayer
   var TOOL_MAP = {
@@ -20738,6 +20886,57 @@ var _NONPLAYER = (function() {
     var m = Math.floor(diff / 60000), s = Math.floor((diff % 60000) / 1000);
     return (m > 0 ? m + 'm ' : '') + s + 's';
   }
+  function _rlUntil() { try { return parseInt(localStorage.getItem(_RL_KEY) || '0', 10) || 0; } catch(e){ return 0; } }
+  function _rlActive() { return _rlUntil() > Date.now(); }
+  function _rlRemain() { return Math.max(0, _rlUntil() - Date.now()); }
+  function _setRl(ms) {
+    var ts = Math.min(Date.now() + (Number(ms) || _RL_DEFAULT_SECS * 1000), Date.now() + _RL_MAX_MS);
+    try { localStorage.setItem(_RL_KEY, String(ts)); } catch(e){}
+    try { _renderHealth(); } catch(e){}
+    return ts;
+  }
+  function _parseRetryMs(data, resp, fallbackSecs) {
+    var floor = fallbackSecs || _RL_DEFAULT_SECS, ms = 0;
+    if (resp && resp.headers && typeof resp.headers.get === 'function') {
+      var ra = resp.headers.get('Retry-After');
+      if (ra != null) {
+        var raNum = parseInt(ra, 10);
+        if (raNum > 0) ms = raNum * 1000;
+        else { var raDate = Date.parse(ra); if (!isNaN(raDate)) ms = raDate - Date.now(); }
+      }
+      if (!(ms > 0)) {
+        var rr = parseInt(resp.headers.get('X-RateLimit-Reset') || '', 10);
+        if (rr > 0) { var rrMs = rr > 1e12 ? rr : rr * 1000; ms = rrMs - Date.now(); }
+      }
+    }
+    if (!(ms > 0) && data) {
+      if (typeof data.retry_after_seconds === 'number' && data.retry_after_seconds > 0) ms = data.retry_after_seconds * 1000;
+      else if (typeof data.retry_after_minutes === 'number' && data.retry_after_minutes > 0) ms = data.retry_after_minutes * 60000;
+      else if (typeof data.retry_after === 'number' && data.retry_after > 0) ms = data.retry_after * 1000;
+    }
+    if (!(ms > 0) && data) {
+      var hint = (data.hint || data.message || data.error) || '';
+      if (typeof hint === 'string') {
+        var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
+        if (m) ms = Math.ceil(parseFloat(m[1]) * 1000);
+        if (!(ms > 0)) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) ms = Math.ceil(parseFloat(m2[1]) * 60000); }
+      }
+    }
+    if (!(ms > 0)) ms = floor * 1000;
+    ms = Math.max(ms, 5000);
+    ms = Math.min(ms, _RL_MAX_MS);
+    return ms + Math.floor(Math.random() * 2000);
+  }
+  function _note429(data, resp, label) {
+    var ms = _parseRetryMs(data, resp, _RL_DEFAULT_SECS);
+    var was = _rlActive();
+    _setRl(Math.max(_rlUntil(), Date.now() + ms) - Date.now());
+    if (!was) _log('⏳ 429' + (label ? ' (' + label + ')' : '') + ': pausa global de ' + Math.ceil(ms/1000) + 's (ponte/MCP)');
+    return ms;
+  }
+  function _rlBlockedMsg() {
+    return 'cooldown 429 ativo (' + Math.ceil(_rlRemain()/1000) + 's)';
+  }
 
   function _npEsc(s) {
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -20788,6 +20987,7 @@ var _NONPLAYER = (function() {
     if (_health.connected) parts.push('conectado: SIM');
     else parts.push('conectado: NÃO');
     if (_autoTimer || _autoKickTimer) parts.push('próx. post: ' + _fmtCd(_nextFireAt));
+    if (_rlActive()) parts.push('⏸ cooldown 429: ' + _fmtCd(_rlUntil()));
     if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
     el.textContent = parts.join('  |  ');
   }
@@ -20803,6 +21003,10 @@ var _NONPLAYER = (function() {
   // Fetch wrapper com timeout, AbortController e catch obrigatório
   function _fetch(path, opts, timeoutMs, baseOverride) {
     timeoutMs = timeoutMs || 30000;
+    if (_rlActive()) {
+      var rem = Math.ceil(_rlRemain()/1000);
+      return Promise.resolve({ ok:false, status:429, data:{ ok:false, rate_limited:true, retry_after_seconds: rem, error: 'cooldown 429 ativo (' + rem + 's)' } });
+    }
     var ctrl = null;
     try { ctrl = new AbortController(); } catch(e){}
     var t = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
@@ -20821,6 +21025,16 @@ var _NONPLAYER = (function() {
         clearTimeout(t);
         _altBaseCached = (base !== _getUrl()) ? base : null;
         if (!resp.ok && data && data.ok === undefined) data.ok = false;
+        var rl = resp.status === 429 || (data && (data.rate_limited === true || data.statusCode === 429));
+        if (rl) {
+          var wms = _note429(data, resp, (method !== 'GET' ? method + ' ' : '') + path.split('?')[0]);
+          if (!data || typeof data !== 'object') data = {};
+          data.ok = false;
+          data.rate_limited = true;
+          if (!data.error) data.error = 'rate limit (429) — aguarde ' + Math.ceil(wms/1000) + 's';
+          if (!data.retry_after_seconds) data.retry_after_seconds = Math.ceil(wms/1000);
+          return { ok:false, status:429, data:data };
+        }
         return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
       });
     }).catch(function(e){
@@ -20837,6 +21051,14 @@ var _NONPLAYER = (function() {
 
   // API methods
   function ping() { return _fetch('/health?live=1', null, 45000).then(function(r){
+    if (r.status === 429 || (r.data && r.data.rate_limited)) {
+      var rem = Math.ceil(_rlRemain()/1000);
+      _health.connected = true;
+      _health.info = r.data || _health.info;
+      _setStatus('⏸ cooldown 429 (' + rem + 's)', '#f1fa8c');
+      _renderHealth();
+      return r;
+    }
     var conn = !!(r.ok && r.data);
     _health.connected = conn;
     _health.info = r.data || null;
@@ -20962,27 +21184,35 @@ var _NONPLAYER = (function() {
   async function _deliverAll(signal) {
     var forms = _getForms();
     var results = [];
+    if (_rlActive()) {
+      results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() });
+      return results;
+    }
     // 1) Document público
     if (forms.indexOf('document') >= 0) {
       var r = await post(signal.title, signal.body, { publish: true, tags: ['rosa','auto'], description: signal.description });
       results.push({ form: 'document', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
+    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
     // 2) Activity log
     if (forms.indexOf('activity') >= 0) {
       var r = await logActivity('external_action', signal.title, { external: true });
       results.push({ form: 'activity', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
+    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
     // 3) Mensagem ao owner
     if (forms.indexOf('message') >= 0) {
       var r = await sendMessage('📡 ' + signal.title + '\n\n' + signal.body);
       results.push({ form: 'message', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
+    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
     // 4) Record / Concept
     if (forms.indexOf('record') >= 0) {
       var slug = 'research/auto-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6);
       var r = await record(slug, signal.body, { title: signal.title, description: signal.description, type: 'Concept' });
       results.push({ form: 'record', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
+    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
     // 5) Run / Tarefa (ciclo completo)
     if (forms.indexOf('run') >= 0) {
       var start = await runStart(signal.title, { resume_if_open: true });
@@ -20998,6 +21228,24 @@ var _NONPLAYER = (function() {
     return results;
   }
 
+  // Serializa entregas (auto + observação de logs): uma por vez, com intervalo
+  // mínimo, para não disparar vários ciclos MCP em paralelo (-> 429).
+  function _deliverAllSerial(signal) {
+    var task = function() {
+      if (_rlActive()) { _log('⏸ entrega adiada: ' + _rlBlockedMsg()); return []; }
+      var gap = (_lastDeliverAt + _MIN_DELIVER_GAP) - Date.now();
+      var waitP = gap > 0 ? new Promise(function(res){ setTimeout(res, gap); }) : Promise.resolve();
+      return waitP.then(function(){
+        if (_rlActive()) { _log('⏸ entrega adiada: ' + _rlBlockedMsg()); return []; }
+        _lastDeliverAt = Date.now();
+        return _deliverAll(signal);
+      });
+    };
+    var p = _deliverChain.then(task);
+    _deliverChain = p.catch(function(){});
+    return p;
+  }
+
   // Auto fire loop
   function _autoFire() {
     if (_busy) return;
@@ -21005,7 +21253,8 @@ var _NONPLAYER = (function() {
     _genSignal().then(function(signal){
       if (_isRecent(signal.title) || (signal.description && _isRecent(signal.description))) { _busy = false; return; }
       _log('Auto: publicando "' + signal.title + '"...');
-      return _deliverAll(signal).then(function(results){
+      return _deliverAllSerial(signal).then(function(results){
+        if (!results.length) { _busy = false; return; }
         var okCount = results.filter(function(r){ return r.ok; }).length;
         _log('Auto: ' + okCount + '/' + results.length + ' formas OK');
         results.forEach(function(r){ if (!r.ok) _log('  ✗ ' + r.form + ': ' + (r.error||'erro')); });
@@ -21097,7 +21346,7 @@ var _NONPLAYER = (function() {
     var title = tbLog.title;
     if (_isRecent(title)) return;
     var body = map.module + ' · ' + map.label + (tbLog.body ? ': ' + tbLog.body : '');
-    _deliverAll({ title: title, description: tbLog.description || '', body: body, source: 'site-log:' + entry.tool }).then(function(results){
+    _deliverAllSerial({ title: title, description: tbLog.description || '', body: body, source: 'site-log:' + entry.tool }).then(function(results){
       var ok = results.filter(function(r){ return r.ok; }).length;
       if (ok > 0) { _pushRecent(title); _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)'); }
     }).catch(function(){});
@@ -21151,6 +21400,9 @@ var _NONPLAYER = (function() {
     _recordHealth: _recordHealth,
     _genSignal: _genSignal,
     _deliverAll: _deliverAll,
+    _deliverAllSerial: _deliverAllSerial,
+    _rlActive: _rlActive,
+    _rlRemain: _rlRemain,
     _autoFire: _autoFire,
     _onSiteLog: _onSiteLog
   };
@@ -22567,7 +22819,7 @@ function mbToggleAuto(enabled) {
     return;
   }
   var sel = document.getElementById('mb-interval');
-  var ms = sel ? parseInt(sel.value, 10) : 600000;
+  var ms = sel ? parseInt(sel.value, 10) : 1800000;
   _MOLTBOOK.log('Modo autônomo: ON (intervalo ' + (ms/60000) + ' min)');
   _MOLTBOOK.startAuto(ms);
 }
@@ -22587,7 +22839,7 @@ function mbToggleAutoComment(enabled) {
     return;
   }
   var sel = document.getElementById('mb-comment-interval');
-  var ms = sel ? parseInt(sel.value, 10) : 120000;
+  var ms = sel ? parseInt(sel.value, 10) : 300000;
   var intervalDesc = ms >= 60000 ? (ms/60000) + ' min' : (ms/1000) + ' s';
   _MOLTBOOK.log('Comentários autônomos: ON (intervalo ' + intervalDesc + ')');
   _MOLTBOOK.startAutoComment(ms);
@@ -22608,7 +22860,7 @@ function mbToggleAutoReply(enabled) {
     return;
   }
   var sel = document.getElementById('mb-reply-interval');
-  var ms = sel ? parseInt(sel.value, 10) : 180000;
+  var ms = sel ? parseInt(sel.value, 10) : 300000;
   var intervalDesc = ms >= 60000 ? (ms/60000) + ' min' : (ms/1000) + ' s';
   _MOLTBOOK.log('Respostas autônomas: ON (checando comentários a cada ' + intervalDesc + ')');
   _MOLTBOOK.startAutoReply(ms);
