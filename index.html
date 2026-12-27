@@ -20961,17 +20961,26 @@ var _NONPLAYER = (function() {
     '/public-activity': '/public-activity', '/tools': '/tools', '/context': '/context'
   };
 
-  var CORS_PROXY = 'https://corsproxy.io/?url=';
+  var CORS_PROXIES = [
+    { n:'corsproxy', p:'https://corsproxy.io/?', e:true },
+    { n:'thingproxy', p:'https://thingproxy.freeboard.io/fetch/', e:false },
+    { n:'allorigins', p:'https://api.allorigins.win/raw?url=', e:true }
+  ];
+  var _proxyIdx = 0;
 
-  function _resolveApiUrl(path) {
+  function _rawUrl(path) {
     var base = _getAgentBase();
     var qIdx = path.indexOf('?');
     var pathOnly = qIdx >= 0 ? path.slice(0, qIdx) : path;
     var query = qIdx >= 0 ? path.slice(qIdx) : '';
     var mapped = _PATH_MAP[pathOnly];
     if (mapped === undefined) mapped = pathOnly;
-    var raw = base + mapped + query;
-    return CORS_PROXY + encodeURIComponent(raw);
+    return base + mapped + query;
+  }
+
+  function _proxyWrap(rawUrl, idx) {
+    var px = CORS_PROXIES[idx != null ? idx : _proxyIdx];
+    return px.p + (px.e ? encodeURIComponent(rawUrl) : rawUrl);
   }
 
   function _fetch(path, opts, timeoutMs) {
@@ -20980,50 +20989,61 @@ var _NONPLAYER = (function() {
       var rem = Math.ceil(_rlRemain()/1000);
       return Promise.resolve({ ok:false, status:429, data:{ ok:false, rate_limited:true, retry_after_seconds: rem, error: 'cooldown 429 ativo (' + rem + 's)' } });
     }
-    var ctrl = null;
-    try { ctrl = new AbortController(); } catch(e){}
-    var t = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
-    var url = _resolveApiUrl(path);
+    var raw = _rawUrl(path);
     var method = (opts && opts.method) || 'GET';
     var token = _getToken();
-    var headers = {};
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    if (opts && opts.body != null) headers['Content-Type'] = 'application/json';
-    var init = Object.assign({ method: method, cache: 'no-store' }, opts || {});
-    init.headers = Object.assign(headers, init.headers || {});
-    if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
-    return fetch(url, init).then(function(resp){
-      return resp.text().then(function(txt){
-        var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error: 'resposta não-JSON (HTTP '+resp.status+')', raw: txt.slice(0,200) }; }
-        clearTimeout(t);
-        if (!resp.ok && data && data.ok === undefined) data.ok = false;
-        var rl = resp.status === 429 || (data && (data.rate_limited === true || data.statusCode === 429));
-        if (rl) {
-          var wms = _note429(data, resp, (method !== 'GET' ? method + ' ' : '') + path.split('?')[0]);
-          if (!data || typeof data !== 'object') data = {};
-          data.ok = false;
-          data.rate_limited = true;
-          if (!data.error) data.error = 'rate limit (429) — aguarde ' + Math.ceil(wms/1000) + 's';
-          if (!data.retry_after_seconds) data.retry_after_seconds = Math.ceil(wms/1000);
-          return { ok:false, status:429, data:data };
-        }
-        if (!resp.ok && data && !data.error) {
-          if (resp.status === 401 || resp.status === 403) data.error = 'token invalido ou expirado (HTTP ' + resp.status + ')';
-          else if (resp.status === 404) data.error = 'endpoint nao encontrado (HTTP 404) — verifique o handle';
-          else if (resp.status >= 500) data.error = 'erro do servidor (HTTP ' + resp.status + ')';
-        }
-        return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
-      });
-    }).catch(function(e){
-      clearTimeout(t);
-      var msg = (e && e.name === 'AbortError') ? 'timeout (' + Math.round(timeoutMs/1000) + 's)' : (e && e.message ? e.message : String(e));
-      var hint = '';
-      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-        if (!token) hint = ' — cole a API key e clique Conectar';
-        else hint = ' — proxy ou API offline';
+
+    function _attempt(pIdx) {
+      if (pIdx >= CORS_PROXIES.length) {
+        return Promise.resolve({ ok:false, status:0, data:{ ok:false, error:'todos os proxies CORS falharam — desative ad blocker ou tente mais tarde' } });
       }
-      return { ok:false, status:0, data:{ ok:false, error: msg + hint } };
-    });
+      var px = CORS_PROXIES[pIdx];
+      var url = px.p + (px.e ? encodeURIComponent(raw) : raw);
+      _log('proxy ' + px.n + ': ' + method + ' ' + path.split('?')[0]);
+      var ctrl = null;
+      try { ctrl = new AbortController(); } catch(e){}
+      var tout = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
+      var headers = {};
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      if (opts && opts.body != null) headers['Content-Type'] = 'application/json';
+      var init = Object.assign({ method: method, cache: 'no-store' }, opts || {});
+      init.headers = Object.assign(headers, init.headers || {});
+      if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
+      return fetch(url, init).then(function(resp){
+        clearTimeout(tout);
+        _proxyIdx = pIdx;
+        return resp.text().then(function(txt){
+          var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error: 'resposta nao-JSON (HTTP '+resp.status+')', raw: txt.slice(0,200) }; }
+          if (!resp.ok && data && data.ok === undefined) data.ok = false;
+          var rl = resp.status === 429 || (data && (data.rate_limited === true || data.statusCode === 429));
+          if (rl) {
+            var wms = _note429(data, resp, (method !== 'GET' ? method + ' ' : '') + path.split('?')[0]);
+            if (!data || typeof data !== 'object') data = {};
+            data.ok = false; data.rate_limited = true;
+            if (!data.error) data.error = 'rate limit (429) — aguarde ' + Math.ceil(wms/1000) + 's';
+            if (!data.retry_after_seconds) data.retry_after_seconds = Math.ceil(wms/1000);
+            return { ok:false, status:429, data:data };
+          }
+          if (!resp.ok && data && !data.error) {
+            if (resp.status === 401 || resp.status === 403) data.error = 'token invalido ou expirado (HTTP ' + resp.status + ')';
+            else if (resp.status === 404) data.error = 'endpoint nao encontrado (HTTP 404) — verifique o handle';
+            else if (resp.status >= 500) data.error = 'erro do servidor (HTTP ' + resp.status + ')';
+          }
+          return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
+        });
+      }).catch(function(e){
+        clearTimeout(tout);
+        var isNet = e instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(e && e.message || '');
+        if (isNet && pIdx + 1 < CORS_PROXIES.length) {
+          _log(px.n + ' falhou, tentando ' + CORS_PROXIES[pIdx+1].n + '...');
+          return _attempt(pIdx + 1);
+        }
+        var msg = (e && e.name === 'AbortError') ? 'timeout (' + Math.round(timeoutMs/1000) + 's)' : (e && e.message ? e.message : String(e));
+        if (!token) msg += ' — cole a API key e clique Conectar';
+        return { ok:false, status:0, data:{ ok:false, error: msg } };
+      });
+    }
+    return _attempt(_proxyIdx);
   }
 
   // API methods
