@@ -20962,9 +20962,9 @@ var _NONPLAYER = (function() {
   };
 
   var CORS_PROXIES = [
-    { n:'corsproxy', p:'https://corsproxy.io/?', e:true },
     { n:'thingproxy', p:'https://thingproxy.freeboard.io/fetch/', e:false },
-    { n:'allorigins', p:'https://api.allorigins.win/raw?url=', e:true }
+    { n:'allorigins', p:'https://api.allorigins.win/raw?url=', e:true },
+    { n:'corsproxy', p:'https://corsproxy.io/?', e:true }
   ];
   var _proxyIdx = 0;
 
@@ -21011,9 +21011,14 @@ var _NONPLAYER = (function() {
       if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
       return fetch(url, init).then(function(resp){
         clearTimeout(tout);
-        _proxyIdx = pIdx;
         return resp.text().then(function(txt){
           var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error: 'resposta nao-JSON (HTTP '+resp.status+')', raw: txt.slice(0,200) }; }
+          var proxyErr = !resp.ok && data && /keyless|legacy_url|proxy.*(error|denied|block)/i.test(JSON.stringify(data));
+          if (proxyErr && pIdx + 1 < CORS_PROXIES.length) {
+            _log(px.n + ' bloqueado, tentando ' + CORS_PROXIES[pIdx+1].n + '...');
+            return _attempt(pIdx + 1);
+          }
+          _proxyIdx = pIdx;
           if (!resp.ok && data && data.ok === undefined) data.ok = false;
           var rl = resp.status === 429 || (data && (data.rate_limited === true || data.statusCode === 429));
           if (rl) {
