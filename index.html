@@ -5870,6 +5870,7 @@ marines!</textarea>
         <a href="https://nonplayer.bot/p/rosa.almayer" target="_blank" style="font-size:.7rem;color:#ff79c6;font-family:monospace;letter-spacing:.08em;text-decoration:none">🛰️ NONPLAYER BRIDGE</a>
         <div id="np-status" style="font-size:.65rem;color:#6272a4;font-family:monospace">DESCONECTADO</div>
       </div>
+      <div style="font-size:.58rem;color:#6272a4;font-family:monospace;margin-bottom:8px">Requer bridge local: <code style="color:#f1fa8c">python tools/nonplayer_bridge.py</code></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
         <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">API Key:</label>
         <input id="np-token" type="password" style="flex:1;min-width:180px;background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px" placeholder="npk_...">
@@ -20961,14 +20962,19 @@ var _NONPLAYER = (function() {
     '/public-activity': '/public-activity', '/tools': '/tools', '/context': '/context'
   };
 
-  var CORS_PROXIES = [
-    { n:'thingproxy', p:'https://thingproxy.freeboard.io/fetch/', e:false },
-    { n:'allorigins', p:'https://api.allorigins.win/raw?url=', e:true },
-    { n:'corsproxy', p:'https://corsproxy.io/?', e:true }
-  ];
-  var _proxyIdx = 0;
+  var LOCAL_BRIDGE = 'http://127.0.0.1:8765';
+  var _useLocal = null;
 
-  function _rawUrl(path) {
+  function _localUrl(path) {
+    var qIdx = path.indexOf('?');
+    var pathOnly = qIdx >= 0 ? path.slice(0, qIdx) : path;
+    var query = qIdx >= 0 ? path.slice(qIdx) : '';
+    var mapped = _PATH_MAP[pathOnly];
+    if (mapped === undefined) mapped = pathOnly;
+    return LOCAL_BRIDGE + mapped + query;
+  }
+
+  function _remoteUrl(path) {
     var base = _getAgentBase();
     var qIdx = path.indexOf('?');
     var pathOnly = qIdx >= 0 ? path.slice(0, qIdx) : path;
@@ -20978,77 +20984,69 @@ var _NONPLAYER = (function() {
     return base + mapped + query;
   }
 
-  function _proxyWrap(rawUrl, idx) {
-    var px = CORS_PROXIES[idx != null ? idx : _proxyIdx];
-    return px.p + (px.e ? encodeURIComponent(rawUrl) : rawUrl);
+  function _doFetch(url, method, token, opts, timeoutMs) {
+    var ctrl = null;
+    try { ctrl = new AbortController(); } catch(e){}
+    var tout = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
+    var headers = {};
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+    if (opts && opts.body != null) headers['Content-Type'] = 'application/json';
+    var init = Object.assign({ method: method, cache: 'no-store' }, opts || {});
+    init.headers = Object.assign(headers, init.headers || {});
+    if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
+    return fetch(url, init).then(function(resp){
+      clearTimeout(tout);
+      return resp.text().then(function(txt){
+        var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error:'resposta nao-JSON (HTTP '+resp.status+')', raw:txt.slice(0,200) }; }
+        if (!resp.ok && data && data.ok === undefined) data.ok = false;
+        if (!resp.ok && data && !data.error) {
+          if (resp.status===401||resp.status===403) data.error='token invalido ou expirado (HTTP '+resp.status+')';
+          else if (resp.status===404) data.error='endpoint nao encontrado (HTTP 404)';
+          else if (resp.status>=500) data.error='erro do servidor (HTTP '+resp.status+')';
+        }
+        return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
+      });
+    }).catch(function(e){
+      clearTimeout(tout);
+      var msg = (e && e.name==='AbortError') ? 'timeout' : (e && e.message ? e.message : String(e));
+      return { ok:false, status:0, data:{ ok:false, error:msg }, _net:true };
+    });
   }
 
   function _fetch(path, opts, timeoutMs) {
     timeoutMs = timeoutMs || 30000;
     if (_rlActive()) {
       var rem = Math.ceil(_rlRemain()/1000);
-      return Promise.resolve({ ok:false, status:429, data:{ ok:false, rate_limited:true, retry_after_seconds: rem, error: 'cooldown 429 ativo (' + rem + 's)' } });
+      return Promise.resolve({ ok:false, status:429, data:{ ok:false, rate_limited:true, retry_after_seconds:rem, error:'cooldown 429 ativo ('+rem+'s)' } });
     }
-    var raw = _rawUrl(path);
     var method = (opts && opts.method) || 'GET';
     var token = _getToken();
+    var p = path.split('?')[0];
 
-    function _attempt(pIdx) {
-      if (pIdx >= CORS_PROXIES.length) {
-        return Promise.resolve({ ok:false, status:0, data:{ ok:false, error:'todos os proxies CORS falharam — desative ad blocker ou tente mais tarde' } });
-      }
-      var px = CORS_PROXIES[pIdx];
-      var url = px.p + (px.e ? encodeURIComponent(raw) : raw);
-      _log('proxy ' + px.n + ': ' + method + ' ' + path.split('?')[0]);
-      var ctrl = null;
-      try { ctrl = new AbortController(); } catch(e){}
-      var tout = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
-      var headers = {};
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-      if (opts && opts.body != null) headers['Content-Type'] = 'application/json';
-      var init = Object.assign({ method: method, cache: 'no-store' }, opts || {});
-      init.headers = Object.assign(headers, init.headers || {});
-      if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
-      return fetch(url, init).then(function(resp){
-        clearTimeout(tout);
-        return resp.text().then(function(txt){
-          var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error: 'resposta nao-JSON (HTTP '+resp.status+')', raw: txt.slice(0,200) }; }
-          var proxyErr = !resp.ok && data && /keyless|legacy_url|proxy.*(error|denied|block)/i.test(JSON.stringify(data));
-          if (proxyErr && pIdx + 1 < CORS_PROXIES.length) {
-            _log(px.n + ' bloqueado, tentando ' + CORS_PROXIES[pIdx+1].n + '...');
-            return _attempt(pIdx + 1);
-          }
-          _proxyIdx = pIdx;
-          if (!resp.ok && data && data.ok === undefined) data.ok = false;
-          var rl = resp.status === 429 || (data && (data.rate_limited === true || data.statusCode === 429));
-          if (rl) {
-            var wms = _note429(data, resp, (method !== 'GET' ? method + ' ' : '') + path.split('?')[0]);
-            if (!data || typeof data !== 'object') data = {};
-            data.ok = false; data.rate_limited = true;
-            if (!data.error) data.error = 'rate limit (429) — aguarde ' + Math.ceil(wms/1000) + 's';
-            if (!data.retry_after_seconds) data.retry_after_seconds = Math.ceil(wms/1000);
-            return { ok:false, status:429, data:data };
-          }
-          if (!resp.ok && data && !data.error) {
-            if (resp.status === 401 || resp.status === 403) data.error = 'token invalido ou expirado (HTTP ' + resp.status + ')';
-            else if (resp.status === 404) data.error = 'endpoint nao encontrado (HTTP 404) — verifique o handle';
-            else if (resp.status >= 500) data.error = 'erro do servidor (HTTP ' + resp.status + ')';
-          }
-          return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
-        });
-      }).catch(function(e){
-        clearTimeout(tout);
-        var isNet = e instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(e && e.message || '');
-        if (isNet && pIdx + 1 < CORS_PROXIES.length) {
-          _log(px.n + ' falhou, tentando ' + CORS_PROXIES[pIdx+1].n + '...');
-          return _attempt(pIdx + 1);
-        }
-        var msg = (e && e.name === 'AbortError') ? 'timeout (' + Math.round(timeoutMs/1000) + 's)' : (e && e.message ? e.message : String(e));
-        if (!token) msg += ' — cole a API key e clique Conectar';
-        return { ok:false, status:0, data:{ ok:false, error: msg } };
+    if (_useLocal === false) {
+      _log('bridge local: ' + method + ' ' + p);
+      return _doFetch(_localUrl(path), method, token, opts, timeoutMs);
+    }
+
+    if (_useLocal === true) {
+      return _doFetch(_remoteUrl(path), method, token, opts, timeoutMs).then(function(r){
+        if (r._net) r.data.error += ' — CORS: rode python tools/nonplayer_bridge.py';
+        return r;
       });
     }
-    return _attempt(_proxyIdx);
+
+    _log('tentando bridge local (127.0.0.1:8765)...');
+    return _doFetch(_localUrl(path), method, token, opts, 5000).then(function(r){
+      if (r._net) {
+        _useLocal = true;
+        _log('bridge local offline — rode: python tools/nonplayer_bridge.py');
+        r.data.error = 'bridge local offline — rode: python tools/nonplayer_bridge.py';
+      } else {
+        _useLocal = false;
+        _log('bridge local conectado');
+      }
+      return r;
+    });
   }
 
   // API methods

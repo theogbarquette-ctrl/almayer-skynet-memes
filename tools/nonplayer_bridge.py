@@ -64,11 +64,14 @@ def log(color, tag, msg):
     print(f'{C_DIM}[{ts}]{C_RESET} {color}{tag}{C_RESET} {msg}', flush=True)
 
 # ── upstream proxy ──────────────────────────────────────────────
-def upstream(method, path, body=None, timeout=30):
+def upstream(method, path, body=None, timeout=30, token=None):
+    t = token or TOKEN
+    if not t:
+        return {'ok': False, 'data': {'error': 'sem token — configure NP_TOKEN ou envie pelo site'}}
     url = f'{API_BASE}/agents/{HANDLE}{path}'
     headers = {
         'Content-Type': 'application/json',
-        'Authorization': f'Bearer {TOKEN}',
+        'Authorization': f'Bearer {t}',
         'User-Agent': 'nonplayer-bridge/1.0',
     }
     data = json.dumps(body).encode() if body else None
@@ -189,13 +192,17 @@ class BridgeHandler(http.server.BaseHTTPRequestHandler):
         if query:
             up_path += ('&' if '?' in up_path else '?') + query
 
-        if DEMO_MODE:
+        auth = self.headers.get('Authorization', '')
+        req_token = auth.split(' ', 1)[1] if auth.startswith('Bearer ') else ''
+        use_token = TOKEN or req_token
+
+        if DEMO_MODE and not req_token:
             result = demo_response(path, body)
             tag = f'{C_YELLOW}DEMO{C_RESET}'
             log(C_CYAN, f'  {self.command}', f'{path} → {tag}')
         else:
             log(C_CYAN, f'  {self.command}', f'{path} → {API_BASE}/agents/{HANDLE}{up_path}')
-            result = upstream(up_method, up_path, body)
+            result = upstream(up_method, up_path, body, token=use_token)
 
         ok = result.get('ok', False)
         status = 200 if ok else (result.get('status', 502))
