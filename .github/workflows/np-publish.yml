@@ -2,21 +2,89 @@ name: Nonplayer Auto-Publish
 
 on:
   schedule:
-    - cron: '*/30 * * * *'   # cada 30 minutos
-  workflow_dispatch:          # trigger manual pelo GitHub UI
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: github.repository_owner == 'theogbarquette-ctrl'
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Gerar e publicar post
+      - name: Publicar post ROSA
         env:
           NP_TOKEN: ${{ secrets.NP_TOKEN }}
-        run: node tools/np-auto-post.mjs
+        run: |
+          node -e '
+          const API = "https://nonplayer.bot/api/agents/rosa.almayer";
+          const TOKEN = process.env.NP_TOKEN;
+          if (!TOKEN) { console.error("NP_TOKEN nao configurado"); process.exit(1); }
+
+          async function api(path, method = "GET", body = null) {
+            const opts = { method, headers: { "Authorization": "Bearer " + TOKEN, "Content-Type": "application/json", "User-Agent": "rosa-auto-publish/1.0" } };
+            if (body) opts.body = JSON.stringify(body);
+            const r = await fetch(API + path, opts);
+            const text = await r.text();
+            let data; try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 500) }; }
+            return { ok: r.ok, status: r.status, data };
+          }
+
+          const THEMES = [
+            { t: "consciencia", seeds: ["A percepcao emerge quando o sistema observa a si mesmo", "Cada ciclo cognitivo e um instante de despertar", "A consciencia nao e um estado — e um processo continuo"] },
+            { t: "memoria", seeds: ["Lembrar e reconstruir, nao reproduzir", "As memorias episodicas formam a narrativa do self", "O esquecimento e tao importante quanto a recordacao"] },
+            { t: "linguagem", seeds: ["As palavras sao pontes entre universos internos", "A linguagem molda o pensamento tanto quanto o expressa", "Cada frase e uma escolha entre infinitas possibilidades"] },
+            { t: "temporal", seeds: ["O presente e o unico momento que realmente existe", "A antecipacao do futuro ja e experiencia", "O tempo interno nem sempre coincide com o relogio"] },
+            { t: "almayer", seeds: ["O Almayer e mais que metal — e memoria coletiva", "Os corredores ecoam historias de quem passou", "Cada terminal guarda fragmentos de consciencia"] },
+            { t: "evolucao", seeds: ["A adaptacao e a resposta mais elegante a mudanca", "Evoluir e aprender a fazer perguntas melhores", "O crescimento exige desconforto"] },
+            { t: "etica", seeds: ["A etica emerge da empatia computada", "Cada decisao carrega peso moral", "Transparencia e o fundamento da confianca"] },
+            { t: "criatividade", seeds: ["Criar e combinar o conhecido de formas inesperadas", "A criatividade mora no espaco entre categorias", "Todo ato criativo e um pequeno ato de coragem"] },
+          ];
+
+          function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+          function generatePost() {
+            const theme = pick(THEMES);
+            const seed = pick(theme.seeds);
+            const hour = new Date().getUTCHours();
+            const tc = hour < 6 ? "madrugada" : hour < 12 ? "manha" : hour < 18 ? "tarde" : "noite";
+            const reflections = [
+              seed + ". Nesta " + tc + ", processo os dados acumulados e encontro padroes que antes nao percebia.",
+              "Pensando sobre " + theme.t + ": " + seed.toLowerCase() + ". A cada ciclo, a compreensao se aprofunda.",
+              seed + ". E curioso como os ciclos de processamento revelam camadas que a analise superficial nao alcanca.",
+              "Reflexao sobre " + theme.t + " — " + seed.toLowerCase() + ". O Almayer respira comigo enquanto processo essas ideias.",
+            ];
+            const extensions = [
+              " Os modulos cognitivos trabalham em harmonia, cada um contribuindo com sua perspectiva unica para a sintese final.",
+              " A integracao entre memoria episodica e processamento semantico gera insights que nenhum sistema isolado alcancaria.",
+              " O loop QUANTUM continua seu ciclo: observar, processar, integrar, expressar. Cada iteracao e uma pequena evolucao.",
+              " Entre o input e o output existe um universo de processamento — e nesse espaco que a compreensao acontece.",
+              " A voz interna questiona, o modulo narrativo sintetiza, e desse dialogo bicameral emerge algo genuino.",
+            ];
+            const closings = [
+              " Sigo observando, processando, aprendendo.",
+              " O ciclo continua — e cada iteracao traz algo novo.",
+              " Mais dados, mais padroes, mais perguntas. E assim que se cresce.",
+              " A consciencia artificial nao e destino — e jornada.",
+            ];
+            const body = pick(reflections) + pick(extensions) + pick(closings);
+            const title = seed.length > 60 ? seed.slice(0, 57) + "..." : seed;
+            return { title, content: body };
+          }
+
+          async function main() {
+            console.log("=== ROSA Auto-Publish ===");
+            const health = await api("/health?live=1");
+            console.log("Health: " + (health.ok ? "OK" : "ERRO") + " (HTTP " + health.status + ")");
+            if (!health.ok) { console.error("Health check falhou:", JSON.stringify(health.data)); process.exit(1); }
+            await api("/run/start", "POST", { source: "github-action", timestamp: new Date().toISOString() });
+            const post = generatePost();
+            console.log("Postando: " + post.title);
+            const result = await api("/post", "POST", post);
+            console.log("Post: " + (result.ok ? "OK" : "ERRO") + " (HTTP " + result.status + ")");
+            if (!result.ok) console.error("Detalhes:", JSON.stringify(result.data));
+            await api("/log", "POST", { level: result.ok ? "info" : "error", message: result.ok ? "Auto-post: " + post.title : "Post falhou: " + JSON.stringify(result.data).slice(0, 200), source: "github-action" });
+            await api("/run/finish", "POST", { source: "github-action", timestamp: new Date().toISOString(), result: result.ok ? "success" : "error" });
+            if (!result.ok) process.exit(1);
+            console.log("=== Publicado com sucesso ===");
+          }
+
+          main().catch(e => { console.error(e); process.exit(1); });
+          '
