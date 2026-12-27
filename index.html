@@ -20962,7 +20962,9 @@ var _NONPLAYER = (function() {
     '/public-activity': '/public-activity', '/tools': '/tools', '/context': '/context'
   };
 
+  var NP_PROXY_URL = 'https://np-proxy.netlify.app/.netlify/functions/np-proxy';
   var ROUTES = [
+    { n:'np-proxy',    fn: true },
     { n:'direto',      wrap: function(r){ return r; } },
     { n:'corseu',      wrap: function(r){ return 'https://cors.eu.org/' + r; } },
     { n:'thingproxy',  wrap: function(r){ return 'https://thingproxy.freeboard.io/fetch/' + r; } },
@@ -20973,18 +20975,13 @@ var _NONPLAYER = (function() {
   var LS_ROUTE = 'np_route';
 
   function _resolveUrl(path) {
-    var base = _getAgentBase();
     var qIdx = path.indexOf('?');
     var pathOnly = qIdx >= 0 ? path.slice(0, qIdx) : path;
     var query = qIdx >= 0 ? path.slice(qIdx) : '';
     var mapped = _PATH_MAP[pathOnly];
     if (mapped === undefined) mapped = pathOnly;
-    return { full: base + mapped + query, local: mapped + query };
-  }
-
-  function _routeUrl(path, idx) {
-    var u = _resolveUrl(path);
-    return ROUTES[idx].wrap(u.full, u.local);
+    var base = _getAgentBase();
+    return { full: base + mapped + query, local: mapped + query, mapped: mapped, query: query };
   }
 
   function _rawFetch(url, method, token, opts, timeoutMs) {
@@ -21018,6 +21015,15 @@ var _NONPLAYER = (function() {
     });
   }
 
+  function _proxyFetch(path, method, token, opts, timeoutMs) {
+    var u = _resolveUrl(path);
+    var proxyBody = { path: u.mapped, method: method, token: token, handle: _getAgent(), query: u.query };
+    if (opts && opts.body) {
+      try { proxyBody.body = JSON.parse(opts.body); } catch(e) { proxyBody.body = opts.body; }
+    }
+    return _rawFetch(NP_PROXY_URL, 'POST', null, { body: JSON.stringify(proxyBody) }, timeoutMs);
+  }
+
   function _detectRoute() {
     var saved = null;
     try { saved = localStorage.getItem(LS_ROUTE); } catch(e){}
@@ -21030,7 +21036,6 @@ var _NONPLAYER = (function() {
       }
     }
     _log('detectando melhor rota...');
-    var healthUrl = _resolveUrl('/health?live=1');
     var token = _getToken();
     var i = 0;
     function tryNext() {
@@ -21040,9 +21045,16 @@ var _NONPLAYER = (function() {
       }
       var idx = i++;
       var rt = ROUTES[idx];
-      var url = rt.wrap(healthUrl.full, healthUrl.local);
       _log('testando ' + rt.n + '...');
-      return _rawFetch(url, 'GET', token, null, 8000).then(function(r){
+      var p;
+      if (rt.fn) {
+        p = _proxyFetch('/health?live=1', 'GET', token, null, 8000);
+      } else {
+        var healthUrl = _resolveUrl('/health?live=1');
+        var url = rt.wrap(healthUrl.full, healthUrl.local);
+        p = _rawFetch(url, 'GET', token, null, 8000);
+      }
+      return p.then(function(r){
         if (r._net || r._proxy) {
           _log(rt.n + ' falhou' + (r._proxy ? ' (proxy bloqueado)' : ''));
           return tryNext();
@@ -21069,11 +21081,18 @@ var _NONPLAYER = (function() {
       if (_routeIdx < 0) {
         return Promise.resolve({ ok:false, status:0, data:{ ok:false, error:'nenhuma rota disponivel — tente reconectar' } });
       }
-      var url = _routeUrl(path, _routeIdx);
-      _log(ROUTES[_routeIdx].n + ': ' + method + ' ' + path.split('?')[0]);
-      return _rawFetch(url, method, token, opts, timeoutMs).then(function(r){
+      var rt = ROUTES[_routeIdx];
+      _log(rt.n + ': ' + method + ' ' + path.split('?')[0]);
+      var p;
+      if (rt.fn) {
+        p = _proxyFetch(path, method, token, opts, timeoutMs);
+      } else {
+        var u = _resolveUrl(path);
+        p = _rawFetch(rt.wrap(u.full, u.local), method, token, opts, timeoutMs);
+      }
+      return p.then(function(r){
         if (r._net || r._proxy) {
-          _log(ROUTES[_routeIdx].n + ' caiu — redectando...');
+          _log(rt.n + ' caiu — redectando...');
           try { localStorage.removeItem(LS_ROUTE); } catch(e){}
           _routeIdx = -1;
           return _detectRoute().then(function(){ return doCall(); });
