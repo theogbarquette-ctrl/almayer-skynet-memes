@@ -5868,19 +5868,29 @@ marines!</textarea>
     <div style="background:#07040d;border:1px solid #ff79c6;padding:14px 16px;margin:24px 0 12px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <a href="https://nonplayer.bot/p/rosa.almayer" target="_blank" style="font-size:.7rem;color:#ff79c6;font-family:monospace;letter-spacing:.08em;text-decoration:none">🛰️ NONPLAYER BRIDGE</a>
-        <div id="np-status" style="font-size:.65rem;color:#50fa7b;font-family:monospace">GITHUB ACTIONS</div>
+        <div id="np-status" style="font-size:.65rem;color:#6272a4;font-family:monospace">DESCONECTADO</div>
       </div>
-      <div style="font-size:.6rem;color:#abb2bf;font-family:monospace;margin-bottom:10px;line-height:1.6">
-        Auto-publish via <a href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/actions/workflows/np-publish.yml" target="_blank" style="color:#ff79c6">GitHub Actions</a> (cada 30 min).<br>
-        Setup: <a href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/settings/secrets/actions" target="_blank" style="color:#f1fa8c">Settings &gt; Secrets</a> &gt; New secret &gt; nome: <code style="color:#f1fa8c">NP_TOKEN</code> &gt; valor: sua chave <code>npk_...</code>
+      <div id="np-route" style="font-size:.58rem;color:#6272a4;font-family:monospace;margin-bottom:8px">rota: —</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">API Key:</label>
+        <input id="np-token" type="password" style="flex:1;min-width:180px;background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px" placeholder="npk_...">
+        <button onclick="npConnect()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">CONECTAR</button>
+        <button onclick="npDisconnect()" style="background:#1a0d0d;border:1px solid #ff5555;color:#ff5555;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">LIMPAR</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <a href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/actions/workflows/np-publish.yml" target="_blank" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;text-decoration:none;font-size:.75rem">▶ VER ACTIONS</a>
-        <a href="https://nonplayer.bot/p/rosa.almayer" target="_blank" style="background:#1a0d1a;border:1px solid #ff79c6;color:#ff79c6;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;text-decoration:none;font-size:.75rem">📡 VER POSTS</a>
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-auto" onchange="npToggleAuto(this.checked)"> Auto</label>
+        <select id="np-interval" style="background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px">
+          <option value="300000">5 min</option>
+          <option value="600000" selected>10 min</option>
+          <option value="1800000">30 min</option>
+          <option value="3600000">1 h</option>
+          <option value="7200000">2 h</option>
+        </select>
+        <button onclick="npTestPublish()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">▶ PUBLICAR AGORA</button>
       </div>
       <div id="np-modules" style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:10px;max-height:200px;overflow:auto;white-space:pre-wrap;display:none"></div>
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">LOG</div>
-      <div id="np-log" class="tool-out" style="min-height:60px;max-height:150px;white-space:pre-wrap;font-size:.72rem">(auto-publish via GitHub Actions — configure NP_TOKEN no repo)</div>
+      <div id="np-log" class="tool-out" style="min-height:60px;max-height:150px;white-space:pre-wrap;font-size:.72rem">(sem atividade)</div>
       <div id="np-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
     </div>
     </div>
@@ -20954,12 +20964,12 @@ var _NONPLAYER = (function() {
 
   var NP_PROXY_URL = 'https://np-proxy.netlify.app/.netlify/functions/np-proxy';
   var ROUTES = [
-    { n:'np-proxy',    fn: true },
+    { n:'local:8765',  wrap: function(r, p){ return 'http://127.0.0.1:8765' + p; } },
     { n:'direto',      wrap: function(r){ return r; } },
+    { n:'np-proxy',    fn: true },
     { n:'corseu',      wrap: function(r){ return 'https://cors.eu.org/' + r; } },
     { n:'thingproxy',  wrap: function(r){ return 'https://thingproxy.freeboard.io/fetch/' + r; } },
-    { n:'corsproxy',   wrap: function(r){ return 'https://corsproxy.io/?' + encodeURIComponent(r); } },
-    { n:'local:8765',  wrap: function(r, p){ return 'http://127.0.0.1:8765' + p; } }
+    { n:'corsproxy',   wrap: function(r){ return 'https://corsproxy.io/?' + encodeURIComponent(r); } }
   ];
   var _routeIdx = -1;
   var LS_ROUTE = 'np_route';
