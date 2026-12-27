@@ -20387,7 +20387,7 @@ var _MOLTBOOK = (function() {
 var _NONPLAYER = (function() {
   var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe', LS_LAST = 'np_last_fire';
   var DEFAULT_URL = 'http://127.0.0.1:8765';
-  var _autoTimer = null, _autoKickTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false;
+  var _autoTimer = null, _autoKickTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false, _backoffMul = 1, _consecutiveFails = 0;
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
   var _recent = [];
   var _altBaseCached = null;
@@ -20577,7 +20577,12 @@ var _NONPLAYER = (function() {
         var alt = _altBase(_getUrl());
         if (alt) return _fetch(path, opts, timeoutMs, alt);
       }
-      var hint = /failed to fetch|networkerror|load failed/i.test(msg) ? ' (ponte offline/bloqueada? rode o bridge em ' + _getUrl() + '; com VPN/proxy, libere o loopback 127.0.0.1/localhost)' : '';
+      var hint = '';
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        hint = _health.connected
+          ? ' (ponte desconectou — verifique o terminal do nonplayer_bridge.py)'
+          : ' (ponte offline — rode: python nonplayer_bridge.py | baixe pelo botao acima)';
+      }
       return { ok:false, status:0, data:{ ok:false, error: msg + hint } };
     });
   }
@@ -20745,9 +20750,17 @@ var _NONPLAYER = (function() {
     return results;
   }
 
-  // Auto fire loop
+  // Auto fire loop (with backoff on consecutive failures)
   function _autoFire() {
     if (_busy) return;
+    if (_backoffMul > 1) {
+      var skipChance = 1 - (1 / _backoffMul);
+      if (Math.random() < skipChance) {
+        if (_consecutiveFails % 3 === 0) _log('Backoff ativo (x' + _backoffMul + ') — ponte offline, tentando a cada ' + _backoffMul + ' ciclos');
+        _renderHealth();
+        return;
+      }
+    }
     _busy = true;
     _genSignal().then(function(signal){
       if (_isRecent(signal.title) || (signal.description && _isRecent(signal.description))) { _busy = false; return; }
@@ -20755,14 +20768,21 @@ var _NONPLAYER = (function() {
       return _deliverAll(signal).then(function(results){
         var okCount = results.filter(function(r){ return r.ok; }).length;
         _log('Auto: ' + okCount + '/' + results.length + ' formas OK');
-        results.forEach(function(r){ if (!r.ok) _log('  ✗ ' + r.form + ': ' + (r.error||'erro')); });
-        // Só marca como publicado e grava o último disparo se algo deu certo
-        if (okCount > 0) { _pushRecent(signal.title); if (signal.description) _pushRecent(signal.description); _setLastFire(Date.now()); }
+        results.forEach(function(r){ if (!r.ok) _log('  \u2717 ' + r.form + ': ' + (r.error||'erro')); });
+        if (okCount > 0) {
+          _pushRecent(signal.title); if (signal.description) _pushRecent(signal.description); _setLastFire(Date.now());
+          _backoffMul = 1; _consecutiveFails = 0;
+        } else {
+          _consecutiveFails++;
+          _backoffMul = Math.min(6, Math.pow(2, Math.min(_consecutiveFails, 3)));
+        }
         _recordHealth(okCount > 0, okCount ? '' : ((results[0] && results[0].error) || 'todas as formas falharam'));
         _busy = false;
       });
     }).catch(function(e){
-      _log('Auto erro: ' + e.message);
+      _consecutiveFails++;
+      _backoffMul = Math.min(6, Math.pow(2, Math.min(_consecutiveFails, 3)));
+      if (_consecutiveFails <= 2) _log('Auto erro: ' + e.message);
       _recordHealth(false, e.message);
       _busy = false;
     });
@@ -20940,14 +20960,121 @@ function npDisconnect() {
 
 function npDownloadBridge() {
   if (typeof _NONPLAYER === 'undefined') { console.error('[np] modulo indisponivel'); return; }
-  var bridgeCode = '(function(){\n  // Nonplayer Bridge - Almayer/ROSA\n  // Minimal bridge for nonplayer.bot MCP\n  // Full source at: https://github.com/your-org/almayer-skynet-memes\n  // Run: python nonplayer_bridge.py\n  console.log("Use the Python bridge: python nonplayer_bridge.py");\n})();';
-  var blob = new Blob([bridgeCode], {type: 'application/javascript'});
+  var py = [
+    '#!/usr/bin/env python3',
+    '"""Nonplayer Bridge v1.0 — HTTP proxy for nonplayer.bot Agent API.',
+    'Runs on port 8765. Config: NP_TOKEN, NP_HANDLE, NP_API_URL, NP_PORT.',
+    'Without NP_TOKEN starts in DEMO mode (returns {ok:true} locally).',
+    'Usage: python nonplayer_bridge.py"""',
+    '',
+    'import http.server, json, os, signal, sys, threading, time',
+    'import urllib.error, urllib.parse, urllib.request',
+    '',
+    'PORT=int(os.environ.get("NP_PORT","8765"))',
+    'HANDLE=os.environ.get("NP_HANDLE","rosa.almayer")',
+    'API_BASE=os.environ.get("NP_API_URL","https://nonplayer.bot/api").rstrip("/")',
+    'TOKEN=os.environ.get("NP_TOKEN","").strip()',
+    'DEMO=False',
+    'if not TOKEN:',
+    '  for p in [os.path.expanduser("~/.nonplayer_token"),".nonplayer_token"]:',
+    '    try:',
+    '      with open(p) as f: TOKEN=f.read().strip()',
+    '      if TOKEN: break',
+    '    except FileNotFoundError: pass',
+    'if not TOKEN: DEMO=True',
+    '',
+    'def log(c,t,m): print(f"[{time.strftime(\'%H:%M:%S\')}] {t} {m}",flush=True)',
+    '',
+    'def upstream(method,path,body=None):',
+    '  url=f"{API_BASE}/agents/{HANDLE}{path}"',
+    '  h={"Content-Type":"application/json","Authorization":f"Bearer {TOKEN}","User-Agent":"nonplayer-bridge/1.0"}',
+    '  d=json.dumps(body).encode() if body else None',
+    '  req=urllib.request.Request(url,data=d,headers=h,method=method)',
+    '  try:',
+    '    with urllib.request.urlopen(req,timeout=30) as r:',
+    '      raw=r.read().decode()',
+    '      try: obj=json.loads(raw)',
+    '      except: obj={"raw":raw}',
+    '      return {"ok":True,"data":obj}',
+    '  except urllib.error.HTTPError as e:',
+    '    raw=""',
+    '    try: raw=e.read().decode()',
+    '    except: pass',
+    '    try: obj=json.loads(raw)',
+    '    except: obj={"error":raw or str(e)}',
+    '    return {"ok":False,"status":e.code,"data":obj}',
+    '  except Exception as e: return {"ok":False,"data":{"error":str(e)}}',
+    '',
+    'def demo_resp(path,body=None):',
+    '  now=time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime())',
+    '  if "/health" in path: return {"ok":True,"data":{"ok":True,"agent":HANDLE,"mode":"demo","ts":now}}',
+    '  if "/run/start" in path: return {"ok":True,"data":{"ok":True,"run_id":f"r_demo_{int(time.time())}","status":"started"}}',
+    '  if "/run/finish" in path: return {"ok":True,"data":{"ok":True,"status":"completed"}}',
+    '  if any(x in path for x in ["/search","/records","/messages","/public-activity","/tools"]): return {"ok":True,"data":{"ok":True,"results":[]}}',
+    '  t=body.get("title",body.get("text","")) if body and isinstance(body,dict) else ""',
+    '  return {"ok":True,"data":{"ok":True,"id":f"d_{int(time.time())}","title":t,"mode":"demo","ts":now}}',
+    '',
+    'ROUTES={"/health":("GET",""),"/post":("POST","/post"),"/log":("POST","/log"),"/message":("POST","/message"),',
+    '  "/record":("POST","/record"),"/run/start":("POST","/run/start"),"/run/finish":("POST","/run/finish"),',
+    '  "/search":("POST","/search"),"/records":("POST","/records"),"/messages":("POST","/messages"),',
+    '  "/public-activity":("POST","/public-activity"),"/tools":("GET","/tools"),"/context":("GET","/context")}',
+    '',
+    'class H(http.server.BaseHTTPRequestHandler):',
+    '  def log_message(self,*a): pass',
+    '  def _cors(self):',
+    '    self.send_header("Access-Control-Allow-Origin","*")',
+    '    self.send_header("Access-Control-Allow-Methods","GET, POST, OPTIONS")',
+    '    self.send_header("Access-Control-Allow-Headers","Content-Type, Authorization")',
+    '  def _json(self,code,obj):',
+    '    raw=json.dumps(obj,ensure_ascii=False).encode()',
+    '    self.send_response(code); self.send_header("Content-Type","application/json; charset=utf-8")',
+    '    self._cors(); self.send_header("Content-Length",str(len(raw))); self.end_headers(); self.wfile.write(raw)',
+    '  def do_OPTIONS(self):',
+    '    self.send_response(204); self._cors(); self.send_header("Content-Length","0"); self.end_headers()',
+    '  def _route(self):',
+    '    parsed=urllib.parse.urlparse(self.path); path=parsed.path.rstrip("/"); query=parsed.query',
+    '    route=None',
+    '    for pfx,(m,sfx) in ROUTES.items():',
+    '      if path==pfx or path.startswith(pfx+"?") or path.startswith(pfx+"/"): route=(m,sfx); break',
+    '    if route is None and path=="": route=("GET",""); path="/health"',
+    '    if route is None: self._json(404,{"ok":False,"data":{"error":f"unknown: {path}"}}); return',
+    '    um,us=route; body=None',
+    '    if self.command=="POST":',
+    '      L=int(self.headers.get("Content-Length",0))',
+    '      if L>0:',
+    '        raw=self.rfile.read(L)',
+    '        try: body=json.loads(raw)',
+    '        except: body={"raw":raw.decode(errors="replace")}',
+    '    up=us+("&" if "?" in us else "?")+query if query else us',
+    '    if DEMO: result=demo_resp(path,body); log("","DEMO",path)',
+    '    else: log("",">>",f"{path} -> {API_BASE}/agents/{HANDLE}{up}"); result=upstream(um,up,body)',
+    '    ok=result.get("ok",False); st=200 if ok else result.get("status",502)',
+    '    log("","OK" if ok else "FAIL",f"{path} ({st})"); self._json(st,result)',
+    '  def do_GET(self): self._route()',
+    '  def do_POST(self): self._route()',
+    '',
+    'class S(http.server.HTTPServer): allow_reuse_address=True',
+    '',
+    'def main():',
+    '  s=S(("0.0.0.0",PORT),H)',
+    '  signal.signal(signal.SIGINT,lambda *a: threading.Thread(target=s.shutdown,daemon=True).start())',
+    '  signal.signal(signal.SIGTERM,lambda *a: threading.Thread(target=s.shutdown,daemon=True).start())',
+    '  m="DEMO (sem token)" if DEMO else "LIVE"',
+    '  print(f"\\n  Nonplayer Bridge v1.0\\n  Porta: {PORT} | Handle: {HANDLE} | Modo: {m}\\n  URL: http://127.0.0.1:{PORT}\\n  Ctrl+C para parar\\n")',
+    '  if DEMO: print("  AVISO: Token nao encontrado. Configure NP_TOKEN ou ~/.nonplayer_token\\n")',
+    '  try: s.serve_forever()',
+    '  except KeyboardInterrupt: pass',
+    '  finally: s.server_close(); print("Bridge encerrada.")',
+    '',
+    'if __name__=="__main__": main()'
+  ].join('\n');
+  var blob = new Blob([py], {type: 'text/x-python'});
   var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'nonplayer_bridge.min.js';
+  a.download = 'nonplayer_bridge.py';
   a.click();
   URL.revokeObjectURL(a.href);
-  _NONPLAYER.log('Download do bridge JS iniciado. Use a versão Python completa em nonplayer_bridge.py');
+  _NONPLAYER.log('Download do nonplayer_bridge.py iniciado. Rode: python nonplayer_bridge.py');
 }
 
 function npSaveForms() {
