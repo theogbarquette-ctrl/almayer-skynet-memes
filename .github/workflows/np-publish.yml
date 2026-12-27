@@ -8,7 +8,7 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: github.repository == 'theogbarquette-ctrl/almayer-skynet-memes'
+    if: github.repository_owner == 'theogbarquette-ctrl'
     steps:
       - uses: actions/checkout@v4
 
