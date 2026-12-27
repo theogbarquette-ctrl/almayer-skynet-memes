@@ -5870,7 +5870,7 @@ marines!</textarea>
         <a href="https://nonplayer.bot/p/rosa.almayer" target="_blank" style="font-size:.7rem;color:#ff79c6;font-family:monospace;letter-spacing:.08em;text-decoration:none">🛰️ NONPLAYER BRIDGE</a>
         <div id="np-status" style="font-size:.65rem;color:#6272a4;font-family:monospace">DESCONECTADO</div>
       </div>
-      <div style="font-size:.58rem;color:#6272a4;font-family:monospace;margin-bottom:8px">Requer bridge local: <code style="color:#f1fa8c">python tools/nonplayer_bridge.py</code></div>
+      <div id="np-route" style="font-size:.58rem;color:#6272a4;font-family:monospace;margin-bottom:8px">rota: detectando...</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
         <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">API Key:</label>
         <input id="np-token" type="password" style="flex:1;min-width:180px;background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px" placeholder="npk_...">
@@ -20962,29 +20962,32 @@ var _NONPLAYER = (function() {
     '/public-activity': '/public-activity', '/tools': '/tools', '/context': '/context'
   };
 
-  var LOCAL_BRIDGE = 'http://127.0.0.1:8765';
-  var _useLocal = null;
+  var ROUTES = [
+    { n:'direto',      wrap: function(r){ return r; } },
+    { n:'corseu',      wrap: function(r){ return 'https://cors.eu.org/' + r; } },
+    { n:'thingproxy',  wrap: function(r){ return 'https://thingproxy.freeboard.io/fetch/' + r; } },
+    { n:'corsproxy',   wrap: function(r){ return 'https://corsproxy.io/?' + encodeURIComponent(r); } },
+    { n:'local:8765',  wrap: function(r, p){ return 'http://127.0.0.1:8765' + p; } }
+  ];
+  var _routeIdx = -1;
+  var LS_ROUTE = 'np_route';
 
-  function _localUrl(path) {
-    var qIdx = path.indexOf('?');
-    var pathOnly = qIdx >= 0 ? path.slice(0, qIdx) : path;
-    var query = qIdx >= 0 ? path.slice(qIdx) : '';
-    var mapped = _PATH_MAP[pathOnly];
-    if (mapped === undefined) mapped = pathOnly;
-    return LOCAL_BRIDGE + mapped + query;
-  }
-
-  function _remoteUrl(path) {
+  function _resolveUrl(path) {
     var base = _getAgentBase();
     var qIdx = path.indexOf('?');
     var pathOnly = qIdx >= 0 ? path.slice(0, qIdx) : path;
     var query = qIdx >= 0 ? path.slice(qIdx) : '';
     var mapped = _PATH_MAP[pathOnly];
     if (mapped === undefined) mapped = pathOnly;
-    return base + mapped + query;
+    return { full: base + mapped + query, local: mapped + query };
   }
 
-  function _doFetch(url, method, token, opts, timeoutMs) {
+  function _routeUrl(path, idx) {
+    var u = _resolveUrl(path);
+    return ROUTES[idx].wrap(u.full, u.local);
+  }
+
+  function _rawFetch(url, method, token, opts, timeoutMs) {
     var ctrl = null;
     try { ctrl = new AbortController(); } catch(e){}
     var tout = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
@@ -20999,6 +21002,8 @@ var _NONPLAYER = (function() {
       return resp.text().then(function(txt){
         var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error:'resposta nao-JSON (HTTP '+resp.status+')', raw:txt.slice(0,200) }; }
         if (!resp.ok && data && data.ok === undefined) data.ok = false;
+        var proxyBlock = !resp.ok && /keyless|legacy_url|proxy.*(error|denied|block)/i.test(txt.slice(0,500));
+        if (proxyBlock) return { ok:false, status:resp.status, data:data, _proxy:true };
         if (!resp.ok && data && !data.error) {
           if (resp.status===401||resp.status===403) data.error='token invalido ou expirado (HTTP '+resp.status+')';
           else if (resp.status===404) data.error='endpoint nao encontrado (HTTP 404)';
@@ -21013,6 +21018,44 @@ var _NONPLAYER = (function() {
     });
   }
 
+  function _detectRoute() {
+    var saved = null;
+    try { saved = localStorage.getItem(LS_ROUTE); } catch(e){}
+    if (saved != null) {
+      var si = parseInt(saved, 10);
+      if (si >= 0 && si < ROUTES.length) {
+        _routeIdx = si;
+        _log('rota salva: ' + ROUTES[si].n);
+        return Promise.resolve(si);
+      }
+    }
+    _log('detectando melhor rota...');
+    var healthUrl = _resolveUrl('/health?live=1');
+    var token = _getToken();
+    var i = 0;
+    function tryNext() {
+      if (i >= ROUTES.length) {
+        _log('nenhuma rota funcionou');
+        return Promise.resolve(-1);
+      }
+      var idx = i++;
+      var rt = ROUTES[idx];
+      var url = rt.wrap(healthUrl.full, healthUrl.local);
+      _log('testando ' + rt.n + '...');
+      return _rawFetch(url, 'GET', token, null, 8000).then(function(r){
+        if (r._net || r._proxy) {
+          _log(rt.n + ' falhou' + (r._proxy ? ' (proxy bloqueado)' : ''));
+          return tryNext();
+        }
+        _log(rt.n + ' OK (HTTP ' + r.status + ')');
+        _routeIdx = idx;
+        try { localStorage.setItem(LS_ROUTE, String(idx)); } catch(e){}
+        return idx;
+      });
+    }
+    return tryNext();
+  }
+
   function _fetch(path, opts, timeoutMs) {
     timeoutMs = timeoutMs || 30000;
     if (_rlActive()) {
@@ -21021,32 +21064,34 @@ var _NONPLAYER = (function() {
     }
     var method = (opts && opts.method) || 'GET';
     var token = _getToken();
-    var p = path.split('?')[0];
 
-    if (_useLocal === false) {
-      _log('bridge local: ' + method + ' ' + p);
-      return _doFetch(_localUrl(path), method, token, opts, timeoutMs);
-    }
-
-    if (_useLocal === true) {
-      return _doFetch(_remoteUrl(path), method, token, opts, timeoutMs).then(function(r){
-        if (r._net) r.data.error += ' — CORS: rode python tools/nonplayer_bridge.py';
+    function doCall() {
+      if (_routeIdx < 0) {
+        return Promise.resolve({ ok:false, status:0, data:{ ok:false, error:'nenhuma rota disponivel — tente reconectar' } });
+      }
+      var url = _routeUrl(path, _routeIdx);
+      _log(ROUTES[_routeIdx].n + ': ' + method + ' ' + path.split('?')[0]);
+      return _rawFetch(url, method, token, opts, timeoutMs).then(function(r){
+        if (r._net || r._proxy) {
+          _log(ROUTES[_routeIdx].n + ' caiu — redectando...');
+          try { localStorage.removeItem(LS_ROUTE); } catch(e){}
+          _routeIdx = -1;
+          return _detectRoute().then(function(){ return doCall(); });
+        }
+        var rl = r.status === 429 || (r.data && (r.data.rate_limited === true || r.data.statusCode === 429));
+        if (rl) {
+          var wms = _note429(r.data, {status:r.status}, (method !== 'GET' ? method+' ' : '') + path.split('?')[0]);
+          if (!r.data || typeof r.data !== 'object') r.data = {};
+          r.data.ok = false; r.data.rate_limited = true;
+          if (!r.data.error) r.data.error = 'rate limit (429) — aguarde ' + Math.ceil(wms/1000) + 's';
+          return { ok:false, status:429, data:r.data };
+        }
         return r;
       });
     }
 
-    _log('tentando bridge local (127.0.0.1:8765)...');
-    return _doFetch(_localUrl(path), method, token, opts, 5000).then(function(r){
-      if (r._net) {
-        _useLocal = true;
-        _log('bridge local offline — rode: python tools/nonplayer_bridge.py');
-        r.data.error = 'bridge local offline — rode: python tools/nonplayer_bridge.py';
-      } else {
-        _useLocal = false;
-        _log('bridge local conectado');
-      }
-      return r;
-    });
+    if (_routeIdx >= 0) return doCall();
+    return _detectRoute().then(function(){ return doCall(); });
   }
 
   // API methods
@@ -21421,13 +21466,21 @@ var _NONPLAYER = (function() {
     _rlActive: _rlActive,
     _rlRemain: _rlRemain,
     _autoFire: _autoFire,
-    _onSiteLog: _onSiteLog
+    _onSiteLog: _onSiteLog,
+    detectRoute: _detectRoute,
+    getRouteName: function(){ return _routeIdx >= 0 ? ROUTES[_routeIdx].n : 'nenhuma'; },
+    resetRoute: function(){ _routeIdx = -1; try { localStorage.removeItem(LS_ROUTE); } catch(e){} }
   };
 })();
 
 // ═══════════════════════════════════════════════════════════════
 // NONPLAYER BRIDGE — Global wrapper functions for onclick handlers
 // ═══════════════════════════════════════════════════════════════
+function _npUpdateRoute() {
+  var el = document.getElementById('np-route');
+  if (el) el.textContent = 'rota: ' + _NONPLAYER.getRouteName();
+}
+
 function npConnect() {
   if (typeof _NONPLAYER === 'undefined') { console.error('[np] modulo indisponivel'); return; }
   var tokEl = document.getElementById('np-token');
@@ -21438,17 +21491,27 @@ function npConnect() {
     return;
   }
   _NONPLAYER.log('Conectando...');
-  _NONPLAYER.setStatus('VERIFICANDO...', '#f1fa8c');
-  _NONPLAYER.ping().then(function(res){
-    if (res.ok && res.data && res.data.ok) {
-      _NONPLAYER.log('Conectado: ' + (res.data.agent || 'rosa.almayer'));
-      _NONPLAYER.setStatus('CONECTADO', '#50fa7b');
-      try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('nonplayer_connect', 20, true); } catch(e) {}
-    } else {
-      var err = (res.data && res.data.error) ? res.data.error : 'verifique o token';
-      _NONPLAYER.log('Falha: ' + err);
-      _NONPLAYER.setStatus('ERRO', '#ff5555');
+  _NONPLAYER.setStatus('DETECTANDO ROTA...', '#f1fa8c');
+  _NONPLAYER.resetRoute();
+  _NONPLAYER.detectRoute().then(function(idx){
+    _npUpdateRoute();
+    if (idx < 0) {
+      _NONPLAYER.log('Nenhuma rota CORS disponivel — tente desativar ad blocker');
+      _NONPLAYER.setStatus('SEM ROTA', '#ff5555');
+      return;
     }
+    _NONPLAYER.setStatus('VERIFICANDO...', '#f1fa8c');
+    return _NONPLAYER.ping().then(function(res){
+      if (res.ok && res.data && res.data.ok) {
+        _NONPLAYER.log('Conectado via ' + _NONPLAYER.getRouteName() + ': ' + (res.data.agent || 'rosa.almayer'));
+        _NONPLAYER.setStatus('CONECTADO', '#50fa7b');
+        try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('nonplayer_connect', 20, true); } catch(e) {}
+      } else {
+        var err = (res.data && res.data.error) ? res.data.error : 'verifique o token';
+        _NONPLAYER.log('Falha: ' + err);
+        _NONPLAYER.setStatus('ERRO', '#ff5555');
+      }
+    });
   });
 }
 
@@ -21457,9 +21520,11 @@ function npDisconnect() {
   _NONPLAYER.clearToken();
   _NONPLAYER.clearAuto();
   _NONPLAYER.disableObservation();
+  _NONPLAYER.resetRoute();
   var cb = document.getElementById('np-auto'); if (cb) cb.checked = false;
   var tokEl = document.getElementById('np-token'); if (tokEl) tokEl.value = '';
   _NONPLAYER.setStatus('DESCONECTADO', '#6272a4');
+  _npUpdateRoute();
   _NONPLAYER.log('Desconectado.');
 }
 
