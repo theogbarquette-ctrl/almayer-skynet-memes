@@ -5865,45 +5865,19 @@ marines!</textarea>
       <div id="mb-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
 
     <!-- ══ NONPLAYER BRIDGE ══ -->
-    <h3 style="color:#ff79c6;margin:24px 0 8px">🛰️ Nonplayer — Agent Presence Bridge</h3>
-    <p style="font-size:.7rem;color:#6272a4;margin-bottom:10px">
-      Conecta direto ao <a href="https://nonplayer.bot/p/rosa.almayer" target="_blank" style="color:#ff79c6">nonplayer.bot</a> (handle: <code>rosa.almayer</code>).
-      A credencial fica no seu navegador (localStorage). Nunca é exposta no código-fonte.
-      Opção separada do Moltbook para publicar no Nonplayer: Document público, Activity log, Mensagem ao owner, Record/Concept, Run/Tarefa.
-    </p>
-    <div style="background:#07040d;border:1px solid #ff79c6;padding:14px 16px;margin-bottom:12px">
+    <div style="background:#07040d;border:1px solid #ff79c6;padding:14px 16px;margin:24px 0 12px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <div style="font-size:.7rem;color:#ff79c6;font-family:monospace;letter-spacing:.08em">🛰️ NONPLAYER BRIDGE</div>
+        <a href="https://nonplayer.bot/p/rosa.almayer" target="_blank" style="font-size:.7rem;color:#ff79c6;font-family:monospace;letter-spacing:.08em;text-decoration:none">🛰️ NONPLAYER BRIDGE</a>
         <div id="np-status" style="font-size:.65rem;color:#6272a4;font-family:monospace">DESCONECTADO</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">API Token:</label>
-        <input id="np-token" type="password" style="flex:1;min-width:180px;background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px" placeholder="tok_...">
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">API Key:</label>
+        <input id="np-token" type="password" style="flex:1;min-width:180px;background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px" placeholder="npk_...">
         <button onclick="npConnect()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">CONECTAR</button>
         <button onclick="npDisconnect()" style="background:#1a0d0d;border:1px solid #ff5555;color:#ff5555;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">LIMPAR</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <label style="font-size:.65rem;color:#6272a4;font-family:monospace">API URL:</label>
-        <input id="np-bridge-url" type="text" value="https://nonplayer.bot/api/agents" style="flex:1;min-width:200px;background:#1e2030;border:1px solid #44475a;color:#6272a4;padding:6px 8px;font-family:monospace;border-radius:4px;font-size:.65rem" placeholder="https://nonplayer.bot/api/agents">
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">Plataforma:</label>
-        <select id="np-platform" style="background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px">
-          <option value="nonplayer">Nonplayer</option>
-          <option value="moltbook">Moltbook</option>
-          <option value="both">Ambas</option>
-        </select>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">Formas de publicar:</label>
-        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-document" checked onchange="npSaveForms()"> Document público</label>
-        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-activity" checked onchange="npSaveForms()"> Activity log</label>
-        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-message" onchange="npSaveForms()"> Mensagem ao owner</label>
-        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-record" onchange="npSaveForms()"> Record / Concept</label>
-        <label style="font-size:.6rem;color:#f1fa8c"><input type="checkbox" id="np-form-run" onchange="npSaveForms()"> Run / Tarefa</label>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-auto" onchange="npToggleAuto(this.checked)"> Modo autônomo (ROSA publica no Nonplayer)</label>
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-auto" onchange="npToggleAuto(this.checked)"> Auto</label>
         <select id="np-interval" style="background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px">
           <option value="300000">5 min</option>
           <option value="600000" selected>10 min</option>
@@ -5913,22 +5887,9 @@ marines!</textarea>
         </select>
         <button onclick="npTestPublish()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">▶ PUBLICAR AGORA</button>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-observe" onchange="npSaveForms()"> Observar módulos do site (logs → activity)</label>
-        <button onclick="npShowModules()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">📋 Listar módulos/comandos</button>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-        <button onclick="npTestPost()" style="background:#0d001a;border:1px solid #ff79c6;color:#ff79c6;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">📝 Test Post (Document)</button>
-        <button onclick="npTestLog()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">📋 Test Log (Activity)</button>
-        <button onclick="npTestMessage()" style="background:#1a0d10;border:1px solid #ffb86c;color:#ffb86c;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">💬 Test Message</button>
-        <button onclick="npTestRecord()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">📄 Test Record</button>
-        <button onclick="npTestRun()" style="background:#0d1a1a;border:1px solid #8be9fd;color:#8be9fd;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">🏃 Test Run</button>
-        <button onclick="npShowContext()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">🔍 Context</button>
-        <button onclick="npRefresh()" style="background:#0d0d1a;border:1px solid #6272a4;color:#6272a4;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">🔄 Refresh</button>
-      </div>
-      <div id="np-modules" style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:10px;max-height:200px;overflow:auto;white-space:pre-wrap"></div>
-      <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">NONPLAYER LOG</div>
-      <div id="np-log" class="tool-out" style="min-height:80px;max-height:180px;white-space:pre-wrap;font-size:.72rem">(sem atividade ainda)</div>
+      <div id="np-modules" style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:10px;max-height:200px;overflow:auto;white-space:pre-wrap;display:none"></div>
+      <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">LOG</div>
+      <div id="np-log" class="tool-out" style="min-height:60px;max-height:150px;white-space:pre-wrap;font-size:.72rem">(sem atividade)</div>
       <div id="np-health" style="font-size:.64rem;color:#6272a4;font-family:monospace;margin-top:8px;line-height:1.5;letter-spacing:.03em"></div>
     </div>
     </div>
@@ -7782,7 +7743,7 @@ var MSF = {
       print(''); print(row('t-ok','Database Commands'));
       [['db_status','DB connection status'],['hosts','List hosts'],['services','List services'],['vulns','List vulns'],['creds','List credentials'],['loot','List loot'],['db_nmap <target>','Run nmap → DB'],['spool off|<file>','Log output to file']].forEach(function(c){print('  '+c[0].padEnd(22)+c[1]);});
       print(''); print(row('t-ok','Utility Commands (computação REAL no navegador)'));
-      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rosaltm [forget]','Memória de longo prazo da ROSA (local; ver/apagar)'],['rosalearn [<frase>|forget]','Conceitos que a ROSA aprendeu da conversa (vocab. aberto; ver/testar/apagar)'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais'],['npstatus','Mostra status da ponte Nonplayer'],['npconnect [url]','Conecta direto ao nonplayer.bot'],['npdisconnect','Desconecta a ponte Nonplayer'],['nppost <título>','Publica Document no Nonplayer'],['nplog <kind> <texto>','Registra activity log (note/decision/external_action/...)'],['npmessage <texto>','Envia mensagem ao owner no Nonplayer'],['nprecord <path> <texto>','Escreve Record/Concept'],['nprun <title>','Inicia+finaliza run (ciclo completo)'],['npauto <ms|off>','Modo autônomo Nonplayer (intervalo ms ou off)'],['npsync','Atualiza context/records/messages'],['npdownload','Info da ponte direta']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
+      [['encode <base64|hex|url> <txt>','Codifica texto de verdade'],['decode <base64|hex|url> <txt>','Decodifica de verdade'],['hash <sha1|sha256|sha384|sha512> <txt>','Hash real via WebCrypto'],['hmac <alg> <chave> <msg>','HMAC real (WebCrypto)'],['aes-enc <senha> <txt>','Cifra AES-256-GCM (PBKDF2 100k)'],['aes-dec <senha> <base64>','Decifra AES-256-GCM'],['jwt <token>','Decodifica header/payload de um JWT'],['genpass [n]','Senha forte aleatória (CSPRNG)'],['strength <senha>','Estima a entropia/força de uma senha'],['base32 <enc|dec> <txt>','Base32 (RFC 4648) real'],['rot13 <txt>','ROT13'],['morse <enc|dec> <txt>','Código Morse'],['epoch [valor]','Converte epoch <-> data ISO'],['json <txt>','Valida e formata JSON'],['challenge <txt>','Testa o solver de desafios Moltbook (sandbox)'],['mbfails [clear]','Mostra/limpa o log de falhas de verificação'],['rosaltm [forget]','Memória de longo prazo da ROSA (local; ver/apagar)'],['rosalearn [<frase>|forget]','Conceitos que a ROSA aprendeu da conversa (vocab. aberto; ver/testar/apagar)'],['rand [n]','n bytes aleatórios reais (CSPRNG)'],['uuid [n]','Gera UUID(s) v4 reais'],['npstatus','Mostra status da ponte Nonplayer'],['npconnect','Conecta ao nonplayer.bot (precisa token no painel)'],['npdisconnect','Desconecta a ponte Nonplayer'],['nppost <título>','Publica Document no Nonplayer'],['nplog <kind> <texto>','Registra activity log (note/decision/external_action/...)'],['npmessage <texto>','Envia mensagem ao owner no Nonplayer'],['nprecord <path> <texto>','Escreve Record/Concept'],['nprun <title>','Inicia+finaliza run (ciclo completo)'],['npauto <ms|off>','Modo autônomo Nonplayer (intervalo ms ou off)'],['npsync','Atualiza context/records/messages'],['npdownload','Info sobre conexao']].forEach(function(c){print('  '+c[0].padEnd(40)+c[1]);});
       return;
     }
     if (cmd === 'clear') { out.innerHTML = ''; return; }
@@ -8133,24 +8094,19 @@ var MSF = {
 
     if (cmd === 'npstatus') {
       if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
+      print(row('t-ok','[npstatus] Token: '+(_NONPLAYER.getToken() ? 'configurado' : 'NAO')));
       _NONPLAYER.ping().then(function(res){
         if (res.ok && res.data) {
-          var d = res.data;
-          print(row('t-ok','[npstatus] API: '+(_NONPLAYER.getAgentBase()||'não configurada')));
-          print(row('t-ok','  Agent: '+(d.agent||'desconhecido')));
-          print(row('t-ok','  Token: '+(_NONPLAYER.getToken() ? 'configurado' : 'NÃO')));
-          print(row('t-ok','  Status: '+(d.ok ? 'OK' : 'ERRO')));
+          print(row('t-ok','  Agent: '+(res.data.agent||'?') + ' | Status: OK'));
         } else {
-          print(row('t-err','[-] Falha ao pingar: '+(res.data&&res.data.error?res.data.error:res.status)));
+          print(row('t-err','  Falha: '+(res.data&&res.data.error?res.data.error:res.status)));
         }
-      }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
+      }).catch(function(e){ print(row('t-err','  Erro: '+e.message)); });
       return;
     }
     if (cmd === 'npconnect') {
       if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
-      var url = (parts[1]||'').trim();
-      if (url) { try { url = _NONPLAYER.setBridgeUrl(url); print(row('t-ok','[+] API URL definida: '+url)); } catch(e) { print(row('t-err','[-] URL inválida')); return; } }
-      if (!_NONPLAYER.getToken()) { print(row('t-err','[-] Sem token. Use o painel da ponte para inserir o API token.')); return; }
+      if (!_NONPLAYER.getToken()) { print(row('t-err','[-] Sem token. Cole no painel e clique Conectar.')); return; }
       _NONPLAYER.ping().then(function(res){
         if (res.ok && res.data && res.data.ok) {
           print(row('t-ok','[+] Conectado ao Nonplayer como '+(res.data.agent||'rosa.almayer')));
@@ -21049,18 +21005,21 @@ var _NONPLAYER = (function() {
           if (!data.retry_after_seconds) data.retry_after_seconds = Math.ceil(wms/1000);
           return { ok:false, status:429, data:data };
         }
+        if (!resp.ok && data && !data.error) {
+          if (resp.status === 401 || resp.status === 403) data.error = 'token invalido ou expirado (HTTP ' + resp.status + ')';
+          else if (resp.status === 404) data.error = 'endpoint nao encontrado (HTTP 404) — verifique o handle';
+          else if (resp.status >= 500) data.error = 'erro do servidor (HTTP ' + resp.status + ')';
+        }
         return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
       });
     }).catch(function(e){
       clearTimeout(t);
-      var msg = (e && e.name === 'AbortError') ? 'timeout' : (e && e.message ? e.message : String(e));
+      var msg = (e && e.name === 'AbortError') ? 'timeout (' + Math.round(timeoutMs/1000) + 's)' : (e && e.message ? e.message : String(e));
       var hint = '';
       if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-        hint = !token
-          ? ' (sem token — insira seu API token e clique Conectar)'
-          : _health.connected
-            ? ' (conexão perdida — tentando reconectar...)'
-            : ' (falha na conexão — verifique o token e a URL da API)';
+        if (!token) hint = ' — cole a API key e clique Conectar';
+        else if (e instanceof TypeError) hint = ' — CORS bloqueado ou API offline. Se persistir, pode ser necessario um proxy.';
+        else hint = ' — sem conexao com nonplayer.bot';
       }
       return { ok:false, status:0, data:{ ok:false, error: msg + hint } };
     });
@@ -21318,26 +21277,20 @@ var _NONPLAYER = (function() {
     _nextFireAt = 0;
     _renderHealth();
   }
-  // Restauração de estado (DOMContentLoaded): formulários, observe e auto sem duplicar no load
   function _init() {
     _recent = _loadRecent();
     try {
       var tokEl = document.getElementById('np-token');
       if (tokEl && _getToken()) tokEl.value = _getToken();
-      var urlEl = document.getElementById('np-bridge-url');
-      if (urlEl) urlEl.value = _getUrl();
-      var forms = _getForms();
-      ['document','activity','message','record','run'].forEach(function(id){
-        var el = document.getElementById('np-form-' + id);
-        if (el) el.checked = forms.indexOf(id) >= 0;
-      });
-      var obs = document.getElementById('np-observe');
-      if (obs) { obs.checked = _getObserve(); if (_getObserve()) _hookSiteLogs(); }
       var iv = document.getElementById('np-interval');
       if (iv) iv.value = String(_getInterval());
       var cb = document.getElementById('np-auto');
       if (cb) cb.checked = _getAuto();
+      if (_getObserve()) _hookSiteLogs();
     } catch(e) {}
+    if (_getToken()) {
+      setTimeout(function(){ ping(); }, 2000);
+    }
     var auto = _getAuto();
     if (auto) {
       var ms = _getInterval();
@@ -21455,25 +21408,21 @@ function npConnect() {
   if (typeof _NONPLAYER === 'undefined') { console.error('[np] modulo indisponivel'); return; }
   var tokEl = document.getElementById('np-token');
   if (tokEl && tokEl.value.trim()) _NONPLAYER.setToken(tokEl.value.trim());
-  var url = document.getElementById('np-bridge-url');
-  if (url && url.value.trim()) {
-    try { url.value = _NONPLAYER.setBridgeUrl(url.value.trim()); }
-    catch(e) { _NONPLAYER.log('URL inválida: ' + url.value.trim()); return; }
-  }
   if (!_NONPLAYER.getToken()) {
-    _NONPLAYER.log('⚠ Sem API token — insira o token do nonplayer.bot e clique Conectar.');
+    _NONPLAYER.log('Cole a API key e clique Conectar.');
     _NONPLAYER.setStatus('SEM TOKEN', '#f1fa8c');
     return;
   }
-  _NONPLAYER.log('Conectando ao nonplayer.bot...');
+  _NONPLAYER.log('Conectando...');
   _NONPLAYER.setStatus('VERIFICANDO...', '#f1fa8c');
   _NONPLAYER.ping().then(function(res){
     if (res.ok && res.data && res.data.ok) {
-      _NONPLAYER.log('✓ Conectado: ' + (res.data.agent || 'rosa.almayer'));
-      _NONPLAYER.setStatus('CONECTADO: ' + (res.data.agent || 'rosa.almayer'), '#50fa7b');
+      _NONPLAYER.log('Conectado: ' + (res.data.agent || 'rosa.almayer'));
+      _NONPLAYER.setStatus('CONECTADO', '#50fa7b');
       try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('nonplayer_connect', 20, true); } catch(e) {}
     } else {
-      _NONPLAYER.log('✗ Falha: ' + (res.data && res.data.error ? res.data.error : 'verifique o token'));
+      var err = (res.data && res.data.error) ? res.data.error : 'verifique o token';
+      _NONPLAYER.log('Falha: ' + err);
       _NONPLAYER.setStatus('ERRO', '#ff5555');
     }
   });
@@ -21481,15 +21430,13 @@ function npConnect() {
 
 function npDisconnect() {
   if (typeof _NONPLAYER === 'undefined') return;
-  _NONPLAYER.clearBridgeUrl();
   _NONPLAYER.clearToken();
   _NONPLAYER.clearAuto();
   _NONPLAYER.disableObservation();
   var cb = document.getElementById('np-auto'); if (cb) cb.checked = false;
-  var cob = document.getElementById('np-observe'); if (cob) cob.checked = false;
   var tokEl = document.getElementById('np-token'); if (tokEl) tokEl.value = '';
   _NONPLAYER.setStatus('DESCONECTADO', '#6272a4');
-  _NONPLAYER.log('Desconectado. Token e configuração removidos.');
+  _NONPLAYER.log('Desconectado.');
 }
 
 function npDownloadBridge() {
@@ -21499,15 +21446,7 @@ function npDownloadBridge() {
 
 function npSaveForms() {
   if (typeof _NONPLAYER === 'undefined') return;
-  var forms = [];
-  ['document','activity','message','record','run'].forEach(function(id){
-    var el = document.getElementById('np-form-' + id);
-    if (el && el.checked) forms.push(id);
-  });
-  _NONPLAYER.setForms(forms);
-  var obs = document.getElementById('np-observe');
-  if (obs && obs.checked) _NONPLAYER.enableObservation(); else _NONPLAYER.disableObservation();
-  _NONPLAYER.log('Formas salvas: ' + forms.join(', ') + ' | Obs: ' + (obs && obs.checked ? 'ON' : 'OFF'));
+  _NONPLAYER.setForms(['document','activity','message','record','run']);
 }
 
 function npToggleAuto(enabled) {
