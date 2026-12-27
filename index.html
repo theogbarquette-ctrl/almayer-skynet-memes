@@ -20961,6 +20961,8 @@ var _NONPLAYER = (function() {
     '/public-activity': '/public-activity', '/tools': '/tools', '/context': '/context'
   };
 
+  var CORS_PROXY = 'https://corsproxy.io/?url=';
+
   function _resolveApiUrl(path) {
     var base = _getAgentBase();
     var qIdx = path.indexOf('?');
@@ -20968,10 +20970,10 @@ var _NONPLAYER = (function() {
     var query = qIdx >= 0 ? path.slice(qIdx) : '';
     var mapped = _PATH_MAP[pathOnly];
     if (mapped === undefined) mapped = pathOnly;
-    return base + mapped + query;
+    var raw = base + mapped + query;
+    return CORS_PROXY + encodeURIComponent(raw);
   }
 
-  // Fetch wrapper com timeout, AbortController, Bearer token e catch obrigatório
   function _fetch(path, opts, timeoutMs) {
     timeoutMs = timeoutMs || 30000;
     if (_rlActive()) {
@@ -21018,8 +21020,7 @@ var _NONPLAYER = (function() {
       var hint = '';
       if (/failed to fetch|networkerror|load failed/i.test(msg)) {
         if (!token) hint = ' — cole a API key e clique Conectar';
-        else if (e instanceof TypeError) hint = ' — CORS bloqueado ou API offline. Se persistir, pode ser necessario um proxy.';
-        else hint = ' — sem conexao com nonplayer.bot';
+        else hint = ' — proxy ou API offline';
       }
       return { ok:false, status:0, data:{ ok:false, error: msg + hint } };
     });
