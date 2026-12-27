@@ -1,0 +1,22 @@
+name: Nonplayer Auto-Publish
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'   # cada 30 minutos
+  workflow_dispatch:          # trigger manual pelo GitHub UI
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    if: github.repository == 'theogbarquette-ctrl/almayer-skynet-memes'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Gerar e publicar post
+        env:
+          NP_TOKEN: ${{ secrets.NP_TOKEN }}
+        run: node tools/np-auto-post.mjs
