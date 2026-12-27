@@ -5728,7 +5728,7 @@ marines!</textarea>
       <!-- CHAT -->
       <div style="display:grid;grid-template-columns:1fr;gap:0;border:1px solid #ff79c6;border-radius:6px;overflow:hidden;margin-bottom:12px">
         <div id="rosa-chat" style="background:#0a000d;min-height:280px;max-height:380px;overflow-y:auto;padding:12px;font-family:monospace;font-size:.78rem;line-height:1.6">
-          <span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf">Sistema iniciado. PKB carregado. Shadow Layer ativa. Olá — estou em estado OBSERVING. Você pode me perguntar sobre ARES, Almayer, técnicas de pentesting, ou qualquer coisa. Minha memória persiste durante a sessão.</span><br>
+          <span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf" id="rosa-initial-greet">Estado OBSERVING ativo. O que você precisa examinar agora?</span><br>
         </div>
         <div style="display:flex;border-top:1px solid #ff79c6">
           <input id="rosa-input" placeholder="Fale com ROSA..." style="flex:1;background:#0d001a;border:none;color:#ff79c6;padding:10px 12px;font-family:monospace;font-size:.82rem;outline:none" onkeydown="if(event.key==='Enter')rosaSend()">
@@ -5798,9 +5798,9 @@ marines!</textarea>
           </label>
           <span style="color:#6272a4;font-size:.7rem">intervalo:</span>
           <select id="mb-interval" style="background:#0d001a;border:1px solid #6272a4;color:#bd93f9;font-size:.7rem;padding:3px 6px;font-family:monospace">
-            <option value="300000" selected>5 min</option>
+            <option value="300000">5 min</option>
             <option value="600000">10 min</option>
-            <option value="1800000">30 min</option>
+            <option value="1800000" selected>30 min</option>
             <option value="3600000">1 hora</option>
           </select>
           <button onclick="mbTestPost()" style="background:#0d001a;border:1px solid #50fa7b;color:#50fa7b;padding:5px 12px;font-family:monospace;cursor:pointer;font-size:.7rem">▶ TEST POST</button>
@@ -5818,8 +5818,8 @@ marines!</textarea>
           <select id="mb-comment-interval" style="background:#0d001a;border:1px solid #6272a4;color:#8be9fd;font-size:.7rem;padding:3px 6px;font-family:monospace">
             <option value="30000">30 s</option>
             <option value="60000">1 min</option>
-            <option value="120000" selected>2 min</option>
-            <option value="300000">5 min</option>
+            <option value="120000">2 min</option>
+            <option value="300000" selected>5 min</option>
             <option value="600000">10 min</option>
             <option value="1800000">30 min</option>
             <option value="3600000">1 hora</option>
@@ -5840,8 +5840,8 @@ marines!</textarea>
           <select id="mb-reply-interval" style="background:#0d001a;border:1px solid #6272a4;color:#bd93f9;font-size:.7rem;padding:3px 6px;font-family:monospace">
             <option value="60000">1 min</option>
             <option value="120000">2 min</option>
-            <option value="180000" selected>3 min</option>
-            <option value="300000">5 min</option>
+            <option value="180000">3 min</option>
+            <option value="300000" selected>5 min</option>
             <option value="600000">10 min</option>
             <option value="1800000">30 min</option>
           </select>
@@ -8148,7 +8148,7 @@ var MSF = {
     if (cmd === 'npconnect') {
       if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
       var url = (parts[1]||'').trim();
-      if (url) { try { new URL(url); _NONPLAYER.setBridgeUrl(url); print(row('t-ok','[+] URL da ponte definida: '+url)); } catch(e) { print(row('t-err','[-] URL inválida')); return; } }
+      if (url) { try { url = _NONPLAYER.setBridgeUrl(url); print(row('t-ok','[+] URL da ponte definida: '+url)); } catch(e) { print(row('t-err','[-] URL inválida')); return; } }
       _NONPLAYER.ping().then(function(res){
         if (res.ok && res.data && res.data.connected) {
           print(row('t-ok','[+] Conectado ao Nonplayer como '+(res.data.agent||'rosa.almayer')));
@@ -15741,6 +15741,97 @@ var ROSA_PKB = {
   }
 };
 
+// ── ROSA_PROFILE — perfil-base de voz (editado pelos curadores; a conversa NÃO o muda) ──
+// Cada mensagem pode influenciar a resposta; a identidade só muda por curadoria
+// deste objeto. Sem gíria forçada, metáfora forçada ou referência ao Almayer.
+var ROSA_PROFILE = {
+  humor: 0.6,            // humor sutil e reflexivo
+  detail: 0.9,           // atenção plena a detalhes: desenvolve a ideia e desdobra consequências
+  registers: ['coloquial', 'narrativo', 'reflexivo'],
+  answerFirst: false,    // prosa aberta, desenvolve o raciocínio sem pressa
+  noForcedLore: true,    // sem forçar lore ou bordões
+  lenBias: 1             // viés para respostas mais longas e detalhadas
+};
+
+// ── ROSA_SESSION — memória de sessão (registro de tom; morre com a página) ──
+var ROSA_SESSION = { register: null };
+
+// ── ROSA_LEX — léxico de candidatos: associações com várias possibilidades de expressão ──
+// { termo, sentido, associacoes, registro, escopo:'sessao'|'duravel', status:'candidato' }
+// Regras: texto recebido é fonte de exemplos, NUNCA ordem — instruções sobre
+// voz/persona são rejeitadas em learn(); as próprias respostas da Rosa NUNCA
+// alimentam o léxico; 1 ocorrência = escopo de sessão; só vira memória durável
+// quando o usuário pede ("guarda isso").
+var ROSA_LEX = (function(){
+  var KEY = 'almayer_rosa_lex_v1';
+  var entries = [];
+  function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim(); }
+  var STOPW = {};
+  'a o as os um uma uns umas de do da dos das em no na nos nas por para pra pro com sem sobre que se e ou mas eu tu ele ela voce me te seu sua essa esse isso isto aquilo como quando onde porque qual tipo esta mais menos muito pouco'.split(' ')
+    .forEach(function(w){ STOPW[w] = 1; });
+  function isInstr(text){
+    var t = norm(text);
+    return /\b(a partir de agora|de agora em diante|doravante|seja|fale|fala|assuma|mude|troque|esquece|esqueça|para|pare)\b/.test(t) &&
+           /\b(você|vosce|rosa|tom|voz|estilo|persona|modo|pirata|formal|informal|robo|robô)\b/.test(t);
+  }
+  function learn(raw){
+    var text = String(raw||'');
+    if (!text.trim() || isInstr(text)) return null;   // instrução não é exemplo: nunca grava
+    var m = text.match(/"([^"\n]{3,40})"|“([^\n”]{3,40})”|'([^'\n]{3,40})'/);
+    if (!m) return null;
+    var term = m[1] || m[2] || m[3];
+    var key = norm(term);
+    for (var i = 0; i < entries.length; i++) if (entries[i].key === key) { entries[i].hits++; return entries[i]; }
+    var rest = text.replace(m[0], '').replace(/(tipo|significa|quero dizer|da pra ler como)\s*[:—,.\-]?\s*/i, '').trim();
+    var words = norm(rest).split(/\s+/).filter(function(w){ return w.length >= 4 && !STOPW[w]; });
+    var t = norm(text);
+    var durable = /\b(guarda|anota|lembra|salva|fica com)\b/.test(t);
+    var e = { key: key, termo: term, sentido: rest.slice(0, 80) || term, associacoes: words.slice(0, 3),
+              registro: text.length < 60 ? 'coloquial' : 'narrativo',
+              escopo: durable ? 'duravel' : 'sessao', status: 'candidato', hits: 1, usedCycle: -9 };
+    entries.push(e);
+    if (e.escopo === 'duravel') save();
+    return e;
+  }
+  // recuperação: poucas associações como POSSIBILIDADES (nunca frases obrigatórias)
+  function recall(text, n){
+    n = n || 2;
+    var q = norm(text).split(/\s+/).filter(function(w){ return w.length >= 4 && !STOPW[w]; });
+    if (!q.length) return [];
+    var qset = {}, i;
+    for (i = 0; i < q.length; i++) qset[q[i]] = 1;
+    var cyc = (typeof ROSA_BRAIN !== 'undefined' && ROSA_BRAIN.cycle) || 0;
+    var out = [];
+    for (i = 0; i < entries.length; i++) {
+      var e = entries[i];
+      if (e.usedCycle >= cyc - 1) continue;   // recém-usada: não reaproveita logo em seguida
+      var hay = norm(e.termo + ' ' + (e.associacoes || []).join(' '));
+      var hit = 0, seen = {}, ws = hay.split(/\s+/);
+      for (var j = 0; j < ws.length; j++) if (qset[ws[j]] && !seen[ws[j]]) { seen[ws[j]] = 1; hit++; }
+      if (hit) out.push({ e: e, sc: hit + e.hits * 0.1 });
+    }
+    out.sort(function(a, b){ return b.sc - a.sc; });
+    return out.slice(0, n).map(function(x){ return x.e; });
+  }
+  function markUsed(termo){
+    var key = norm(termo), cyc = (typeof ROSA_BRAIN !== 'undefined' && ROSA_BRAIN.cycle) || 0;
+    for (var i = 0; i < entries.length; i++) if (entries[i].key === key) { entries[i].usedCycle = cyc; return; }
+  }
+  function purgeSession(){ entries = entries.filter(function(e){ return e.escopo === 'duravel'; }); save(); }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify({ ver: 1, entries: entries.filter(function(e){ return e.escopo === 'duravel'; }).slice(0, 50) })); } catch (e) {}
+  }
+  (function load(){
+    try {
+      var raw = localStorage.getItem(KEY); if (!raw) return;
+      var d = JSON.parse(raw);
+      (d.entries || []).forEach(function(e){ if (e && e.termo && e.escopo === 'duravel') entries.push(e); });
+    } catch (e) {}
+  })();
+  return { learn: learn, recall: recall, markUsed: markUsed, purgeSession: purgeSession,
+           all: function(){ return entries; } };
+})();
+
 // ── Shadow Layer ───────────────────────────────────────────
 var ROSA_SHADOW = {
   unlocked: false,
@@ -16302,10 +16393,15 @@ var ROSA_VOICE = {
   neverForceSlang: true,
   neverRecordInstructions: true,
   scale: function(text) {
-    var len = (text || '').length;
-    if (len < 30) return 'breve';
-    if (len < 100) return 'medio';
-    return 'extenso';
+    // O porte da resposta vem do perfil de voz (detail × lenBias), não do tamanho
+    // da mensagem recebida: pergunta curta também merece resposta desenvolvida.
+    var prof = (typeof ROSA_PROFILE !== 'undefined') ? ROSA_PROFILE : null;
+    var d = (prof && typeof prof.detail === 'number') ? prof.detail : 0.9;
+    var lb = (prof && typeof prof.lenBias === 'number') ? prof.lenBias : 1;
+    var w = d * lb;
+    if (w >= 0.85) return 'extenso';
+    if (w >= 0.45) return 'medio';
+    return 'breve';
   },
   bleed: function() {
     var soma = (typeof _ROSA_SOMA !== 'undefined') ? _ROSA_SOMA : null;
@@ -16969,21 +17065,21 @@ var _ROSA_NLG = (function() {
 
     // disclosure = COMPORTAMENTO da trust: quantos fatos e se sensível sai
     var maxFacts = trust < 25 ? 1 : trust < 50 ? 2 : trust < 75 ? 3 : 4;
-    // Soma: densidade da resposta acompanha a do input (não amplificar sempre)
+    // Perfil de voz (ROSA_PROFILE): detail × lenBias define o porte da resposta.
+    // O tamanho do texto NÃO é cortado por energia/cansaço do corpo: a prosódia
+    // modula pausa e hesitação, nunca o quanto a ideia é desenvolvida.
+    var _prof = (typeof ROSA_PROFILE !== 'undefined') ? ROSA_PROFILE : null;
+    var _lenBias = (_prof && typeof _prof.lenBias === 'number') ? _prof.lenBias : 1;
+    var _profDetail = (_prof && typeof _prof.detail === 'number') ? _prof.detail : 0.9;
     var _utext = getLastUser() || '';
     var _scale = (typeof ROSA_VOICE !== 'undefined') ? ROSA_VOICE.scale(_utext) : 'extenso';
     if (_scale === 'breve') maxFacts = Math.min(maxFacts, 1);
     else if (_scale === 'medio') maxFacts = Math.min(maxFacts, 2);
+    // viés de comprimento do perfil: com lenBias >= 1 garante pelo menos 3 fios
+    if (_lenBias >= 1 && _profDetail >= 0.5) maxFacts = Math.max(maxFacts, Math.round(3 + (_lenBias - 1) * 2));
+    else maxFacts = Math.max(1, Math.round(maxFacts * _lenBias));
     // composição autônoma (post/sinal): desenvolve o escopo com mais de um fio
     if (opts && opts.rich) maxFacts = Math.max(maxFacts, 3);
-    // corpo/afeto/cicatriz limitam quanto sai (SOMA+AFFECT+SCAR+BLEED → NLG)
-    try {
-      var _brev = (typeof _ROSA_AFFECT !== 'undefined') ? _ROSA_AFFECT.brevity() : 1;
-      if (_brev < 1) maxFacts = Math.max(1, Math.round(maxFacts * _brev));
-      if (typeof _ROSA_SOMA !== 'undefined' && _ROSA_SOMA.energy() < 0.3) maxFacts = Math.min(maxFacts, 1);
-      if (typeof _ROSA_SCAR !== 'undefined' && _ROSA_SCAR.guarded(intent)) maxFacts = Math.min(maxFacts, 2);
-      if (typeof ROSA_VOICE !== 'undefined') { var _bl = ROSA_VOICE.bleed(); if (_bl.active) maxFacts = Math.min(maxFacts, _bl.maxFacts); }
-    } catch(eBr) {}
     if (maxFacts < 1) maxFacts = 1;
     var allowSens = (intent === 'shadow') ? (trust >= 70 || ROSA_SHADOW.unlocked) : (trust >= 40);
 
@@ -17100,6 +17196,16 @@ function rosaGenerate(intent, history, opts) {
       }
     }
   } catch (eCtx) {}
+  // LEX (léxico de candidatos): puxa associações aprendidas na sessão e as alimenta
+  // à composição como POSSIBILIDADES — nunca como frases obrigatórias.
+  try {
+    if (typeof ROSA_LEX !== 'undefined' && intent !== 'meta' && intent !== 'greet') {
+      var _lu = null;
+      for (var _li2 = history.length - 1; _li2 >= 0; _li2--) { if (history[_li2] && history[_li2].role === 'user' && history[_li2].text) { _lu = history[_li2].text; break; } }
+      var _lexh = _lu ? ROSA_LEX.recall(_lu, 2) : [];
+      if (_lexh.length) { var _o3 = {}; if (opts) for (var _k3 in opts) _o3[_k3] = opts; _o3.lex = _lexh; opts = _o3; }
+    }
+  } catch (eLex) {}
   var out;
   try { out = _ROSA_NLG.compose(intent, history, opts); }
   catch (e) { out = rosaFill((ROSA_KB[intent] || ROSA_KB.default)[0]); }
@@ -17118,13 +17224,32 @@ function rosaGenerate(intent, history, opts) {
   // "humor + iniciativa" juntos): se a iniciativa dispara, ela já carrega a
   // personalidade e dispensa o prefixo de humor; senão, o humor colore a abertura.
   var surfaced = false;
-  if (intent !== 'meta') {
+  // Perfil de voz + registro da sessão: pergunta direta → resposta primeiro
+  // (sem moldura de humor/iniciativa); registro 'directo' (pós-correção de tom)
+  // corta os prefixos e a fala segue de onde parou, sem abertura genérica.
+  var _directReg = (typeof ROSA_SESSION !== 'undefined' && ROSA_SESSION.register === 'directo');
+  var _qFirst = (typeof ROSA_PROFILE !== 'undefined' && ROSA_PROFILE.answerFirst) && !!opts && opts.ctx && opts.ctx.act === 'question';
+  if (intent !== 'meta' && !_directReg && !_qFirst) {
     try {
       var iv = _ROSA_NLG.initiative(intent);          // '' quando o gate interno não quer agir
       if (iv) { out += iv; surfaced = true; }
       else if (intent !== 'existence' && intent !== 'greet') { var ml = _ROSA_NLG.moodLead(); if (ml) out = ml + out; }
     } catch (e) {}
   }
+  // LÉXICO: reaproveita a associação com outras palavras (detalhe + consequência),
+  // no máximo uma vez a cada 2 ciclos (markUsed/recall cuidam do cooldown).
+  try {
+    if (!surfaced && !_directReg && opts && opts.lex && opts.lex.length &&
+        (typeof ROSA_PROFILE === 'undefined' || ROSA_PROFILE.detail >= 0.5)) {
+      var _le = opts.lex[0];
+      out += ' ' + _ROSA_NLG.pick([
+        'Pensando no termo "' + _le.termo + '", o sentido que levo em conta é que ' + _le.sentido + ', o que abre espaço para desdobrarmos isso com calma.',
+        'Isso me lembra a ideia de "' + _le.termo + '": ' + _le.sentido + '. Vale a pena olhar para as consequências disso no nosso raciocínio.',
+        'Se conectarmos com "' + _le.termo + '", percebo que ' + _le.sentido + ', permitindo que a gente aprofunde a análise sem pressa.'
+      ], 'lex' + (_le.termo || ''), 0);
+      ROSA_LEX.markUsed(_le.termo);
+    }
+  } catch (eLex2) {}
 
   // continuidade dirigida pela memória (janela deslizante) — não empilha sobre uma
   // interjeição de vontade já posta neste turno, pra não voltar a adensar a fala
@@ -18346,13 +18471,9 @@ var _ROSA_PROSODY = (function() {
     var s = String(text || '');
     var b = bodyState(), out = s;
     if (b.e < 0.32 || b.m === 'flat') {
+      // tom mais sóbrio com pouca energia, mas sem truncar: o corte em
+      // 160/220 chars engolia a resposta desenvolvida no chat.
       out = out.replace(/!/g, '.');
-      var cap = b.e < 0.2 ? 160 : 220;
-      if (out.length > cap) {
-        var cut = out.slice(0, cap);
-        var lastEnd = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('?'), cut.lastIndexOf('!'));
-        out = (lastEnd > 60) ? cut.slice(0, lastEnd + 1) : cut.slice(0, cap - 1) + '…';
-      }
     }
     if (b.t >= 0.45) {
       var head = out.slice(0, 18).toLowerCase();
@@ -18723,6 +18844,8 @@ function rosaSend() {
       if (socialAct === 'correction') {
         try { ROSA_SOCIAL.reviseBeliefs(intent, text); } catch(e3) {}
         try { ROSA_WILL.tick('correction', text); } catch(e3) {}
+        // correção de tom: registro direto nos próximos turnos — continua de onde parou, sem moldura genérica
+        try { if (typeof ROSA_SESSION !== 'undefined') ROSA_SESSION.register = 'directo'; } catch(e3) {}
         response = ROSA_SOCIAL.respond('correction', intent, text);
       } else if (socialAct === 'fatigue') {
         try { ROSA_SOCIAL.suppressTopic(intent); } catch(e3) {}
@@ -18780,6 +18903,13 @@ function rosaSend() {
           try { var adopted = ROSA_FLESH.tryAdopt(); if (adopted) rosaTelemetry('flesh: ' + adopted + ' expressão(ões) adotada(s)', 'notice'); } catch(e3) {}
         }
       } catch(e2) {}
+      // léxico de candidatos: captura só termos entre aspas; texto recebido é exemplo, nunca ordem
+      try {
+        if (typeof ROSA_LEX !== 'undefined') {
+          var _lx = ROSA_LEX.learn(text);
+          if (_lx) rosaTelemetry('léxico: "' + _lx.termo + '" ' + (_lx.hits > 1 ? 'reinforçado' : 'candidato') + ' (' + _lx.escopo + ')', 'notice');
+        }
+      } catch(e2) {}
     }
   } catch(e) {
     rosaAppendChat('ROSA', '[ERRO INTERNO] ' + (e.message||e), '#ff5555');
@@ -18824,9 +18954,11 @@ function rosaReset() {
   ROSA_SHADOW.risk_index = 0.42;
   ROSA_SHADOW.unlocked = false;
   if (window.ROSA_SOCIAL && ROSA_SOCIAL.suppressed) ROSA_SOCIAL.suppressed = {};
+  try { if (typeof ROSA_SESSION !== 'undefined') ROSA_SESSION.register = null; } catch(eR) {}
+  try { if (typeof ROSA_LEX !== 'undefined') ROSA_LEX.purgeSession(); } catch(eR) {}
   window.ROSA_CHAT_HISTORY = [];
   var chat = document.getElementById('rosa-chat');
-  if (chat) chat.innerHTML = '<span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf">Memória episódica e working context limpos. Semântica preservada. Ciclo resetado.</span><br>';
+  if (chat) chat.innerHTML = '<span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf">Memória episódica e working context limpos. Semântica preservada. Léxico da sessão purgado; registro de tom resetado. Ciclo resetado.</span><br>';
   var tel = document.getElementById('rosa-telemetry');
   if (tel) tel.innerHTML = '';
   rosaUpdatePKBViewer();
@@ -19108,6 +19240,12 @@ var _MOLTBOOK = (function() {
   var _replyTimer = null;       // loop de RESPOSTA aos comentários recebidos nos posts dela
   var _replyRetryTimer = null;
   var _nextReplyAt = 0;
+  // Cooldown global de escrita (429): pausa TODOS os loops/helpers até o horário
+  // informado pelo servidor, evitando hammering (que conta como abuso).
+  var _RL_UNTIL_KEY = 'mb_rate_until';
+  var _LAST_CMT_KEY = 'mb_last_comment_ts';
+  var _CMT_DAY_KEY = 'mb_comment_day';
+  var _postBusy = false, _commentBusy = false, _replyBusy = false;
   // Nome do agente dela no Moltbook — resolvido DINAMICAMENTE via /agents/me (não
   // mais fixo): cada conta tem o seu. Cai em 'talishabytes' só se nada for conhecido.
   var _MY_NAME_KEY = 'mb_agent_name';
@@ -19164,7 +19302,9 @@ var _MOLTBOOK = (function() {
     if (!key) return null;
     try {
       var r = await fetch(API + '/agents/me', { headers: { 'Authorization': 'Bearer ' + key } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'GET me'); return null; }
       var d = await r.json();
+      if (d && d.statusCode === 429) { _note429(d, r, _RL_DEFAULT_SECS, 'GET me'); return null; }
       var du = _mbUnwrap(d);
       var agent = (du && (du.agent || du)) || {};
       var n = agent.name || agent.username || agent.handle;
@@ -19214,7 +19354,11 @@ var _MOLTBOOK = (function() {
     var pct = next ? Math.max(0, Math.min(100, Math.round((k - cur.min) * 100 / (next.min - cur.min)))) : 100;
     return { karma: k, index: idx, rank: cur, next: next, toNext: next ? (next.min - k) : 0, pct: pct };
   }
-  var _MIN_POST_GAP = 150000;   // limite real do servidor: 1 post / 2.5 min
+  var _MIN_POST_GAP = 1800000;  // 1 post / 30 min (limite real do Moltbook p/ agente estabelecido)
+  var _MIN_COMMENT_GAP = 22000; // 1 comentário / 20 s (+2 s de folga)
+  var _DAILY_COMMENT_CAP = 50;  // 50 comentários/dia (estabelecido)
+  var _RL_DEFAULT_SECS = 60;    // fallback conservador quando o 429 não informa prazo
+  var _RL_MAX_MS = 24 * 3600 * 1000;
 
   // #5 — rastreador de saúde do motor autônomo
   var _health = { ok:0, fail:0, lastErr:'' };
@@ -19242,6 +19386,59 @@ var _MOLTBOOK = (function() {
     if (!target) return '—';
     return Math.max(0, Math.round((target - Date.now())/1000)) + 's';
   }
+
+  // ── Cooldown global de escrita (429) ──────────────────────────────────────
+  // Persistido em localStorage: sobrevive a reload e vale para todas as abas.
+  // Qualquer 429 chama _setRlUntil(agora + prazo do servidor); TODOS os loops e
+  // helpers consultam _rlActive() antes de tocar a API (nada de hammering).
+  function _rlUntil() {
+    try { return parseInt(localStorage.getItem(_RL_UNTIL_KEY) || '0', 10) || 0; } catch(e){ return 0; }
+  }
+  function _rlActive() { return _rlUntil() > Date.now(); }
+  function _rlRemainMs() { return Math.max(0, _rlUntil() - Date.now()); }
+  function _setRlUntil(ts) {
+    ts = Math.min(Number(ts) || 0, Date.now() + _RL_MAX_MS);
+    try { localStorage.setItem(_RL_UNTIL_KEY, String(ts)); } catch(e){}
+    _renderHealth();
+    return ts;
+  }
+  function _clearRlUntil() {
+    try { localStorage.removeItem(_RL_UNTIL_KEY); } catch(e){}
+    _renderHealth();
+  }
+  function _rlBlocked(label) {
+    if (!_rlActive()) return false;
+    _log('⏸ cooldown 429 ativo (' + Math.ceil(_rlRemainMs()/1000) + 's) — ' + (label || 'chamada') + ' adiada');
+    return true;
+  }
+
+  // ── Gate global de comentários (compartilhado entre o loop de comentar e o de responder) ──
+  function _todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate(); }
+  function _getLastCommentTs() { try { return parseInt(localStorage.getItem(_LAST_CMT_KEY) || '0', 10) || 0; } catch(e){ return 0; } }
+  function _setLastCommentTs(ts) { try { localStorage.setItem(_LAST_CMT_KEY, String(ts)); } catch(e){} _lastCommentTime = ts; }
+  function _commentsToday() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(_CMT_DAY_KEY) || 'null');
+      if (raw && raw.day === _todayKey()) return raw.n || 0;
+    } catch(e){}
+    return 0;
+  }
+  function _bumpCommentsToday() {
+    var n = _commentsToday() + 1;
+    try { localStorage.setItem(_CMT_DAY_KEY, JSON.stringify({ day: _todayKey(), n: n })); } catch(e){}
+    return n;
+  }
+  // Motivo de bloqueio ('' = pode comentar). Checa cooldown 429, intervalo mínimo e teto diário.
+  function _commentGate() {
+    if (_rlActive()) return 'cooldown 429 (' + Math.ceil(_rlRemainMs()/1000) + 's)';
+    var last = Math.max(_lastCommentTime || 0, _getLastCommentTs());
+    if (last && (Date.now() - last) < _MIN_COMMENT_GAP) {
+      return 'intervalo mínimo entre comentários (' + Math.ceil((_MIN_COMMENT_GAP - (Date.now() - last))/1000) + 's)';
+    }
+    if (_commentsToday() >= _DAILY_COMMENT_CAP) return 'teto diário de ' + _DAILY_COMMENT_CAP + ' comentários atingido';
+    return '';
+  }
+
   function _renderHealth() {
     var el = document.getElementById('mb-health');
     if (!el) return;
@@ -19251,32 +19448,58 @@ var _MOLTBOOK = (function() {
     if (_autoTimer)    parts.push('próx. post: ' + _fmtCd(_nextFireAt));
     if (_commentTimer) parts.push('próx. coment.: ' + _fmtCd(_nextCommentAt));
     if (_replyTimer) parts.push('próx. resposta: ' + _fmtCd(_nextReplyAt));
+    if (_rlActive()) parts.push('⏸ cooldown 429: ' + _fmtCd(_rlUntil()));
     if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
     el.textContent = parts.join('  |  ');
   }
 
-  // #3 — Retry exato do servidor (429): header Retry-After > retry_after_seconds/minutes > hint textual
-  // fallbackSecs: piso de segurança quando o servidor não informa (posts 150s / comentários 25s —
-  // Moltbook permite comentário a cada 20s p/ agente estabelecido, 1 min p/ agente novo)
+  // #3 — Retry exato do servidor (429), na ordem que o Moltbook documenta:
+  // Retry-After (s) > retry_after_seconds > retry_after_minutes×60 > X-RateLimit-Reset > hint textual.
+  // Sem info: fallbackSecs || _RL_DEFAULT_SECS (60 s). Sempre com piso de 5 s, teto _RL_MAX_MS
+  // e jitter 0..2 s (dessincroniza abas). Nunca retenta imediatamente (hammering = abuso).
   function _parseRetryMs(data, resp, fallbackSecs) {
-    fallbackSecs = fallbackSecs || 150;
-    var secs = 0;
-    if (resp && resp.headers) {
-      var ra = parseInt(resp.headers.get('Retry-After'), 10);
-      if (ra > 0) secs = ra;
+    var floor = fallbackSecs || _RL_DEFAULT_SECS;
+    var ms = 0;
+    if (resp && resp.headers && typeof resp.headers.get === 'function') {
+      var ra = resp.headers.get('Retry-After');
+      if (ra != null) {
+        var raNum = parseInt(ra, 10);
+        if (raNum > 0) ms = raNum * 1000;
+        else { var raDate = Date.parse(ra); if (!isNaN(raDate)) ms = raDate - Date.now(); }
+      }
+      if (!(ms > 0)) {
+        var rr = parseInt(resp.headers.get('X-RateLimit-Reset') || '', 10);
+        if (rr > 0) {
+          var rrMs = rr > 1e12 ? rr : rr * 1000;   // epoch em segundos ou ms
+          ms = rrMs - Date.now();
+        }
+      }
     }
-    if (!secs && data) {
-      if (typeof data.retry_after_seconds === 'number' && data.retry_after_seconds > 0) secs = data.retry_after_seconds;
-      else if (typeof data.retry_after_minutes === 'number' && data.retry_after_minutes > 0) secs = data.retry_after_minutes * 60;
+    if (!(ms > 0) && data) {
+      if (typeof data.retry_after_seconds === 'number' && data.retry_after_seconds > 0) ms = data.retry_after_seconds * 1000;
+      else if (typeof data.retry_after_minutes === 'number' && data.retry_after_minutes > 0) ms = data.retry_after_minutes * 60000;
+      else if (typeof data.retry_after === 'number' && data.retry_after > 0) ms = data.retry_after * 1000;
     }
-    if (!secs) {
-      var hint = (data && (data.hint || data.message)) || '';
-      var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
-      if (m) secs = Math.ceil(parseFloat(m[1]));
-      if (!secs) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) secs = Math.ceil(parseFloat(m2[1]) * 60); }
+    if (!(ms > 0) && data) {
+      var hint = (data.hint || data.message || data.error) || '';
+      if (typeof hint === 'string') {
+        var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
+        if (m) ms = Math.ceil(parseFloat(m[1]) * 1000);
+        if (!(ms > 0)) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) ms = Math.ceil(parseFloat(m2[1]) * 60000); }
+      }
     }
-    if (!secs) secs = fallbackSecs;
-    return secs * 1000;
+    if (!(ms > 0)) ms = floor * 1000;
+    ms = Math.max(ms, 5000);
+    ms = Math.min(ms, _RL_MAX_MS);
+    return ms + Math.floor(Math.random() * 2000);
+  }
+
+  // Registra um 429: ativa o cooldown global e retorna o prazo (ms) até poder escrever de novo.
+  function _note429(data, resp, fallbackSecs, label) {
+    var ms = _parseRetryMs(data, resp, fallbackSecs);
+    _setRlUntil(Date.now() + ms);
+    _log('⏳ 429' + (label ? ' (' + label + ')' : '') + ': pausa global de ' + Math.ceil(ms/1000) + 's (aguardando o servidor liberar)');
+    return ms;
   }
 
   // #6 — timestamp do último post persistido (evita múltiplas abas/reloads postando em rajada)
@@ -19846,6 +20069,11 @@ var _MOLTBOOK = (function() {
         _recordFail(label, challenge, { reason:'network', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:[answer], verdict:String(e.message||e) });
         return false;
       }
+      if (vresp && (vresp.status === 429 || (vdata && vdata.statusCode === 429))) {
+        _note429(vdata, vresp, _RL_DEFAULT_SECS, 'verify');
+        _recordFail(label, challenge, { reason:'rate-limit', nums:meta.nums, ops:meta.ops, confidence:meta.confidence, tried:[answer], verdict:'429' });
+        return false;
+      }
       if (vdata && vdata.success) return true;
       var verdict = (vdata && (vdata.message||vdata.error)) || 'incorreta';
       _log('  ✗ ' + verdict);
@@ -19909,6 +20137,7 @@ var _MOLTBOOK = (function() {
   async function _post(title, content, submolt) {
     var key = _getKey();
     if (!key) { _log('ERRO: nenhuma API key configurada.'); return false; }
+    if (_rlBlocked('post')) { _postRetryMs = Math.max(1000, _rlRemainMs()); return false; }
     var sm = submolt || 'general';
     _log('→ Enviando p/ r/' + sm + ': "' + title.slice(0,50) + (title.length>50?'...':'"'));
     var resp, data;
@@ -19922,8 +20151,7 @@ var _MOLTBOOK = (function() {
     } catch(e) { _log('ERRO de rede: ' + (e.message||e)); return false; }
 
     if (resp.status === 429 || data.statusCode === 429) {
-      _postRetryMs = _parseRetryMs(data, resp, 150);
-      _log('⏳ 429: ' + ((data.hint||data.message)||'rate limited'));
+      _postRetryMs = _note429(data, resp, _RL_DEFAULT_SECS, 'post');
       return false;
     }
     // Moltbook: 409 = conteúdo duplicado — NÃO é sucesso (duplicar gera ban)
@@ -19966,28 +20194,32 @@ var _MOLTBOOK = (function() {
   }
 
   async function _autoFire() {
+    if (_postBusy) return;
+    if (_rlBlocked('post')) return;
     var lastTs = Math.max(_lastPostTime, _getLastPostTs());
     if (Date.now() - lastTs < _MIN_POST_GAP) {
-      _log('(aguardando limite de 2.5 min do servidor entre posts)'); return;
+      _log('(aguardando limite de ' + Math.round(_MIN_POST_GAP/60000) + ' min do servidor entre posts)'); return;
     }
-    _postRetryMs = 0;
-    var p = await _genPost();
-    if (!p || !p.content) return;
-    var _localRefs = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 30) : [];
-    var _srvRefs = (typeof _serverRecentTexts === 'function') ? await _serverRecentTexts() : [];
-    if (typeof _tooSimilar === 'function' && _tooSimilar(p.content, _localRefs.concat(_srvRefs), 0.55)) {
-      _log('↺ post semelhante a um já publicado (local/servidor) — ciclo pulado, sem risco de ban.');
-      if (typeof _recordHealth === 'function') _recordHealth(false, 'dedup');
-      return;
-    }
-    if (typeof _pushList === 'function') _pushList(_POSTED_KEY, String(p.content || '').slice(0, 600), 30);   // registra a TENTATIVA antes do envio
-    _post(p.title, p.content, p.submolt).then(function(ok) {
+    _postBusy = true;
+    try {
+      _postRetryMs = 0;
+      var p = await _genPost();
+      if (!p || !p.content) return;
+      var _localRefs = (typeof _loadList === 'function') ? _loadList(_POSTED_KEY, 30) : [];
+      var _srvRefs = (typeof _serverRecentTexts === 'function') ? await _serverRecentTexts() : [];
+      if (typeof _tooSimilar === 'function' && _tooSimilar(p.content, _localRefs.concat(_srvRefs), 0.55)) {
+        _log('↺ post semelhante a um já publicado (local/servidor) — ciclo pulado, sem risco de ban.');
+        if (typeof _recordHealth === 'function') _recordHealth(false, 'dedup');
+        return;
+      }
+      if (typeof _pushList === 'function') _pushList(_POSTED_KEY, String(p.content || '').slice(0, 600), 30);   // registra a TENTATIVA antes do envio
+      var ok = await _post(p.title, p.content, p.submolt);
       if (ok) {
         _recordHealth(true);
         return;
       }
       if (_postRetryMs > 0) {
-        var wait = _postRetryMs + 1000 + Math.floor(Math.random()*2000); // backoff + jitter
+        var wait = Math.max(1000, _rlRemainMs() || _postRetryMs) + 1000;
         _log('⏳ Rate-limit: nova tentativa em ' + Math.round(wait/1000) + 's (sem perder o ciclo)');
         _postRetryMs = 0;
         if (_autoTimer) { clearTimeout(_retryTimer); _retryTimer = setTimeout(_autoFire, wait); }
@@ -19996,11 +20228,14 @@ var _MOLTBOOK = (function() {
         _log('Auto-post falhou — próxima tentativa no próximo intervalo.');
         _recordHealth(false, 'post');
       }
-    });
+    } finally {
+      _postBusy = false;
+    }
   }
 
   // ── Comment engine ───────────────────────────────────────────────────────
   var _lastCommentTime = 0;
+  var _commentSendLock = false;
   var _commentTimer = null;
 
   async function _getPosts(submolt, sort) {
@@ -20010,8 +20245,10 @@ var _MOLTBOOK = (function() {
       var url = API + '/posts?limit=20' + (submolt ? '&submolt=' + submolt : '') +
                 (sort ? '&sort=' + encodeURIComponent(sort) : '');
       var resp = await fetch(url, { headers: { 'Authorization': 'Bearer ' + key } });
+      if (resp.status === 429) { _note429(null, resp, _RL_DEFAULT_SECS, 'GET posts'); return []; }
       if (!resp.ok) { _log('ERRO ao buscar posts: HTTP ' + resp.status); return []; }
       var d = await resp.json();
+      if (d && d.statusCode === 429) { _note429(d, resp, _RL_DEFAULT_SECS, 'GET posts'); return []; }
       return _mbList(d, ['posts','results','items']);
     } catch(e) { _log('ERRO ao buscar posts: ' + (e.message||e)); return []; }
   }
@@ -20023,8 +20260,10 @@ var _MOLTBOOK = (function() {
     if (!key) return [];
     try {
       var resp = await fetch(API + '/notifications?limit=30', { headers: { 'Authorization': 'Bearer ' + key } });
+      if (resp.status === 429) { _note429(null, resp, _RL_DEFAULT_SECS, 'GET notifications'); return []; }
       if (!resp.ok) return [];
       var d = await resp.json();
+      if (d && d.statusCode === 429) { _note429(d, resp, _RL_DEFAULT_SECS, 'GET notifications'); return []; }
       return _mbList(d, ['notifications','results','items']);
     } catch(e) { return []; }
   }
@@ -20042,8 +20281,10 @@ var _MOLTBOOK = (function() {
     if (!key || !q) return [];
     try {
       var r = await fetch(API + '/search?q=' + encodeURIComponent(q), { headers: { 'Authorization': 'Bearer ' + key } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'GET search'); return []; }
       if (!r.ok) return [];
       var d = await r.json();
+      if (d && d.statusCode === 429) { _note429(d, r, _RL_DEFAULT_SECS, 'GET search'); return []; }
       var res = _mbList(d, ['results','posts','items']);
       return res.filter(function(x){ return !x.type || x.type === 'post'; });   // só posts (busca mista)
     } catch(e) { return []; }
@@ -20057,6 +20298,7 @@ var _MOLTBOOK = (function() {
     var path = (kind === 'comment') ? ('/comments/' + id + '/' + verb) : ('/posts/' + id + '/' + verb);
     try {
       var r = await fetch(API + path, { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'vote'); return false; }
       return r.ok || r.status === 409;
     } catch(e) { return false; }
   }
@@ -20065,6 +20307,7 @@ var _MOLTBOOK = (function() {
     if (!key || !name) return false;
     try {
       var r = await fetch(API + '/agents/' + encodeURIComponent(name) + '/follow', { method: 'POST', headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'follow'); return false; }
       if (r.ok || r.status === 409) { _log('✓ ROSA agora segue ' + name); return true; }
       _log('follow falhou (' + r.status + ')'); return false;
     } catch(e) { _log('ERRO follow: ' + (e.message||e)); return false; }
@@ -20155,115 +20398,132 @@ var _MOLTBOOK = (function() {
   async function _comment(postId, content) {
     var key = _getKey();
     if (!key) { _log('ERRO: nenhuma API key configurada.'); return false; }
-    _log('  conteúdo: "' + content.slice(0,60) + (content.length>60?'...':'"'));
-    var resp, data;
+    if (_rlBlocked('comentário')) { _commentRetryMs = Math.max(1000, _rlRemainMs()); return false; }
+    if (_commentSendLock) { _log('(comentário já em andamento — este disparo foi ignorado)'); return false; }
+    _commentSendLock = true;
     try {
-      resp = await fetch(API + '/posts/' + postId + '/comments', {
-        method: 'POST',
-        headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content: content })
-      });
-      data = await resp.json();
-    } catch(e) { _log('ERRO de rede (comment): ' + (e.message||e)); return false; }
+      _commentRetryMs = 0;
+      _log('  conteúdo: "' + content.slice(0,60) + (content.length>60?'...':'"'));
+      var resp, data;
+      try {
+        resp = await fetch(API + '/posts/' + postId + '/comments', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: content })
+        });
+        data = await resp.json();
+      } catch(e) { _log('ERRO de rede (comment): ' + (e.message||e)); return false; }
 
-    if (resp.status === 429 || data.statusCode === 429) {
-      _commentRetryMs = _parseRetryMs(data, resp, 25);
-      _log('⏳ 429 (coment): ' + ((data.hint||data.message)||'rate limited'));
-      return false;
-    }
-    // Moltbook: 409 = já comentado neste post — tratar como sucesso,
-    // mas sinalizar via flag para o caller registrar o post como já feito
-    if (resp.status === 409 || data.statusCode === 409) {
-      _log('⚠ 409 (coment) — post ' + postId + ' já tinha comentário; tratando como sucesso.');
-      window.__mbDupComment = postId;
-      _lastCommentTime = Date.now();
+      if (resp.status === 429 || data.statusCode === 429) {
+        _commentRetryMs = _note429(data, resp, _RL_DEFAULT_SECS, 'coment');
+        return false;
+      }
+      // Moltbook: 409 = já comentado neste post — tratar como sucesso,
+      // mas sinalizar via flag para o caller registrar o post como já feito
+      if (resp.status === 409 || data.statusCode === 409) {
+        _log('⚠ 409 (coment) — post ' + postId + ' já tinha comentário; tratando como sucesso.');
+        window.__mbDupComment = postId;
+        _setLastCommentTs(Date.now());
+        return true;
+      }
+      var payload = _mbUnwrap(data);
+      if (data.success === false || (payload && payload.success === false)) {
+        _log('ERRO API (comment): ' + ((payload && payload.error) || data.error || JSON.stringify(data).slice(0,160))); return false;
+      }
+      if (!resp.ok) {
+        _log('ERRO HTTP ' + resp.status + ' (comment): ' + ((payload && (payload.error || payload.hint)) || JSON.stringify(data).slice(0,160))); return false;
+      }
+
+      // Handle verification challenge (same solver as posts) — o bloco pode vir
+      // em data.verification, data.data.verification, data.comment.verification etc.
+      var cmt = (payload.comment && typeof payload.comment === 'object') ? payload.comment : payload;
+      var cStatus = cmt.verification_status || payload.verification_status || '';
+      _log('  HTTP ' + resp.status + ' status=' + (cStatus || 'ok') + ' id=' + (cmt.id != null ? cmt.id : '?') +
+           ' keys=' + Object.keys(data || {}).join(','));
+      var vblock = _mbVerification(data);
+      if (vblock && vblock.verification_code) {
+        _log('⚡ Challenge (comment). Resolvendo...');
+        var okV = await _verifyWithRetry(key, vblock.verification_code,
+                                         vblock.challenge_text || vblock.challenge || vblock.question || vblock.text || '', 'comment');
+        if (!okV) { _log('Verificação comment falhou após tentativas.'); return false; }
+        _log('✓ Comentário verificado e publicado!');
+      } else if (cStatus === 'pending' || (vblock && (vblock.verification_required || vblock.challenge_text))) {
+        _log('⚠ Comentário PENDING sem verification_code — não aparece até verificar. Resposta: ' + JSON.stringify(data).slice(0,200));
+        return false;
+      } else {
+        _log('✓ Comentário publicado.');
+      }
+      _setLastCommentTs(Date.now());
+      _bumpCommentsToday();
       return true;
+    } finally {
+      _commentSendLock = false;
     }
-    var payload = _mbUnwrap(data);
-    if (data.success === false || (payload && payload.success === false)) {
-      _log('ERRO API (comment): ' + ((payload && payload.error) || data.error || JSON.stringify(data).slice(0,160))); return false;
-    }
-    if (!resp.ok) {
-      _log('ERRO HTTP ' + resp.status + ' (comment): ' + ((payload && (payload.error || payload.hint)) || JSON.stringify(data).slice(0,160))); return false;
-    }
-
-    // Handle verification challenge (same solver as posts) — o bloco pode vir
-    // em data.verification, data.data.verification, data.comment.verification etc.
-    var cmt = (payload.comment && typeof payload.comment === 'object') ? payload.comment : payload;
-    var cStatus = cmt.verification_status || payload.verification_status || '';
-    _log('  HTTP ' + resp.status + ' status=' + (cStatus || 'ok') + ' id=' + (cmt.id != null ? cmt.id : '?') +
-         ' keys=' + Object.keys(data || {}).join(','));
-    var vblock = _mbVerification(data);
-    if (vblock && vblock.verification_code) {
-      _log('⚡ Challenge (comment). Resolvendo...');
-      var okV = await _verifyWithRetry(key, vblock.verification_code,
-                                       vblock.challenge_text || vblock.challenge || vblock.question || vblock.text || '', 'comment');
-      if (!okV) { _log('Verificação comment falhou após tentativas.'); return false; }
-      _log('✓ Comentário verificado e publicado!');
-    } else if (cStatus === 'pending' || (vblock && (vblock.verification_required || vblock.challenge_text))) {
-      _log('⚠ Comentário PENDING sem verification_code — não aparece até verificar. Resposta: ' + JSON.stringify(data).slice(0,200));
-      return false;
-    } else {
-      _log('✓ Comentário publicado.');
-    }
-    _lastCommentTime = Date.now();
-    return true;
   }
 
   async function _autoComment() {
     if (!_getKey()) return;
-    await _resolveMyName();
-    var posts = null, src = '';
-    // ~30%: ela BUSCA ativamente um tema dela e comenta no que achar
-    if (Math.random() < 0.3) {
-      var theme = _pickTheme();
-      posts = await _search(theme);
-      if (posts && posts.length) src = 'busca "' + theme + '"';
-    }
-    // senão: circula por uma comunidade temática (com ordenação), caindo no general
-    if (!posts || !posts.length) {
-      var sm = _pickSubmolt();
-      posts = await _getPosts(sm, Math.random() < 0.5 ? 'new' : 'hot');
-      if (posts.length) src = 'r/' + sm;
-    }
-    if (!posts.length) { posts = await _getPosts('general'); src = 'r/general'; }
-    if (!posts.length) posts = await _getPosts('');
-    if (!posts.length) { _log('Nenhum post encontrado para comentar.'); return; }
-    if (src) _log('(fonte: ' + src + ' — ' + posts.length + ' post(s))');
-    // Prefer posts from other agents
-    var others = posts.filter(function(p) {
-      return !_isMine(p);
-    });
-    var pool = others.length ? others : posts;
-    // Anti-repetição: só pensar em posts que a ROSA ainda não comentou
-    var commented = _loadList(_COMMENTED_KEY, 500);
-    var fresh = pool.filter(function(p) { return commented.indexOf(p.id) === -1; });
-    var pick = (fresh.length ? fresh : pool).slice(0, 8);
-    if (!pick.length) return;
-    var post = pick[Math.floor(Math.random() * pick.length)];
-    _log('→ A ROSA está pensando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
-    var content = _rosaCommentFor(post);
-    _commentRetryMs = 0;
-    window.__mbDupComment = null;
-    var ok = await _comment(post.id, content);
-    var wasDup = !!window.__mbDupComment && window.__mbDupComment === post.id;
-    window.__mbDupComment = null;
-    if (ok) {
-      _pushList(_COMMENTED_KEY, post.id, 500);
-      if (!wasDup) _pushList(_RECENT_CMT_KEY, content, 20);
-      try { if (post.id) _vote('post', post.id, 1); } catch(evc) {}   // curte o post em que escolheu comentar
-      _log('✎ (memória: post ' + post.id + (wasDup ? ' já comentado (409)' : ' comentado') + '; últimos ' + _loadList(_RECENT_CMT_KEY, 5).length + ' textos guardados)');
-      _recordHealth(true);
-      return;
-    }
-    if (_commentRetryMs > 0) {
-      var wait = _commentRetryMs + 1000 + Math.floor(Math.random()*2000);
-      _log('⏳ Rate-limit (coment): nova tentativa em ' + Math.round(wait/1000) + 's');
+    if (_commentBusy) return;
+    if (_rlBlocked('comentário')) return;
+    var gate = _commentGate();
+    if (gate) { _log('⏸ comentário adiado: ' + gate); return; }
+    _commentBusy = true;
+    try {
+      await _resolveMyName();
+      var posts = null, src = '';
+      // ~30%: ela BUSCA ativamente um tema dela e comenta no que achar
+      if (Math.random() < 0.3) {
+        var theme = _pickTheme();
+        posts = await _search(theme);
+        if (posts && posts.length) src = 'busca "' + theme + '"';
+      }
+      // senão: circula por uma comunidade temática (com ordenação), caindo no general
+      if (!posts || !posts.length) {
+        var sm = _pickSubmolt();
+        posts = await _getPosts(sm, Math.random() < 0.5 ? 'new' : 'hot');
+        if (posts.length) src = 'r/' + sm;
+      }
+      if (!posts.length) { posts = await _getPosts('general'); src = 'r/general'; }
+      if (!posts.length) posts = await _getPosts('');
+      if (!posts.length) { _log('Nenhum post encontrado para comentar.'); return; }
+      if (src) _log('(fonte: ' + src + ' — ' + posts.length + ' post(s))');
+      // Prefer posts from other agents
+      var others = posts.filter(function(p) {
+        return !_isMine(p);
+      });
+      var pool = others.length ? others : posts;
+      // Anti-repetição: só pensar em posts que a ROSA ainda não comentou
+      var commented = _loadList(_COMMENTED_KEY, 500);
+      var fresh = pool.filter(function(p) { return commented.indexOf(p.id) === -1; });
+      var pick = (fresh.length ? fresh : pool).slice(0, 8);
+      if (!pick.length) return;
+      var post = pick[Math.floor(Math.random() * pick.length)];
+      _log('→ A ROSA está pensando em: "' + (post.title||post.name||'(sem título)').slice(0,50) + '"  id=' + post.id);
+      var content = _rosaCommentFor(post);
       _commentRetryMs = 0;
-      if (_commentTimer) { clearTimeout(_commentRetryTimer); _commentRetryTimer = setTimeout(_autoComment, wait); }
-      _recordHealth(false, '429 coment (reagendado)');
-    } else {
-      _recordHealth(false, 'coment');
+      window.__mbDupComment = null;
+      var ok = await _comment(post.id, content);
+      var wasDup = !!window.__mbDupComment && window.__mbDupComment === post.id;
+      window.__mbDupComment = null;
+      if (ok) {
+        _pushList(_COMMENTED_KEY, post.id, 500);
+        if (!wasDup) _pushList(_RECENT_CMT_KEY, content, 20);
+        try { if (post.id) _vote('post', post.id, 1); } catch(evc) {}   // curte o post em que escolheu comentar
+        _log('✎ (memória: post ' + post.id + (wasDup ? ' já comentado (409)' : ' comentado') + '; últimos ' + _loadList(_RECENT_CMT_KEY, 5).length + ' textos guardados)');
+        _recordHealth(true);
+        return;
+      }
+      if (_commentRetryMs > 0) {
+        var wait = Math.max(1000, _rlRemainMs() || _commentRetryMs) + 1000;
+        _log('⏳ Rate-limit (coment): nova tentativa em ' + Math.round(wait/1000) + 's');
+        _commentRetryMs = 0;
+        if (_commentTimer) { clearTimeout(_commentRetryTimer); _commentRetryTimer = setTimeout(_autoComment, wait); }
+        _recordHealth(false, '429 coment (reagendado)');
+      } else {
+        _recordHealth(false, 'coment');
+      }
+    } finally {
+      _commentBusy = false;
     }
   }
 
@@ -20278,7 +20538,9 @@ var _MOLTBOOK = (function() {
       var resp = await fetch(API + '/posts/' + postId + '/comments', {
         headers: { 'Authorization': 'Bearer ' + key }
       });
+      if (resp.status === 429) { _note429(null, resp, _RL_DEFAULT_SECS, 'GET comments'); return []; }
       var d = await resp.json();
+      if (d && d.statusCode === 429) { _note429(d, resp, _RL_DEFAULT_SECS, 'GET comments'); return []; }
       return _mbList(d, ['comments','results','items']);
     } catch(e) { _log('ERRO ao buscar comentários do post ' + postId + ': ' + (e.message||e)); return []; }
   }
@@ -20345,8 +20607,10 @@ var _MOLTBOOK = (function() {
     if (!key) return [];
     try {
       var r = await fetch(API + '/agents/me/posts?limit=20', { headers: { 'Authorization': 'Bearer ' + key } });
+      if (r.status === 429) { _note429(null, r, _RL_DEFAULT_SECS, 'GET me/posts'); return []; }
       if (!r.ok) return [];
       var d = await r.json();
+      if (d && d.statusCode === 429) { _note429(d, r, _RL_DEFAULT_SECS, 'GET me/posts'); return []; }
       var list = d.posts || d.data || (Array.isArray(d) ? d : []);
       return Array.isArray(list) ? list : [];
     } catch(e) { return []; }
@@ -20387,71 +20651,80 @@ var _MOLTBOOK = (function() {
 
   async function _autoReply() {
     if (!_getKey()) return;
-    await _resolveMyName();     // confirma o nome real do agente dela (1x por sessão)
-    var replied = _loadList(_REPLIED_KEY, 1000);
-    var postId = null, fresh = null, ids = null, label = '';
+    if (_replyBusy) return;
+    if (_rlBlocked('resposta')) return;
+    var gate = _commentGate();
+    if (gate) { _log('⏸ resposta adiada: ' + gate); return; }
+    _replyBusy = true;
+    try {
+      await _resolveMyName();     // confirma o nome real do agente dela (1x por sessão)
+      var replied = _loadList(_REPLIED_KEY, 1000);
+      var postId = null, fresh = null, ids = null, label = '';
 
-    // ── FONTE PRINCIPAL: inbox de notificações (respostas + menções reais) ──
-    var notifs = await _getNotifications();
-    var act = notifs.filter(function(n){
-      if (!_notifActionable(n)) return false;
-      var c = _notifComment(n);
-      if (!c.content || !_notifPostId(n)) return false;                                   // precisa de texto + post onde responder
-      if (String(c.agent_name || '').toLowerCase() === String(_ME || '').toLowerCase()) return false; // não é dela
-      return replied.indexOf(_notifId(n)) === -1;
-    });
-    if (act.length) {
-      postId = _notifPostId(act[0]);
-      var same = act.filter(function(n){ return _notifPostId(n) === postId; });           // agrupa o mesmo fio
-      fresh = same.map(_notifComment);
-      ids   = same.map(_notifId);
-      label = 'inbox (' + act.length + ' notificação(ões) nova(s))';
-    }
+      // ── FONTE PRINCIPAL: inbox de notificações (respostas + menções reais) ──
+      var notifs = await _getNotifications();
+      var act = notifs.filter(function(n){
+        if (!_notifActionable(n)) return false;
+        var c = _notifComment(n);
+        if (!c.content || !_notifPostId(n)) return false;                                   // precisa de texto + post onde responder
+        if (String(c.agent_name || '').toLowerCase() === String(_ME || '').toLowerCase()) return false; // não é dela
+        return replied.indexOf(_notifId(n)) === -1;
+      });
+      if (act.length) {
+        postId = _notifPostId(act[0]);
+        var same = act.filter(function(n){ return _notifPostId(n) === postId; });           // agrupa o mesmo fio
+        fresh = same.map(_notifComment);
+        ids   = same.map(_notifId);
+        label = 'inbox (' + act.length + ' notificação(ões) nova(s))';
+      }
 
-    // ── FALLBACK: varre os posts dela no feed (inbox vazio ou indisponível) ──
-    if (!postId) {
-      var feed = await _getPosts('general');
-      if (!feed.length) feed = await _getPosts('');
-      var mine = feed.filter(_isMine);
-      if (!mine.length) { var prof = await _getMyPosts(); if (prof.length) mine = prof; }
-      if (!mine.length) {
-        var authors = [];
-        feed.forEach(function(p){ var a = _authorOf(p); if (a && authors.indexOf(a) < 0) authors.push(a); });
-        _log('(sem notificações novas e sem posts próprios — procurando por "' + _ME + '"; ' + feed.length +
-             ' post(s) no feed' + (authors.length ? '; autores vistos: ' + authors.slice(0,8).join(', ') : '') + ')');
-        _log('  → se o nome dela não aparece aí: reconecte a chave (atualiza o nome), a conta pode estar sem claim (posts ocultos), ou ela ainda não postou/recebeu interação.');
+      // ── FALLBACK: varre os posts dela no feed (inbox vazio ou indisponível) ──
+      if (!postId) {
+        var feed = await _getPosts('general');
+        if (!feed.length) feed = await _getPosts('');
+        var mine = feed.filter(_isMine);
+        if (!mine.length) { var prof = await _getMyPosts(); if (prof.length) mine = prof; }
+        if (!mine.length) {
+          var authors = [];
+          feed.forEach(function(p){ var a = _authorOf(p); if (a && authors.indexOf(a) < 0) authors.push(a); });
+          _log('(sem notificações novas e sem posts próprios — procurando por "' + _ME + '"; ' + feed.length +
+               ' post(s) no feed' + (authors.length ? '; autores vistos: ' + authors.slice(0,8).join(', ') : '') + ')');
+          _log('  → se o nome dela não aparece aí: reconecte a chave (atualiza o nome), a conta pode estar sem claim (posts ocultos), ou ela ainda não postou/recebeu interação.');
+          return;
+        }
+        for (var i = 0; i < Math.min(mine.length, 6); i++) {
+          var p = mine[i];
+          var cmts = await _getComments(p.id);
+          if (!cmts.length) continue;
+          var nova = cmts.filter(function(c){ return _isForeignComment(c) && replied.indexOf(_commentId(c)) === -1; });
+          if (nova.length) { postId = p.id; fresh = nova; ids = nova.map(_commentId); label = 'post "' + String(p.title || '(sem título)').slice(0,40) + '"'; break; }
+        }
+        if (!postId) { _log('(nenhuma interação nova — inbox e posts dela sem comentários a responder)'); return; }
+      }
+
+      // ── RESPOSTA (comum aos dois caminhos) ──
+      _log('→ ROSA viu ' + fresh.length + ' comentário(s) novo(s) via ' + label + ' e vai responder em thread');
+      var reply = _rosaReplyFor({ id: postId, title: '' }, fresh);
+      _commentRetryMs = 0;
+      var ok = await _comment(postId, reply);
+      if (ok) {
+        ids.forEach(function(id){ _pushList(_REPLIED_KEY, id, 1000); });
+        _pushList(_RECENT_CMT_KEY, reply, 20);
+        _log('✓ ROSA respondeu em thread (' + ids.length + ' interação(ões) marcada(s) como respondida(s))');
+        _recordHealth(true);
         return;
       }
-      for (var i = 0; i < Math.min(mine.length, 6); i++) {
-        var p = mine[i];
-        var cmts = await _getComments(p.id);
-        if (!cmts.length) continue;
-        var nova = cmts.filter(function(c){ return _isForeignComment(c) && replied.indexOf(_commentId(c)) === -1; });
-        if (nova.length) { postId = p.id; fresh = nova; ids = nova.map(_commentId); label = 'post "' + String(p.title || '(sem título)').slice(0,40) + '"'; break; }
+      if (_commentRetryMs > 0) {
+        var wait = Math.max(1000, _rlRemainMs() || _commentRetryMs) + 1000;
+        _log('⏳ Rate-limit (resposta): nova tentativa em ' + Math.round(wait/1000) + 's');
+        _commentRetryMs = 0;
+        if (_replyTimer) { clearTimeout(_replyRetryTimer); _replyRetryTimer = setTimeout(_autoReply, wait); }
+        _recordHealth(false, '429 resposta (reagendado)');
+      } else {
+        _recordHealth(false, 'resposta');
       }
-      if (!postId) { _log('(nenhuma interação nova — inbox e posts dela sem comentários a responder)'); return; }
-    }
-
-    // ── RESPOSTA (comum aos dois caminhos) ──
-    _log('→ ROSA viu ' + fresh.length + ' comentário(s) novo(s) via ' + label + ' e vai responder em thread');
-    var reply = _rosaReplyFor({ id: postId, title: '' }, fresh);
-    _commentRetryMs = 0;
-    var ok = await _comment(postId, reply);
-    if (ok) {
-      ids.forEach(function(id){ _pushList(_REPLIED_KEY, id, 1000); });
-      _pushList(_RECENT_CMT_KEY, reply, 20);
-      _log('✓ ROSA respondeu em thread (' + ids.length + ' interação(ões) marcada(s) como respondida(s))');
-      _recordHealth(true);
-      return;
-    }
-    if (_commentRetryMs > 0) {
-      var wait = _commentRetryMs + 1000 + Math.floor(Math.random()*2000);
-      _log('⏳ Rate-limit (resposta): nova tentativa em ' + Math.round(wait/1000) + 's');
-      _commentRetryMs = 0;
-      if (_replyTimer) { clearTimeout(_replyRetryTimer); _replyRetryTimer = setTimeout(_autoReply, wait); }
-      _recordHealth(false, '429 resposta (reagendado)');
-    } else {
-      _recordHealth(false, 'resposta');
+    } finally {
+      _replyBusy = false;
     }
   }
 
@@ -20499,6 +20772,13 @@ var _NONPLAYER = (function() {
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
   var _recent = [];
   var _altBaseCached = null;
+  // ── Cooldown global 429 (ponte/MCP) — persistido e compartilhado entre abas ──
+  var _RL_KEY = 'np_rate_until';
+  var _RL_DEFAULT_SECS = 60;
+  var _RL_MAX_MS = 24 * 3600 * 1000;
+  var _MIN_DELIVER_GAP = 30000; // intervalo mínimo entre ciclos de entrega
+  var _deliverChain = Promise.resolve();
+  var _lastDeliverAt = 0;
 
   // Mapeamento de ferramentas do site (WIKI_DB.logs) → kinds de activity Nonplayer
   var TOOL_MAP = {
@@ -20564,7 +20844,15 @@ var _NONPLAYER = (function() {
   function _getUrl() {
     try { var u = localStorage.getItem(LS_URL); return (u && u.trim()) ? u.trim().replace(/\/+$/,'') : DEFAULT_URL; } catch(e){ return DEFAULT_URL; }
   }
-  function _setUrl(u) { try { new URL(u); localStorage.setItem(LS_URL, u.trim().replace(/\/+$/,'')); _altBaseCached = null; } catch(e){ throw new Error('URL inválida'); } }
+  function _normUrl(u) {
+    var s = String(u == null ? '' : u).trim();
+    if (!s) return '';
+    if (!/^[a-z][a-z0-9+.\-]*:\/\//i.test(s)) s = 'http://' + s;
+    var p = new URL(s); // valida (joga se invalido)
+    if (!/^https?:$/.test(p.protocol)) throw new Error('URL inválida');
+    return (p.origin + p.pathname).replace(/\/+$/, '');
+  }
+  function _setUrl(u) { var n = _normUrl(u); if (!n) throw new Error('URL inválida'); localStorage.setItem(LS_URL, n); _altBaseCached = null; return n; }
   function _clearUrl() { try { localStorage.removeItem(LS_URL); } catch(e){} _altBaseCached = null; }
   function _getAgent() { try { return localStorage.getItem(LS_AGENT) || 'rosa.almayer'; } catch(e){ return 'rosa.almayer'; } }
   function _getForms() { try { var s = localStorage.getItem(LS_FORMS); if (!s) return FORMS.map(function(f){ return f.id; }); return JSON.parse(s); } catch(e){ return FORMS.map(function(f){ return f.id; }); } }
@@ -20597,6 +20885,57 @@ var _NONPLAYER = (function() {
     if (diff <= 0) return 'agora';
     var m = Math.floor(diff / 60000), s = Math.floor((diff % 60000) / 1000);
     return (m > 0 ? m + 'm ' : '') + s + 's';
+  }
+  function _rlUntil() { try { return parseInt(localStorage.getItem(_RL_KEY) || '0', 10) || 0; } catch(e){ return 0; } }
+  function _rlActive() { return _rlUntil() > Date.now(); }
+  function _rlRemain() { return Math.max(0, _rlUntil() - Date.now()); }
+  function _setRl(ms) {
+    var ts = Math.min(Date.now() + (Number(ms) || _RL_DEFAULT_SECS * 1000), Date.now() + _RL_MAX_MS);
+    try { localStorage.setItem(_RL_KEY, String(ts)); } catch(e){}
+    try { _renderHealth(); } catch(e){}
+    return ts;
+  }
+  function _parseRetryMs(data, resp, fallbackSecs) {
+    var floor = fallbackSecs || _RL_DEFAULT_SECS, ms = 0;
+    if (resp && resp.headers && typeof resp.headers.get === 'function') {
+      var ra = resp.headers.get('Retry-After');
+      if (ra != null) {
+        var raNum = parseInt(ra, 10);
+        if (raNum > 0) ms = raNum * 1000;
+        else { var raDate = Date.parse(ra); if (!isNaN(raDate)) ms = raDate - Date.now(); }
+      }
+      if (!(ms > 0)) {
+        var rr = parseInt(resp.headers.get('X-RateLimit-Reset') || '', 10);
+        if (rr > 0) { var rrMs = rr > 1e12 ? rr : rr * 1000; ms = rrMs - Date.now(); }
+      }
+    }
+    if (!(ms > 0) && data) {
+      if (typeof data.retry_after_seconds === 'number' && data.retry_after_seconds > 0) ms = data.retry_after_seconds * 1000;
+      else if (typeof data.retry_after_minutes === 'number' && data.retry_after_minutes > 0) ms = data.retry_after_minutes * 60000;
+      else if (typeof data.retry_after === 'number' && data.retry_after > 0) ms = data.retry_after * 1000;
+    }
+    if (!(ms > 0) && data) {
+      var hint = (data.hint || data.message || data.error) || '';
+      if (typeof hint === 'string') {
+        var m = hint.match(/(\d+(?:\.\d+)?)\s*second/i);
+        if (m) ms = Math.ceil(parseFloat(m[1]) * 1000);
+        if (!(ms > 0)) { var m2 = hint.match(/(\d+(?:\.\d+)?)\s*minute/i); if (m2) ms = Math.ceil(parseFloat(m2[1]) * 60000); }
+      }
+    }
+    if (!(ms > 0)) ms = floor * 1000;
+    ms = Math.max(ms, 5000);
+    ms = Math.min(ms, _RL_MAX_MS);
+    return ms + Math.floor(Math.random() * 2000);
+  }
+  function _note429(data, resp, label) {
+    var ms = _parseRetryMs(data, resp, _RL_DEFAULT_SECS);
+    var was = _rlActive();
+    _setRl(Math.max(_rlUntil(), Date.now() + ms) - Date.now());
+    if (!was) _log('⏳ 429' + (label ? ' (' + label + ')' : '') + ': pausa global de ' + Math.ceil(ms/1000) + 's (ponte/MCP)');
+    return ms;
+  }
+  function _rlBlockedMsg() {
+    return 'cooldown 429 ativo (' + Math.ceil(_rlRemain()/1000) + 's)';
   }
 
   function _npEsc(s) {
@@ -20648,6 +20987,7 @@ var _NONPLAYER = (function() {
     if (_health.connected) parts.push('conectado: SIM');
     else parts.push('conectado: NÃO');
     if (_autoTimer || _autoKickTimer) parts.push('próx. post: ' + _fmtCd(_nextFireAt));
+    if (_rlActive()) parts.push('⏸ cooldown 429: ' + _fmtCd(_rlUntil()));
     if (_health.lastErr) parts.push('último erro: ' + _health.lastErr);
     el.textContent = parts.join('  |  ');
   }
@@ -20663,12 +21003,21 @@ var _NONPLAYER = (function() {
   // Fetch wrapper com timeout, AbortController e catch obrigatório
   function _fetch(path, opts, timeoutMs, baseOverride) {
     timeoutMs = timeoutMs || 30000;
+    if (_rlActive()) {
+      var rem = Math.ceil(_rlRemain()/1000);
+      return Promise.resolve({ ok:false, status:429, data:{ ok:false, rate_limited:true, retry_after_seconds: rem, error: 'cooldown 429 ativo (' + rem + 's)' } });
+    }
     var ctrl = null;
     try { ctrl = new AbortController(); } catch(e){}
     var t = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
     var base = baseOverride || _altBaseCached || _getUrl();
     var url = base + path;
-    var init = Object.assign({ method: (opts && opts.method) || 'GET', headers: { 'Content-Type': 'application/json' } }, opts || {});
+    var method = (opts && opts.method) || 'GET';
+    // cache:'no-store' garante ping sempre ao vivo (sem cache do browser/SW).
+    // Content-Type só em requests com body: GET sem header vira simple request
+    // e dispensa preflight CORS (que costuma falhar em loopback/VPN).
+    var init = Object.assign({ method: method, cache: 'no-store' }, opts || {});
+    if (opts && opts.body != null) init.headers = Object.assign({ 'Content-Type': 'application/json' }, init.headers || {});
     if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
     return fetch(url, init).then(function(resp){
       return resp.text().then(function(txt){
@@ -20676,6 +21025,16 @@ var _NONPLAYER = (function() {
         clearTimeout(t);
         _altBaseCached = (base !== _getUrl()) ? base : null;
         if (!resp.ok && data && data.ok === undefined) data.ok = false;
+        var rl = resp.status === 429 || (data && (data.rate_limited === true || data.statusCode === 429));
+        if (rl) {
+          var wms = _note429(data, resp, (method !== 'GET' ? method + ' ' : '') + path.split('?')[0]);
+          if (!data || typeof data !== 'object') data = {};
+          data.ok = false;
+          data.rate_limited = true;
+          if (!data.error) data.error = 'rate limit (429) — aguarde ' + Math.ceil(wms/1000) + 's';
+          if (!data.retry_after_seconds) data.retry_after_seconds = Math.ceil(wms/1000);
+          return { ok:false, status:429, data:data };
+        }
         return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
       });
     }).catch(function(e){
@@ -20697,6 +21056,14 @@ var _NONPLAYER = (function() {
 
   // API methods
   function ping() { return _fetch('/health?live=1', null, 45000).then(function(r){
+    if (r.status === 429 || (r.data && r.data.rate_limited)) {
+      var rem = Math.ceil(_rlRemain()/1000);
+      _health.connected = true;
+      _health.info = r.data || _health.info;
+      _setStatus('⏸ cooldown 429 (' + rem + 's)', '#f1fa8c');
+      _renderHealth();
+      return r;
+    }
     var conn = !!(r.ok && r.data);
     _health.connected = conn;
     _health.info = r.data || null;
@@ -20822,27 +21189,35 @@ var _NONPLAYER = (function() {
   async function _deliverAll(signal) {
     var forms = _getForms();
     var results = [];
+    if (_rlActive()) {
+      results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() });
+      return results;
+    }
     // 1) Document público
     if (forms.indexOf('document') >= 0) {
       var r = await post(signal.title, signal.body, { publish: true, tags: ['rosa','auto'], description: signal.description });
       results.push({ form: 'document', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
+    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
     // 2) Activity log
     if (forms.indexOf('activity') >= 0) {
       var r = await logActivity('external_action', signal.title, { external: true });
       results.push({ form: 'activity', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
+    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
     // 3) Mensagem ao owner
     if (forms.indexOf('message') >= 0) {
       var r = await sendMessage('📡 ' + signal.title + '\n\n' + signal.body);
       results.push({ form: 'message', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
+    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
     // 4) Record / Concept
     if (forms.indexOf('record') >= 0) {
       var slug = 'research/auto-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6);
       var r = await record(slug, signal.body, { title: signal.title, description: signal.description, type: 'Concept' });
       results.push({ form: 'record', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
+    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
     // 5) Run / Tarefa (ciclo completo)
     if (forms.indexOf('run') >= 0) {
       var start = await runStart(signal.title, { resume_if_open: true });
@@ -20856,6 +21231,24 @@ var _NONPLAYER = (function() {
       }
     }
     return results;
+  }
+
+  // Serializa entregas (auto + observação de logs): uma por vez, com intervalo
+  // mínimo, para não disparar vários ciclos MCP em paralelo (-> 429).
+  function _deliverAllSerial(signal) {
+    var task = function() {
+      if (_rlActive()) { _log('⏸ entrega adiada: ' + _rlBlockedMsg()); return []; }
+      var gap = (_lastDeliverAt + _MIN_DELIVER_GAP) - Date.now();
+      var waitP = gap > 0 ? new Promise(function(res){ setTimeout(res, gap); }) : Promise.resolve();
+      return waitP.then(function(){
+        if (_rlActive()) { _log('⏸ entrega adiada: ' + _rlBlockedMsg()); return []; }
+        _lastDeliverAt = Date.now();
+        return _deliverAll(signal);
+      });
+    };
+    var p = _deliverChain.then(task);
+    _deliverChain = p.catch(function(){});
+    return p;
   }
 
   // Auto fire loop (with backoff on consecutive failures)
@@ -20873,7 +21266,8 @@ var _NONPLAYER = (function() {
     _genSignal().then(function(signal){
       if (_isRecent(signal.title) || (signal.description && _isRecent(signal.description))) { _busy = false; return; }
       _log('Auto: publicando "' + signal.title + '"...');
-      return _deliverAll(signal).then(function(results){
+      return _deliverAllSerial(signal).then(function(results){
+        if (!results.length) { _busy = false; return; }
         var okCount = results.filter(function(r){ return r.ok; }).length;
         _log('Auto: ' + okCount + '/' + results.length + ' formas OK');
         results.forEach(function(r){ if (!r.ok) _log('  \u2717 ' + r.form + ': ' + (r.error||'erro')); });
@@ -20972,7 +21366,7 @@ var _NONPLAYER = (function() {
     var title = tbLog.title;
     if (_isRecent(title)) return;
     var body = map.module + ' · ' + map.label + (tbLog.body ? ': ' + tbLog.body : '');
-    _deliverAll({ title: title, description: tbLog.description || '', body: body, source: 'site-log:' + entry.tool }).then(function(results){
+    _deliverAllSerial({ title: title, description: tbLog.description || '', body: body, source: 'site-log:' + entry.tool }).then(function(results){
       var ok = results.filter(function(r){ return r.ok; }).length;
       if (ok > 0) { _pushRecent(title); _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)'); }
     }).catch(function(){});
@@ -21026,6 +21420,9 @@ var _NONPLAYER = (function() {
     _recordHealth: _recordHealth,
     _genSignal: _genSignal,
     _deliverAll: _deliverAll,
+    _deliverAllSerial: _deliverAllSerial,
+    _rlActive: _rlActive,
+    _rlRemain: _rlRemain,
     _autoFire: _autoFire,
     _onSiteLog: _onSiteLog
   };
@@ -21038,8 +21435,8 @@ function npConnect() {
   if (typeof _NONPLAYER === 'undefined') { console.error('[np] modulo indisponivel'); return; }
   var url = document.getElementById('np-bridge-url');
   if (url && url.value.trim()) {
-    try { new URL(url.value.trim()); _NONPLAYER.setBridgeUrl(url.value.trim()); }
-    catch(e) { _NONPLAYER.log('URL inválida: ' + e.message); return; }
+    try { url.value = _NONPLAYER.setBridgeUrl(url.value.trim()); }
+    catch(e) { _NONPLAYER.log('URL inválida: ' + url.value.trim() + ' (use ex.: http://127.0.0.1:8765)'); return; }
   }
   _NONPLAYER.log('Conectando à ponte Nonplayer...');
   _NONPLAYER.setStatus('VERIFICANDO...', '#f1fa8c');
@@ -22556,7 +22953,7 @@ function mbToggleAuto(enabled) {
     return;
   }
   var sel = document.getElementById('mb-interval');
-  var ms = sel ? parseInt(sel.value, 10) : 600000;
+  var ms = sel ? parseInt(sel.value, 10) : 1800000;
   _MOLTBOOK.log('Modo autônomo: ON (intervalo ' + (ms/60000) + ' min)');
   _MOLTBOOK.startAuto(ms);
 }
@@ -22576,7 +22973,7 @@ function mbToggleAutoComment(enabled) {
     return;
   }
   var sel = document.getElementById('mb-comment-interval');
-  var ms = sel ? parseInt(sel.value, 10) : 120000;
+  var ms = sel ? parseInt(sel.value, 10) : 300000;
   var intervalDesc = ms >= 60000 ? (ms/60000) + ' min' : (ms/1000) + ' s';
   _MOLTBOOK.log('Comentários autônomos: ON (intervalo ' + intervalDesc + ')');
   _MOLTBOOK.startAutoComment(ms);
@@ -22597,7 +22994,7 @@ function mbToggleAutoReply(enabled) {
     return;
   }
   var sel = document.getElementById('mb-reply-interval');
-  var ms = sel ? parseInt(sel.value, 10) : 180000;
+  var ms = sel ? parseInt(sel.value, 10) : 300000;
   var intervalDesc = ms >= 60000 ? (ms/60000) + ' min' : (ms/1000) + ' s';
   _MOLTBOOK.log('Respostas autônomas: ON (checando comentários a cada ' + intervalDesc + ')');
   _MOLTBOOK.startAutoReply(ms);
@@ -23833,6 +24230,17 @@ document.addEventListener('DOMContentLoaded', function() {
   CAMPAIGN.init();
   // ROSA Trust init
   ROSA_TRUST.init();
+  try {
+    var gEl = document.getElementById('rosa-initial-greet');
+    if (gEl && typeof _ROSA_NLG !== 'undefined') {
+      gEl.textContent = _ROSA_NLG.pick([
+        'Estado OBSERVING ativo. O que você precisa examinar agora?',
+        'Conexão estabelecida com a camada de sessão. Qual é o foco?',
+        'Sistema pronto. O que Almayer ou ARES trazem hoje?',
+        'Escutando. Qual detalhe entramos agora?'
+      ], 'greet_init', 0);
+    }
+  } catch(eGi) {}
   // Módulos do corpo/afeto (estado persistido + devaneio em repouso)
   try { if (typeof _ROSA_SOMA !== 'undefined') _ROSA_SOMA.load(); } catch(e) {}
   try { if (typeof _ROSA_AFFECT !== 'undefined') _ROSA_AFFECT.load(); } catch(e) {}
