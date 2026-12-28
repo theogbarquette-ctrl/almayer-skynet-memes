@@ -20964,8 +20964,8 @@ var _NONPLAYER = (function() {
 
   var NP_PROXY_URL = 'https://np-proxy.netlify.app/.netlify/functions/np-proxy';
   var ROUTES = [
-    { n:'np-proxy', fn: true },
-    { n:'direto',   wrap: function(r){ return r; } }
+    { n:'local:8765', wrap: function(r, p){ return 'http://127.0.0.1:8765' + p; } },
+    { n:'direto',     wrap: function(r){ return r; } }
   ];
   var _routeIdx = -1;
   var LS_ROUTE = 'np_route';
@@ -21520,7 +21520,7 @@ function npConnect() {
   _NONPLAYER.detectRoute().then(function(idx){
     _npUpdateRoute();
     if (idx < 0) {
-      _NONPLAYER.log('Nenhuma rota CORS disponivel — tente desativar ad blocker');
+      _NONPLAYER.log('Bridge offline — rode: python3 tools/nonplayer_bridge.py');
       _NONPLAYER.setStatus('SEM ROTA', '#ff5555');
       return;
     }
