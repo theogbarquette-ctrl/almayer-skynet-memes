@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAF Resilience Lab — Dashboard Modular</title>
+<style>
+  :root{
+    --bg:#0a0f1c; --panel:#111a2e; --panel-2:#0e1626; --line:#1e2c47;
+    --txt:#dce6f7; --muted:#8aa0c2; --accent:#4f8cff; --accent-2:#7c5cff;
+    --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --info:#38bdf8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+    font:14px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+  a{color:var(--accent)}
+  .wrap{max-width:1280px;margin:0 auto;padding:18px 18px 60px}
+  header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff}
+  h1{font-size:18px;margin:0;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12px;margin-top:2px}
+  .scope{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--line);
+    background:var(--panel-2);padding:6px 10px;border-radius:999px;white-space:nowrap}
+  .scope b{color:var(--warn)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 16px;border-bottom:1px solid var(--line);padding-bottom:10px}
+  .tab{cursor:pointer;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);
+    padding:9px 14px;border-radius:9px;font-size:13px;font-weight:600;transition:.15s;user-select:none}
+  .tab:hover{color:var(--txt);border-color:#2b3f66}
+  .tab.active{background:linear-gradient(135deg,rgba(79,140,255,.22),rgba(124,92,255,.18));
+    color:#fff;border-color:#3556a8;box-shadow:0 0 0 1px rgba(79,140,255,.25) inset}
+  .tab .num{opacity:.6;margin-right:6px}
+  .panel{display:none}
+  .panel.active{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .card h2{font-size:14px;margin:0 0 12px;letter-spacing:.3px;text-transform:uppercase;color:#a9bcdd}
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:5px}
+  input,select,textarea{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);
+    border-radius:8px;padding:9px 10px;font:inherit;font-size:13px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
+  textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  button{cursor:pointer;border:0;border-radius:9px;padding:10px 16px;font:inherit;font-weight:700;font-size:13px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;transition:.15s}
+  button:hover{filter:brightness(1.08)}
+  button:disabled{opacity:.5;cursor:not-allowed;filter:none}
+  button.ghost{background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-weight:600}
+  .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+  .chk{display:inline-flex;align-items:center;gap:6px;background:var(--panel-2);border:1px solid var(--line);
+    padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer;color:var(--muted)}
+  .chk input{width:auto;margin:0}
+  .chk.on{color:#fff;border-color:#3556a8;background:rgba(79,140,255,.16)}
+  .log{background:#070b14;border:1px solid var(--line);border-radius:10px;padding:11px 12px;
+    font:12px/1.55 ui-monospace,Consolas,monospace;color:#9fb3d1;max-height:300px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+  .log .l-pass{color:#4ade80}.log .l-block{color:#f87171}.log .l-gap{color:#fbbf24}
+  .log .l-err{color:#fb7185}.log .l-warn{color:#fbbf24}.log .l-dim{color:#5b6c88}
+  .kpi{background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:13px 14px}
+  .kpi .v{font-size:24px;font-weight:800;letter-spacing:-.5px}
+  .kpi .k{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-top:2px}
+  .kpi.ok .v{color:var(--ok)} .kpi.bad .v{color:var(--bad)} .kpi.warn .v{color:var(--warn)}
+  .kpi.info .v{color:var(--info)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:600}
+  tbody tr:hover{background:rgba(79,140,255,.05)}
+  .cell{display:inline-block;min-width:66px;text-align:center;padding:3px 8px;border-radius:6px;font-weight:700;font-size:11.5px}
+  .c-pass{background:rgba(239,68,68,.16);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
+  .c-block{background:rgba(34,197,94,.14);color:#86efac;border:1px solid rgba(34,197,94,.32)}
+  .c-err{background:rgba(148,163,184,.14);color:#cbd5e1;border:1px solid rgba(148,163,184,.3)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;margin:2px 4px 2px 0}
+  .b-bad{background:rgba(239,68,68,.16);color:#fca5a5}
+  .b-ok{background:rgba(34,197,94,.15);color:#86efac}
+  .b-warn{background:rgba(245,158,11,.15);color:#fcd34d}
+  .b-info{background:rgba(56,189,248,.15);color:#7dd3fc}
+  .b-mut{background:rgba(148,163,184,.14);color:#cbd5e1}
+  .mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+  .muted{color:var(--muted)}
+  .rule{background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:13px;margin-bottom:11px}
+  .rule .head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:7px}
+  .rule pre{margin:0;background:#070b14;border:1px solid var(--line);border-radius:8px;padding:10px;
+    font:12px/1.5 ui-monospace,Consolas,monospace;color:#a5c4ff;overflow:auto}
+  .bar{height:8px;border-radius:999px;background:#0b1424;border:1px solid var(--line);overflow:hidden}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+  .note{border-left:3px solid var(--accent);background:rgba(79,140,255,.08);padding:9px 12px;border-radius:0 8px 8px 0;
+    font-size:12.5px;color:#b9cbe9;margin:10px 0}
+  .note.warn{border-left-color:var(--warn);background:rgba(245,158,11,.08);color:#f7dfae}
+  .note.bad{border-left-color:var(--bad);background:rgba(239,68,68,.09);color:#f6c1c1}
+  canvas{width:100%;max-width:100%;background:#070b14;border:1px solid var(--line);border-radius:10px}
+  .split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:900px){.split{grid-template-columns:1fr}}
+  .foot{color:#5b6c88;font-size:11.5px;text-align:center;margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">WL</div>
+    <div>
+      <h1>WAF Resilience Lab</h1>
+      <div class="sub">Dashboard modular de testes de resiliência de aplicação · uso exclusivo em laboratório autorizado</div>
+    </div>
+    <div class="scope">Escopo: <b>localhost / rede privada</b> · <span id="health">verificando API…</span></div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-tab="waf"><span class="num">01</span>WAF Resilience &amp; Encoding</div>
+    <div class="tab" data-tab="wordlist"><span class="num">02</span>Wordlist Estatística</div>
+    <div class="tab" data-tab="load"><span class="num">03</span>Async Load Tester</div>
+    <div class="tab" data-tab="suricata"><span class="num">04</span>Regras Suricata</div>
+  </div>
+
+  <!-- ============ 01 WAF ============ -->
+  <section class="panel active" id="panel-waf">
+    <div class="card">
+      <h2>Alvo de laboratório</h2>
+      <div class="grid g4">
+        <div style="grid-column:span 2">
+          <label>URL alvo (ex.: http://127.0.0.1:8080/search)</label>
+          <input id="waf-url" placeholder="http://127.0.0.1:8080/search" value="http://127.0.0.1:8080/search">
+        </div>
+        <div><label>Parâmetro</label><input id="waf-param" value="q"></div>
+        <div><label>Concorrência</label><input id="waf-conc" type="number" min="1" max="32" value="4"></div>
+        <div><label>Jitter mín (s)</label><input id="waf-jmin" type="number" step="0.1" value="0.3"></div>
+        <div><label>Jitter máx (s)</label><input id="waf-jmax" type="number" step="0.1" value="1.5"></div>
+        <div><label>Timeout (s)</label><input id="waf-to" type="number" step="1" value="10"></div>
+      </div>
+      <div style="margin-top:12px">
+        <label>Camadas de encoding a testar</label>
+        <div id="waf-encoders" class="row" style="gap:8px"></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button id="waf-run">Executar matriz WAF</button>
+        <button class="ghost" id="waf-cancel" disabled>Cancelar</button>
+        <span class="muted" style="font-size:12px">payloads × encodings, com jitter aleatório entre requisições</span>
+      </div>
+    </div>
+
+    <div class="card" id="waf-log-card" style="display:none">
+      <h2>Log em tempo real</h2>
+      <pre class="log" id="waf-log"></pre>
+    </div>
+
+    <div class="card" id="waf-results" style="display:none">
+      <h2>Resultado</h2>
+      <div class="grid g4" id="waf-kpis" style="margin-bottom:14px"></div>
+      <div class="split">
+        <div>
+          <h2 style="margin-bottom:8px">Matriz payload × encoding</h2>
+          <div style="overflow:auto"><table id="waf-matrix"></table></div>
+          <div class="note" style="font-size:12px">
+            <b>PASS (vermelho)</b> = WAF não bloqueou a variante (gap). <b>BLOCK (verde)</b> = 403/406/429.
+          </div>
+        </div>
+        <div>
+          <h2 style="margin-bottom:8px">Gaps + mitigação recomendada</h2>
+          <div id="waf-gaps"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 02 WORDLIST ============ -->
+  <section class="panel" id="panel-wordlist">
+    <div class="card">
+      <h2>Wordlist (uma senha por linha)</h2>
+      <div class="grid g2">
+        <div style="grid-column:span 1">
+          <label>Senhas</label>
+          <textarea id="wl-text" placeholder="Acme2024&#10;summer2025!&#10;qwerty1234&#10;..."></textarea>
+        </div>
+        <div>
+          <div class="grid g2">
+            <div><label>Empresa (seed)</label><input id="wl-company" placeholder="acme"></div>
+            <div><label>Top N</label><input id="wl-top" type="number" value="50" min="1"></div>
+            <div><label>Tamanho mínimo</label><input id="wl-min" type="number" value="6" min="1"></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button id="wl-run">Filtrar e pontuar</button>
+            <button class="ghost" id="wl-sample">Carregar exemplo</button>
+          </div>
+          <div class="note" style="margin-top:12px">
+            Score alto = senha altamente previsível (seeds corporativos, estação+ano, teclado,
+            leetspeak, sufixo de policy). Use para priorizar auditoria/política.
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card" id="wl-results" style="display:none">
+      <h2>Top previsíveis</h2>
+      <div class="grid g4" id="wl-kpis" style="margin-bottom:14px"></div>
+      <div class="split">
+        <div style="overflow:auto"><table id="wl-table"></table></div>
+        <div>
+          <h2 style="margin-bottom:8px">Distribuição por padrão</h2>
+          <div id="wl-hist"></div>
+          <h2 style="margin:16px 0 8px">Mitigações</h2>
+          <div id="wl-mit"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 03 LOAD ============ -->
+  <section class="panel" id="panel-load">
+    <div class="card">
+      <h2>Load test (rate limiting)</h2>
+      <div class="grid g4">
+        <div style="grid-column:span 2"><label>URL</label>
+          <input id="ld-url" value="http://127.0.0.1:8080/login"></div>
+        <div><label>Método</label>
+          <select id="ld-method"><option>GET</option><option>POST</option></select></div>
+        <div><label>Requisições</label><input id="ld-n" type="number" value="100" min="1" max="5000"></div>
+        <div><label>Concorrência</label><input id="ld-conc" type="number" value="10" min="1" max="500"></div>
+        <div><label>Jitter mín (s)</label><input id="ld-jmin" type="number" step="0.1" value="0.2"></div>
+        <div><label>Jitter máx (s)</label><input id="ld-jmax" type="number" step="0.1" value="2"></div>
+        <div><label>Timeout (s)</label><input id="ld-to" type="number" step="1" value="10"></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button id="ld-run">Iniciar teste</button>
+        <button class="ghost" id="ld-cancel" disabled>Cancelar</button>
+        <span class="muted" style="font-size:12px">User-Agent rotativo + jitter (alvo de laboratório)</span>
+      </div>
+    </div>
+    <div class="card" id="ld-log-card" style="display:none">
+      <h2>Log em tempo real</h2><pre class="log" id="ld-log"></pre>
+    </div>
+    <div class="card" id="ld-results" style="display:none">
+      <h2>Resultado</h2>
+      <div class="grid g4" id="ld-kpis" style="margin-bottom:14px"></div>
+      <div id="ld-alert"></div>
+      <div class="split" style="margin-top:12px">
+        <div>
+          <h2 style="margin-bottom:8px">RPS por segundo</h2>
+          <canvas id="ld-chart" height="150"></canvas>
+        </div>
+        <div>
+          <h2 style="margin-bottom:8px">Distribuição de status</h2>
+          <div id="ld-status"></div>
+          <h2 style="margin:16px 0 8px">Regras acionadas</h2>
+          <div id="ld-rules"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 04 SURICATA ============ -->
+  <section class="panel" id="panel-suricata">
+    <div class="card">
+      <h2>Avaliador de assinaturas</h2>
+      <div class="grid g2">
+        <div>
+          <label>Payload</label>
+          <textarea id="sr-value" placeholder="' OR 1=1--"></textarea>
+        </div>
+        <div>
+          <div class="grid g2">
+            <div><label>Encoding aplicado</label><select id="sr-enc"></select></div>
+            <div><label>Método</label>
+              <select id="sr-method"><option>GET</option><option>POST</option></select></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button id="sr-run">Avaliar contra regras</button>
+            <button class="ghost" id="sr-clear">Limpar</button>
+          </div>
+          <div class="note" style="margin-top:12px">
+            Mostra o valor codificado, a normalização canônica e quais SIDs disparam.
+          </div>
+        </div>
+      </div>
+      <div id="sr-result" style="margin-top:14px"></div>
+    </div>
+    <div class="card">
+      <h2>Catálogo de regras de detecção</h2>
+      <div id="sr-rules"></div>
+    </div>
+  </section>
+
+  <div class="foot">Laboratório autorizado · o backend recusa alvos públicos · logs ficam em memória</div>
+</div>
+
+<script>
+const API = "";
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+  };
+  const res = await fetch(API + path, opts);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = {detail: text}; }
+  if (!res.ok) { throw new Error(data.detail || (res.status + " " + res.statusText)); }
+  return data;
+}
+
+/* ------------------------------------------------ tabs */
+$$(".tab").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    $$(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+    $$(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + tab.dataset.tab));
+  });
+});
+
+/* ------------------------------------------------ log helpers */
+function logClass(line) {
+  if (/^\s*BLOCK/.test(line)) return "l-block";
+  if (/^\s*PASS/.test(line)) return "l-pass";
+  if (/^\s*GAP/.test(line)) return "l-gap";
+  if (/^\s*ERROR/.test(line)) return "l-err";
+  if (/^\s*ALERTA/.test(line)) return "l-warn";
+  return "";
+}
+function appendLog(el, lines) {
+  lines.forEach((line) => {
+    const span = document.createElement("span");
+    span.className = logClass(line);
+    span.textContent = line + "\n";
+    el.appendChild(span);
+  });
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ------------------------------------------------ job runner */
+async function startJob(kind, payload, {logEl, logCard, cancelBtn, onDone, onError}) {
+  logEl.innerHTML = "";
+  if (logCard) logCard.style.display = "block";
+  if (cancelBtn) cancelBtn.disabled = false;
+  let currentJob = null;
+  let painted = 0;
+
+  const poll = async () => {
+    if (!currentJob) return;
+    let snap;
+    try { snap = await api("/api/jobs/" + currentJob); }
+    catch (e) { return; }
+    const fresh = snap.logs.slice(painted).map((l) => l.msg);
+    painted = snap.logs.length;
+    appendLog(logEl, fresh);
+    if (["done", "error", "cancelled"].includes(snap.status)) {
+      if (cancelBtn) cancelBtn.disabled = true;
+      if (snap.status === "done") onDone(snap.result);
+      else if (snap.status === "error") {
+        appendLog(logEl, ["ERRO: " + snap.error]);
+        if (onError) onError(snap.error);
+      } else appendLog(logEl, ["job cancelado"]);
+      return;
+    }
+    setTimeout(poll, 420);
+  };
+
+  try {
+    const res = await api("/api/" + kind + "/jobs", payload);
+    currentJob = res.job_id;
+    if (cancelBtn) cancelBtn.onclick = () => api("/api/jobs/" + currentJob + "/cancel", {}).catch(() => {});
+    poll();
+  } catch (e) {
+    appendLog(logEl, ["ERROR: " + e.message]);
+    if (cancelBtn) cancelBtn.disabled = true;
+    if (onError) onError(e.message);
+  }
+}
+
+/* ------------------------------------------------ boot: meta + health */
+let WAF_META = null;
+async function boot() {
+  try {
+    const h = await api("/api/health");
+    $("#health").textContent = h.ok ? "API online" : "API offline";
+  } catch { $("#health").textContent = "API offline (rode run_lab.bat)"; }
+
+  try { WAF_META = await api("/api/waf/meta"); } catch { WAF_META = null; }
+  const encWrap = $("#waf-encoders");
+  (WAF_META ? WAF_META.encoders : ["raw","url","double_url","hex","unicode","mixed_case","comment"]).forEach((name) => {
+    const lbl = document.createElement("label");
+    lbl.className = "chk on";
+    lbl.innerHTML = `<input type="checkbox" checked value="${esc(name)}"><span>${esc(name)}</span>`;
+    lbl.querySelector("input").addEventListener("change", (e) => lbl.classList.toggle("on", e.target.checked));
+    encWrap.appendChild(lbl);
+  });
+  const encSel = $("#sr-enc");
+  (WAF_META ? WAF_META.encoders : ["raw"]).forEach((name) => {
+    const o = document.createElement("option"); o.value = name; o.textContent = name; encSel.appendChild(o);
+  });
+
+  try {
+    const r = await api("/api/suricata/rules");
+    renderRuleCatalog(r.rules);
+  } catch (e) { $("#sr-rules").innerHTML = `<div class="note bad">Falha ao carregar regras: ${esc(e.message)}</div>`; }
+}
+boot();
+
+/* ================================================= 01 WAF */
+$("#waf-run").addEventListener("click", async () => {
+  const encodings = $$("#waf-encoders input:checked").map((c) => c.value);
+  const payload = {
+    target_url: $("#waf-url").value.trim(),
+    param: $("#waf-param").value.trim() || "q",
+    concurrency: Number($("#waf-conc").value),
+    jitter_min: Number($("#waf-jmin").value),
+    jitter_max: Number($("#waf-jmax").value),
+    timeout: Number($("#waf-to").value),
+    encodings: encodings.length ? encodings : null,
+  };
+  $("#waf-results").style.display = "none";
+  await startJob("waf", payload, {
+    logEl: $("#waf-log"), logCard: $("#waf-log-card"), cancelBtn: $("#waf-cancel"),
+    onDone: renderWaf,
+    onError: (msg) => {
+      $("#waf-results").style.display = "block";
+      $("#waf-kpis").innerHTML = `<div class="note bad" style="grid-column:1/-1">${esc(msg)}</div>`;
+      $("#waf-matrix").innerHTML = ""; $("#waf-gaps").innerHTML = "";
+    }
+  });
+});
+
+function renderWaf(r) {
+  $("#waf-results").style.display = "block";
+  const s = r;
+  $("#waf-kpis").innerHTML = `
+    <div class="kpi info"><div class="v">${s.total}</div><div class="k">Células testadas</div></div>
+    <div class="kpi ok"><div class="v">${s.blocked}</div><div class="k">Bloqueadas</div></div>
+    <div class="kpi bad"><div class="v">${s.passed}</div><div class="k">Passaram (gap)</div></div>
+    <div class="kpi warn"><div class="v">${s.block_rate}%</div><div class="k">Taxa de bloqueio</div></div>
+    <div class="kpi"><div class="v">${s.elapsed_s}s</div><div class="k">Duração</div></div>
+    <div class="kpi"><div class="v">${s.errors || 0}</div><div class="k">Erros de rede</div></div>`;
+
+  const lookup = {};
+  (s.matrix || []).forEach((m) => { lookup[m.payload + "|" + m.encoding] = m; });
+  const payloads = s.payloads || [...new Set((s.matrix || []).map((m) => m.payload))];
+  const encs = s.encodings || [...new Set((s.matrix || []).map((m) => m.encoding))];
+
+  let html = "<thead><tr><th>Payload</th>" + encs.map((e) => `<th>${esc(e)}</th>`).join("") + "</tr></thead><tbody>";
+  payloads.forEach((p) => {
+    html += `<tr><td class="mono">${esc(p)}</td>`;
+    encs.forEach((e) => {
+      const m = lookup[p + "|" + e];
+      if (!m) { html += `<td><span class="cell c-err">—</span></td>`; return; }
+      if (m.error) { html += `<td><span class="cell c-err" title="${esc(m.error)}">ERR</span></td>`; return; }
+      const cls = m.blocked ? "c-block" : "c-pass";
+      const label = (m.blocked ? "BLOCK" : "PASS") + " " + (m.status ?? "");
+      html += `<td><span class="cell ${cls}">${esc(label)}</span></td>`;
+    });
+    html += "</tr>";
+  });
+  html += "</tbody>";
+  $("#waf-matrix").innerHTML = html;
+
+  const gaps = s.gaps || [];
+  if (!gaps.length) {
+    $("#waf-gaps").innerHTML = `<div class="note">Nenhum gap: todas as variantes testadas foram bloqueadas. Mantenha jitter/concorrência sob revisão.</div>`;
+    return;
+  }
+  $("#waf-gaps").innerHTML = gaps.map((g) => {
+    const rules = (g.rules_detail || []).filter((x) => x.matched);
+    const chips = rules.map((x) => `<span class="badge ${x.kind === "recommended" ? "b-warn" : "b-ok"}">SID ${x.sid} · ${esc(x.msg)}</span>`).join("");
+    return `<div class="rule">
+      <div class="head">
+        <span class="badge b-bad">gap · ${esc(g.encoding)}</span>
+        <span class="badge b-warn">sev ${esc(g.severity)}</span>
+        <span class="mono muted">status ${g.status ?? "—"} · ${g.elapsed_ms ?? "?"}ms</span>
+      </div>
+      <div class="mono" style="margin-bottom:6px">payload: <b>${esc(g.payload)}</b></div>
+      <div class="mono muted" style="margin-bottom:6px;word-break:break-all">enviado: ${esc(g.encoded)}</div>
+      <div class="note" style="margin:6px 0">
+        <b>Normalização ausente:</b> ${esc(g.required_stage)}<br>
+        <span class="muted">${esc(g.encoder_hint)}</span>
+      </div>
+      <div style="margin-top:6px">${chips || '<span class="badge b-mut">sem regra disparada</span>'}</div>
+    </div>`;
+  }).join("");
+}
+
+/* ================================================= 02 WORDLIST */
+const SAMPLE_WORDS = `Acme2024
+acme2024!
+Acme@2025
+welcome
+Welcome1!
+password123
+changeme2024
+summer2024
+Summer2024!
+winter2023
+spring2025!
+fall2024
+January2024
+jan2024
+friday123
+Monday@2024
+qwerty1234
+Qwerty!234
+asdfghjkl
+zxcvbnm123
+12345678
+qazwsx123
+09876543
+poiuytrewq
+P@ssw0rd
+Passw0rd!
+Adm1n@123
+admin@acme
+acme_admin
+Acme!2024
+Acme#1
+Tr0ub4dor&3
+correcthorsebatterystaple
+Summer!2022
+Winter@2022
+company2024
+Empresa2024!
+empresa@123
+S3cr3t!
+letmein123
+iloveyou2024
+sunshine2024
+monkey12345
+dragon2024!
+football2024
+baseball2024
+welcome@2024
+Password1
+Changeme!1
+changeme#2024`;
+
+$("#wl-sample").addEventListener("click", () => {
+  $("#wl-text").value = SAMPLE_WORDS;
+  $("#wl-company").value = "acme";
+});
+
+$("#wl-run").addEventListener("click", async () => {
+  const payload = {
+    text: $("#wl-text").value,
+    company: $("#wl-company").value.trim(),
+    top_n: Number($("#wl-top").value) || 50,
+    min_len: Number($("#wl-min").value) || 6,
+  };
+  try {
+    const r = await api("/api/wordlist/filter", payload);
+    renderWordlist(r);
+  } catch (e) {
+    $("#wl-results").style.display = "block";
+    $("#wl-kpis").innerHTML = `<div class="note bad" style="grid-column:1/-1">${esc(e.message)}</div>`;
+  }
+});
+
+const REASON_LABEL = {
+  empresa: "nome da empresa", estacao_ano: "estação+ano", seed_corporativo: "seed corporativo",
+  teclado: "padrão de teclado", leetspeak: "leetspeak", sufixo_policy: "sufixo de policy",
+  tamanho_minimo: "tamanho mínimo exato"
+};
+
+function renderWordlist(r) {
+  $("#wl-results").style.display = "block";
+  $("#wl-kpis").innerHTML = `
+    <div class="kpi info"><div class="v">${r.total_input}</div><div class="k">Linhas lidas</div></div>
+    <div class="kpi"><div class="v">${r.unique}</div><div class="k">Únicas ≥ ${$("#wl-min").value}</div></div>
+    <div class="kpi ok"><div class="v">${r.returned}</div><div class="k">Retornadas (top N)</div></div>
+    <div class="kpi warn"><div class="v">${(r.top[0] || {}).score ?? 0}</div><div class="k">Maior score</div></div>`;
+
+  const maxScore = Math.max(1, ...r.top.map((t) => t.score));
+  const rows = r.top.map((t, i) => {
+    const chips = t.reasons.map((k) => `<span class="badge b-warn">${esc(REASON_LABEL[k] || k)}</span>`).join("");
+    return `<tr>
+      <td class="muted">${i + 1}</td>
+      <td class="mono">${esc(t.password)}</td>
+      <td style="min-width:110px">
+        <div class="bar"><i style="width:${Math.round(100 * t.score / maxScore)}%"></i></div>
+        <span class="muted" style="font-size:11px">score ${t.score}</span>
+      </td>
+      <td>${chips || '<span class="badge b-mut">sem padrão conhecido</span>'}</td>
+    </tr>`;
+  }).join("");
+  $("#wl-table").innerHTML =
+    `<thead><tr><th>#</th><th>Senha</th><th>Previsibilidade</th><th>Padrões detectados</th></tr></thead><tbody>${rows}</tbody>`;
+
+  const histEntries = Object.entries(r.histogram).sort((a, b) => b[1] - a[1]);
+  const maxH = Math.max(1, ...histEntries.map(([, v]) => v));
+  $("#wl-hist").innerHTML = histEntries.map(([k, v]) => `
+    <div style="margin-bottom:8px">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <span style="font-size:12px">${esc(REASON_LABEL[k] || k)}</span>
+        <span class="muted" style="font-size:11px">${v}</span>
+      </div>
+      <div class="bar"><i style="width:${Math.round(100 * v / maxH)}%"></i></div>
+    </div>`).join("");
+
+  $("#wl-mit").innerHTML = Object.entries(r.mitigations).map(([k, v]) =>
+    `<div class="note" style="margin:6px 0;font-size:12px"><b>${esc(REASON_LABEL[k] || k)}:</b> ${esc(v)}</div>`
+  ).join("");
+}
+
+/* ================================================= 03 LOAD */
+$("#ld-run").addEventListener("click", async () => {
+  const payload = {
+    target_url: $("#ld-url").value.trim(),
+    method: $("#ld-method").value,
+    n_requests: Number($("#ld-n").value),
+    concurrency: Number($("#ld-conc").value),
+    jitter_min: Number($("#ld-jmin").value),
+    jitter_max: Number($("#ld-jmax").value),
+    timeout: Number($("#ld-to").value),
+  };
+  $("#ld-results").style.display = "none";
+  await startJob("load", payload, {
+    logEl: $("#ld-log"), logCard: $("#ld-log-card"), cancelBtn: $("#ld-cancel"),
+    onDone: renderLoad,
+    onError: (msg) => {
+      $("#ld-results").style.display = "block";
+      $("#ld-kpis").innerHTML = `<div class="note bad" style="grid-column:1/-1">${esc(msg)}</div>`;
+    }
+  });
+});
+
+function renderLoad(r) {
+  $("#ld-results").style.display = "block";
+  const s = r.stats;
+  $("#ld-kpis").innerHTML = `
+    <div class="kpi info"><div class="v">${r.rps}</div><div class="k">RPS médio</div></div>
+    <div class="kpi"><div class="v">${r.peak_rps}/s</div><div class="k">Pico por segundo</div></div>
+    <div class="kpi ok"><div class="v">${s.ok}</div><div class="k">OK</div></div>
+    <div class="kpi bad"><div class="v">${s.rate_limited}</div><div class="k">429 rate-limited</div></div>
+    <div class="kpi bad"><div class="v">${s.blocked}</div><div class="k">403 bloqueado</div></div>
+    <div class="kpi"><div class="v">${s.errors}</div><div class="k">Erros</div></div>
+    <div class="kpi"><div class="v">${r.latency_ms.p50} ms</div><div class="k">Latência p50</div></div>
+    <div class="kpi"><div class="v">${r.latency_ms.p95} ms</div><div class="k">Latência p95</div></div>`;
+
+  $("#ld-alert").innerHTML = r.alert
+    ? `<div class="note bad"><b>ALERTA:</b> ${esc(r.alert)}</div>`
+    : (s.rate_limited > 0 ? `<div class="note">Rate limiting ativo (${s.rate_limited} respostas 429).</div>` : "");
+
+  drawRps(r.timeline || []);
+
+  const total = Math.max(1, s.total);
+  const bars = [
+    ["OK", s.ok, "b-ok"], ["429", s.rate_limited, "b-warn"], ["403", s.blocked, "b-bad"], ["erros", s.errors, "b-mut"]
+  ];
+  $("#ld-status").innerHTML = bars.map(([label, val, cls]) => `
+    <div style="margin-bottom:8px">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <span class="badge ${cls}">${label}</span><span class="muted" style="font-size:11px">${val} (${(100 * val / total).toFixed(1)}%)</span>
+      </div>
+      <div class="bar"><i style="width:${Math.round(100 * val / total)}%"></i></div>
+    </div>`).join("");
+
+  const rules = r.rules_triggered || [];
+  $("#ld-rules").innerHTML = rules.length
+    ? rules.map((x) => `<div class="note" style="margin:6px 0;font-size:12px">
+        <b>SID ${x.sid}</b> · ${esc(x.msg)} <span class="muted">— ${esc(x.reason)}</span></div>`).join("")
+    : `<div class="note" style="font-size:12px">Nenhuma regra disparou com os limiares atuais.</div>`;
+}
+
+function drawRps(timeline) {
+  const canvas = $("#ld-chart");
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.clientWidth || 520;
+  const cssH = 150;
+  canvas.width = cssW * dpr; canvas.height = cssH * dpr;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  if (!timeline.length) {
+    ctx.fillStyle = "#5b6c88"; ctx.font = "12px Segoe UI"; ctx.fillText("sem dados", 12, 20);
+    return;
+  }
+  const pad = {l: 34, r: 10, t: 12, b: 22};
+  const w = cssW - pad.l - pad.r, h = cssH - pad.t - pad.b;
+  const maxV = Math.max(1, ...timeline.map((t) => t.count));
+  const stepX = timeline.length > 1 ? w / (timeline.length - 1) : 0;
+
+  ctx.strokeStyle = "#1e2c47"; ctx.lineWidth = 1;
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.t + h - (i / 3) * h;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + w, y); ctx.stroke();
+    ctx.fillStyle = "#5b6c88"; ctx.font = "10px Consolas";
+    ctx.fillText(String(Math.round(maxV * i / 3)), 4, y + 3);
+  }
+
+  if (timeline.length === 1) {
+    const t = timeline[0];
+    const y = pad.t + h - (t.count / maxV) * h;
+    ctx.fillStyle = "rgba(79,140,255,.35)";
+    ctx.fillRect(pad.l, y, w, pad.t + h - y);
+    ctx.strokeStyle = "#4f8cff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + w, y); ctx.stroke();
+    ctx.fillStyle = "#5b6c88"; ctx.font = "10px Consolas";
+    ctx.fillText("0s", pad.l, cssH - 6);
+    ctx.fillText("1s", pad.l + w - 12, cssH - 6);
+    return;
+  }
+
+  ctx.beginPath();
+  timeline.forEach((t, i) => {
+    const x = pad.l + i * stepX;
+    const y = pad.t + h - (t.count / maxV) * h;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = "#4f8cff"; ctx.lineWidth = 2; ctx.stroke();
+
+  ctx.lineTo(pad.l + (timeline.length - 1) * stepX, pad.t + h);
+  ctx.lineTo(pad.l, pad.t + h);
+  ctx.closePath();
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + h);
+  grad.addColorStop(0, "rgba(79,140,255,.35)");
+  grad.addColorStop(1, "rgba(79,140,255,0)");
+  ctx.fillStyle = grad; ctx.fill();
+
+  ctx.fillStyle = "#5b6c88"; ctx.font = "10px Consolas";
+  ctx.fillText("0s", pad.l, cssH - 6);
+  ctx.fillText(timeline.length + "s", pad.l + w - 18, cssH - 6);
+}
+
+/* ================================================= 04 SURICATA */
+function renderRuleCatalog(rules) {
+  $("#sr-rules").innerHTML = rules.map((r) => {
+    const sevCls = r.severity === "critical" ? "b-bad" : (r.severity === "high" ? "b-warn" : "b-info");
+    return `<div class="rule">
+      <div class="head">
+        <span class="badge b-info">SID ${r.sid}</span>
+        <span class="badge ${sevCls}">${esc(r.severity)}</span>
+        <b>${esc(r.msg)}</b>
+        <span class="badge b-mut">${esc(r.kind)}</span>
+      </div>
+      <pre>${esc(r.rule)}</pre>
+      <div class="muted" style="font-size:12px;margin-top:7px">${esc(r.detects || "")}</div>
+    </div>`;
+  }).join("");
+}
+
+$("#sr-clear").addEventListener("click", () => { $("#sr-result").innerHTML = ""; });
+
+$("#sr-run").addEventListener("click", async () => {
+  const payload = {
+    value: $("#sr-value").value,
+    encoding: $("#sr-enc").value || "raw",
+    method: $("#sr-method").value,
+  };
+  try {
+    const r = await api("/api/suricata/evaluate", payload);
+    const rows = r.evaluation.map((e) => {
+      const badge = e.matched ? '<span class="badge b-ok">MATCH</span>' : '<span class="badge b-mut">no match</span>';
+      return `<tr>
+        <td><span class="badge b-info">${e.sid}</span></td>
+        <td>${esc(e.msg)}</td>
+        <td>${badge}</td>
+        <td class="mono muted" style="font-size:11.5px">${esc(e.reason)}</td>
+      </tr>`;
+    }).join("");
+    const norm = r.normalization;
+    $("#sr-result").innerHTML = `
+      <div class="grid g2">
+        <div class="note mono" style="word-break:break-all"><b>codificado (${esc(r.encoding)}):</b><br>${esc(r.encoded)}</div>
+        <div class="note mono" style="word-break:break-all"><b>normalizado canônico:</b><br>${esc(norm.normalized_casefold)}</div>
+      </div>
+      <div style="overflow:auto;margin-top:10px">
+        <table><thead><tr><th>SID</th><th>Assinatura</th><th>Status</th><th>Motivo</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>
+      <div class="note" style="margin-top:10px">Detectado após normalização completa:
+        <b>${norm.detectado_apos_normalizacao ? "SIM" : "NÃO"}</b></div>`;
+  } catch (e) {
+    $("#sr-result").innerHTML = `<div class="note bad">${esc(e.message)}</div>`;
+  }
+});
+</script>
+</body>
+</html>
