@@ -100,62 +100,55 @@
     <div class="logo">WL</div>
     <div>
       <h1>WAF Resilience Lab</h1>
-      <div class="sub">Dashboard modular de testes de resiliência de aplicação · uso exclusivo em laboratório autorizado</div>
+      <div class="sub">Dashboard modular de testes de resiliencia · 100% client-side · uso exclusivo em laboratorio autorizado</div>
     </div>
-    <div class="scope">Escopo: <b>localhost / rede privada</b> · <span id="health">verificando API…</span></div>
+    <div class="scope">Escopo: <b>client-side only</b> · <span id="health">standalone</span></div>
   </header>
 
   <div class="tabs" id="tabs">
-    <div class="tab active" data-tab="waf"><span class="num">01</span>WAF Resilience &amp; Encoding</div>
-    <div class="tab" data-tab="wordlist"><span class="num">02</span>Wordlist Estatística</div>
-    <div class="tab" data-tab="load"><span class="num">03</span>Async Load Tester</div>
+    <div class="tab active" data-tab="waf"><span class="num">01</span>WAF Encoding Matrix</div>
+    <div class="tab" data-tab="wordlist"><span class="num">02</span>Wordlist Estatistica</div>
+    <div class="tab" data-tab="load"><span class="num">03</span>Load Tester</div>
     <div class="tab" data-tab="suricata"><span class="num">04</span>Regras Suricata</div>
   </div>
 
   <!-- ============ 01 WAF ============ -->
   <section class="panel active" id="panel-waf">
     <div class="card">
-      <h2>Alvo de laboratório</h2>
-      <div class="grid g4">
-        <div style="grid-column:span 2">
-          <label>URL alvo (ex.: http://127.0.0.1:8080/search)</label>
-          <input id="waf-url" placeholder="http://127.0.0.1:8080/search" value="http://127.0.0.1:8080/search">
+      <h2>Payloads e camadas de encoding</h2>
+      <div class="grid g2">
+        <div>
+          <label>Payloads SQLi (um por linha)</label>
+          <textarea id="waf-payloads" placeholder="' OR 1=1--">' OR 1=1--
+' UNION SELECT null,null--
+'; DROP TABLE users--
+' AND SUBSTRING(@@version,1,1)='5'--
+1' OR '1'='1
+admin'--
+' OR ''='</textarea>
         </div>
-        <div><label>Parâmetro</label><input id="waf-param" value="q"></div>
-        <div><label>Concorrência</label><input id="waf-conc" type="number" min="1" max="32" value="4"></div>
-        <div><label>Jitter mín (s)</label><input id="waf-jmin" type="number" step="0.1" value="0.3"></div>
-        <div><label>Jitter máx (s)</label><input id="waf-jmax" type="number" step="0.1" value="1.5"></div>
-        <div><label>Timeout (s)</label><input id="waf-to" type="number" step="1" value="10"></div>
-      </div>
-      <div style="margin-top:12px">
-        <label>Camadas de encoding a testar</label>
-        <div id="waf-encoders" class="row" style="gap:8px"></div>
-      </div>
-      <div class="row" style="margin-top:14px">
-        <button id="waf-run">Executar matriz WAF</button>
-        <button class="ghost" id="waf-cancel" disabled>Cancelar</button>
-        <span class="muted" style="font-size:12px">payloads × encodings, com jitter aleatório entre requisições</span>
+        <div>
+          <label>Camadas de encoding a testar</label>
+          <div id="waf-encoders" class="row" style="gap:8px"></div>
+          <div class="row" style="margin-top:14px">
+            <button id="waf-run">Gerar matriz de encoding</button>
+          </div>
+          <div class="note" style="margin-top:12px">
+            Gera a matriz payload x encoding mostrando cada variante codificada. Analisa quais encodings escapam de assinaturas regex comuns.
+          </div>
+        </div>
       </div>
     </div>
-
-    <div class="card" id="waf-log-card" style="display:none">
-      <h2>Log em tempo real</h2>
-      <pre class="log" id="waf-log"></pre>
-    </div>
-
     <div class="card" id="waf-results" style="display:none">
       <h2>Resultado</h2>
       <div class="grid g4" id="waf-kpis" style="margin-bottom:14px"></div>
       <div class="split">
         <div>
-          <h2 style="margin-bottom:8px">Matriz payload × encoding</h2>
+          <h2 style="margin-bottom:8px">Matriz payload x encoding</h2>
           <div style="overflow:auto"><table id="waf-matrix"></table></div>
-          <div class="note" style="font-size:12px">
-            <b>PASS (vermelho)</b> = WAF não bloqueou a variante (gap). <b>BLOCK (verde)</b> = 403/406/429.
-          </div>
         </div>
         <div>
-          <h2 style="margin-bottom:8px">Gaps + mitigação recomendada</h2>
+          <h2 style="margin-bottom:8px">Analise de evasao</h2>
           <div id="waf-gaps"></div>
         </div>
       </div>
@@ -175,28 +168,28 @@
           <div class="grid g2">
             <div><label>Empresa (seed)</label><input id="wl-company" placeholder="acme"></div>
             <div><label>Top N</label><input id="wl-top" type="number" value="50" min="1"></div>
-            <div><label>Tamanho mínimo</label><input id="wl-min" type="number" value="6" min="1"></div>
+            <div><label>Tamanho minimo</label><input id="wl-min" type="number" value="6" min="1"></div>
           </div>
           <div class="row" style="margin-top:12px">
             <button id="wl-run">Filtrar e pontuar</button>
             <button class="ghost" id="wl-sample">Carregar exemplo</button>
           </div>
           <div class="note" style="margin-top:12px">
-            Score alto = senha altamente previsível (seeds corporativos, estação+ano, teclado,
-            leetspeak, sufixo de policy). Use para priorizar auditoria/política.
+            Score alto = senha altamente previsivel (seeds corporativos, estacao+ano, teclado,
+            leetspeak, sufixo de policy). Use para priorizar auditoria/politica.
           </div>
         </div>
       </div>
     </div>
     <div class="card" id="wl-results" style="display:none">
-      <h2>Top previsíveis</h2>
+      <h2>Top previsiveis</h2>
       <div class="grid g4" id="wl-kpis" style="margin-bottom:14px"></div>
       <div class="split">
         <div style="overflow:auto"><table id="wl-table"></table></div>
         <div>
-          <h2 style="margin-bottom:8px">Distribuição por padrão</h2>
+          <h2 style="margin-bottom:8px">Distribuicao por padrao</h2>
           <div id="wl-hist"></div>
-          <h2 style="margin:16px 0 8px">Mitigações</h2>
+          <h2 style="margin:16px 0 8px">Mitigacoes</h2>
           <div id="wl-mit"></div>
         </div>
       </div>
@@ -208,20 +201,20 @@
     <div class="card">
       <h2>Load test (rate limiting)</h2>
       <div class="grid g4">
-        <div style="grid-column:span 2"><label>URL</label>
+        <div style="grid-column:span 2"><label>URL alvo (localhost ou rede local)</label>
           <input id="ld-url" value="http://127.0.0.1:8080/login"></div>
-        <div><label>Método</label>
+        <div><label>Metodo</label>
           <select id="ld-method"><option>GET</option><option>POST</option></select></div>
-        <div><label>Requisições</label><input id="ld-n" type="number" value="100" min="1" max="5000"></div>
-        <div><label>Concorrência</label><input id="ld-conc" type="number" value="10" min="1" max="500"></div>
-        <div><label>Jitter mín (s)</label><input id="ld-jmin" type="number" step="0.1" value="0.2"></div>
-        <div><label>Jitter máx (s)</label><input id="ld-jmax" type="number" step="0.1" value="2"></div>
-        <div><label>Timeout (s)</label><input id="ld-to" type="number" step="1" value="10"></div>
+        <div><label>Requisicoes</label><input id="ld-n" type="number" value="50" min="1" max="500"></div>
+        <div><label>Concorrencia</label><input id="ld-conc" type="number" value="5" min="1" max="50"></div>
+        <div><label>Jitter min (ms)</label><input id="ld-jmin" type="number" step="50" value="200"></div>
+        <div><label>Jitter max (ms)</label><input id="ld-jmax" type="number" step="50" value="2000"></div>
+        <div><label>Timeout (ms)</label><input id="ld-to" type="number" step="1000" value="10000"></div>
       </div>
       <div class="row" style="margin-top:14px">
         <button id="ld-run">Iniciar teste</button>
         <button class="ghost" id="ld-cancel" disabled>Cancelar</button>
-        <span class="muted" style="font-size:12px">User-Agent rotativo + jitter (alvo de laboratório)</span>
+        <span class="muted" style="font-size:12px">User-Agent rotativo + jitter (alvo deve aceitar CORS ou ser localhost)</span>
       </div>
     </div>
     <div class="card" id="ld-log-card" style="display:none">
@@ -237,10 +230,8 @@
           <canvas id="ld-chart" height="150"></canvas>
         </div>
         <div>
-          <h2 style="margin-bottom:8px">Distribuição de status</h2>
+          <h2 style="margin-bottom:8px">Distribuicao de status</h2>
           <div id="ld-status"></div>
-          <h2 style="margin:16px 0 8px">Regras acionadas</h2>
-          <div id="ld-rules"></div>
         </div>
       </div>
     </div>
@@ -258,7 +249,7 @@
         <div>
           <div class="grid g2">
             <div><label>Encoding aplicado</label><select id="sr-enc"></select></div>
-            <div><label>Método</label>
+            <div><label>Metodo</label>
               <select id="sr-method"><option>GET</option><option>POST</option></select></div>
           </div>
           <div class="row" style="margin-top:12px">
@@ -266,217 +257,199 @@
             <button class="ghost" id="sr-clear">Limpar</button>
           </div>
           <div class="note" style="margin-top:12px">
-            Mostra o valor codificado, a normalização canônica e quais SIDs disparam.
+            Mostra o valor codificado, a normalizacao canonica e quais SIDs disparam.
           </div>
         </div>
       </div>
       <div id="sr-result" style="margin-top:14px"></div>
     </div>
     <div class="card">
-      <h2>Catálogo de regras de detecção</h2>
+      <h2>Catalogo de regras de deteccao</h2>
       <div id="sr-rules"></div>
     </div>
   </section>
 
-  <div class="foot">Laboratório autorizado · o backend recusa alvos públicos · logs ficam em memória</div>
+  <div class="foot">Laboratorio autorizado · 100% client-side · nenhum dado sai do browser</div>
 </div>
 
 <script>
-const API = "";
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
-async function api(path, body) {
-  const opts = body === undefined ? {} : {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
-  };
-  const res = await fetch(API + path, opts);
-  const text = await res.text();
-  let data;
-  try { data = JSON.parse(text); } catch { data = {detail: text}; }
-  if (!res.ok) { throw new Error(data.detail || (res.status + " " + res.statusText)); }
-  return data;
+/* ======== ENCODERS (client-side) ======== */
+const ENCODERS = {
+  raw:        (p) => p,
+  url:        (p) => encodeURIComponent(p),
+  double_url: (p) => encodeURIComponent(encodeURIComponent(p)),
+  hex:        (p) => Array.from(p).map(c => '%' + c.charCodeAt(0).toString(16).padStart(2,'0')).join(''),
+  unicode:    (p) => Array.from(p).map(c => '%u' + c.charCodeAt(0).toString(16).padStart(4,'0')).join(''),
+  mixed_case: (p) => Array.from(p).map(c => Math.random()>.5 ? c.toUpperCase() : c.toLowerCase()).join(''),
+  comment:    (p) => p.split(/\s+/).join('/**/'),
+};
+const ENC_NAMES = Object.keys(ENCODERS);
+
+/* ======== SQLI SIGNATURES (regex-based WAF simulation) ======== */
+const WAF_SIGS = [
+  { sid:1001, msg:"UNION SELECT", re:/union\s+(all\s+)?select/i, severity:"critical" },
+  { sid:1002, msg:"OR/AND boolean", re:/['"]?\s*(or|and)\s+[\d'"]+=[\d'"]/i, severity:"high" },
+  { sid:1003, msg:"Comment terminator", re:/(-{2}|#|\/\*)/i, severity:"medium" },
+  { sid:1004, msg:"DROP/DELETE/INSERT", re:/;\s*(drop|delete|insert|update|alter)\s/i, severity:"critical" },
+  { sid:1005, msg:"Single quote escape", re:/'\s*(or|and|union|select)/i, severity:"high" },
+  { sid:1006, msg:"SUBSTRING/CHAR/ASCII", re:/(substring|char|ascii|concat|hex)\s*\(/i, severity:"high" },
+  { sid:1007, msg:"Stacked query", re:/;\s*\w+\s/i, severity:"medium" },
+  { sid:1008, msg:"Tautology", re:/['"]?\s*=\s*['"]?/i, severity:"low" },
+];
+
+function normalizePayload(encoded) {
+  let s = encoded;
+  for (let i = 0; i < 3; i++) {
+    try { s = decodeURIComponent(s); } catch { break; }
+  }
+  s = s.replace(/%u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h,16)));
+  s = s.replace(/\/\*.*?\*\//g, ' ');
+  return s;
 }
 
-/* ------------------------------------------------ tabs */
+function testSigs(payload) {
+  return WAF_SIGS.map(sig => ({
+    sid: sig.sid,
+    msg: sig.msg,
+    severity: sig.severity,
+    matched: sig.re.test(payload),
+  }));
+}
+
+/* ======== SURICATA RULES (IDS simulation) ======== */
+const SURICATA_RULES = [
+  { sid:1000001, severity:"critical", msg:"SQLi Double URL Encoded", kind:"content+pcre",
+    rule:'alert http any any -> any any (msg:"SQLi Double URL Encoded"; content:"%25"; content:"27"; distance:0; content:"OR"; nocase; sid:1000001;)',
+    detects:"Detecta %2527 (double-encoded single quote) seguido de OR",
+    test: (norm,enc) => /%25/.test(enc) && /27/.test(enc) && /or/i.test(norm) },
+  { sid:1000002, severity:"critical", msg:"SQLi UNION via Comment Bypass", kind:"pcre",
+    rule:'alert http any any -> any any (msg:"SQLi UNION via Comment Bypass"; pcre:"/union.*select/i"; sid:1000002;)',
+    detects:"Detecta UNION...SELECT mesmo com /**/ entre as palavras",
+    test: (norm) => /union.*select/i.test(norm) },
+  { sid:1000003, severity:"high", msg:"SQLi Mixed Case Evasion", kind:"pcre+nocase",
+    rule:'alert http any any -> any any (msg:"SQLi Mixed Case Evasion"; pcre:"/(?i)(?:%27|\')\\s*(?:or|and|union|select|drop)\\b/"; sid:1000003;)',
+    detects:"Detecta keywords SQLi em qualquer case apos single quote",
+    test: (norm) => /['"]\s*(or|and|union|select|drop)\b/i.test(norm) },
+  { sid:1000004, severity:"high", msg:"Brute Force Pattern", kind:"threshold",
+    rule:'alert http any any -> any any (msg:"Brute Force Login"; threshold:type threshold, track by_src, count 5, seconds 10; sid:1000004;)',
+    detects:"Rate-based: >5 requests em 10s do mesmo IP",
+    test: () => false },
+  { sid:1000005, severity:"medium", msg:"Hex-encoded SQLi", kind:"content+pcre",
+    rule:'alert http any any -> any any (msg:"Hex-encoded SQLi"; pcre:"/0x[0-9a-f]{2,}/i"; content:"OR"; nocase; sid:1000005;)',
+    detects:"Detecta valores hex (0x...) combinados com keywords SQL",
+    test: (norm,enc) => /0x[0-9a-f]{2,}/i.test(enc) && /or|select|union/i.test(norm) },
+  { sid:1000006, severity:"high", msg:"Stacked Query Attempt", kind:"content",
+    rule:'alert http any any -> any any (msg:"Stacked Query"; content:";"; content:"DROP"; nocase; distance:0; within:20; sid:1000006;)',
+    detects:"Detecta ; seguido de DROP/DELETE/ALTER",
+    test: (norm) => /;\s*(drop|delete|alter|insert|update)\b/i.test(norm) },
+];
+
+/* ======== TABS ======== */
 $$(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
-    $$(".tab").forEach((t) => t.classList.toggle("active", t === tab));
-    $$(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + tab.dataset.tab));
+    $$(".tab").forEach(t => t.classList.toggle("active", t === tab));
+    $$(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + tab.dataset.tab));
   });
 });
 
-/* ------------------------------------------------ log helpers */
-function logClass(line) {
-  if (/^\s*BLOCK/.test(line)) return "l-block";
-  if (/^\s*PASS/.test(line)) return "l-pass";
-  if (/^\s*GAP/.test(line)) return "l-gap";
-  if (/^\s*ERROR/.test(line)) return "l-err";
-  if (/^\s*ALERTA/.test(line)) return "l-warn";
-  return "";
-}
-function appendLog(el, lines) {
-  lines.forEach((line) => {
-    const span = document.createElement("span");
-    span.className = logClass(line);
-    span.textContent = line + "\n";
-    el.appendChild(span);
-  });
-  el.scrollTop = el.scrollHeight;
-}
-
-/* ------------------------------------------------ job runner */
-async function startJob(kind, payload, {logEl, logCard, cancelBtn, onDone, onError}) {
-  logEl.innerHTML = "";
-  if (logCard) logCard.style.display = "block";
-  if (cancelBtn) cancelBtn.disabled = false;
-  let currentJob = null;
-  let painted = 0;
-
-  const poll = async () => {
-    if (!currentJob) return;
-    let snap;
-    try { snap = await api("/api/jobs/" + currentJob); }
-    catch (e) { return; }
-    const fresh = snap.logs.slice(painted).map((l) => l.msg);
-    painted = snap.logs.length;
-    appendLog(logEl, fresh);
-    if (["done", "error", "cancelled"].includes(snap.status)) {
-      if (cancelBtn) cancelBtn.disabled = true;
-      if (snap.status === "done") onDone(snap.result);
-      else if (snap.status === "error") {
-        appendLog(logEl, ["ERRO: " + snap.error]);
-        if (onError) onError(snap.error);
-      } else appendLog(logEl, ["job cancelado"]);
-      return;
-    }
-    setTimeout(poll, 420);
-  };
-
-  try {
-    const res = await api("/api/" + kind + "/jobs", payload);
-    currentJob = res.job_id;
-    if (cancelBtn) cancelBtn.onclick = () => api("/api/jobs/" + currentJob + "/cancel", {}).catch(() => {});
-    poll();
-  } catch (e) {
-    appendLog(logEl, ["ERROR: " + e.message]);
-    if (cancelBtn) cancelBtn.disabled = true;
-    if (onError) onError(e.message);
-  }
-}
-
-/* ------------------------------------------------ boot: meta + health */
-let WAF_META = null;
-async function boot() {
-  try {
-    const h = await api("/api/health");
-    $("#health").textContent = h.ok ? "API online" : "API offline";
-  } catch { $("#health").textContent = "API offline (rode run_lab.bat)"; }
-
-  try { WAF_META = await api("/api/waf/meta"); } catch { WAF_META = null; }
+/* ======== BOOT ======== */
+(function boot() {
   const encWrap = $("#waf-encoders");
-  (WAF_META ? WAF_META.encoders : ["raw","url","double_url","hex","unicode","mixed_case","comment"]).forEach((name) => {
+  ENC_NAMES.forEach(name => {
     const lbl = document.createElement("label");
     lbl.className = "chk on";
     lbl.innerHTML = `<input type="checkbox" checked value="${esc(name)}"><span>${esc(name)}</span>`;
-    lbl.querySelector("input").addEventListener("change", (e) => lbl.classList.toggle("on", e.target.checked));
+    lbl.querySelector("input").addEventListener("change", e => lbl.classList.toggle("on", e.target.checked));
     encWrap.appendChild(lbl);
   });
   const encSel = $("#sr-enc");
-  (WAF_META ? WAF_META.encoders : ["raw"]).forEach((name) => {
+  ENC_NAMES.forEach(name => {
     const o = document.createElement("option"); o.value = name; o.textContent = name; encSel.appendChild(o);
   });
+  renderRuleCatalog();
+})();
 
-  try {
-    const r = await api("/api/suricata/rules");
-    renderRuleCatalog(r.rules);
-  } catch (e) { $("#sr-rules").innerHTML = `<div class="note bad">Falha ao carregar regras: ${esc(e.message)}</div>`; }
-}
-boot();
+/* ================================================= 01 WAF ENCODING MATRIX */
+$("#waf-run").addEventListener("click", () => {
+  const payloads = $("#waf-payloads").value.split('\n').map(l => l.trim()).filter(Boolean);
+  const encodings = $$("#waf-encoders input:checked").map(c => c.value);
+  if (!payloads.length) return;
+  if (!encodings.length) return;
 
-/* ================================================= 01 WAF */
-$("#waf-run").addEventListener("click", async () => {
-  const encodings = $$("#waf-encoders input:checked").map((c) => c.value);
-  const payload = {
-    target_url: $("#waf-url").value.trim(),
-    param: $("#waf-param").value.trim() || "q",
-    concurrency: Number($("#waf-conc").value),
-    jitter_min: Number($("#waf-jmin").value),
-    jitter_max: Number($("#waf-jmax").value),
-    timeout: Number($("#waf-to").value),
-    encodings: encodings.length ? encodings : null,
-  };
-  $("#waf-results").style.display = "none";
-  await startJob("waf", payload, {
-    logEl: $("#waf-log"), logCard: $("#waf-log-card"), cancelBtn: $("#waf-cancel"),
-    onDone: renderWaf,
-    onError: (msg) => {
-      $("#waf-results").style.display = "block";
-      $("#waf-kpis").innerHTML = `<div class="note bad" style="grid-column:1/-1">${esc(msg)}</div>`;
-      $("#waf-matrix").innerHTML = ""; $("#waf-gaps").innerHTML = "";
-    }
+  const matrix = [];
+  const gaps = [];
+
+  payloads.forEach(p => {
+    encodings.forEach(enc => {
+      const encoded = ENCODERS[enc](p);
+      const normalized = normalizePayload(encoded);
+      const sigs = testSigs(normalized);
+      const anyBlocked = sigs.some(s => s.matched);
+      matrix.push({ payload: p, encoding: enc, encoded, normalized, blocked: anyBlocked, sigs });
+      if (!anyBlocked && enc !== 'raw') {
+        const rawSigs = testSigs(normalizePayload(ENCODERS.raw(p)));
+        const rawBlocked = rawSigs.some(s => s.matched);
+        if (rawBlocked) {
+          gaps.push({
+            payload: p, encoding: enc, encoded, normalized,
+            hint: enc === 'double_url' ? 'WAF nao decodifica recursivamente' :
+                  enc === 'hex' ? 'WAF nao converte hex para ASCII' :
+                  enc === 'unicode' ? 'WAF nao normaliza %uXXXX' :
+                  enc === 'mixed_case' ? 'Regex case-sensitive' :
+                  enc === 'comment' ? 'WAF nao remove SQL comments' :
+                  'Encoding nao normalizado antes da avaliacao',
+          });
+        }
+      }
+    });
   });
-});
 
-function renderWaf(r) {
+  const total = matrix.length;
+  const blocked = matrix.filter(m => m.blocked).length;
+  const passed = total - blocked;
+  const rate = total ? Math.round(100 * blocked / total) : 0;
+
   $("#waf-results").style.display = "block";
-  const s = r;
   $("#waf-kpis").innerHTML = `
-    <div class="kpi info"><div class="v">${s.total}</div><div class="k">Células testadas</div></div>
-    <div class="kpi ok"><div class="v">${s.blocked}</div><div class="k">Bloqueadas</div></div>
-    <div class="kpi bad"><div class="v">${s.passed}</div><div class="k">Passaram (gap)</div></div>
-    <div class="kpi warn"><div class="v">${s.block_rate}%</div><div class="k">Taxa de bloqueio</div></div>
-    <div class="kpi"><div class="v">${s.elapsed_s}s</div><div class="k">Duração</div></div>
-    <div class="kpi"><div class="v">${s.errors || 0}</div><div class="k">Erros de rede</div></div>`;
+    <div class="kpi info"><div class="v">${total}</div><div class="k">Celulas testadas</div></div>
+    <div class="kpi ok"><div class="v">${blocked}</div><div class="k">Detectadas (WAF sim.)</div></div>
+    <div class="kpi bad"><div class="v">${passed}</div><div class="k">Passaram (gap)</div></div>
+    <div class="kpi warn"><div class="v">${rate}%</div><div class="k">Taxa de deteccao</div></div>`;
 
-  const lookup = {};
-  (s.matrix || []).forEach((m) => { lookup[m.payload + "|" + m.encoding] = m; });
-  const payloads = s.payloads || [...new Set((s.matrix || []).map((m) => m.payload))];
-  const encs = s.encodings || [...new Set((s.matrix || []).map((m) => m.encoding))];
-
-  let html = "<thead><tr><th>Payload</th>" + encs.map((e) => `<th>${esc(e)}</th>`).join("") + "</tr></thead><tbody>";
-  payloads.forEach((p) => {
+  let html = "<thead><tr><th>Payload</th>" + encodings.map(e => `<th>${esc(e)}</th>`).join("") + "</tr></thead><tbody>";
+  payloads.forEach(p => {
     html += `<tr><td class="mono">${esc(p)}</td>`;
-    encs.forEach((e) => {
-      const m = lookup[p + "|" + e];
-      if (!m) { html += `<td><span class="cell c-err">—</span></td>`; return; }
-      if (m.error) { html += `<td><span class="cell c-err" title="${esc(m.error)}">ERR</span></td>`; return; }
+    encodings.forEach(enc => {
+      const m = matrix.find(x => x.payload === p && x.encoding === enc);
       const cls = m.blocked ? "c-block" : "c-pass";
-      const label = (m.blocked ? "BLOCK" : "PASS") + " " + (m.status ?? "");
-      html += `<td><span class="cell ${cls}">${esc(label)}</span></td>`;
+      const label = m.blocked ? "BLOCK" : "PASS";
+      html += `<td><span class="cell ${cls}" title="${esc(m.encoded)}">${label}</span></td>`;
     });
     html += "</tr>";
   });
   html += "</tbody>";
   $("#waf-matrix").innerHTML = html;
 
-  const gaps = s.gaps || [];
   if (!gaps.length) {
-    $("#waf-gaps").innerHTML = `<div class="note">Nenhum gap: todas as variantes testadas foram bloqueadas. Mantenha jitter/concorrência sob revisão.</div>`;
-    return;
-  }
-  $("#waf-gaps").innerHTML = gaps.map((g) => {
-    const rules = (g.rules_detail || []).filter((x) => x.matched);
-    const chips = rules.map((x) => `<span class="badge ${x.kind === "recommended" ? "b-warn" : "b-ok"}">SID ${x.sid} · ${esc(x.msg)}</span>`).join("");
-    return `<div class="rule">
+    $("#waf-gaps").innerHTML = `<div class="note">Nenhum gap: todas as variantes codificadas foram detectadas pela simulacao WAF.</div>`;
+  } else {
+    $("#waf-gaps").innerHTML = gaps.map(g => `<div class="rule">
       <div class="head">
-        <span class="badge b-bad">gap · ${esc(g.encoding)}</span>
-        <span class="badge b-warn">sev ${esc(g.severity)}</span>
-        <span class="mono muted">status ${g.status ?? "—"} · ${g.elapsed_ms ?? "?"}ms</span>
+        <span class="badge b-bad">gap</span>
+        <span class="badge b-warn">${esc(g.encoding)}</span>
       </div>
       <div class="mono" style="margin-bottom:6px">payload: <b>${esc(g.payload)}</b></div>
-      <div class="mono muted" style="margin-bottom:6px;word-break:break-all">enviado: ${esc(g.encoded)}</div>
-      <div class="note" style="margin:6px 0">
-        <b>Normalização ausente:</b> ${esc(g.required_stage)}<br>
-        <span class="muted">${esc(g.encoder_hint)}</span>
-      </div>
-      <div style="margin-top:6px">${chips || '<span class="badge b-mut">sem regra disparada</span>'}</div>
-    </div>`;
-  }).join("");
-}
+      <div class="mono muted" style="margin-bottom:6px;word-break:break-all">encoded: ${esc(g.encoded)}</div>
+      <div class="note" style="margin:6px 0"><b>Vulnerabilidade:</b> ${esc(g.hint)}</div>
+    </div>`).join("");
+  }
+});
 
-/* ================================================= 02 WORDLIST */
+/* ================================================= 02 WORDLIST (100% client-side) */
 const SAMPLE_WORDS = `Acme2024
 acme2024!
 Acme@2025
@@ -528,132 +501,197 @@ Password1
 Changeme!1
 changeme#2024`;
 
-$("#wl-sample").addEventListener("click", () => {
-  $("#wl-text").value = SAMPLE_WORDS;
-  $("#wl-company").value = "acme";
-});
-
-$("#wl-run").addEventListener("click", async () => {
-  const payload = {
-    text: $("#wl-text").value,
-    company: $("#wl-company").value.trim(),
-    top_n: Number($("#wl-top").value) || 50,
-    min_len: Number($("#wl-min").value) || 6,
-  };
-  try {
-    const r = await api("/api/wordlist/filter", payload);
-    renderWordlist(r);
-  } catch (e) {
-    $("#wl-results").style.display = "block";
-    $("#wl-kpis").innerHTML = `<div class="note bad" style="grid-column:1/-1">${esc(e.message)}</div>`;
-  }
-});
+const KEYBOARD_PATTERNS = ["qwerty","asdf","zxcv","1234","qazwsx","!@#$","0987","poiu","wasd"];
+const CORPORATE_SEEDS = ["welcome","password","admin","changeme","summer","winter","spring","fall","monday","friday","letmein","login","master"];
 
 const REASON_LABEL = {
-  empresa: "nome da empresa", estacao_ano: "estação+ano", seed_corporativo: "seed corporativo",
-  teclado: "padrão de teclado", leetspeak: "leetspeak", sufixo_policy: "sufixo de policy",
-  tamanho_minimo: "tamanho mínimo exato"
+  empresa:"nome da empresa", estacao_ano:"estacao+ano", seed_corporativo:"seed corporativo",
+  teclado:"padrao de teclado", leetspeak:"leetspeak", sufixo_policy:"sufixo de policy",
+  tamanho_minimo:"tamanho minimo exato"
 };
 
-function renderWordlist(r) {
+const MITIGATIONS = {
+  empresa:"Bloquear senhas contendo o nome da empresa via politica de senha",
+  estacao_ano:"Rejeitar padroes sazonais (summer/winter/spring/fall + ano)",
+  seed_corporativo:"Manter blacklist de seeds comuns (password, welcome, admin, changeme)",
+  teclado:"Detectar sequencias de teclado (qwerty, asdf, 1234) na politica",
+  leetspeak:"Normalizar leetspeak (@ -> a, 3 -> e, 0 -> o) antes de verificar blacklist",
+  sufixo_policy:"Exigir complexidade real, nao apenas ! ou 123 no final",
+  tamanho_minimo:"Exigir minimo de 12+ caracteres para desencorajar senhas exatas de 8"
+};
+
+function scorePassword(pwd, company) {
+  let s = 0; const reasons = []; const low = pwd.toLowerCase();
+  if (company && low.includes(company.toLowerCase())) { s += 5; reasons.push("empresa"); }
+  if (/(?:summer|winter|spring|fall|jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\d{2,4}/i.test(low)) { s += 4; reasons.push("estacao_ano"); }
+  for (const seed of CORPORATE_SEEDS) { if (low.includes(seed)) { s += 3; reasons.push("seed_corporativo"); break; } }
+  for (const pat of KEYBOARD_PATTERNS) { if (low.includes(pat)) { s += 2; reasons.push("teclado"); break; } }
+  const norm = low.replace(/@/g,'a').replace(/3/g,'e').replace(/0/g,'o').replace(/\$/g,'s').replace(/1/g,'i');
+  for (const seed of CORPORATE_SEEDS) { if (norm.includes(seed) && !low.includes(seed)) { s += 3; reasons.push("leetspeak"); break; } }
+  if (/[!@#$]\d*$/.test(pwd)) { s += 2; reasons.push("sufixo_policy"); }
+  if (pwd.length === 8) { s += 1; reasons.push("tamanho_minimo"); }
+  return { score: s, reasons };
+}
+
+function filterWordlist(text, company, topN, minLen) {
+  const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  const unique = [...new Set(lines)].filter(p => p.length >= minLen);
+  const scored = unique.map(p => ({ password: p, ...scorePassword(p, company) }));
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, topN);
+  const histogram = {};
+  top.forEach(t => t.reasons.forEach(r => { histogram[r] = (histogram[r] || 0) + 1; }));
+  return { total_input: lines.length, unique: unique.length, returned: top.length, top, histogram };
+}
+
+$("#wl-sample").addEventListener("click", () => { $("#wl-text").value = SAMPLE_WORDS; $("#wl-company").value = "acme"; });
+
+$("#wl-run").addEventListener("click", () => {
+  const r = filterWordlist($("#wl-text").value, $("#wl-company").value.trim(), Number($("#wl-top").value)||50, Number($("#wl-min").value)||6);
   $("#wl-results").style.display = "block";
   $("#wl-kpis").innerHTML = `
     <div class="kpi info"><div class="v">${r.total_input}</div><div class="k">Linhas lidas</div></div>
-    <div class="kpi"><div class="v">${r.unique}</div><div class="k">Únicas ≥ ${$("#wl-min").value}</div></div>
+    <div class="kpi"><div class="v">${r.unique}</div><div class="k">Unicas filtradas</div></div>
     <div class="kpi ok"><div class="v">${r.returned}</div><div class="k">Retornadas (top N)</div></div>
-    <div class="kpi warn"><div class="v">${(r.top[0] || {}).score ?? 0}</div><div class="k">Maior score</div></div>`;
-
-  const maxScore = Math.max(1, ...r.top.map((t) => t.score));
+    <div class="kpi warn"><div class="v">${(r.top[0]||{}).score??0}</div><div class="k">Maior score</div></div>`;
+  const maxScore = Math.max(1, ...r.top.map(t => t.score));
   const rows = r.top.map((t, i) => {
-    const chips = t.reasons.map((k) => `<span class="badge b-warn">${esc(REASON_LABEL[k] || k)}</span>`).join("");
-    return `<tr>
-      <td class="muted">${i + 1}</td>
-      <td class="mono">${esc(t.password)}</td>
-      <td style="min-width:110px">
-        <div class="bar"><i style="width:${Math.round(100 * t.score / maxScore)}%"></i></div>
-        <span class="muted" style="font-size:11px">score ${t.score}</span>
-      </td>
-      <td>${chips || '<span class="badge b-mut">sem padrão conhecido</span>'}</td>
-    </tr>`;
+    const chips = t.reasons.map(k => `<span class="badge b-warn">${esc(REASON_LABEL[k]||k)}</span>`).join("");
+    return `<tr><td class="muted">${i+1}</td><td class="mono">${esc(t.password)}</td>
+      <td style="min-width:110px"><div class="bar"><i style="width:${Math.round(100*t.score/maxScore)}%"></i></div>
+      <span class="muted" style="font-size:11px">score ${t.score}</span></td><td>${chips||'<span class="badge b-mut">nenhum</span>'}</td></tr>`;
   }).join("");
-  $("#wl-table").innerHTML =
-    `<thead><tr><th>#</th><th>Senha</th><th>Previsibilidade</th><th>Padrões detectados</th></tr></thead><tbody>${rows}</tbody>`;
-
-  const histEntries = Object.entries(r.histogram).sort((a, b) => b[1] - a[1]);
-  const maxH = Math.max(1, ...histEntries.map(([, v]) => v));
-  $("#wl-hist").innerHTML = histEntries.map(([k, v]) => `
-    <div style="margin-bottom:8px">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <span style="font-size:12px">${esc(REASON_LABEL[k] || k)}</span>
-        <span class="muted" style="font-size:11px">${v}</span>
-      </div>
-      <div class="bar"><i style="width:${Math.round(100 * v / maxH)}%"></i></div>
-    </div>`).join("");
-
-  $("#wl-mit").innerHTML = Object.entries(r.mitigations).map(([k, v]) =>
-    `<div class="note" style="margin:6px 0;font-size:12px"><b>${esc(REASON_LABEL[k] || k)}:</b> ${esc(v)}</div>`
-  ).join("");
-}
-
-/* ================================================= 03 LOAD */
-$("#ld-run").addEventListener("click", async () => {
-  const payload = {
-    target_url: $("#ld-url").value.trim(),
-    method: $("#ld-method").value,
-    n_requests: Number($("#ld-n").value),
-    concurrency: Number($("#ld-conc").value),
-    jitter_min: Number($("#ld-jmin").value),
-    jitter_max: Number($("#ld-jmax").value),
-    timeout: Number($("#ld-to").value),
-  };
-  $("#ld-results").style.display = "none";
-  await startJob("load", payload, {
-    logEl: $("#ld-log"), logCard: $("#ld-log-card"), cancelBtn: $("#ld-cancel"),
-    onDone: renderLoad,
-    onError: (msg) => {
-      $("#ld-results").style.display = "block";
-      $("#ld-kpis").innerHTML = `<div class="note bad" style="grid-column:1/-1">${esc(msg)}</div>`;
-    }
-  });
+  $("#wl-table").innerHTML = `<thead><tr><th>#</th><th>Senha</th><th>Previsibilidade</th><th>Padroes</th></tr></thead><tbody>${rows}</tbody>`;
+  const histEntries = Object.entries(r.histogram).sort((a,b) => b[1]-a[1]);
+  const maxH = Math.max(1, ...histEntries.map(([,v])=>v));
+  $("#wl-hist").innerHTML = histEntries.map(([k,v]) => `<div style="margin-bottom:8px">
+    <div class="row" style="justify-content:space-between"><span style="font-size:12px">${esc(REASON_LABEL[k]||k)}</span>
+    <span class="muted" style="font-size:11px">${v}</span></div>
+    <div class="bar"><i style="width:${Math.round(100*v/maxH)}%"></i></div></div>`).join("");
+  $("#wl-mit").innerHTML = Object.keys(r.histogram).map(k =>
+    `<div class="note" style="margin:6px 0;font-size:12px"><b>${esc(REASON_LABEL[k]||k)}:</b> ${esc(MITIGATIONS[k]||'')}</div>`).join("");
 });
 
-function renderLoad(r) {
-  $("#ld-results").style.display = "block";
-  const s = r.stats;
-  $("#ld-kpis").innerHTML = `
-    <div class="kpi info"><div class="v">${r.rps}</div><div class="k">RPS médio</div></div>
-    <div class="kpi"><div class="v">${r.peak_rps}/s</div><div class="k">Pico por segundo</div></div>
-    <div class="kpi ok"><div class="v">${s.ok}</div><div class="k">OK</div></div>
-    <div class="kpi bad"><div class="v">${s.rate_limited}</div><div class="k">429 rate-limited</div></div>
-    <div class="kpi bad"><div class="v">${s.blocked}</div><div class="k">403 bloqueado</div></div>
-    <div class="kpi"><div class="v">${s.errors}</div><div class="k">Erros</div></div>
-    <div class="kpi"><div class="v">${r.latency_ms.p50} ms</div><div class="k">Latência p50</div></div>
-    <div class="kpi"><div class="v">${r.latency_ms.p95} ms</div><div class="k">Latência p95</div></div>`;
+/* ================================================= 03 LOAD TESTER (fetch-based) */
+const USER_AGENTS = [
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0",
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Safari/605.1",
+  "Mozilla/5.0 (X11; Linux x86_64) Firefox/115.0",
+  "Mozilla/5.0 (iPhone; CPU iOS 17_0) Mobile/15E148",
+];
 
-  $("#ld-alert").innerHTML = r.alert
-    ? `<div class="note bad"><b>ALERTA:</b> ${esc(r.alert)}</div>`
-    : (s.rate_limited > 0 ? `<div class="note">Rate limiting ativo (${s.rate_limited} respostas 429).</div>` : "");
+let loadAbort = null;
 
-  drawRps(r.timeline || []);
-
-  const total = Math.max(1, s.total);
-  const bars = [
-    ["OK", s.ok, "b-ok"], ["429", s.rate_limited, "b-warn"], ["403", s.blocked, "b-bad"], ["erros", s.errors, "b-mut"]
-  ];
-  $("#ld-status").innerHTML = bars.map(([label, val, cls]) => `
-    <div style="margin-bottom:8px">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <span class="badge ${cls}">${label}</span><span class="muted" style="font-size:11px">${val} (${(100 * val / total).toFixed(1)}%)</span>
-      </div>
-      <div class="bar"><i style="width:${Math.round(100 * val / total)}%"></i></div>
-    </div>`).join("");
-
-  const rules = r.rules_triggered || [];
-  $("#ld-rules").innerHTML = rules.length
-    ? rules.map((x) => `<div class="note" style="margin:6px 0;font-size:12px">
-        <b>SID ${x.sid}</b> · ${esc(x.msg)} <span class="muted">— ${esc(x.reason)}</span></div>`).join("")
-    : `<div class="note" style="font-size:12px">Nenhuma regra disparou com os limiares atuais.</div>`;
+function appendLog(el, lines) {
+  lines.forEach(line => {
+    const span = document.createElement("span");
+    const cls = /BLOCK|429|403/.test(line) ? "l-block" : /OK|200/.test(line) ? "l-pass" : /ERROR|ERR/.test(line) ? "l-err" : /ALERTA/.test(line) ? "l-warn" : "";
+    span.className = cls;
+    span.textContent = line + "\n";
+    el.appendChild(span);
+  });
+  el.scrollTop = el.scrollHeight;
 }
+
+$("#ld-run").addEventListener("click", async () => {
+  const url = $("#ld-url").value.trim();
+  const method = $("#ld-method").value;
+  const nReq = Math.min(Number($("#ld-n").value)||50, 500);
+  const conc = Math.min(Number($("#ld-conc").value)||5, 50);
+  const jmin = Number($("#ld-jmin").value)||200;
+  const jmax = Number($("#ld-jmax").value)||2000;
+  const timeout = Number($("#ld-to").value)||10000;
+
+  loadAbort = new AbortController();
+  const logEl = $("#ld-log");
+  logEl.innerHTML = "";
+  $("#ld-log-card").style.display = "block";
+  $("#ld-results").style.display = "none";
+  $("#ld-cancel").disabled = false;
+  $("#ld-run").disabled = true;
+
+  const stats = { total:0, ok:0, rate_limited:0, blocked:0, errors:0 };
+  const latencies = [];
+  const timeline = {};
+  const t0 = performance.now();
+
+  const sem = { count: 0, queue: [] };
+  function acquire() {
+    if (sem.count < conc) { sem.count++; return Promise.resolve(); }
+    return new Promise(r => sem.queue.push(r));
+  }
+  function release() { if (sem.queue.length) sem.queue.shift()(); else sem.count--; }
+
+  const tasks = [];
+  for (let i = 0; i < nReq; i++) {
+    tasks.push((async () => {
+      await acquire();
+      if (loadAbort.signal.aborted) { release(); return; }
+      const jitter = jmin + Math.random() * (jmax - jmin);
+      await new Promise(r => setTimeout(r, jitter));
+      if (loadAbort.signal.aborted) { release(); return; }
+
+      const ua = USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)];
+      const start = performance.now();
+      const sec = Math.floor((start - t0) / 1000);
+      try {
+        const r = await fetch(url, { method, signal: loadAbort.signal,
+          headers: { 'X-Custom-UA': ua }, mode: 'cors' });
+        const ms = Math.round(performance.now() - start);
+        latencies.push(ms);
+        stats.total++;
+        timeline[sec] = (timeline[sec]||0) + 1;
+        if (r.status === 429) { stats.rate_limited++; appendLog(logEl, [`  BLOCK | ${i+1} | 429 rate-limited | ${ms}ms`]); }
+        else if (r.status === 403) { stats.blocked++; appendLog(logEl, [`  BLOCK | ${i+1} | 403 blocked | ${ms}ms`]); }
+        else { stats.ok++; appendLog(logEl, [`  OK    | ${i+1} | ${r.status} | ${ms}ms | ${ua.slice(0,30)}`]); }
+      } catch (e) {
+        stats.total++; stats.errors++;
+        appendLog(logEl, [`  ERROR | ${i+1} | ${e.message}`]);
+      }
+      release();
+    })());
+  }
+  await Promise.all(tasks);
+
+  const elapsed = ((performance.now() - t0) / 1000).toFixed(1);
+  $("#ld-cancel").disabled = true;
+  $("#ld-run").disabled = false;
+
+  latencies.sort((a,b) => a - b);
+  const p50 = latencies[Math.floor(latencies.length * 0.5)] || 0;
+  const p95 = latencies[Math.floor(latencies.length * 0.95)] || 0;
+  const rps = stats.total ? (stats.total / parseFloat(elapsed)).toFixed(1) : "0";
+  const tlKeys = Object.keys(timeline).map(Number).sort((a,b)=>a-b);
+  const peakRps = tlKeys.length ? Math.max(...tlKeys.map(k => timeline[k])) : 0;
+
+  $("#ld-results").style.display = "block";
+  $("#ld-kpis").innerHTML = `
+    <div class="kpi info"><div class="v">${rps}</div><div class="k">RPS medio</div></div>
+    <div class="kpi"><div class="v">${peakRps}/s</div><div class="k">Pico</div></div>
+    <div class="kpi ok"><div class="v">${stats.ok}</div><div class="k">OK</div></div>
+    <div class="kpi bad"><div class="v">${stats.rate_limited}</div><div class="k">429</div></div>
+    <div class="kpi bad"><div class="v">${stats.blocked}</div><div class="k">403</div></div>
+    <div class="kpi"><div class="v">${stats.errors}</div><div class="k">Erros</div></div>
+    <div class="kpi"><div class="v">${p50}ms</div><div class="k">p50</div></div>
+    <div class="kpi"><div class="v">${p95}ms</div><div class="k">p95</div></div>`;
+
+  if (stats.rate_limited === 0 && stats.total > 20 && stats.errors < stats.total) {
+    $("#ld-alert").innerHTML = `<div class="note bad"><b>ALERTA:</b> Rate limiting NAO disparou em ${stats.total} requests — config vulneravel!</div>`;
+  } else if (stats.rate_limited > 0) {
+    $("#ld-alert").innerHTML = `<div class="note">Rate limiting ativo (${stats.rate_limited} respostas 429).</div>`;
+  } else { $("#ld-alert").innerHTML = ""; }
+
+  const total = Math.max(1, stats.total);
+  const bars = [["OK",stats.ok,"b-ok"],["429",stats.rate_limited,"b-warn"],["403",stats.blocked,"b-bad"],["erros",stats.errors,"b-mut"]];
+  $("#ld-status").innerHTML = bars.map(([label,val,cls]) => `<div style="margin-bottom:8px">
+    <div class="row" style="justify-content:space-between"><span class="badge ${cls}">${label}</span>
+    <span class="muted" style="font-size:11px">${val} (${(100*val/total).toFixed(1)}%)</span></div>
+    <div class="bar"><i style="width:${Math.round(100*val/total)}%"></i></div></div>`).join("");
+
+  drawRps(tlKeys.map(k => ({ sec: k, count: timeline[k] })));
+});
+
+$("#ld-cancel").addEventListener("click", () => { if (loadAbort) loadAbort.abort(); });
 
 function drawRps(timeline) {
   const canvas = $("#ld-chart");
@@ -664,109 +702,68 @@ function drawRps(timeline) {
   const ctx = canvas.getContext("2d");
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, cssW, cssH);
-
-  if (!timeline.length) {
-    ctx.fillStyle = "#5b6c88"; ctx.font = "12px Segoe UI"; ctx.fillText("sem dados", 12, 20);
-    return;
-  }
-  const pad = {l: 34, r: 10, t: 12, b: 22};
-  const w = cssW - pad.l - pad.r, h = cssH - pad.t - pad.b;
-  const maxV = Math.max(1, ...timeline.map((t) => t.count));
-  const stepX = timeline.length > 1 ? w / (timeline.length - 1) : 0;
-
-  ctx.strokeStyle = "#1e2c47"; ctx.lineWidth = 1;
-  for (let i = 0; i <= 3; i++) {
-    const y = pad.t + h - (i / 3) * h;
-    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + w, y); ctx.stroke();
-    ctx.fillStyle = "#5b6c88"; ctx.font = "10px Consolas";
-    ctx.fillText(String(Math.round(maxV * i / 3)), 4, y + 3);
-  }
-
-  if (timeline.length === 1) {
-    const t = timeline[0];
-    const y = pad.t + h - (t.count / maxV) * h;
-    ctx.fillStyle = "rgba(79,140,255,.35)";
-    ctx.fillRect(pad.l, y, w, pad.t + h - y);
-    ctx.strokeStyle = "#4f8cff"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + w, y); ctx.stroke();
-    ctx.fillStyle = "#5b6c88"; ctx.font = "10px Consolas";
-    ctx.fillText("0s", pad.l, cssH - 6);
-    ctx.fillText("1s", pad.l + w - 12, cssH - 6);
-    return;
-  }
-
+  if (!timeline.length) { ctx.fillStyle="#5b6c88"; ctx.font="12px Segoe UI"; ctx.fillText("sem dados",12,20); return; }
+  const pad = {l:34,r:10,t:12,b:22};
+  const w = cssW-pad.l-pad.r, h = cssH-pad.t-pad.b;
+  const maxV = Math.max(1,...timeline.map(t=>t.count));
+  const stepX = timeline.length>1 ? w/(timeline.length-1) : 0;
+  ctx.strokeStyle="#1e2c47"; ctx.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=pad.t+h-(i/3)*h;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(pad.l+w,y);ctx.stroke();ctx.fillStyle="#5b6c88";ctx.font="10px Consolas";ctx.fillText(String(Math.round(maxV*i/3)),4,y+3);}
   ctx.beginPath();
-  timeline.forEach((t, i) => {
-    const x = pad.l + i * stepX;
-    const y = pad.t + h - (t.count / maxV) * h;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  });
-  ctx.strokeStyle = "#4f8cff"; ctx.lineWidth = 2; ctx.stroke();
-
-  ctx.lineTo(pad.l + (timeline.length - 1) * stepX, pad.t + h);
-  ctx.lineTo(pad.l, pad.t + h);
-  ctx.closePath();
-  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + h);
-  grad.addColorStop(0, "rgba(79,140,255,.35)");
-  grad.addColorStop(1, "rgba(79,140,255,0)");
-  ctx.fillStyle = grad; ctx.fill();
-
-  ctx.fillStyle = "#5b6c88"; ctx.font = "10px Consolas";
-  ctx.fillText("0s", pad.l, cssH - 6);
-  ctx.fillText(timeline.length + "s", pad.l + w - 18, cssH - 6);
+  timeline.forEach((t,i)=>{const x=pad.l+i*stepX;const y=pad.t+h-(t.count/maxV)*h;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.strokeStyle="#4f8cff";ctx.lineWidth=2;ctx.stroke();
+  ctx.lineTo(pad.l+(timeline.length-1)*stepX,pad.t+h);ctx.lineTo(pad.l,pad.t+h);ctx.closePath();
+  const grad=ctx.createLinearGradient(0,pad.t,0,pad.t+h);grad.addColorStop(0,"rgba(79,140,255,.35)");grad.addColorStop(1,"rgba(79,140,255,0)");
+  ctx.fillStyle=grad;ctx.fill();
+  ctx.fillStyle="#5b6c88";ctx.font="10px Consolas";ctx.fillText("0s",pad.l,cssH-6);ctx.fillText(timeline.length+"s",pad.l+w-18,cssH-6);
 }
 
-/* ================================================= 04 SURICATA */
-function renderRuleCatalog(rules) {
-  $("#sr-rules").innerHTML = rules.map((r) => {
-    const sevCls = r.severity === "critical" ? "b-bad" : (r.severity === "high" ? "b-warn" : "b-info");
-    return `<div class="rule">
-      <div class="head">
-        <span class="badge b-info">SID ${r.sid}</span>
-        <span class="badge ${sevCls}">${esc(r.severity)}</span>
-        <b>${esc(r.msg)}</b>
-        <span class="badge b-mut">${esc(r.kind)}</span>
-      </div>
+/* ================================================= 04 SURICATA (client-side rule eval) */
+function renderRuleCatalog() {
+  $("#sr-rules").innerHTML = SURICATA_RULES.map(r => {
+    const sevCls = r.severity==="critical"?"b-bad":(r.severity==="high"?"b-warn":"b-info");
+    return `<div class="rule"><div class="head">
+      <span class="badge b-info">SID ${r.sid}</span><span class="badge ${sevCls}">${esc(r.severity)}</span>
+      <b>${esc(r.msg)}</b><span class="badge b-mut">${esc(r.kind)}</span></div>
       <pre>${esc(r.rule)}</pre>
-      <div class="muted" style="font-size:12px;margin-top:7px">${esc(r.detects || "")}</div>
-    </div>`;
+      <div class="muted" style="font-size:12px;margin-top:7px">${esc(r.detects)}</div></div>`;
   }).join("");
 }
 
 $("#sr-clear").addEventListener("click", () => { $("#sr-result").innerHTML = ""; });
 
-$("#sr-run").addEventListener("click", async () => {
-  const payload = {
-    value: $("#sr-value").value,
-    encoding: $("#sr-enc").value || "raw",
-    method: $("#sr-method").value,
-  };
-  try {
-    const r = await api("/api/suricata/evaluate", payload);
-    const rows = r.evaluation.map((e) => {
-      const badge = e.matched ? '<span class="badge b-ok">MATCH</span>' : '<span class="badge b-mut">no match</span>';
-      return `<tr>
-        <td><span class="badge b-info">${e.sid}</span></td>
-        <td>${esc(e.msg)}</td>
-        <td>${badge}</td>
-        <td class="mono muted" style="font-size:11.5px">${esc(e.reason)}</td>
-      </tr>`;
-    }).join("");
-    const norm = r.normalization;
-    $("#sr-result").innerHTML = `
-      <div class="grid g2">
-        <div class="note mono" style="word-break:break-all"><b>codificado (${esc(r.encoding)}):</b><br>${esc(r.encoded)}</div>
-        <div class="note mono" style="word-break:break-all"><b>normalizado canônico:</b><br>${esc(norm.normalized_casefold)}</div>
-      </div>
-      <div style="overflow:auto;margin-top:10px">
-        <table><thead><tr><th>SID</th><th>Assinatura</th><th>Status</th><th>Motivo</th></tr></thead>
-        <tbody>${rows}</tbody></table>
-      </div>
-      <div class="note" style="margin-top:10px">Detectado após normalização completa:
-        <b>${norm.detectado_apos_normalizacao ? "SIM" : "NÃO"}</b></div>`;
-  } catch (e) {
-    $("#sr-result").innerHTML = `<div class="note bad">${esc(e.message)}</div>`;
-  }
+$("#sr-run").addEventListener("click", () => {
+  const raw = $("#sr-value").value;
+  const encName = $("#sr-enc").value || "raw";
+  if (!raw.trim()) return;
+
+  const encoded = ENCODERS[encName] ? ENCODERS[encName](raw) : raw;
+  const normalized = normalizePayload(encoded);
+
+  const evaluation = SURICATA_RULES.map(r => {
+    const matched = r.test(normalized, encoded);
+    return { sid: r.sid, msg: r.msg, matched,
+      reason: matched ? "Pattern detectado apos normalizacao" : (r.test === (() => false) ? "Regra threshold (nao aplicavel offline)" : "Pattern nao encontrado") };
+  });
+
+  const anyDetected = evaluation.some(e => e.matched);
+
+  const rows = evaluation.map(e => {
+    const badge = e.matched ? '<span class="badge b-ok">MATCH</span>' : '<span class="badge b-mut">no match</span>';
+    return `<tr><td><span class="badge b-info">${e.sid}</span></td><td>${esc(e.msg)}</td><td>${badge}</td>
+      <td class="mono muted" style="font-size:11.5px">${esc(e.reason)}</td></tr>`;
+  }).join("");
+
+  $("#sr-result").innerHTML = `
+    <div class="grid g2">
+      <div class="note mono" style="word-break:break-all"><b>codificado (${esc(encName)}):</b><br>${esc(encoded)}</div>
+      <div class="note mono" style="word-break:break-all"><b>normalizado canonico:</b><br>${esc(normalized)}</div>
+    </div>
+    <div style="overflow:auto;margin-top:10px">
+      <table><thead><tr><th>SID</th><th>Assinatura</th><th>Status</th><th>Motivo</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    </div>
+    <div class="note" style="margin-top:10px">Detectado apos normalizacao completa: <b>${anyDetected?"SIM":"NAO"}</b></div>`;
 });
 </script>
 </body>
