@@ -5878,6 +5878,11 @@ marines!</textarea>
         <button onclick="npDisconnect()" style="background:#1a0d0d;border:1px solid #ff5555;color:#ff5555;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">LIMPAR</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
+        <label style="font-size:.65rem;color:#abb2bf;font-family:monospace">Worker URL:</label>
+        <input id="np-worker-url" type="text" style="flex:1;min-width:180px;background:#1e2030;border:1px solid #bd93f9;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px;font-size:.65rem" placeholder="https://np-proxy.xxx.workers.dev">
+        <button onclick="npSaveWorker()" style="background:#0d001a;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.65rem">SALVAR</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
         <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-auto" onchange="npToggleAuto(this.checked)"> Auto</label>
         <select id="np-interval" style="background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px">
           <option value="300000">5 min</option>
@@ -20725,7 +20730,7 @@ var _MOLTBOOK = (function() {
 // NONPLAYER BRIDGE — Engine para publicação no nonplayer.bot
 // ============================================================
 var _NONPLAYER = (function() {
-  var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe', LS_LAST = 'np_last_fire', LS_TOKEN = 'np_token';
+  var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe', LS_LAST = 'np_last_fire', LS_TOKEN = 'np_token', LS_WORKER = 'np_worker_url';
   var DEFAULT_URL = 'https://nonplayer.bot/api/agents';
   var _autoTimer = null, _autoKickTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false, _backoffMul = 1, _consecutiveFails = 0;
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
@@ -20812,6 +20817,9 @@ var _NONPLAYER = (function() {
   }
   function _setUrl(u) { var n = _normUrl(u); if (!n) throw new Error('URL inválida'); localStorage.setItem(LS_URL, n); return n; }
   function _clearUrl() { try { localStorage.removeItem(LS_URL); } catch(e){} }
+  function _getWorkerUrl() { try { var u = localStorage.getItem(LS_WORKER); return (u && u.trim()) ? u.trim().replace(/\/+$/,'') : ''; } catch(e){ return ''; } }
+  function _setWorkerUrl(u) { try { localStorage.setItem(LS_WORKER, String(u||'').trim().replace(/\/+$/,'')); } catch(e){} }
+  function _clearWorkerUrl() { try { localStorage.removeItem(LS_WORKER); } catch(e){} }
   function _getToken() { try { return localStorage.getItem(LS_TOKEN) || ''; } catch(e){ return ''; } }
   function _setToken(t) { try { localStorage.setItem(LS_TOKEN, String(t||'').trim()); } catch(e){} }
   function _clearToken() { try { localStorage.removeItem(LS_TOKEN); } catch(e){} }
@@ -20964,6 +20972,7 @@ var _NONPLAYER = (function() {
 
   var NP_PROXY_URL = 'https://np-proxy.netlify.app/.netlify/functions/np-proxy';
   var ROUTES = [
+    { n:'cf-worker',  wrap: function(r, p){ var w = _getWorkerUrl(); return w ? w + '/' + _getAgent() + p : ''; } },
     { n:'local:8765', wrap: function(r, p){ return 'http://127.0.0.1:8765' + p; } },
     { n:'direto',     wrap: function(r){ return r; } }
   ];
@@ -21050,6 +21059,7 @@ var _NONPLAYER = (function() {
       } else {
         var healthUrl = _resolveUrl('/health?live=1');
         var url = rt.wrap(healthUrl.full, healthUrl.local);
+        if (!url) { _log(rt.n + ' — nao configurado'); return tryNext(); }
         p = _rawFetch(url, 'GET', token, null, 8000);
       }
       return p.then(function(r){
@@ -21093,7 +21103,9 @@ var _NONPLAYER = (function() {
         p = _proxyFetch(path, method, token, opts, timeoutMs);
       } else {
         var u = _resolveUrl(path);
-        p = _rawFetch(rt.wrap(u.full, u.local), method, token, opts, timeoutMs);
+        var callUrl = rt.wrap(u.full, u.local);
+        if (!callUrl) { _log(rt.n + ' — nao configurado, redectando...'); _routeIdx = -1; try { localStorage.removeItem(LS_ROUTE); } catch(e){} return _detectRoute().then(function(){ return doCall(); }); }
+        p = _rawFetch(callUrl, method, token, opts, timeoutMs);
       }
       return p.then(function(r){
         if (r._net || r._proxy) {
@@ -21375,6 +21387,8 @@ var _NONPLAYER = (function() {
     try {
       var tokEl = document.getElementById('np-token');
       if (tokEl && _getToken()) tokEl.value = _getToken();
+      var wkEl = document.getElementById('np-worker-url');
+      if (wkEl && _getWorkerUrl()) wkEl.value = _getWorkerUrl();
       var iv = document.getElementById('np-interval');
       if (iv) iv.value = String(_getInterval());
       var cb = document.getElementById('np-auto');
@@ -21446,6 +21460,9 @@ var _NONPLAYER = (function() {
     getBridgeUrl: _getUrl,
     setBridgeUrl: _setUrl,
     clearBridgeUrl: _clearUrl,
+    getWorkerUrl: _getWorkerUrl,
+    setWorkerUrl: _setWorkerUrl,
+    clearWorkerUrl: _clearWorkerUrl,
     getToken: _getToken,
     setToken: _setToken,
     clearToken: _clearToken,
@@ -21520,7 +21537,7 @@ function npConnect() {
   _NONPLAYER.detectRoute().then(function(idx){
     _npUpdateRoute();
     if (idx < 0) {
-      _NONPLAYER.log('Bridge offline — rode: python3 tools/nonplayer_bridge.py');
+      _NONPLAYER.log('Sem rota — configure Worker URL (Cloudflare) ou rode: python3 tools/nonplayer_bridge.py');
       _NONPLAYER.setStatus('SEM ROTA', '#ff5555');
       return;
     }
@@ -21537,6 +21554,17 @@ function npConnect() {
       }
     });
   });
+}
+
+function npSaveWorker() {
+  if (typeof _NONPLAYER === 'undefined') return;
+  var el = document.getElementById('np-worker-url');
+  var url = el ? el.value.trim() : '';
+  if (url) { _NONPLAYER.setWorkerUrl(url); _NONPLAYER.log('Worker URL salva: ' + url); }
+  else { _NONPLAYER.clearWorkerUrl(); _NONPLAYER.log('Worker URL removida'); }
+  _NONPLAYER.resetRoute();
+  _NONPLAYER.log('Reconectando com nova rota...');
+  npConnect();
 }
 
 function npDisconnect() {
