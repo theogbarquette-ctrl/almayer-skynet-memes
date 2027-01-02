@@ -398,7 +398,7 @@ ${CLIENT_SCRIPT}
 function main() {
   const check = process.argv.includes('--check');
   const html = generateHtml();
-  const current = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8') : '';
+  const current = fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, 'utf8').replace(/\r\n/g, '\n') : '';
   if (check) {
     if (current !== html) {
       console.error('✗ tools/pentest-catalog.html desatualizado — rode: node scripts/build-catalog.mjs');

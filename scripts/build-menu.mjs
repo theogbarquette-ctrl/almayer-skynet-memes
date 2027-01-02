@@ -33,7 +33,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const data = JSON.parse(readFileSync(new URL('data/tools.json', root), 'utf8'));
   const errors = validate(data);
   if (errors.length) { errors.forEach((e) => console.error('✗ ' + e)); process.exit(1); }
-  const file = new URL('index.html', root), html = readFileSync(file, 'utf8'), next = apply(html, data);
+  const file = new URL('index.html', root), html = readFileSync(file, 'utf8').replace(/\r\n/g, '\n'), next = apply(html, data);
   const total = data.tools.length + ' ferramentas em ' + data.pages.length + ' páginas';
   if (html === next) console.log('✓ catálogo em dia: ' + total);
   else if (process.argv.includes('--check')) { console.error('✗ index.html desatualizado: rode node scripts/build-menu.mjs'); process.exit(1); }

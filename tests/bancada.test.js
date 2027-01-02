@@ -4,7 +4,7 @@
 //   node tests/bancada.test.js
 const fs = require('fs'), os = require('os'), path = require('path'), C = require('crypto');
 const { pathToFileURL } = require('url'), { execFileSync } = require('child_process');
-const { chromium } = require('playwright');
+const { chromium } = require('./browser');
 const root = path.join(__dirname, '..'), URL_ = pathToFileURL(path.join(root, 'tools/bancada.html')).href;
 let bad = 0;
 const check = (name, ok, got) => { if (!ok) bad++; console.log((ok ? '  ✓ ' : '  ✗ ') + name + (ok ? '' : ': ' + JSON.stringify(got))); };

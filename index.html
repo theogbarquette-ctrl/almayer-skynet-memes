@@ -14859,7 +14859,9 @@ function exiftoolStrip() {
 /* ─── TIMELINE ANALYSIS ─── */
 function timelineRun() {
   var filter = document.getElementById('timeline-filter').value;
-  var logs = WIKI_DB.logs.slice().sort(function(a,b){return a.ts-b.ts;});
+  // Os registros da história usam 'T+03:40' no lugar de data: vêm primeiro, na ordem em que estão.
+  var real = function(l){ return typeof l.ts === 'number' && !isNaN(new Date(l.ts)); };
+  var logs = WIKI_DB.logs.filter(function(l){return !real(l);}).concat(WIKI_DB.logs.filter(real).sort(function(a,b){return a.ts-b.ts;}));
   if (filter !== 'all') logs = logs.filter(function(l){return (l.tool||'').toUpperCase().includes(filter.toUpperCase());});
   var out = '[log2timeline / plaso] Forensic Timeline Analysis\n';
   out += 'Processing: WIKI_DB.logs | Filter: ' + filter + ' | ' + logs.length + ' events\n\n';
@@ -14869,7 +14871,7 @@ function timelineRun() {
     out += '(no events matching filter)\n';
   } else {
     logs.forEach(function(l) {
-      var ts = new Date(l.ts).toISOString().replace('T',' ').slice(0,19);
+      var ts = (real(l) ? new Date(l.ts).toISOString().replace('T',' ').slice(0,19) : String(l.ts)).padEnd(19).slice(0,19);
       var src = ((l.tool||'SYS')+'          ').slice(0,12);
       var evt = (l.event||'unknown').slice(0,50);
       out += ts + ' | ' + src + '| ' + evt + '\n';

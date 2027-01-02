@@ -2,7 +2,7 @@
 // catalog.html num navegador real: busca, filtros, links diretos e dados sempre novos.
 //   node tests/catalog-page.test.js
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { chromium } = require('./browser');
 const root = path.join(__dirname, '..');
 const data = JSON.parse(fs.readFileSync(path.join(root, 'data/tools.json'), 'utf8'));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json' };

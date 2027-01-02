@@ -1,0 +1,12 @@
+#!/bin/sh
+# Mudou a fonte do catálogo ou um gerador: refaz os arquivos gerados e os põe no mesmo commit.
+# Ligado pelo npm ci/npm install (scripts/setup-hooks.mjs).
+git diff --cached --name-only | grep -qE '^(data/|scripts/)' || exit 0
+OUT="index.html tools/pentest-catalog.html"
+if git diff --quiet -- $OUT; then
+  node scripts/build.mjs && git add -- $OUT
+elif ! node scripts/build.mjs --check; then
+  # Há edição fora do commit nesses arquivos: não dá para juntar tudo sem perguntar.
+  echo "Rode npm run build, revise $OUT e faça git add antes do commit." >&2
+  exit 1
+fi

@@ -6,9 +6,7 @@
 const path = require('path');
 const { pathToFileURL } = require('url');
 
-let chromium;
-try { ({ chromium } = require('playwright')); }
-catch (e) { console.error('✗ playwright não instalado — rode `npm install && npx playwright install chromium`'); process.exit(2); }
+const { chromium } = require('./browser');
 
 const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
 
@@ -18,17 +16,20 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   const ok = (m) => console.log('  \u2713 ' + m);
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+  // Os botões de copiar usam a área de transferência, que o navegador sem janela nega por padrão.
+  const context = await browser.newContext({ viewport: { width: 1366, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const page = await context.newPage();
 
   const loadErrors = [];
   const clickErrors = [];
-  let phase = 'load';
+  let phase = 'load', current = '';
   const noTarget = [];
   page.on('console', (m) => { if (m.text().startsWith('catalogo: ')) noTarget.push(m.text()); });
-  page.on('pageerror', (e) => { (phase === 'load' ? loadErrors : clickErrors).push(String(e.message)); });
+  page.on('pageerror', (e) => { if (phase === 'load') loadErrors.push(String(e.message)); else clickErrors.push(current + ': ' + e.message); });
 
   // Offline/determinístico: bloqueia qualquer recurso externo (ex.: fontes).
-  await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  // No contexto, e não só na página: vale também para as janelas que os botões abrem.
+  await context.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
 
   await page.goto(INDEX, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
@@ -49,7 +50,7 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
         const txt = (el.textContent || el.value || '').replace(/\s+/g, ' ').trim();
         if (!txt) return;
         el.setAttribute('data-smoke', pid + '-' + (i++));
-        out.push('[data-smoke="' + pid + '-' + (i - 1) + '"]');
+        out.push({ page: pid, id: pid + '-' + (i - 1), call: oc.slice(0, 60) });
       });
     });
     return out;
@@ -57,16 +58,31 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
 
   console.log('\n── Smoke 2: executar todas as ferramentas (' + tools.length + ') ──');
   phase = 'click';
-  for (const sel of tools) {
-    try { await page.click(sel, { timeout: 1500, force: true, noWaitAfter: true }); } catch (e) { /* botão coberto/oculto: ok */ }
-    await page.waitForTimeout(25);
+  // Abre a página da ferramenta e dispara o clique no próprio botão, mesmo nos que começam ocultos.
+  const notRun = [];
+  for (const t of tools) {
+    current = t.page + ' ' + t.call;
+    const ran = await page.evaluate(({ page, id }) => {
+      if (!document.getElementById('page-' + page).classList.contains('active')) showArticle(page);
+      const el = document.querySelector('[data-smoke="' + id + '"]');
+      let hit = false;
+      if (!el) return false;
+      el.disabled = false;
+      el.addEventListener('click', () => { hit = true; }, { once: true });
+      el.click();
+      return hit;
+    }, t);
+    if (!ran) notRun.push(current);
+    await page.waitForTimeout(15);
   }
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(1000);
+  if (notRun.length) fail(notRun.length + ' ferramentas não receberam o clique: ' + notRun.slice(0, 8).join(', '));
+  if (tools.length < 400) fail('só ' + tools.length + ' ferramentas encontradas (esperado ≥ 400)');
   if (clickErrors.length) {
     const uniq = [...new Set(clickErrors)];
     uniq.slice(0, 12).forEach((e) => fail('erro ao executar ferramenta: ' + e));
   } else {
-    ok(tools.length + ' ferramentas executadas, 0 erros de runtime');
+    ok((tools.length - notRun.length) + ' ferramentas executadas, 0 erros de runtime');
   }
 
   console.log('\n── Smoke 3: launcher FLAB (descoberta + busca) ──');
