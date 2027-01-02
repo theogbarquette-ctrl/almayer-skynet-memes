@@ -127,6 +127,27 @@ const tests = {
     assert.match(flat(A.timeline([{ name: 'z', text: 'oi' }])), /Não reconheci/);
   },
 
+  'release: aponta pdb, caminho pessoal, log e segredo'() {
+    const tok = 'ghp_' + 'a1B2'.repeat(9);
+    const drop = [
+      { name: 'mod.pdb', bytes: cat('simbolos') },
+      { name: 'mod.dll', bytes: dll() },
+      { name: 'Trace.log', bytes: cat('linha de log') },
+      { name: 'config.json', bytes: cat('{"token":"' + tok + '"}') },
+      { name: 'leia-me.txt', bytes: cat('tudo certo por aqui') }
+    ];
+    const b = A.release(drop);
+    assert.equal(kv(b, 'Arquivos com problema'), 4);
+    const rows = table(b, 'Problema');
+    assert.ok(rows.some((r) => r[0] === 'mod.pdb' && /Símbolos/.test(r[1])));
+    assert.ok(rows.some((r) => r[0] === 'mod.dll' && /PDB embutido/.test(r[1])));
+    assert.ok(rows.some((r) => r[0] === 'mod.dll' && /Caminho pessoal/.test(r[1]) && /Fulano/.test(r[2])));
+    assert.ok(rows.some((r) => r[0] === 'Trace.log' && /Log de depura/.test(r[1])));
+    assert.ok(rows.some((r) => r[0] === 'config.json' && /Token do GitHub/.test(r[1])));
+    assert.ok(!flat(b).includes(tok));
+    assert.match(flat(A.release([{ name: 'leia-me.txt', bytes: cat('sem nada') }])), /Nada suspeito/);
+  },
+
   'pe: lê imports, PDB, seção e caminho pessoal'() {
     const b = A.pe(dll());
     assert.equal(kv(b, 'Tipo'), 'DLL x64');

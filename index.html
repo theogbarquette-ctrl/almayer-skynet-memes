@@ -6511,6 +6511,13 @@ marines!</textarea>
       </div>
 
       <div class="af-tool">
+        <h3>🧹 Limpador de release</h3>
+        <p>Olha os arquivos que vão virar o <code>.rar</code> e aponta o que não deveria ir junto: símbolos (<code>.pdb</code>), caminhos pessoais dentro dos binários, logs, código-fonte e segredos. Arraste a pasta inteira da release.</p>
+        <label class="af-drop" data-tool="release"><input type="file" multiple>Solte os arquivos da release aqui ou clique para escolher</label>
+        <div class="af-out" id="af-release-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
         <h3>📈 Linha do tempo do mod</h3>
         <p>Mostra o que o mod fez na sessão: atividade por subsistema, as maiores pausas, o pico de atividade e os últimos eventos antes da falha. Aceita o <code>RotMG Exalt DLL Trace.log</code>.</p>
         <label class="af-drop" data-tool="timeline"><input type="file" multiple>Solte o Trace.log aqui ou clique para escolher</label>
@@ -26290,6 +26297,58 @@ var AFIADAS = (function() {
     return out;
   }
 
+  // ── 9. Limpador de release ───────────────────────────────────────────────
+  // Olha os arquivos da pasta que vai virar o .rar e aponta o que não deveria ir
+  // junto: símbolos (.pdb), caminhos pessoais dentro dos binários, logs, código-
+  // fonte e segredos. Recebe os arquivos soltos (arraste a pasta inteira).
+  function relPaths(bytes) {
+    var t = latin(bytes), out = new Set(), re, m;
+    re = /[A-Za-z]:\\Users\\[^\\\/:*?"<>|\r\n\x00]{1,40}\\/g;
+    [t, t.replace(/\x00/g, '')].forEach(function(sx) { while ((m = re.exec(sx))) out.add(m[0].replace(/\\+$/, '')); });
+    return [...out];
+  }
+  function relSecrets(bytes) {
+    var t = latin(bytes).replace(/\x00/g, ''), out = [], m;
+    var pats = [
+      [/\bgh[pousr]_[A-Za-z0-9]{36}\b/g, 'Token do GitHub'],
+      [/-----BEGIN [A-Z ]*PRIVATE KEY-----/g, 'Chave privada'],
+      [/\bAKIA[0-9A-Z]{16}\b/g, 'Chave AWS'],
+      [/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, 'Token do Slack'],
+      [/https:\/\/(?:discord|discordapp)\.com\/api\/webhooks\/\d+\/[\w-]+/g, 'Webhook do Discord']
+    ];
+    pats.forEach(function(p) { if (p[0].test(t)) out.push(p[1]); });
+    return out;
+  }
+  function release(files) {
+    var issues = [], checked = 0, flagged = new Set();
+    var src = /\.(c|cc|cpp|cxx|h|hpp|cs|rs|sln|vcxproj|filters|pdb|map|obj|ilk|exp|lib)$/i;
+    var logx = /\.log$/i, junk = /^(desktop\.ini|thumbs\.db|\.ds_store)$/i, vcs = /(^|\/)\.(git|vs|vscode)(\/|$)/i;
+    function add(name, what, detail) { issues.push([name, what, detail || '']); flagged.add(name); }
+    files.forEach(function(f) {
+      checked++;
+      var name = f.name, low = name.toLowerCase(), b = f.bytes;
+      if (vcs.test(name)) add(name, 'Pasta de desenvolvimento', 'controle de versão/IDE, não vai na release');
+      if (junk.test(name.replace(/.*\//, ''))) add(name, 'Lixo do sistema', 'arquivo gerado pelo Windows/macOS');
+      if (/\.pdb$/i.test(low)) add(name, 'Símbolos de depuração (.pdb)', 'revela nomes internos e caminhos; remova');
+      else if (src.test(low)) add(name, 'Código-fonte ou intermediário', 'não precisa ir junto com o mod');
+      else if (logx.test(low)) add(name, 'Log de depuração', 'pode conter caminhos e dados da sua máquina');
+      // PE: caminho do PDB embutido.
+      if (/\.(dll|exe)$/i.test(low)) {
+        var info = null; try { info = peInfo(b); } catch (e) {}
+        if (info && info.pdb) add(name, 'Caminho de PDB embutido no binário', info.pdb);
+      }
+      // Qualquer arquivo: caminhos pessoais e segredos no conteúdo.
+      relPaths(b).forEach(function(pth) { add(name, 'Caminho pessoal no conteúdo', pth); });
+      relSecrets(b).forEach(function(k) { add(name, 'Possível segredo: ' + k, 'nunca publique isto'); });
+    });
+    var out = [{ h: 'Limpador de release' }];
+    out.push({ kv: [['Arquivos conferidos', checked], ['Arquivos com problema', flagged.size], ['Apontamentos', issues.length]] });
+    if (!issues.length) { out.push({ p: 'Nada suspeito. Pronto para empacotar e publicar.', c: 'ok' }); return out; }
+    out.push({ cols: ['Arquivo', 'Problema', 'Detalhe'], rows: issues.map(function(x) { return [x[0], x[1], cut(x[2], 80)]; }) });
+    out.push({ p: 'Tire esses arquivos (ou limpe o conteúdo) antes de gerar o .rar.', c: 'bad' });
+    return out;
+  }
+
   // ── 8. Linha do tempo do Trace.log ───────────────────────────────────────
   // Mostra o que o mod fez ao longo da sessão: atividade por subsistema, as
   // maiores pausas, o pico de atividade e os últimos eventos antes da falha.
@@ -26572,7 +26631,7 @@ var AFIADAS = (function() {
     return out;
   }
 
-  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets, timeline: timeline };
+  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets, timeline: timeline, release: release };
 })();
 // ═══ fim do núcleo AFIADAS ═══
 
@@ -26599,6 +26658,7 @@ var _AF_FILES = {
   dllcmp: async function(fs) { return AFIADAS.dllcmp(await Promise.all(fs.map(_afBytes))); },
   offsets: async function(fs) { return AFIADAS.offsets(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
   timeline: async function(fs) { return AFIADAS.timeline(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
+  release: async function(fs) { return AFIADAS.release(await Promise.all(fs.map(async function(f) { return { name: f.webkitRelativePath || f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }))); },
   pcap: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pcap(f.bytes)); }
 };
 async function _afBytes(f) { return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
