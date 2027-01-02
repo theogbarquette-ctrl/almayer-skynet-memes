@@ -57,7 +57,7 @@
       "phases": ["ics"],
       "platforms": ["linux"],
       "mode": "cli",
-      "url": "https://github.com/scls19fr/mbtget",
+      "url": "https://github.com/sourceperl/mbtget",
       "install": "sudo apt install libnet-tcpip-perl && cpan mbtget",
       "tags": ["modbus", "plc", "ot"],
       "cheatsheet": [

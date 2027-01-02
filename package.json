@@ -8,6 +8,7 @@
     "test:catalog": "node tests/catalog.test.js",
     "catalog:validate": "node scripts/validate-catalog.mjs",
     "catalog:build": "node scripts/build-catalog.mjs",
+    "catalog:links": "node scripts/check-links.mjs",
     "test:smoke": "node tests/smoke.test.js"
   },
   "devDependencies": {

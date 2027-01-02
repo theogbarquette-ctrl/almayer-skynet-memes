@@ -73,7 +73,7 @@ h1{font-size:18px;margin:0;letter-spacing:.2px}
   padding:6px 10px;border-radius:999px;white-space:nowrap}
 .notice{border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.08);color:#fcd34d;
   border-radius:10px;padding:9px 12px;font-size:12.5px;margin:0 0 14px}
-.filters{display:grid;grid-template-columns:2fr repeat(4,1fr) auto;gap:10px;align-items:end;
+.filters{display:grid;grid-template-columns:1.25fr 1.25fr repeat(4,1fr) auto;gap:10px;align-items:end;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:5px}
 input,select{width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--txt);
@@ -85,6 +85,11 @@ button:hover{filter:brightness(1.08)}
 button.ghost{background:var(--panel-2);border:1px solid var(--line);color:var(--txt);font-weight:600}
 .count{color:var(--muted);font-size:12px;margin:0 0 12px}
 .count b{color:var(--txt)}
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.toolbar .count{margin:0}
+.toolbar button{padding:6px 12px;font-size:12px}
+button:disabled{opacity:.45;cursor:not-allowed;filter:none}
+mark{background:rgba(79,140,255,.28);color:#dbeafe;border-radius:3px;padding:0 2px}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;
   display:flex;flex-direction:column;gap:9px;scroll-margin-top:14px}
@@ -108,7 +113,8 @@ button.ghost{background:var(--panel-2);border:1px solid var(--line);color:var(--
 .cmd code{display:block;font:12px/1.5 ui-monospace,Consolas,monospace;color:#9fb3d1;white-space:pre-wrap;word-break:break-word}
 .install code{display:block;background:#070b14;border:1px solid var(--line);border-radius:8px;padding:7px 9px;
   font:11.5px/1.45 ui-monospace,Consolas,monospace;color:#9fb3d1;white-space:pre-wrap;word-break:break-word}
-.links{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;margin-top:auto;padding-top:4px}
+.links{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:12px;margin-top:auto;padding-top:4px}
+.links button{padding:4px 10px;font-size:11.5px}
 .empty{color:var(--muted);text-align:center;padding:40px 10px;border:1px dashed var(--line);border-radius:12px}
 footer{color:var(--muted);font-size:11.5px;margin-top:24px;text-align:center}
 @media(max-width:820px){.filters{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}}
@@ -121,9 +127,27 @@ const CLIENT_SCRIPT = `
   var CAT_BY_ID = {}; CATS.forEach(function(c){ CAT_BY_ID[c.id] = c; });
   var grid = document.getElementById('grid');
   var count = document.getElementById('count');
-  var state = { q: '', phase: '', cat: '', plat: '', mode: '' };
+  var state = { q: '', phase: '', cat: '', plat: '', mode: '', alvo: '' };
+  var visible = [];
   var norm = function(s){ return String(s).toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''); };
   var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); };
+
+  // Command builder: substitui <alvo> (e <ns.alvo>) pelo alvo informado.
+  var PH_RE = /<\\s*(?:[a-z0-9_.-]+\\.)?alvo\\s*>/gi;
+  var cleanAlvo = function(s){ return String(s || '').replace(/[\\r\\n\\t]+/g, ' ').trim(); };
+  function subCmd(raw){
+    if (!state.alvo) return raw;
+    return raw.replace(PH_RE, function(){ return state.alvo; });
+  }
+  function cmdHtml(raw){
+    var text = subCmd(raw);
+    var html = esc(text);
+    if (state.alvo && new RegExp(PH_RE.source, 'i').test(raw)) {
+      var e = esc(state.alvo);
+      if (e) html = html.split(e).join('<mark>' + e + '</mark>');
+    }
+    return { text: text, html: html };
+  }
 
   function matches(t){
     if (state.phase && t.phases.indexOf(state.phase) < 0) return false;
@@ -156,13 +180,15 @@ const CLIENT_SCRIPT = `
     if (t.cheatsheet.length) {
       h.push('<div class="cmds">');
       t.cheatsheet.forEach(function(c){
-        h.push('<div class="cmd"><div class="t"><span>' + esc(c.title) + '</span><button type="button" class="ghost" data-copy="' + esc(c.cmd) + '">copiar</button></div><code>' + esc(c.cmd) + '</code></div>');
+        var r = cmdHtml(c.cmd);
+        h.push('<div class="cmd"><div class="t"><span>' + esc(c.title) + '</span><button type="button" class="ghost" data-copy="' + esc(r.text) + '">copiar</button></div><code>' + r.html + '</code></div>');
       });
       h.push('</div>');
     }
     h.push('<div class="links">');
     h.push('<a href="' + esc(t.url) + '" target="_blank" rel="noopener">Site oficial ↗</a>');
     if (t.localHref) h.push('<a href="' + esc(t.localHref) + '">Abrir no AlmayerWiki</a>');
+    if (t.cheatsheet.length) h.push('<button type="button" class="ghost" data-copy-tool="' + esc(t.slug) + '">copiar comandos</button>');
     h.push('</div>');
     h.push('</article>');
     return h.join('');
@@ -170,6 +196,9 @@ const CLIENT_SCRIPT = `
 
   function render(){
     var list = TOOLS.filter(matches);
+    visible = list;
+    var copyAll = document.getElementById('copy-all');
+    if (copyAll) copyAll.disabled = !list.length;
     count.innerHTML = '<b>' + list.length + '</b> de ' + TOOLS.length + ' ferramentas';
     if (!list.length) {
       grid.innerHTML = '<div class="empty">Nenhuma ferramenta corresponde aos filtros. <button type="button" class="ghost" id="reset-inline">Limpar filtros</button></div>';
@@ -181,8 +210,9 @@ const CLIENT_SCRIPT = `
   }
 
   function reset(){
-    state = { q: '', phase: '', cat: '', plat: '', mode: '' };
+    state = { q: '', phase: '', cat: '', plat: '', mode: '', alvo: '' };
     document.getElementById('q').value = '';
+    document.getElementById('alvo').value = '';
     ['phase','cat','plat','mode'].forEach(function(k){ document.getElementById('f-' + k).value = ''; });
     render();
   }
@@ -213,20 +243,58 @@ const CLIENT_SCRIPT = `
 
   var q = document.getElementById('q');
   q.addEventListener('input', function(){ state.q = q.value.trim(); render(); });
+  var alvoInput = document.getElementById('alvo');
+  var alvoTimer = null;
+  alvoInput.addEventListener('input', function(){
+    clearTimeout(alvoTimer);
+    alvoTimer = setTimeout(function(){ state.alvo = cleanAlvo(alvoInput.value); render(); }, 120);
+  });
   ['phase','cat','plat','mode'].forEach(function(k){
     var sel = document.getElementById('f-' + k);
     sel.addEventListener('change', function(){ state[k] = sel.value; render(); });
   });
   document.getElementById('clear').addEventListener('click', reset);
 
-  grid.addEventListener('click', function(ev){
-    var btn = ev.target.closest ? ev.target.closest('button[data-copy]') : null;
+  function flash(btn, msg){
     if (!btn) return;
-    var text = btn.getAttribute('data-copy');
-    var done = function(){ btn.textContent = 'copiado'; setTimeout(function(){ btn.textContent = 'copiar'; }, 1200); };
+    if (!btn.getAttribute('data-orig')) btn.setAttribute('data-orig', btn.textContent);
+    btn.textContent = msg;
+    clearTimeout(btn._ft);
+    btn._ft = setTimeout(function(){ btn.textContent = btn.getAttribute('data-orig'); }, 1300);
+  }
+  function copyText(text, btn, msg){
+    var done = function(){ flash(btn, msg || 'copiado'); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
     } else { fallbackCopy(text); done(); }
+  }
+  function toolBySlug(slug){
+    for (var i = 0; i < TOOLS.length; i++) if (TOOLS[i].slug === slug) return TOOLS[i];
+    return null;
+  }
+  function toolCommands(t){
+    return t.cheatsheet.map(function(c){ return subCmd(c.cmd); }).join('\\n');
+  }
+
+  grid.addEventListener('click', function(ev){
+    if (!ev.target.closest) return;
+    var btn = ev.target.closest('button[data-copy]');
+    if (btn) { copyText(btn.getAttribute('data-copy'), btn, 'copiado'); return; }
+    var bulk = ev.target.closest('button[data-copy-tool]');
+    if (bulk) {
+      var tool = toolBySlug(bulk.getAttribute('data-copy-tool'));
+      if (tool && tool.cheatsheet.length) copyText(toolCommands(tool), bulk, 'copiados');
+    }
+  });
+
+  document.getElementById('copy-all').addEventListener('click', function(){
+    var btn = this;
+    var blocks = [];
+    visible.forEach(function(t){
+      if (t.cheatsheet.length) blocks.push('# ' + t.name + '\\n' + toolCommands(t));
+    });
+    if (!blocks.length) { flash(btn, 'nada para copiar'); return; }
+    copyText(blocks.join('\\n\\n'), btn, 'copiados ' + blocks.length);
   });
   function fallbackCopy(text){
     var ta = document.createElement('textarea');
@@ -276,12 +344,16 @@ ${STYLE}
     <a class="back" href="../index.html">← AlmayerWiki</a>
   </header>
 
-  <p class="notice">⚠ Uso exclusivamente autorizado: teste apenas sistemas próprios ou com autorização escrita (escopo assinado). As ferramentas de terceiros são referenciadas por link oficial — nenhum binário é hospedado aqui.</p>
+  <p class="notice">⚠ Uso exclusivamente autorizado: teste apenas sistemas próprios ou com autorização escrita (escopo assinado). As ferramentas de terceiros são referenciadas por link oficial — nenhum binário é hospedado aqui. Preencha o campo <b>Alvo</b> para substituir <code>&lt;alvo&gt;</code> nos comandos antes de copiar.</p>
 
   <div class="filters">
     <div>
       <label for="q">Busca</label>
       <input id="q" type="search" placeholder="nome, tag, comando, descrição…" autocomplete="off">
+    </div>
+    <div>
+      <label for="alvo">Alvo (&lt;alvo&gt;)</label>
+      <input id="alvo" type="text" placeholder="10.10.10.10 ou https://app.exemplo.com" autocomplete="off" spellcheck="false">
     </div>
     <div>
       <label for="f-phase">Fase</label>
@@ -302,7 +374,10 @@ ${STYLE}
     <div><button type="button" class="ghost" id="clear">Limpar</button></div>
   </div>
 
-  <p class="count" id="count"></p>
+  <div class="toolbar">
+    <p class="count" id="count"></p>
+    <button type="button" class="ghost" id="copy-all">Copiar comandos visíveis</button>
+  </div>
   <div class="grid" id="grid"></div>
 
   <noscript><p class="empty">Ative o JavaScript para buscar e filtrar o catálogo. Os dados também estão em <code>data/catalog/*.json</code> no repositório.</p></noscript>

@@ -42,8 +42,8 @@
       "phases": ["crypto", "credentials"],
       "platforms": ["linux", "windows", "mac"],
       "mode": "cli",
-      "url": "https://github.com/PenturaLabs/hash-identifier",
-      "install": "git clone https://github.com/PenturaLabs/hash-identifier && cd hash-identifier",
+      "url": "https://www.kali.org/tools/hash-identifier/",
+      "install": "sudo apt install hash-identifier",
       "tags": ["hash", "identification"],
       "cheatsheet": [
         { "title": "Executar interativamente", "cmd": "python3 hash-identifier.py" },
@@ -132,7 +132,7 @@
       "phases": ["crypto"],
       "platforms": ["linux", "mac"],
       "mode": "cli",
-      "url": "https://github.com/bwall/HashPump",
+      "url": "https://github.com/tomlnd/hashpump",
       "install": "sudo apt install hashpump",
       "tags": ["hash", "length-extension", "crypto"],
       "cheatsheet": [

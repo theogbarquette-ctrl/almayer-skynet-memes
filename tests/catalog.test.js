@@ -56,11 +56,23 @@ const ok = (m) => console.log('  \u2713 ' + m);
         else ok('todos os slugs do catálogo estão na página');
       }
     }
-    for (const id of ['id="q"', 'id="f-phase"', 'id="f-cat"', 'id="f-plat"', 'id="f-mode"', 'id="grid"']) {
+    for (const id of ['id="q"', 'id="alvo"', 'id="f-phase"', 'id="f-cat"', 'id="f-plat"', 'id="f-mode"', 'id="grid"', 'id="copy-all"']) {
       if (!html.includes(id)) fail('página sem o controle ' + id);
     }
     if (!html.includes("#tool/")) fail('página sem suporte a deep link #tool/<slug>');
     else ok('busca, filtros e deep link presentes');
+    for (const frag of ['data-copy-tool', 'data-copy=', 'subCmd', '<mark>']) {
+      if (!html.includes(frag)) fail('página sem o recurso de command builder: ' + frag);
+    }
+    if (html.includes('data-copy-tool') && html.includes('subCmd')) ok('command builder (substituição de <alvo> e cópia em lote) presente');
+    const inline = html.match(/<script>\s*([\s\S]*?)\s*<\/script>\s*<\/body>/);
+    if (!inline) {
+      fail('script inline da página não encontrado');
+    } else {
+      const vm = require('vm');
+      try { new vm.Script(inline[1]); ok('script inline da página com sintaxe válida'); }
+      catch (e) { fail('script inline com erro de sintaxe: ' + e.message); }
+    }
     if (/<script[^>]+src=/i.test(html)) fail('página deve ser autocontida (sem <script src=…>)');
     else ok('página autocontida (sem dependências externas de script)');
   }
@@ -76,6 +88,33 @@ const ok = (m) => console.log('  \u2713 ' + m);
   const indexHtml = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   if (!indexHtml.includes("tools/pentest-catalog.html")) fail('EXTERNAL do index.html não aponta para tools/pentest-catalog.html');
   else ok('catálogo listado em EXTERNAL no index.html');
+
+  console.log('\n── Catálogo 7: cobertura mínima ──');
+  const MIN_TOTAL = 200;
+  const MIN_PER_CAT = 8;
+  if (catalog.tools.length < MIN_TOTAL) fail(`catálogo com ${catalog.tools.length} ferramentas (mínimo ${MIN_TOTAL})`);
+  else ok(`${catalog.tools.length} ferramentas (mínimo ${MIN_TOTAL})`);
+  const coveredPhases = new Set();
+  catalog.tools.forEach((t) => t.phases.forEach((p) => coveredPhases.add(p)));
+  const missingPhases = Object.keys(lib.PHASES).filter((p) => !coveredPhases.has(p));
+  if (missingPhases.length) fail('fases sem ferramentas: ' + missingPhases.join(', '));
+  else ok(`todas as ${Object.keys(lib.PHASES).length} fases do engajamento cobertas`);
+  const catIds = new Set(catalog.categories.map((c) => c.id));
+  const toolCats = new Set(catalog.tools.map((t) => t.category));
+  const emptyCats = [...catIds].filter((id) => !toolCats.has(id));
+  if (emptyCats.length) fail('categorias sem ferramentas: ' + emptyCats.join(', '));
+  const smallCats = catalog.categories
+    .map((c) => [c.id, catalog.tools.filter((t) => t.category === c.id).length])
+    .filter(([, n]) => n < MIN_PER_CAT);
+  if (smallCats.length) fail('categorias abaixo do mínimo: ' + smallCats.map(([id, n]) => `${id}=${n}`).join(', '));
+  else if (!emptyCats.length) ok(`todas as ${catalog.categories.length} categorias com ao menos ${MIN_PER_CAT} ferramentas`);
+  const restrictedCats = catalog.categories.filter((c) => c.restricted);
+  if (!restrictedCats.length) fail('nenhuma categoria marcada como restricted');
+  else ok('categorias de uso restrito: ' + restrictedCats.map((c) => c.id).join(', '));
+  const phRe = /<\s*(?:[a-z0-9_.-]+\.)?alvo\s*>/i;
+  const withAlvo = catalog.tools.filter((t) => t.cheatsheet.some((c) => phRe.test(c.cmd))).length;
+  if (withAlvo < 20) fail(`poucas ferramentas com placeholder <alvo>: ${withAlvo}`);
+  else ok(`${withAlvo} ferramentas com placeholder <alvo> para o command builder`);
 
   console.log('\n' + (failures ? `\u2717 ${failures} falha(s)` : '\u2713 todos os testes do catálogo ok'));
   process.exit(failures ? 1 : 0);

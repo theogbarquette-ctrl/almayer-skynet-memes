@@ -1,0 +1,30 @@
+name: Catálogo — checagem de links
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    env:
+      # Mesmo motivo do ci.yml: o repositório usa formato de objeto SHA-256.
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Verificar URLs oficiais do catálogo
+        run: node scripts/check-links.mjs --out=links-report.json --concurrency=8 --timeout=15000
+
+      - name: Publicar relatório de links
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: links-report
+          path: links-report.json
+          if-no-files-found: ignore
