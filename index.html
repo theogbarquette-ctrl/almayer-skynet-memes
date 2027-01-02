@@ -289,7 +289,23 @@ a:hover{text-decoration:underline}
 .jrw-box{background:#080b1c;border:1px solid #5a6cb4;border-radius:4px;padding:8px 10px;margin:6px 0;word-break:break-all;user-select:all}
 .jrw [hidden]{display:none!important}
 .jrw-qr{display:inline-block;background:#fff;color:#000;text-shadow:none;padding:12px;margin:8px 0;min-width:40px;min-height:40px}
+.jrw-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+.jrw-pair .jrw{margin:0}
+.jrw-ver{font-size:1.05rem}
 #jr-msg{min-height:1.6em;overflow-wrap:anywhere;color:#ffe27a}
+
+/* ── Índice de ferramentas (página principal) ── */
+#tool-index{margin:18px 0 26px}
+.ti-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 14px}
+#ti-q{flex:1 1 220px;min-width:0;background:#0a0d16;border:1px solid #2a3a55;color:#c8d0e0;padding:9px 12px;font:.85rem monospace;border-radius:4px}
+#ti-count{color:#8a94a8;font-size:.75rem}
+.ti-grid{columns:230px;column-gap:14px}
+.ti-card{break-inside:avoid;background:#0a0d16;border:1px solid #1a2235;border-radius:5px;padding:12px 14px;margin:0 0 14px}
+.ti-card a{display:block;color:#abb2bf;text-decoration:none;font-size:.78rem;line-height:1.35;padding:4px 0}
+.ti-card a:hover,.ti-card a:focus-visible{color:#fff;text-decoration:underline}
+.ti-card a.ti-head{color:#5b9bd5;font-weight:bold;font-size:.9rem;padding-bottom:6px}
+.ti-card summary{cursor:pointer;color:#8a94a8;font-size:.74rem;padding:6px 0 2px}
+.ti-card[hidden],.ti-card a[hidden]{display:none}
 </style>
 <!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -744,6 +760,9 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link" onclick="showArticle('roteiro')">Roteiro v47 <span class="sidebar-tag tag-warn">FALHO</span></a>
       <a class="sidebar-link indent" onclick="showArticle('roteiro')">→ Quebra das Paredes</a>
       <a class="sidebar-link indent" onclick="showArticle('roteiro')">→ Timeline T+∞</a>
+      <a class="sidebar-link" onclick="showArticle('source')" style="color:#bd93f9">🔐 Código-Fonte</a>
+      <a class="sidebar-link" onclick="showArticle('contribute')" style="color:#50fa7b">◎ Contribuir</a>
+      <a class="sidebar-link" onclick="showArticle('history')" style="color:#8be9fd">📋 Histórico</a>
       <a class="sidebar-link" onclick="showArticle('main')" style="color:#334">Categorias</a>
       <a class="sidebar-link" onclick="showArticle('main')" style="color:#334">Mudanças Recentes</a>
     </div>
@@ -820,9 +839,6 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('forensics')">→ Binwalk / strings</a>
       <a class="sidebar-link indent" onclick="showArticle('forensics')">→ Ghidra / radare2</a>
       <a class="sidebar-link" onclick="showArticle('forensics2')" style="color:#98c379">🔬 Perícia &amp; Recuperação</a>
-      <a class="sidebar-link" onclick="showArticle('source')" style="color:#bd93f9">🔐 Código-Fonte</a>
-      <a class="sidebar-link" onclick="showArticle('contribute')" style="color:#50fa7b">◎ Contribuir</a>
-      <a class="sidebar-link" onclick="showArticle('history')" style="color:#8be9fd">📋 Histórico</a>
       <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ File Carver / foremost</a>
       <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ Recuperação de Dados</a>
       <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ Exiftool / Timeline</a>
@@ -958,7 +974,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Memória Q — Log de Erros</a>
       <a class="sidebar-link" onclick="showArticle('jamalrevenge')" style="color:#ff6b00">🏎 Jamal Revenge 2.0 <span class="sidebar-tag" style="background:#2a1500;color:#ff6b00">MOD</span></a>
       <a class="sidebar-link indent" onclick="showArticle('jamalrevenge')" style="color:#994400">→ Realm Engine Build</a>
-      <a class="sidebar-link indent" onclick="showArticle('jamalrevenge')" style="color:#994400">→ Download (.rar)</a>
+      <a class="sidebar-link indent" onclick="showArticle('jamalrevenge')" style="color:#994400">→ Download 4,0 e 3,9</a>
       <div style="padding:4px 14px;font-size:.6rem;color:#3a1515;margin-top:4px">Acesso: Nível Ω apenas<br>Revisado por: MOTHER (sigiloso)</div>
     </div>
     <div class="sidebar-section">
@@ -985,6 +1001,16 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
         <span>Revisado por: MOTHER v7.3</span>
         <span>Última edição: T+∞ (automatizada)</span>
         <span>Artigos vinculados: 2.847</span>
+      </div>
+
+      <div class="wiki-section" id="tool-index">
+        <h2 class="section-head">Índice de Ferramentas</h2>
+        <p>Todas as ferramentas do site, com acesso livre. Clique para ir direto a ela.</p>
+        <div class="ti-top">
+          <input id="ti-q" type="search" placeholder="Filtrar: nmap, hash, jwt..." aria-label="Filtrar ferramentas">
+          <span id="ti-count" role="status"></span>
+        </div>
+        <div class="ti-grid" id="ti-grid"></div>
       </div>
 
 <figure class="painting monet-painting" title="Impression — Almayer à Névoa · estilo Claude Monet">
@@ -6046,9 +6072,10 @@ marines!</textarea>
           <small id="jr-bar-note">Carregando doações confirmadas...</small>
         </div>
 
+        <div class="jrw-pair">
         <div class="jrw" id="jr-box">
-          <div class="jrw-row"><span>Jamal Revenge 4,0</span><span class="jrw-key">RAR, 44 MB</span></div>
-          <div>Liberada com uma doação de 2 dólares em SOL.</div>
+          <div class="jrw-row"><span class="jrw-ver">🔒 Versão 4,0</span><span class="jrw-key">RAR, 44 MB</span></div>
+          <div>Travada. Libera com uma doação de 2 dólares em SOL.</div>
           <small>Problema conhecido: às vezes o jogo trava ao ser fechado.</small>
           <div><button class="jrw-btn" id="jr-start" onclick="jrStart()">Doar e liberar</button></div>
 
@@ -6066,11 +6093,12 @@ marines!</textarea>
           <small>Privacidade: o registro público da doação guarda códigos (hashes com chave secreta) da transação e da carteira que pagou, para não contar o mesmo pagamento duas vezes. Seu IP não é coletado. A transação em si é pública na rede Solana.</small>
         </div>
 
-        <a href="downloads/jamal-revenge-3.9.rar" download style="display:block;text-align:center;background:#1a0800;border:2px solid #ff6b00;color:#ff6b00;padding:18px;font-family:monospace;font-size:1rem;cursor:pointer;font-weight:bold;text-decoration:none;border-radius:8px;margin:14px 0;transition:all .15s">
-          🏎 BAIXAR JAMAL REVENGE 2.0 — jamal-revenge-3.9.rar (~45 MB)
-        </a>
-        <div style="font-size:.65rem;color:#553300;font-family:monospace;text-align:center;margin-top:6px">
-          SHA-256 (parcial): <code style="color:#994400">50ea81a5f5582a24</code> &nbsp;|&nbsp; Formato: RAR v5 &nbsp;|&nbsp; Realm Engine Build 3.9
+        <div class="jrw">
+          <div class="jrw-row"><span class="jrw-ver">Versão 3,9</span><span class="jrw-key">RAR, 45 MB</span></div>
+          <div>Download livre.</div>
+          <div><a class="jrw-btn" href="downloads/jamal-revenge-3.9.rar" download>Baixar a 3,9</a></div>
+          <small>jamal-revenge-3.9.rar<br>SHA-256 (parcial): 50ea81a5f5582a24</small>
+        </div>
         </div>
       </div>
 
@@ -24677,7 +24705,7 @@ async function jrInit() {
     }
     var hash = window.location.hash.slice(1);
     if (!hash) return;
-    var article = routeMap[hash.toLowerCase()];
+    var article = routeMap[hash.toLowerCase()] || (document.getElementById('page-' + hash) ? hash : null);
     if (article && typeof showArticle === 'function') {
       showArticle(article);
       var link = document.querySelector('.sidebar-link[onclick*="' + article + '"]');
@@ -24694,10 +24722,103 @@ async function jrInit() {
     if (origShowArticle) origShowArticle(id);
     var hash = '';
     Object.keys(routeMap).forEach(function(k) { if (routeMap[k] === id) hash = k; });
+    if (!hash && document.getElementById('page-' + id)) hash = id;
     if (hash && window.location.hash !== '#' + hash) {
       history.replaceState(null, '', '#' + hash);
     }
   };
+})();
+
+// ─── Índice de ferramentas ─────────────────────────────────────────────────
+// Montado a partir das próprias páginas: ferramenta nova com título aparece sozinha.
+(function() {
+  var GROUPS = ['tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
+    'netops','wireshark','wireless','rf','pivot','adattack','c2','c2adv','beef','se','evasion','binexp','forensics','forensics2',
+    'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
+  // Painéis que só mostram entrada ou saída, sem ferramenta própria.
+  var PANEL = /^\W*(Input|Output|Operações$|Response|Packet (List|Detail)|(BeEF|C2) Console|(OSINT|Forensics) Output|Realm Engine —|Changelog|Requisitos|Instalação)/;
+  var NOISE = /^\W*(clear|limpar.*|copiar.*|copy.*|clear recipe|baixar.*)\W*$/i;
+
+  function text(el) { return el.textContent.replace(/\s+/g, ' ').trim(); }
+
+  // Abre a página e rola até o alvo, depois do foco automático do showArticle.
+  function go(page, el) {
+    window.showArticle(page);
+    if (el) setTimeout(function() { el.scrollIntoView({ block: 'start' }); }, 140);
+  }
+  function link(page, label, el, cls) {
+    var a = document.createElement('a');
+    a.href = '#' + page;
+    a.textContent = label;
+    if (cls) a.className = cls;
+    a.addEventListener('click', function(e) { e.preventDefault(); go(page, el); });
+    return a;
+  }
+  function heads(pg) {
+    return Array.from(pg.querySelectorAll('h2,h3')).filter(function(h) { return !PANEL.test(text(h)); });
+  }
+
+  function build() {
+    var grid = document.getElementById('ti-grid');
+    GROUPS.forEach(function(id) {
+      var pg = document.getElementById('page-' + id);
+      if (!pg) return;
+      var card = document.createElement('div');
+      card.className = 'ti-card';
+      card.appendChild(link(id, text(pg.querySelector('.page-title,h1,h2')), null, 'ti-head'));
+      heads(pg).forEach(function(h) { card.appendChild(link(id, text(h).replace(/^[\d.]+ — /, ''), h)); });
+      // Utilidades menores têm título h4; no CyberChef, cada botão é uma operação.
+      var seen = {}, subs = Array.from(pg.querySelectorAll(id === 'cyberchef' ? 'button[onclick]' : 'h4')).filter(function(b) {
+        var t = text(b);
+        if (t.length < 3 || NOISE.test(t) || seen[t]) return false;
+        return (seen[t] = true);
+      });
+      if (subs.length) {
+        var d = document.createElement('details'), sm = document.createElement('summary');
+        sm.textContent = 'Mais ' + subs.length + ' utilidades';
+        d.appendChild(sm);
+        subs.forEach(function(b) { d.appendChild(link(id, text(b), b)); });
+        card.appendChild(d);
+      }
+      grid.appendChild(card);
+    });
+    document.getElementById('ti-q').addEventListener('input', filter);
+    filter();
+  }
+
+  function filter() {
+    var q = document.getElementById('ti-q').value.trim().toLowerCase(), n = 0;
+    document.querySelectorAll('.ti-card').forEach(function(card) {
+      var title = card.querySelector('.ti-head').textContent.toLowerCase(), any = false;
+      card.querySelectorAll('a:not(.ti-head)').forEach(function(a) {
+        var hit = !q || title.indexOf(q) >= 0 || a.textContent.toLowerCase().indexOf(q) >= 0;
+        a.hidden = !hit;
+        if (hit) { any = true; n++; }
+      });
+      if (title.indexOf(q) >= 0) { if (!any) n++; any = true; }
+      card.hidden = !any;
+      var d = card.querySelector('details');
+      if (d) { d.hidden = !d.querySelector('a:not([hidden])'); d.open = !!q && !d.hidden; }
+    });
+    document.getElementById('ti-count').textContent = n ? n + ' ferramentas' : 'Nada encontrado';
+  }
+
+  // Subitens do menu lateral ("→ Hashcat") vão até a seção, e não só até a página.
+  function words(t) { return t.toLowerCase().match(/[a-zà-ÿ0-9]{3,}/g) || []; }
+  document.getElementById('sidebar').addEventListener('click', function(e) {
+    var a = e.target.closest('.sidebar-link.indent');
+    var m = a && /showArticle\('([\w-]+)'\)/.exec(a.getAttribute('onclick'));
+    var pg = m && document.getElementById('page-' + m[1]);
+    if (!pg || !pg.classList.contains('active')) return;
+    var want = words(text(a)), best = null, top = 0;
+    pg.querySelectorAll('h2,h3').forEach(function(h) {
+      var has = words(text(h)), score = want.filter(function(w) { return has.indexOf(w) >= 0; }).length;
+      if (score > top) { top = score; best = h; }
+    });
+    if (best) setTimeout(function() { best.scrollIntoView({ block: 'start' }); }, 140);
+  });
+
+  build();
 })();
 
 // ─── Mobile Sidebar Toggle ───
