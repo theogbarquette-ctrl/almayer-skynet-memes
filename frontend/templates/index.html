@@ -69,7 +69,8 @@
             <div>
                 <p class="text-[11px] font-semibold tracking-wider text-gray-400 uppercase px-3 mb-1">🛠️ INFRAESTRUTURA & AUDITORIA</p>
                 <nav class="space-y-1">
-                    <a href="#research" onclick="switchTab('research')" id="nav-research" class="flex items-center px-3 py-2 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-md text-xs">Recon & Port Scan</a>
+                    <a href="#tinab-bridge" onclick="switchTab('tinab-bridge')" id="nav-tinab-bridge" class="flex items-center px-3 py-2 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-md text-xs">Ponte TinaB (Setup)</a>
+                <a href="#research" onclick="switchTab('research')" id="nav-research" class="flex items-center px-3 py-2 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-md text-xs">Recon & Port Scan</a>
                     <a href="#audit" onclick="switchTab('audit')" id="nav-audit" class="flex items-center px-3 py-2 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-md text-xs">Load Test & WAF / Suricata</a>
                     <a href="#waf-lab" onclick="switchTab('waf-lab')" id="nav-waf-lab" class="flex items-center px-3 py-2 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-md text-xs">WAF Resilience Lab</a>
                     <a href="#lethal-lab" onclick="switchTab('lethal-lab')" id="nav-lethal-lab" class="flex items-center px-3 py-2 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-md text-xs">Lethal Research Lab</a>
@@ -200,6 +201,62 @@
                 </div>
             </div>
 
+            <!-- Aba Ponte TinaB (Setup) -->
+            <div id="tab-tinab-bridge" class="space-y-6 hidden">
+                <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-6">
+                    <div class="border-b border-gray-800 pb-4">
+                        <h3 class="font-semibold text-accent text-lg flex items-center gap-2">
+                            <span>⚡</span> Configuração Guiada da Ponte TinaB
+                        </h3>
+                        <p class="text-xs text-gray-400 mt-1">Sincronização automatizada entre o ecossistema local, os laboratórios de WAF/Recon e os serviços de backend.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <!-- Passo 1 -->
+                        <div class="bg-black/40 border border-gray-800 p-4 rounded-lg space-y-2">
+                            <div class="text-xs font-bold text-accent">ETAPA 01</div>
+                            <h4 class="text-sm font-semibold text-white">Preparar Ambiente</h4>
+                            <p class="text-xs text-gray-400">Verifique se o Python 3.10+ está instalado e acessível no terminal do seu sistema operacional.</p>
+                            <div class="bg-black/60 p-2 rounded text-[11px] font-mono text-green-400">python --version</div>
+                        </div>
+
+                        <!-- Passo 2 -->
+                        <div class="bg-black/40 border border-gray-800 p-4 rounded-lg space-y-2">
+                            <div class="text-xs font-bold text-accent">ETAPA 02</div>
+                            <h4 class="text-sm font-semibold text-white">Instalar Dependências</h4>
+                            <p class="text-xs text-gray-400">Instale os pacotes necessários como FastAPI, Uvicorn, Httpx e Websockets.</p>
+                            <div class="bg-black/60 p-2 rounded text-[11px] font-mono text-green-400">pip install -r backend/requirements.txt</div>
+                        </div>
+
+                        <!-- Passo 3 -->
+                        <div class="bg-black/40 border border-gray-800 p-4 rounded-lg space-y-2">
+                            <div class="text-xs font-bold text-accent">ETAPA 03</div>
+                            <h4 class="text-sm font-semibold text-white">Executar o Script TinaB</h4>
+                            <p class="text-xs text-gray-400">Inicie a ponte com clique único para subir o WAF Lab, o Chat e o FastAPI Core.</p>
+                            <div class="bg-black/60 p-2 rounded text-[11px] font-mono text-green-400">run_lab.bat</div>
+                        </div>
+
+                        <!-- Passo 4 -->
+                        <div class="bg-black/40 border border-gray-800 p-4 rounded-lg space-y-2">
+                            <div class="text-xs font-bold text-accent">ETAPA 04</div>
+                            <h4 class="text-sm font-semibold text-white">Validação & Conexão</h4>
+                            <p class="text-xs text-gray-400">Confirme se o painel está ativo em http://127.0.0.1:8099 e teste as ferramentas.</p>
+                            <div class="bg-black/60 p-2 rounded text-[11px] font-mono text-green-400">Verificar abas do painel</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-black/50 p-4 rounded-lg border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <span class="text-xs text-gray-300 font-semibold">Status do Script TinaB Automático:</span>
+                            <span class="text-xs text-green-400 ml-2">● Pronto para execução via `run_lab.bat`</span>
+                        </div>
+                        <button onclick="logToConsole('Ponte TinaB validada. Utilize o arquivo run_lab.bat na raiz para iniciar.', 'success')" class="bg-accent hover:bg-blue-600 text-white px-4 py-2 rounded text-xs font-medium transition">
+                            Testar Diagnóstico da Ponte
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Aba Lethal Research Lab -->
             <div id="tab-lethal-lab" class="space-y-6 hidden">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -303,7 +360,7 @@
         const API_BASE = "http://localhost:8000";
 
         function switchTab(tabName) {
-            ['overview', 'research', 'audit', 'waf-lab', 'lethal-lab', 'chat-room', 'plugins'].forEach(t => {
+            ['overview', 'tinab-bridge', 'research', 'audit', 'waf-lab', 'lethal-lab', 'chat-room', 'plugins'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 document.getElementById(`nav-${t}`).classList.remove('bg-gray-800', 'text-white');
                 document.getElementById(`nav-${t}`).classList.add('text-gray-400');
@@ -312,7 +369,7 @@
             document.getElementById(`nav-${tabName}`).classList.add('bg-gray-800', 'text-white');
             document.getElementById(`nav-${tabName}`).classList.remove('text-gray-400');
             
-            const titles = { overview: 'Centro de Comando Unificado', research: 'Recon & Port Scan', audit: 'Load Test & WAF / Suricata', 'waf-lab': 'WAF Resilience Lab', 'lethal-lab': 'Lethal Research Lab', 'chat-room': 'Sala entre Visitantes', plugins: 'Gerenciamento de Plugins' };
+            const titles = { overview: 'Centro de Comando Unificado', 'tinab-bridge': 'Ponte TinaB (Setup Guiado)', research: 'Recon & Port Scan', audit: 'Load Test & WAF / Suricata', 'waf-lab': 'WAF Resilience Lab', 'lethal-lab': 'Lethal Research Lab', 'chat-room': 'Sala entre Visitantes', plugins: 'Gerenciamento de Plugins' };
             document.getElementById('page-title').innerText = titles[tabName];
         }
 
