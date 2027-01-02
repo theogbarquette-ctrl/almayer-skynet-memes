@@ -130,7 +130,23 @@
 
             <!-- Aba Recon & Port Scan -->
             <div id="tab-research" class="space-y-6 hidden">
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- BUSCA GLOBAL REVAMPEADA -->
+                <div class="bg-black/40 border border-gray-800 p-6 rounded-xl space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="font-semibold text-white text-lg flex items-center gap-2">
+                                <span>🔍</span> Busca Global do Ecossistema
+                            </h3>
+                            <p class="text-xs text-gray-400 mt-1">Encontra qualquer trecho de informação em todo o site: código, abas, logs, documentação e banco de dados.</p>
+                        </div>
+                        <div class="w-full md:w-96 flex gap-2">
+                            <input id="search-query" type="text" value="FastAPI" placeholder="Pesquisar na totalidade do Skynet..." class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent">
+                            <button onclick="runCodeSearch()" class="bg-accent hover:bg-blue-600 text-white font-medium px-4 py-2 rounded text-sm transition whitespace-nowrap">BUSCAR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4">
                         <h3 class="font-semibold text-accent">Varredura de Portas</h3>
                         <p class="text-xs text-gray-400">Verifica portas TCP abertas em um alvo de rede.</p>
@@ -144,18 +160,14 @@
                         <input id="inspect-url" type="text" value="http://localhost:8000/health" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent">
                         <button onclick="runWebInspect()" class="w-full bg-accent hover:bg-blue-600 text-white font-medium py-2 rounded text-sm transition">Inspecionar URL</button>
                     </div>
-
-                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4">
-                        <h3 class="font-semibold text-accent">Busca em Código (Grep)</h3>
-                        <p class="text-xs text-gray-400">Pesquisa padrões regex nos arquivos do workspace.</p>
-                        <input id="search-query" type="text" value="FastAPI" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent">
-                        <button onclick="runCodeSearch()" class="w-full bg-accent hover:bg-blue-600 text-white font-medium py-2 rounded text-sm transition">Pesquisar Código</button>
-                    </div>
                 </div>
 
                 <div class="bg-cardbg rounded-xl border border-gray-800 p-6">
-                    <h3 class="font-semibold text-sm text-gray-300 mb-3">Resultado da Operação</h3>
-                    <pre id="research-result" class="bg-black/50 p-4 rounded text-xs font-mono text-green-400 overflow-x-auto h-64">Nenhuma operação executada no momento.</pre>
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-semibold text-sm text-gray-300">Resultado Global da Busca</h3>
+                        <span id="search-count" class="text-xs text-accent font-mono">0 resultado(s)</span>
+                    </div>
+                    <pre id="research-result" class="bg-black/50 p-4 rounded text-xs font-mono text-green-400 overflow-x-auto h-80">Nenhuma operação executada no momento.</pre>
                 </div>
             </div>
 
@@ -418,15 +430,32 @@
         async function runCodeSearch() {
             const q = document.getElementById('search-query').value;
             if (!q) return alert('Insira um termo de busca.');
-            logToConsole(`Pesquisando por '${q}' no workspace...`);
+            logToConsole(`Executando busca global por '${q}' em todo o ecossistema...`);
             try {
                 const res = await fetch(`${API_BASE}/api/research/code-search?q=${encodeURIComponent(q)}`);
                 const data = await res.json();
-                document.getElementById('research-result').innerText = JSON.stringify(data, null, 2);
-                logToConsole(`Busca por '${q}' concluída (${data.total_matches} resultados)`, 'success');
+                
+                const resultEl = document.getElementById('research-result');
+                const countEl = document.getElementById('search-count');
+                
+                countEl.innerText = `${data.total_matches} resultado(s)`;
+                
+                if (data.total_matches === 0) {
+                    resultEl.innerText = `Nenhum trecho relevante encontrado para '${q}'.`;
+                } else {
+                    // Renderiza os resultados de forma legível e indexada
+                    let output = `=== RESULTADOS GLOBAIS PARA: "${data.query}" ===\n\n`;
+                    data.matches.forEach((match, i) => {
+                        output += `[${i + 1}] 📄 ${match.file}:${match.line}\n`;
+                        output += `    ${match.content}\n\n`;
+                    });
+                    resultEl.innerText = output;
+                }
+                
+                logToConsole(`Busca global concluída: ${data.total_matches} trechos encontrados para '${q}'`, 'success');
             } catch (e) {
-                document.getElementById('research-result').innerText = `Erro: ${e.message}`;
-                logToConsole(`Erro na busca de código: ${e.message}`, 'error');
+                document.getElementById('research-result').innerText = `Erro na busca: ${e.message}`;
+                logToConsole(`Erro na busca global: ${e.message}`, 'error');
             }
         }
 
