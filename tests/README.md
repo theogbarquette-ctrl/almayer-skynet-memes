@@ -9,6 +9,7 @@ cai no Google Chrome da máquina se o Chromium do Playwright faltar, e falha se 
 ```bash
 node tests/site-tools.test.mjs   # catálogo: schema, slugs, fases, menu e índice em dia com data/tools.json
 node tests/catalog-page.test.js # catalog.html: busca, filtros, links diretos e cache (Playwright)
+node tests/bancada.test.js     # tools/bancada.html: resultados contra vetores e contra o Node, e a tela (Playwright)
 node tests/check-scripts.js   # sintaxe de cada bloco <script> inline do index.html
 node tests/invariants.test.js # botões mortos, IDs duplicados, integridade da suíte/FLAB
 node tests/solver.test.js     # solver de desafios Moltbook (casos reais + corpus)

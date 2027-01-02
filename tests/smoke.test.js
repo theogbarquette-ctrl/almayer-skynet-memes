@@ -28,7 +28,8 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   page.on('pageerror', (e) => { if (phase === 'load') loadErrors.push(String(e.message)); else clickErrors.push(current + ': ' + e.message); });
 
   // Offline/determinístico: bloqueia qualquer recurso externo (ex.: fontes).
-  await page.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
+  // No contexto, e não só na página: vale também para as janelas que os botões abrem.
+  await context.route('**/*', (r) => (r.request().url().startsWith('file:') ? r.continue() : r.abort()));
 
   await page.goto(INDEX, { waitUntil: 'load' });
   await page.waitForTimeout(1500);

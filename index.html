@@ -25510,6 +25510,7 @@ async function jrInit() {
     {"id":"extension","title":"🧩 Extensão de Browser — Almayer Launcher","main":[["📖 Guia de instalação","guia-de-instalacao"],["⬇ Instalador para Windows","instalador-para-windows"],["⬇ Baixar para Chromium","baixar-para-chromium"],["⬇ Baixar para Firefox","baixar-para-firefox"]],"minor":[]},
     {"id":"source","title":"SOURCE CODE — AlmayerWiki","main":[["🔐 Leitor do código-fonte","leitor-do-codigo-fonte"]],"minor":[]},
     {"id":"waf-lab","title":"🧱 WAF Resilience Lab","url":"tools/waf-lab.html","main":[["Matriz payload × encoding","matriz-payload-encoding"],["Análise de evasão","analise-de-evasao"],["Load test (rate limiting)","load-test"],["Avaliador de assinaturas","avaliador-de-assinaturas"],["Catálogo de regras de detecção","catalogo-de-regras-de-deteccao"]],"minor":[]},
+    {"id":"bancada","title":"🛠 Bancada do Navegador","url":"tools/bancada.html","main":[["Testador de regex","testador-de-regex","tools/bancada.html#regex"],["Analisador de CSP","analisador-de-csp","tools/bancada.html#csp"],["Analisador de CORS","analisador-de-cors","tools/bancada.html#cors"],["Verificador de JWT","verificador-de-jwt","tools/bancada.html#jwt"],["Gerador de PKCE","gerador-de-pkce","tools/bancada.html#pkce"],["Leitor de certificado","leitor-de-certificado","tools/bancada.html#certificado"],["Hash de arquivo","hash-de-arquivo","tools/bancada.html#hash"],["Calculadora CVSS 3.1","calculadora-cvss-3-1","tools/bancada.html#cvss"],["Cabeçalho de e-mail","cabecalho-de-e-mail","tools/bancada.html#email"],["Analisador de SPF e DMARC","analisador-de-spf-e-dmarc","tools/bancada.html#spf-dmarc"]],"minor":[]},
     {"id":"arsenal","title":"🧰 Arsenal de Pentest","url":"tools/pentest-catalog.html","main":[["Catálogo por fase do engajamento","catalogo-por-fase-do-engajamento"],["Busca instantânea","arsenal-busca-instantanea"],["Filtros por fase, categoria, plataforma e modo","arsenal-filtros"],["Cheatsheets com cópia rápida","arsenal-cheatsheets"],["Links oficiais e instalação","arsenal-links-oficiais"]],"minor":[]}
   ];
   // catalogo:fim
@@ -25520,7 +25521,8 @@ async function jrInit() {
   // Ferramentas que vivem em um arquivo HTML próprio, servido pelo site, e não numa página daqui.
   // Entram no índice e no menu como link que abre o arquivo.
   var EXTERNAL = CATALOG.filter(function(p) { return p.url; }).map(function(p) {
-    return { url: p.url, title: p.title, tools: p.main.concat(p.minor).map(function(x) { return x[0]; }) };
+    return { url: p.url, title: p.title, tools: p.main.concat(p.minor).map(function(x) { return x[0]; }),
+      at: function(lbl) { var x = p.main.concat(p.minor).find(function(y) { return y[0] === lbl; }); return x && x[2] || p.url; } };
   });
   var BY_SLUG = {}; // slug → o que abre a ferramenta, para o endereço #tool/<slug>
   function extLink(url, label, cls) {
@@ -25639,10 +25641,10 @@ async function jrInit() {
       var card = document.createElement('div');
       card.className = 'ti-card';
       card.appendChild(extLink(e.url, e.title, 'ti-head'));
-      (e.tools || []).forEach(function(lbl) { card.appendChild(extLink(e.url, lbl)); });
+      (e.tools || []).forEach(function(lbl) { card.appendChild(extLink(e.at(lbl), lbl)); });
       grid.appendChild(card);
       extMenu(e);
-      (e.tools || []).forEach(function(lbl) { publish(e.url, e.title, lbl, function() { window.open(e.url, '_blank', 'noopener'); }); });
+      (e.tools || []).forEach(function(lbl) { publish(e.url, e.title, lbl, function() { window.open(e.at(lbl), '_blank', 'noopener'); }); });
     });
     document.getElementById('ti-q').addEventListener('input', filter);
     filter();
@@ -25707,7 +25709,7 @@ async function jrInit() {
     d.className = 'sb-tools';
     sm.textContent = e.tools.length + ' ferramentas';
     d.appendChild(sm);
-    e.tools.forEach(function(lbl) { d.appendChild(extLink(e.url, lbl, 'sidebar-link indent')); });
+    e.tools.forEach(function(lbl) { d.appendChild(extLink(e.at(lbl), lbl, 'sidebar-link indent')); });
     head.after(d);
   }
 
@@ -25761,7 +25763,7 @@ async function jrInit() {
 
   build();
   CATALOG.forEach(function(p) {
-    if (p.url) p.main.concat(p.minor).forEach(function(x) { BY_SLUG[x[1]] = function() { window.location.href = p.url; }; });
+    if (p.url) p.main.concat(p.minor).forEach(function(x) { BY_SLUG[x[1]] = function() { window.location.href = x[2] || p.url; }; });
   });
 
   // index.html#tool/<slug> abre a ferramenta (endereço usado pelo catalog.html).
@@ -27860,6 +27862,8 @@ var ROSA_TOOLS = (function() {
       l: ["🔐 Leitor do código-fonte"] },
     "tools/pentest-catalog.html": { t: "É um catálogo para consulta, em página própria: busque pelo nome ou filtre, e leia a ficha da ferramenta. Ele informa, não executa. Abre em outra aba.",
       l: ["Catálogo por fase do engajamento", "Busca instantânea", "Filtros por fase, categoria, plataforma e modo", "Cheatsheets com cópia rápida", "Links oficiais e instalação"] },
+    "tools/bancada.html": { t: "Abre em outra aba, já na ferramenta. Cole o texto ou escolha o arquivo ali e leia o resultado. A página não tem permissão para enviar nada à rede.",
+      l: ["Testador de regex", "Analisador de CSP", "Analisador de CORS", "Verificador de JWT", "Gerador de PKCE", "Leitor de certificado", "Hash de arquivo", "Calculadora CVSS 3.1", "Cabeçalho de e-mail", "Analisador de SPF e DMARC"] },
     "tools/waf-lab.html": { t: "É um laboratório em página própria, para testar regras de um site seu. Abre em outra aba.",
       l: ["Matriz payload × encoding", "Análise de evasão", "Load test (rate limiting)", "Avaliador de assinaturas", "Catálogo de regras de detecção"] }
   };

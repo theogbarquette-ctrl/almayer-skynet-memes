@@ -35,10 +35,10 @@ console.log('\n── Catálogo 3: menu e índice gerados do JSON ──');
 check('bloco do index.html em dia', apply(html, data) === html, 'rode node scripts/build-menu.mjs');
 const built = vm.runInNewContext(block(data) + ';CATALOG', {});
 const inSite = data.tools.filter((t) => t.page);
-const listed = built.flatMap((p) => [...p.main, ...p.minor].map(([l, s]) => p.id + ' ' + s + ' ' + l)).sort().join('\n');
-check('toda ferramenta do site está no bloco, uma vez', listed === inSite.map((t) => t.page + ' ' + t.slug + ' ' + label(t)).sort().join('\n'));
-// Piso: as 298 migradas na Fase 0 e as 5 entradas do Arsenal. Baixe só ao retirar uma ferramenta de propósito.
-check('nenhuma ferramenta perdida (' + inSite.length + ' no site)', inSite.length >= 303);
+const listed = built.flatMap((p) => [...p.main, ...p.minor].map(([l, s, u]) => p.id + ' ' + s + ' ' + l + ' ' + (u || data.pages.find((x) => x.id === p.id).url))).sort().join('\n');
+check('toda ferramenta do site está no bloco, uma vez', listed === inSite.map((t) => t.page + ' ' + t.slug + ' ' + label(t) + ' ' + t.url).sort().join('\n'));
+// Piso: as 298 migradas na Fase 0 as 5 entradas do Arsenal e as 10 da Bancada. Baixe só ao retirar uma ferramenta de propósito.
+check('nenhuma ferramenta perdida (' + inSite.length + ' no site)', inSite.length >= 313);
 const gone = data.pages.filter((p) => p.url.startsWith('index.html#') ? !html.includes('id="page-' + p.id + '"') || p.url !== 'index.html#' + p.id : !existsSync(new URL(p.url, root)));
 check('toda página do catálogo existe', !gone.length, gone.map((p) => p.id).join(', '));
 const d = structuredClone(data); d.tools[0].name = '</script><b>';

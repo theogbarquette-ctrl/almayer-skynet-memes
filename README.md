@@ -393,6 +393,7 @@ cópia local — sem permissões amplas e sem alterar o site. Veja o [README da 
 index.html                 O site inteiro (SPA de arquivo único): lore, ferramentas, IAs, FLAB
 manifest.json              Manifesto PWA (instalável/offline)
 sw.js                      Service worker (cache offline; renova-se sozinho, sem número de versão para mudar)
+tools/bancada.html         Análises no navegador: regex, CSP, CORS, JWT, PKCE, X.509, hash, CVSS e e-mail
 catalog.html               Catálogo com busca e filtros, lido de data/tools.json
 data/tools.json            Fonte única das ferramentas: menu, índice e catálogo saem daqui
 scripts/build.mjs          Refaz o que é gerado: menu e índice no index.html e tools/pentest-catalog.html

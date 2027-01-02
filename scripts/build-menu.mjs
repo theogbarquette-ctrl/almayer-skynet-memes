@@ -9,11 +9,11 @@ import { validate, label } from './tools-schema.mjs';
 const START = '  // catalogo:inicio (gerado por scripts/build-menu.mjs; edite data/tools.json)\n';
 const END = '  // catalogo:fim\n';
 
-// Uma linha por página: [rótulo, slug] de cada ferramenta. Só entra o que vive no site (tem page).
+// Uma linha por página: [rótulo, slug] de cada ferramenta, e o endereço quando ele não é o da página. Só entra o que vive no site (tem page).
 export function block(data) {
   const lines = data.pages.map((p) => {
     const own = data.tools.filter((t) => t.page === p.id);
-    const pick = (minor) => own.filter((t) => !!t.minor === minor).map((t) => [label(t), t.slug]);
+    const pick = (minor) => own.filter((t) => !!t.minor === minor).map((t) => [label(t), t.slug, ...(t.url === p.url ? [] : [t.url])]);
     const out = { id: p.id, title: p.title };
     if (!p.url.startsWith('index.html#')) out.url = p.url;
     // "<" escapado: o bloco fica dentro de um <script>.

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sem conexão de saída: o que se cola aqui não tem como sair do navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; base-uri 'none'; form-action 'none'">
+<title>Bancada do Navegador — AlmayerWiki</title>
+<style>
+:root{--bg:#100c08;--panel:#15100b;--border:#3a2810;--gold:#d9a520;--text:#dcc89a;--dim:#a68c66;--bright:#f0e0b0;--field:#0a0705}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:1rem/1.55 'Segoe UI',system-ui,sans-serif;padding:28px 20px 60px}
+.wrap{max-width:1100px;margin:0 auto}
+a{color:var(--gold)}
+h1{font:600 1.7rem/1.2 Georgia,serif;color:var(--bright);margin:14px 0 8px}
+h2{font:600 1.3rem/1.3 Georgia,serif;color:var(--bright);margin-bottom:6px}
+.cols{display:grid;grid-template-columns:230px minmax(0,1fr);gap:32px;margin-top:24px}
+nav a{display:block;padding:9px 12px;text-decoration:none;color:var(--text);border-radius:4px}
+nav a:hover{background:var(--panel)}
+nav a[aria-current]{background:var(--panel);color:var(--gold);font-weight:600}
+.about{color:var(--dim);margin-bottom:16px}
+label{display:block;font-size:.85rem;color:var(--dim);margin-bottom:12px}
+input,textarea,select{display:block;width:100%;margin-top:4px;background:var(--field);color:var(--bright);border:1px solid #5a4020;border-radius:4px;padding:10px 12px;font:.9rem/1.5 ui-monospace,Consolas,monospace}
+textarea{min-height:130px;resize:vertical}
+.short{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 14px}
+button{cursor:pointer;min-height:44px;padding:0 18px;border-radius:4px;font:600 .95rem 'Segoe UI',system-ui,sans-serif;border:1px solid var(--gold);background:var(--gold);color:#140d04}
+button.alt{background:none;color:var(--gold);margin-left:8px}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.out{margin-top:20px}
+.out table{width:100%;border-collapse:collapse;font-size:.9rem;table-layout:fixed}
+.out th,.out td{text-align:left;vertical-align:top;border-top:1px solid var(--border);padding:8px 10px 8px 0;overflow-wrap:anywhere;white-space:pre-wrap}
+.out th{width:190px;color:var(--dim);font-weight:400}
+.out td{font-family:ui-monospace,Consolas,monospace;color:var(--bright)}
+.out ul{list-style:none;margin-bottom:16px}
+.out li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;padding:7px 0;border-top:1px solid var(--border)}
+.out b{font-size:.8rem}
+.alto b{color:#f08a78}.medio b{color:#e8bd55}.baixo b{color:#b8a6d8}.ok b{color:#96c77a}.info b{color:#8db8cc}
+.score{font:600 2rem/1.2 Georgia,serif;color:var(--bright);margin-bottom:10px}
+@media(max-width:760px){body{padding:18px 14px 50px}.cols{grid-template-columns:1fr;gap:20px}nav{columns:2}nav a{break-inside:avoid;padding:10px 8px}.out th{width:112px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="../index.html">← Voltar ao site</a>
+  <h1>Bancada do Navegador</h1>
+  <p>Ferramentas de análise que rodam inteiras na sua máquina. A página não tem permissão para enviar nada à rede.</p>
+  <div class="cols"><nav id="nav" aria-label="Ferramentas"></nav><main id="main"></main></div>
+</div>
+<script>
+// Núcleo: funções puras, sem tela. Cada análise devolve { title?, findings: [[nível, texto]], rows: [[nome, valor]] }.
+// Níveis: alto, medio, baixo, info, ok.
+window.BANCADA = (function() {
+  'use strict';
+  var enc = new TextEncoder(), dec = new TextDecoder();
+  function hex(b) { return Array.from(new Uint8Array(b), function(x) { return x.toString(16).padStart(2, '0'); }).join(''); }
+  function b64(b) { var s = ''; new Uint8Array(b).forEach(function(x) { s += String.fromCharCode(x); }); return btoa(s); }
+  function b64url(b) { return b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function unb64(s) {
+    try { return Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').replace(/\s+/g, '')), function(c) { return c.charCodeAt(0); }); }
+    catch (e) { throw new Error('Base64 inválido.'); }
+  }
+  function need(v, msg) { if (!String(v || '').trim()) throw new Error(msg); return String(v).trim(); }
+  function when(d) { if (isNaN(d)) return '(data inválida)'; return d.toISOString().replace('T', ' ').slice(0, 19) + ' UTC'; }
+  // "Nome: valor", juntando as linhas de continuação.
+  function headers(text) {
+    var out = [];
+    text.replace(/\r\n?/g, '\n').split('\n').forEach(function(l) {
+      if (/^[ \t]/.test(l) && out.length) { out[out.length - 1][1] += ' ' + l.trim(); return; }
+      var m = /^([!-9;-~]+):\s*(.*)$/.exec(l);
+      if (m) out.push([m[1].toLowerCase(), m[2].trim()]);
+    });
+    return out;
+  }
+  function all(h, n) { return h.filter(function(x) { return x[0] === n; }).map(function(x) { return x[1]; }); }
+
+  // ── CSP ──
+  var FETCH = ['child-src', 'connect-src', 'default-src', 'fenced-frame-src', 'font-src', 'frame-src', 'img-src', 'manifest-src', 'media-src', 'object-src',
+    'prefetch-src', 'script-src', 'script-src-attr', 'script-src-elem', 'style-src', 'style-src-attr', 'style-src-elem', 'worker-src'];
+  var KNOWN = FETCH.concat(['base-uri', 'sandbox', 'form-action', 'frame-ancestors', 'report-to', 'report-uri', 'require-trusted-types-for',
+    'trusted-types', 'upgrade-insecure-requests', 'block-all-mixed-content']);
+  function csp(text) {
+    text = need(text, 'Cole a política.');
+    var f = [], d = {}, m = /^content-security-policy(-report-only)?\s*:\s*/i.exec(text);
+    if (m) { if (m[1]) f.push(['info', 'A política está em modo só de relatório: ela avisa, mas não bloqueia nada.']); text = text.slice(m[0].length); }
+    if (/,\s*[a-z-]+-src\s/i.test(text)) throw new Error('Há mais de uma política, separadas por vírgula. Cole uma de cada vez: o navegador aplica todas juntas.');
+    text.split(';').forEach(function(p) {
+      var t = p.trim().split(/\s+/), n = t.shift().toLowerCase();
+      if (!n) return;
+      if (d[n]) { f.push(['medio', n + ' aparece mais de uma vez. O navegador só usa a primeira.']); return; }
+      d[n] = t;
+      if (KNOWN.indexOf(n) < 0) f.push(['baixo', n + ' não é uma diretiva conhecida. Confira se não é erro de digitação.']);
+      t.forEach(function(v) {
+        if (/^(self|none|unsafe-inline|unsafe-eval|strict-dynamic|nonce-.+|sha(256|384|512)-.+)$/i.test(v)) f.push(['medio', n + ': ' + v + ' está sem aspas simples e será lido como nome de site.']);
+      });
+      if (t.length > 1 && t.indexOf("'none'") >= 0) f.push(['medio', n + ": 'none' é ignorado quando há outros valores."]);
+    });
+    if (!Object.keys(d).length) throw new Error('Não encontrei nenhuma diretiva.');
+    function src(n) { return d[n] || d['default-src']; }
+    var s = src('script-src');
+    var isFetch = Object.keys(d).some(function(n) { return FETCH.indexOf(n) >= 0; }), noScript = !!s && (!s.length || s.join() === "'none'"), nonce = false;
+    if (!isFetch) f.push(['info', 'Esta política não controla de onde vêm scripts e outros recursos. Ela só trata de ' + Object.keys(d).join(', ') + '.']);
+    else if (!s) f.push(['alto', 'Sem script-src nem default-src: scripts de qualquer origem são aceitos.']);
+    else {
+      var safe = s.some(function(v) { return /^'(nonce-|sha(256|384|512)-)/i.test(v); }), dyn = s.indexOf("'strict-dynamic'") >= 0;
+      nonce = dyn || s.some(function(v) { return /^'nonce-/i.test(v); });
+      if (s.indexOf("'unsafe-inline'") >= 0) f.push(safe || dyn ? ['info', "'unsafe-inline' em scripts é ignorado pelos navegadores atuais, porque há nonce, hash ou 'strict-dynamic'."] :
+        ['alto', "'unsafe-inline' em scripts: um HTML injetado consegue executar código."]);
+      if (s.indexOf("'unsafe-eval'") >= 0) f.push(['baixo', "'unsafe-eval' permite eval(). Algumas bibliotecas precisam dele."]);
+      s.filter(function(v) { return /^(\*|https?:|\*\.\*|https?:\/\/\*)$/i.test(v); }).forEach(function(v) {
+        f.push(dyn ? ['info', v + " em scripts é ignorado, porque há 'strict-dynamic'."] : ['alto', v + ' em scripts aceita código de praticamente qualquer site.']);
+      });
+      s.filter(function(v) { return /^(data|blob|filesystem):$/i.test(v); }).forEach(function(v) { if (!dyn) f.push([/^data/i.test(v) ? 'alto' : 'medio', v + ' em scripts permite carregar código montado na própria página.']); });
+    }
+    if (isFetch && !src('object-src')) f.push(['baixo', "Sem object-src nem default-src: defina object-src 'none'."]);
+    // Sem nonce, a lista de sites de script-src já barra um script desviado por <base>.
+    if (!d['base-uri'] && !noScript && s) f.push(nonce ? ['medio', 'Sem base-uri: com nonce, uma tag <base> injetada pode desviar scripts com caminho relativo. default-src não cobre isso.'] : ['info', 'Sem base-uri. Definir como \'none\' ou \'self\' é uma proteção extra.']);
+    if (!d['frame-ancestors']) f.push(['info', 'Sem frame-ancestors: confira se o servidor envia X-Frame-Options, ou outro site poderá abrir a página dentro dele.']);
+    if (!d['form-action'] && !noScript && isFetch) f.push(['info', 'Sem form-action: default-src não limita para onde os formulários enviam.']);
+    if (!f.some(function(x) { return x[0] === 'alto' || x[0] === 'medio'; })) f.unshift(['ok', 'Nenhum problema alto ou médio encontrado.']);
+    return { findings: f, rows: Object.keys(d).map(function(n) { return [n, d[n].join('\n') || '(sem valor)']; }) };
+  }
+
+  // ── CORS ──
+  function cors(text, origin) {
+    var h = headers(need(text, 'Cole os cabeçalhos da resposta.')), f = [], o = all(h, 'access-control-allow-origin');
+    origin = String(origin || '').trim();
+    var cred = all(h, 'access-control-allow-credentials')[0] === 'true';
+    if (!o.length) return { findings: [['ok', 'Sem Access-Control-Allow-Origin: outros sites não conseguem ler esta resposta.']], rows: [] };
+    var v = o[0];
+    if (o.length > 1 || /,|\s/.test(v)) f.push(['medio', 'Access-Control-Allow-Origin só aceita um valor. Com mais de um, o navegador bloqueia tudo.']);
+    else if (v === '*') {
+      if (cred) f.push(['medio', '* junto com Allow-Credentials: true é inválido, e o navegador bloqueia pedidos com cookies. Não corrija repetindo a origem recebida: use uma lista de sites permitidos.']);
+      else f.push(['info', '* deixa qualquer site ler a resposta, sem cookies. Serve só para dados públicos.']);
+    } else if (v === 'null') f.push([cred ? 'alto' : 'medio', 'A origem null pode ser obtida por qualquer site, com um iframe isolado. Não a permita.']);
+    else {
+      if (origin && v === origin) f.push([cred ? 'alto' : 'medio', 'O servidor liberou ' + origin + ', que você indicou como site sem acesso. Ele deve estar repetindo a origem recebida' + (cred ? ', e com cookies: outro site lê dados de quem está conectado.' : '.')]);
+      if (/^http:\/\/(?!localhost|127\.|\[::1\]|[^/:]+\.localhost)/i.test(v)) f.push(['medio', 'A origem permitida usa http: quem estiver na rede pode se passar por ela.']);
+      if (!/^[a-z][a-z0-9+.-]*:\/\/[^/\s]+$/i.test(v)) f.push(['medio', 'A origem deve ser esquema e domínio, sem caminho nem barra no fim.']);
+      if (!all(h, 'vary').join(',').toLowerCase().split(/\s*,\s*/).some(function(x) { return x === 'origin' || x === '*'; })) f.push(['info', 'Sem Vary: Origin. Se a origem permitida muda conforme o pedido, um cache pode entregar a resposta errada.']);
+    }
+    if (cred && v !== '*') f.push(['info', 'Pedidos com cookies são aceitos para a origem permitida.']);
+    if (cred && all(h, 'access-control-allow-methods').concat(all(h, 'access-control-allow-headers')).indexOf('*') >= 0) f.push(['baixo', 'Com cookies, * em métodos ou cabeçalhos vale como texto, e não como "todos".']);
+    if (!f.some(function(x) { return x[0] !== 'info'; })) f.unshift(['ok', 'Nenhum problema encontrado.']);
+    return { findings: f, rows: h.filter(function(x) { return /^(access-control-|vary$)/.test(x[0]); }) };
+  }
+
+  // ── JWT: confere a assinatura com a chave pública ou o segredo ──
+  function parseJson(bytes, what) { try { return JSON.parse(dec.decode(bytes)); } catch (e) { throw new Error(what + ' não é JSON válido.'); } }
+  async function jwt(token, key, now) {
+    token = need(token, 'Cole o token.').replace(/^bearer\s+/i, '');
+    var p = token.split('.');
+    if (p.length !== 3) throw new Error(p.length === 5 ? 'Este é um token cifrado (JWE). Só tokens assinados são conferidos aqui.' : 'Um JWT assinado tem três partes separadas por ponto.');
+    var h = parseJson(unb64(p[0]), 'O cabeçalho'), c = parseJson(unb64(p[1]), 'O conteúdo'), f = [];
+    now = now === undefined ? Date.now() / 1000 : now;
+    key = String(key || '').trim();
+    var alg = String(h.alg), m = /^(HS|RS|PS|ES)(256|384|512)$/.exec(alg);
+    if (/^none$/i.test(alg)) f.push(['alto', 'alg é none: o token não tem assinatura e qualquer pessoa pode fabricá-lo.']);
+    else if (!m) f.push(['info', 'O algoritmo ' + alg + ' não é conferido aqui.']);
+    else if (!key) f.push(['info', 'Assinatura não conferida. Cole a chave pública, ou o segredo no caso de HS.']);
+    else {
+      var hash = 'SHA-' + m[2], sig = unb64(p[2]), ok;
+      if (m[1] === 'HS') {
+        var oct = key[0] === '{' && /"kty"\s*:\s*"oct"/.test(key) ? unb64(JSON.parse(key).k || '') : null;
+        if (!oct && /-----BEGIN|^\{/.test(key)) f.push(['alto', 'O token usa ' + alg + ', que é de segredo compartilhado, mas a chave colada parece pública. Um servidor que aceita isso é vulnerável a troca de algoritmo.']);
+        ok = await crypto.subtle.verify('HMAC', await crypto.subtle.importKey('raw', oct || enc.encode(key), { name: 'HMAC', hash: hash }, false, ['verify']), sig, enc.encode(p[0] + '.' + p[1]));
+      } else {
+        var curve = { 256: 'P-256', 384: 'P-384', 512: 'P-521' }[m[2]];
+        var a = m[1] === 'ES' ? { name: 'ECDSA', namedCurve: curve } : { name: m[1] === 'PS' ? 'RSA-PSS' : 'RSASSA-PKCS1-v1_5', hash: hash }, k;
+        if (/PRIVATE KEY/.test(key)) throw new Error('Esta é uma chave privada. Para conferir, basta a pública.');
+        try {
+          if (key[0] === '{') {
+            var j = JSON.parse(key);
+            if (j.keys) { j = j.keys.find(function(x) { return h.kid === undefined ? x.kty === (m[1] === 'ES' ? 'EC' : 'RSA') : x.kid === h.kid; }); if (!j) throw new Error('kid'); }
+            k = await crypto.subtle.importKey('jwk', { kty: j.kty, n: j.n, e: j.e, crv: j.crv, x: j.x, y: j.y }, a, false, ['verify']);
+          } else {
+            var pem = /-----BEGIN (PUBLIC KEY|CERTIFICATE)-----([\s\S]+?)-----END/.exec(key);
+            if (!pem) throw new Error('pem');
+            k = await crypto.subtle.importKey('spki', pem[1] === 'CERTIFICATE' ? certParts(unb64(pem[2])).spki.raw : unb64(pem[2]), a, false, ['verify']);
+          }
+        } catch (e) { throw new Error(e.message === 'kid' ? 'O conjunto de chaves não tem a chave deste token (kid ' + h.kid + ').' : 'Não consegui ler a chave para ' + alg + '. Use PEM (PUBLIC KEY ou CERTIFICATE), JWK ou JWKS.'); }
+        ok = await crypto.subtle.verify(m[1] === 'ES' ? { name: 'ECDSA', hash: hash } : m[1] === 'PS' ? { name: 'RSA-PSS', saltLength: m[2] / 8 } : a, k, sig, enc.encode(p[0] + '.' + p[1]));
+      }
+      f.push(ok ? ['ok', 'Assinatura válida para esta chave.'] : ['alto', 'Assinatura inválida: o token foi alterado ou a chave é outra.']);
+    }
+    var proof = /^dpop\+jwt$/i.test(h.typ || '');
+    if (c.exp === undefined) { if (!proof) f.push(['baixo', 'Sem exp: o token não expira por conta própria.']); }
+    else if (c.exp <= now) f.push(['medio', 'Expirado desde ' + when(new Date(c.exp * 1000)) + '.']);
+    else f.push(['ok', 'Válido até ' + when(new Date(c.exp * 1000)) + '.']);
+    if (c.nbf > now) f.push(['medio', 'Ainda não vale. Começa em ' + when(new Date(c.nbf * 1000)) + '.']);
+    if (c.aud === undefined && !proof) f.push(['info', 'Sem aud: se mais de um serviço usa a mesma chave, um pode aceitar o token do outro.']);
+    if (c.iss === undefined && !proof) f.push(['info', 'Sem iss: o token não diz quem o emitiu.']);
+    ['jku', 'x5u', 'jwk', 'x5c'].forEach(function(n) { if (h[n] !== undefined && !proof) f.push(['info', 'O cabeçalho traz ' + n + '. É permitido, desde que o servidor confira a chave contra uma lista própria.']); });
+    return { findings: f, rows: [['Cabeçalho', JSON.stringify(h, null, 2)], ['Conteúdo', JSON.stringify(c, null, 2)]] };
+  }
+
+  // ── PKCE (RFC 7636) ──
+  async function pkce(verifier) {
+    verifier = String(verifier || '').trim() || b64url(crypto.getRandomValues(new Uint8Array(32)));
+    if (!/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) throw new Error('O code_verifier tem de 43 a 128 caracteres: letras, números, ponto, hífen, sublinhado e til.');
+    return { findings: [], rows: [['code_verifier', verifier], ['code_challenge', b64url(await crypto.subtle.digest('SHA-256', enc.encode(verifier)))], ['code_challenge_method', 'S256']] };
+  }
+
+  // ── X.509 ──
+  function der(b, at) {
+    if (at + 2 > b.length) throw new Error('Certificado incompleto.');
+    var n = b[at + 1], p = at + 2;
+    if (n & 128) { var k = n & 127; if (!k || k > 4) throw new Error('Tamanho DER inválido.'); n = 0; while (k--) n = n * 256 + b[p++]; }
+    if (!(p + n <= b.length)) throw new Error('Certificado incompleto.');
+    return { tag: b[at], v: b.subarray(p, p + n), raw: b.subarray(at, p + n), end: p + n };
+  }
+  function kids(x) { var out = [], i = 0; while (i < x.v.length) { var k = der(x.v, i); out.push(k); i = k.end; } return out; }
+  function oid(x) {
+    var out = [], n = 0;
+    x.v.forEach(function(b) { n = n * 128 + (b & 127); if (!(b & 128)) { if (!out.length) { var t = Math.min(2, Math.floor(n / 40)); out.push(t, n - t * 40); } else out.push(n); n = 0; } });
+    return out.join('.');
+  }
+  function str(x) { return x.tag === 30 ? new TextDecoder('utf-16be').decode(x.v) : dec.decode(x.v); }
+  function time(x) {
+    var s = dec.decode(x.v); if (x.tag === 23) s = (+s.slice(0, 2) < 50 ? '20' : '19') + s;
+    return new Date(s.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)Z$/, '$1-$2-$3T$4:$5:$6Z'));
+  }
+  var DN = { '2.5.4.3': 'CN', '2.5.4.5': 'serialNumber', '2.5.4.6': 'C', '2.5.4.7': 'L', '2.5.4.8': 'ST', '2.5.4.10': 'O', '2.5.4.11': 'OU', '1.2.840.113549.1.9.1': 'emailAddress', '0.9.2342.19200300.100.1.25': 'DC' };
+  var ALG = { '1.2.840.113549.1.1.5': 'RSA com SHA-1', '1.2.840.113549.1.1.4': 'RSA com MD5', '1.2.840.113549.1.1.11': 'RSA com SHA-256', '1.2.840.113549.1.1.12': 'RSA com SHA-384', '1.2.840.113549.1.1.13': 'RSA com SHA-512',
+    '1.2.840.113549.1.1.10': 'RSA-PSS', '1.2.840.10045.4.1': 'ECDSA com SHA-1', '1.2.840.10045.4.3.2': 'ECDSA com SHA-256', '1.2.840.10045.4.3.3': 'ECDSA com SHA-384', '1.2.840.10045.4.3.4': 'ECDSA com SHA-512', '1.3.101.112': 'Ed25519' };
+  var CURVE = { '1.2.840.10045.3.1.7': 'P-256', '1.3.132.0.34': 'P-384', '1.3.132.0.35': 'P-521', '1.3.132.0.10': 'secp256k1' };
+  var EKU = { '1.3.6.1.5.5.7.3.1': 'servidor TLS', '1.3.6.1.5.5.7.3.2': 'cliente TLS', '1.3.6.1.5.5.7.3.3': 'assinatura de código', '1.3.6.1.5.5.7.3.4': 'e-mail', '1.3.6.1.5.5.7.3.8': 'carimbo de tempo', '1.3.6.1.5.5.7.3.9': 'OCSP' };
+  function dn(x) { return kids(x).map(function(r) { return kids(r).map(function(a) { var k = kids(a), o = oid(k[0]); return (DN[o] || o) + '=' + str(k[1]); }).join('+'); }).join(', '); }
+  function ip(v) { return v.length === 4 ? Array.from(v).join('.') : (hex(v).match(/.{4}/g) || []).map(function(g) { return g.replace(/^0{1,3}/, ''); }).join(':'); }
+  function certParts(b) {
+    var top = der(b, 0), c = kids(top), t = kids(c[0]), i = t[0].tag === 0xa0 ? 1 : 0, sp = kids(t[i + 5]), ext = {};
+    (t.slice(i + 6).filter(function(x) { return x.tag === 0xa3; }).map(function(x) { return kids(kids(x)[0]); })[0] || []).forEach(function(e) { var k = kids(e); ext[oid(k[0])] = der(k[k.length - 1].v, 0); });
+    return { raw: top.raw, serial: t[i], sig: oid(kids(c[1])[0]), issuer: t[i + 2], dates: kids(t[i + 3]).map(time), subject: t[i + 4], spki: { raw: t[i + 5].raw, alg: kids(sp[0]), key: sp[1].v.subarray(1) }, ext: ext };
+  }
+  async function cert(input, now) {
+    var b = input;
+    if (typeof input === 'string') {
+      var t = need(input, 'Cole o certificado ou escolha um arquivo.'), m = /-----BEGIN CERTIFICATE-----([\s\S]+?)-----END CERTIFICATE-----/.exec(t);
+      if (!m && /-----BEGIN/.test(t)) throw new Error('Isto não é um certificado. O texto precisa começar com BEGIN CERTIFICATE.');
+      b = unb64(m ? m[1] : t);
+    }
+    var c; try { c = certParts(b); } catch (e) { throw new Error('Não consegui ler o certificado. Ele pode estar incompleto.'); }
+    now = now || new Date();
+    var f = [], kind = oid(c.spki.alg[0]), bits, keyText, names = [];
+    if (kind === '1.2.840.113549.1.1.1') { var n = kids(der(c.spki.key, 0))[0].v; while (n[0] === 0) n = n.subarray(1); bits = n.length * 8 - Math.clz32(n[0]) + 24; keyText = 'RSA ' + bits + ' bits'; }
+    else if (kind === '1.2.840.10045.2.1') { var o = oid(c.spki.alg[1]); keyText = 'EC ' + (CURVE[o] || o); }
+    else keyText = ALG[kind] || kind;
+    if (c.ext['2.5.29.17']) names = kids(c.ext['2.5.29.17']).map(function(x) { var g = x.tag & 31; return g === 7 ? 'IP ' + ip(x.v) : g === 2 || g === 1 || g === 6 ? dec.decode(x.v) : null; }).filter(Boolean);
+    var bc = c.ext['2.5.29.19'], ca = !!bc && kids(bc).some(function(x) { return x.tag === 1 && x.v[0]; }), days = Math.floor((c.dates[1] - now) / 864e5);
+    if (now > c.dates[1]) f.push(['alto', 'Expirado desde ' + when(c.dates[1]) + '.']);
+    else if (now < c.dates[0]) f.push(['alto', 'Ainda não vale. Começa em ' + when(c.dates[0]) + '.']);
+    else f.push((c.dates[1] - now) < (c.dates[1] - c.dates[0]) * .1 ? ['medio', 'Perto de vencer: ' + (days ? 'faltam ' + days + ' dias.' : 'falta menos de 1 dia.')] : ['ok', 'Dentro da validade. ' + (days === 1 ? 'Falta 1 dia.' : 'Faltam ' + days + ' dias.')]);
+    var eku = c.ext['2.5.29.37'], uses = eku ? kids(eku).map(oid) : null, self = hex(c.issuer.raw) === hex(c.subject.raw);
+    // Numa raiz autoassinada, a confiança vem da lista do sistema, e não da assinatura.
+    if (/SHA-1$|MD5/.test(ALG[c.sig] || '') && !(self && ca)) f.push(['alto', 'Assinado com ' + ALG[c.sig].split(' com ')[1] + ', que não é mais seguro.']);
+    if (bits && bits < 2048) f.push(['alto', 'Chave RSA menor que 2048 bits.']);
+    if (self) f.push(['info', 'Autoassinado: emissor e titular são iguais.']);
+    if (!ca && !names.length && (!uses || uses.indexOf('1.3.6.1.5.5.7.3.1') >= 0)) f.push([uses ? 'medio' : 'info', 'Sem nomes alternativos (SAN): os navegadores recusam em sites.']);
+    if (ca) f.push(['info', 'É um certificado de autoridade (CA).']);
+    f.push(['info', 'A cadeia de confiança e a revogação não são conferidas aqui.']);
+    return { findings: f, rows: [['Titular', dn(c.subject) || '(vazio)'], ['Emissor', dn(c.issuer)], ['Nomes', names.join('\n') || '(nenhum)'], ['Válido de', when(c.dates[0])], ['Válido até', when(c.dates[1])],
+      ['Chave', keyText], ['Assinatura', ALG[c.sig] || c.sig], ['Uso', uses ? uses.map(function(i) { return EKU[i] || i; }).join(', ') : '(não informado)'], ['Número de série', hex(c.serial.v)],
+      ['SHA-256', hex(await crypto.subtle.digest('SHA-256', c.raw))], ['SHA-1', hex(await crypto.subtle.digest('SHA-1', c.raw))]] };
+  }
+
+  // ── Hash de arquivo ──
+  async function fileHash(buf, name, expected) {
+    var f = [], rows = [['Arquivo', name], ['Tamanho', buf.byteLength.toLocaleString('pt-BR') + ' bytes']], text = String(expected || '').trim(), hit = null, sri = '';
+    // Aceita só o hash, "sha256:…", a linha do sha256sum, a do certutil e o integrity.
+    var want = (text.match(/(?:^|[^0-9a-z])([0-9a-f]{128}|[0-9a-f]{96}|[0-9a-f]{64}|[0-9a-f]{40})(?![0-9a-z])/i) || [])[1], sris = text.match(/sha(256|384|512)-[A-Za-z0-9+/]+=*/g) || [];
+    for (var a of ['SHA-256', 'SHA-384', 'SHA-512', 'SHA-1']) {
+      var d = await crypto.subtle.digest(a, buf), s = a.toLowerCase().replace('-', '') + '-' + b64(d);
+      rows.push([a, hex(d)]);
+      if (a === 'SHA-384') sri = s;
+      if (!hit && (want && want.toLowerCase() === hex(d) || sris.indexOf(s) >= 0)) hit = a;
+    }
+    rows.push(['integrity (SRI)', sri]);
+    if (text && !want && !sris.length) f.push(['info', 'Não comparei: o texto informado não é um SHA-1, SHA-256, SHA-384, SHA-512 nem um integrity.']);
+    else if (text) f.push(hit ? [hit === 'SHA-1' ? 'info' : 'ok', 'O arquivo confere com o ' + hit + ' informado.' + (hit === 'SHA-1' ? ' SHA-1 não protege contra arquivo forjado: prefira SHA-256.' : '')] : ['alto', 'O arquivo não confere com o hash informado.']);
+    return { findings: f, rows: rows };
+  }
+
+  // ── CVSS 3.1 (fórmula da especificação da FIRST) ──
+  var CV = { AV: { N: .85, A: .62, L: .55, P: .2 }, AC: { L: .77, H: .44 }, PR: { N: .85, L: .62, H: .27 }, UI: { N: .85, R: .62 }, S: { U: 0, C: 1 }, C: { H: .56, L: .22, N: 0 }, I: { H: .56, L: .22, N: 0 }, A: { H: .56, L: .22, N: 0 } };
+  function up(x) { var i = Math.round(x * 1e5); return i % 1e4 === 0 ? i / 1e5 : (Math.floor(i / 1e4) + 1) / 10; }
+  function cvss(vector) {
+    var p = need(vector, 'Informe o vetor.').split('/'), m = {};
+    if (!/^CVSS:3\.[01]$/.test(p.shift())) throw new Error('O vetor precisa começar com CVSS:3.1/.');
+    p.forEach(function(x) { var k = x.split(':'); if (!CV[k[0]] || !(k[1] in CV[k[0]]) || m[k[0]]) throw new Error('Métrica inválida ou repetida: ' + x + '. Aqui entram só as métricas base.'); m[k[0]] = k[1]; });
+    Object.keys(CV).forEach(function(k) { if (!m[k]) throw new Error('Falta a métrica ' + k + '.'); });
+    var ch = m.S === 'C', pr = ch && m.PR !== 'N' ? { L: .68, H: .5 }[m.PR] : CV.PR[m.PR];
+    var iss = 1 - (1 - CV.C[m.C]) * (1 - CV.I[m.I]) * (1 - CV.A[m.A]);
+    var imp = ch ? 7.52 * (iss - .029) - 3.25 * Math.pow(iss - .02, 15) : 6.42 * iss, ex = 8.22 * CV.AV[m.AV] * CV.AC[m.AC] * pr * CV.UI[m.UI];
+    var n = imp <= 0 ? 0 : up(Math.min((ch ? 1.08 : 1) * (imp + ex), 10));
+    return { score: n, title: n.toFixed(1) + ' — ' + (n === 0 ? 'Nenhuma' : n < 4 ? 'Baixa' : n < 7 ? 'Média' : n < 9 ? 'Alta' : 'Crítica'), findings: [],
+      rows: [['Vetor', 'CVSS:3.1/' + Object.keys(CV).map(function(k) { return k + ':' + m[k]; }).join('/')], ['Impacto', Math.max(0, imp).toFixed(1)], ['Explorabilidade', ex.toFixed(1)]] };
+  }
+
+  // ── Cabeçalho de e-mail ──
+  function domain(v) { var m = /@([A-Za-z0-9.-]+)/.exec((/<([^>]*)>/.exec(v || '') || [0, v || ''])[1]); return m ? m[1].toLowerCase() : ''; }
+  // Domínio da organização, por aproximação: dois nomes, ou três em finais como .com.br e .co.uk.
+  function org(d) { var l = d.split('.'); return l.slice(l.length > 2 && l[l.length - 1].length === 2 && /^(com?|net|org|gov|edu|ac|mil|jus|leg|ne|or|go)$/.test(l[l.length - 2]) ? -3 : -2).join('.'); }
+  function aligned(a, b) { return org(a) === org(b); }
+  function email(text) {
+    var h = headers(need(text, 'Cole o cabeçalho do e-mail.').split(/\r?\n\r?\n/)[0]), f = [], from = all(h, 'from')[0], d = domain(from);
+    if (!from) throw new Error('Não encontrei a linha From. Cole o cabeçalho original completo.');
+    // Só os resultados do servidor mais próximo do destinatário, que é o primeiro da lista.
+    var ar = all(h, 'authentication-results').map(function(x) { return x.replace(/\([^()]*\)/g, ' '); }), id = ar.length && ar[0].split(';')[0].trim();
+    var auth = ar.filter(function(x, i) { return !i || (id.indexOf('=') < 0 && x.split(';')[0].trim() === id); }).join('; '), res = {};
+    ['spf', 'dkim', 'dmarc'].forEach(function(k) {
+      var l = (auth.match(new RegExp('(?:^|[\\s;])' + k + '=\\w+', 'gi')) || []).map(function(x) { return x.split('=')[1].toLowerCase(); });
+      res[k] = l.indexOf('pass') >= 0 ? 'pass' : l[0];
+    });
+    var good = res.dmarc === 'pass';
+    if (!auth) f.push(['info', 'Sem Authentication-Results: o servidor que recebeu não registrou SPF, DKIM e DMARC.']);
+    else {
+      if (good) f.push(['ok', 'DMARC: pass. O domínio ' + d + ' foi confirmado.']);
+      else if (res.dmarc === 'fail') f.push(['alto', 'DMARC: fail. O remetente ' + d + ' não foi confirmado. Encaminhamento e lista de e-mail também causam isso.']);
+      else f.push(['info', 'DMARC: ' + (res.dmarc || 'sem resultado') + '.']);
+      ['spf', 'dkim'].forEach(function(k) {
+        var v = res[k], n = k.toUpperCase();
+        if (v === 'pass') f.push(['ok', n + ': pass.']);
+        // Com DMARC aprovado, basta um dos dois: o outro costuma falhar em mensagem encaminhada.
+        else f.push([!good && v === 'fail' ? 'medio' : 'info', n + ': ' + (v || 'sem resultado') + '.' + (good ? ' Não é problema, porque o DMARC passou.' : '')]);
+      });
+    }
+    [['reply-to', 'As respostas vão para outro domínio'], ['return-path', 'O envio saiu por outro domínio']].forEach(function(x) {
+      var o = domain(all(h, x[0])[0]); if (o && d && !aligned(o, d)) f.push([x[0] === 'reply-to' && res.dmarc === 'fail' ? 'medio' : 'info', x[1] + ': ' + o + ', e o remetente é ' + d + '. É comum em boletins e sistemas de atendimento.']);
+    });
+    var shown = (/^(.*)</.exec(from) || [])[1], fake = shown && domain(shown);
+    if (fake && !aligned(fake, d)) f.push(/\svia\s/i.test(shown) ? ['info', 'Mensagem repassada por ' + d + ' em nome de alguém de ' + fake + '.'] : [res.dmarc === 'fail' ? 'alto' : 'medio', 'O nome exibido mostra um endereço de ' + fake + ', mas o remetente real é ' + d + '.']);
+    if (auth) f.push(['info', 'Só confie no Authentication-Results do seu próprio provedor. Quem envia pode incluir um falso mais abaixo.']);
+    var last = null, hops = all(h, 'received').reverse().map(function(r, i) {
+      var t = new Date(r.slice(r.lastIndexOf(';') + 1).replace(/\(.*?\)/g, '').trim()), ok = r.indexOf(';') >= 0 && !isNaN(t);
+      var gap = ok && last ? Math.round((t - last) / 1000) : null; if (ok) last = t;
+      var a = /\bfrom\s+(\S+)/i.exec(r), b = /\bby\s+(\S+)/i.exec(r);
+      return ['Salto ' + (i + 1), (a ? 'de ' + a[1] : 'origem não informada') + (b ? ' para ' + b[1].replace(/;$/, '') : '') + (ok ? '\n' + when(t) + (gap === null ? '' : ' (' + (gap < 0 ? 'relógio ' + -gap + ' s atrás' : '+' + gap + ' s') + ')') : '')];
+    });
+    return { findings: f, rows: [['De', from], ['Assunto', all(h, 'subject')[0] || '(vazio)'], ['Message-ID', all(h, 'message-id')[0] || '(ausente)']].concat(hops) };
+  }
+
+  // ── SPF e DMARC ──
+  function spfDmarc(text) {
+    text = need(text, 'Cole o registro TXT.').replace(/"\s+"/g, '').replace(/^"|"$/g, '');
+    var f = [], rows;
+    if (/^v=spf1(\s|$)/i.test(text)) {
+      var t = text.split(/\s+/).slice(1), look = t.filter(function(x) { return /^[+?~-]?(include:|exists:|(a|mx|ptr)([:/]|$))|^redirect=/i.test(x); }).length;
+      var all_ = t.find(function(x) { return /^[+?~-]?all$/i.test(x); }), q = all_ && all_.length > 3 ? all_[0] : '+';
+      if (!all_) { if (!t.some(function(x) { return /^redirect=/i.test(x); })) f.push(['medio', 'Sem all nem redirect: quem não está na lista fica neutro.']); }
+      else {
+        f.push({ '+': ['alto', '+all autoriza qualquer servidor do mundo a enviar pelo domínio.'], '?': ['medio', '?all não diz nada sobre quem está fora da lista.'], '~': ['info', '~all marca como suspeito quem está fora da lista. Funciona bem junto com DMARC.'], '-': ['ok', '-all recusa quem está fora da lista.'] }[q]);
+        if (t.indexOf(all_) < t.length - 1 && t.slice(t.indexOf(all_) + 1).some(function(x) { return !/=/.test(x); })) f.push(['medio', 'O que vem depois de ' + all_ + ' é ignorado.']);
+      }
+      if (look > 10) f.push(['alto', look + ' consultas de DNS neste registro. O limite é 10, e acima dele o SPF falha.']);
+      else f.push(['info', look + ' consultas de DNS neste registro, de no máximo 10. As de dentro de cada include também contam e não são vistas aqui.']);
+      if (t.some(function(x) { return /^[+?~-]?ptr/i.test(x); })) f.push(['baixo', 'ptr não deve mais ser usado.']);
+      rows = t.map(function(x, i) { return ['Regra ' + (i + 1), x]; });
+    } else if (/^v=DMARC1\s*(;|$)/i.test(text)) {
+      var g = {}; text.split(';').forEach(function(x) { var i = x.indexOf('='); if (i > 0) g[x.slice(0, i).trim().toLowerCase()] = x.slice(i + 1).trim(); });
+      var p = (g.p || '').toLowerCase(), rank = ['none', 'quarantine', 'reject'];
+      if (rank.indexOf(p) < 0) f.push(g.rua ? ['medio', 'Sem uma política p válida: o registro vale como p=none e só gera relatórios.'] : ['alto', 'Sem uma política p válida, o registro é ignorado.']);
+      else f.push([['medio', 'p=none só observa: mensagens falsas continuam chegando.'], ['ok', 'p=quarantine manda as falsas para o spam.'], ['ok', 'p=reject recusa as falsas.']][rank.indexOf(p)]);
+      if (g.sp && rank.indexOf(g.sp.toLowerCase()) < rank.indexOf(p)) f.push([/^none$/i.test(g.sp) ? 'medio' : 'info', 'sp=' + g.sp + ' deixa os subdomínios menos protegidos que o domínio.']);
+      if (g.pct && +g.pct < 100) f.push(['medio', 'pct=' + g.pct + ': a política só vale para parte das mensagens.']);
+      if (!g.rua) f.push(['info', 'Sem rua: você não recebe os relatórios de quem envia em seu nome.']);
+      rows = Object.keys(g).map(function(k) { return [k, g[k]]; });
+    } else throw new Error('O registro precisa começar com v=spf1 ou v=DMARC1.');
+    return { findings: f, rows: rows };
+  }
+
+  // ── Regex: roda em um worker, para uma expressão travada não congelar a página ──
+  var WORKER = 'onmessage=function(e){var d=e.data,o=[],m,n=0;try{var g=d.f.indexOf("g")>=0,r=new RegExp(d.p,d.f);postMessage("pronto");' +
+    'while((m=r.exec(d.t))&&n<1000){n++;o.push({i:m.index,m:m[0],g:Array.prototype.slice.call(m,1),n:m.groups||null});if(!g)break;if(m[0]==="")r.lastIndex+=d.f.indexOf("u")>=0&&d.t.codePointAt(r.lastIndex)>65535?2:1}' +
+    'postMessage({list:o,out:d.r===null?null:d.t.replace(new RegExp(d.p,d.f),d.r)})}catch(x){postMessage({error:x.message})}}';
+  function regex(pattern, flags, text, repl) {
+    need(pattern, 'Escreva a expressão.');
+    return new Promise(function(done, fail) {
+      var u = URL.createObjectURL(new Blob([WORKER], { type: 'text/javascript' })), w = new Worker(u), timer;
+      function end() { clearTimeout(timer); w.terminate(); URL.revokeObjectURL(u); }
+      w.onerror = function() { end(); fail(new Error('O navegador não deixou rodar o teste.')); };
+      w.onmessage = function(e) {
+        var r = e.data;
+        if (r === 'pronto') { timer = setTimeout(function() { end(); done({ findings: [['alto', 'Parei após 1 segundo. A expressão fica lenta demais com este texto, e num servidor isso pode derrubar o serviço (ReDoS).']], rows: [] }); }, 1000); return; }
+        end();
+        if (r.error) return fail(new Error('Expressão inválida: ' + r.error));
+        var n = r.list.length, rows = r.list.slice(0, 200).map(function(m, i) {
+          return ['Posição ' + m.i, JSON.stringify(m.m) + m.g.map(function(g, k) { var name = m.n && Object.keys(m.n).find(function(x) { return m.n[x] === g; }); return '\n  grupo ' + (k + 1) + (name ? ' (' + name + ')' : '') + ': ' + (g === undefined ? 'sem valor' : JSON.stringify(g)); }).join('')];
+        });
+        if (r.out !== null) rows.unshift(['Texto trocado', r.out]);
+        done({ count: n, findings: [n ? ['ok', n === 1 ? '1 ocorrência.' : n + (n === 1000 ? ' ocorrências ou mais.' : ' ocorrências.') + (n > 200 ? ' Mostrando as 200 primeiras.' : '')] : ['info', 'Nenhuma ocorrência.']], rows: rows });
+      };
+      w.postMessage({ p: pattern, f: flags || '', t: text || '', r: repl ? repl : null });
+    });
+  }
+
+  return { csp: csp, cors: cors, jwt: jwt, pkce: pkce, cert: cert, fileHash: fileHash, cvss: cvss, email: email, spfDmarc: spfDmarc, regex: regex };
+})();
+</script>
+<script>
+(function() {
+  'use strict';
+  var B = window.BANCADA, $ = function(id) { return document.getElementById(id); };
+  var YES = [['N', 'Nenhum'], ['L', 'Baixo'], ['H', 'Alto']];
+  // Campo: [id, rótulo, tipo, exemplo ou opções]. Tipos: area, text, file, select.
+  var TOOLS = [
+    { id: 'regex', name: 'Testador de regex', about: 'Mostra cada ocorrência e seus grupos. Se a expressão travar, o teste é interrompido e você é avisado.', go: 'Testar',
+      f: [['p', 'Expressão (sem as barras)', 'text', '(?<usuario>[\\w.]+)@(\\w+\\.\\w+)'], ['f', 'Opções (g, i, m, s, u, y)', 'text', 'g'], ['t', 'Texto', 'area', 'ripley@almayer.mil, hicks@uscm.mil'], ['r', 'Trocar por (opcional)', 'text', '']],
+      run: function(v) { return B.regex(v.p, v.f, v.t, v.r); } },
+    { id: 'csp', name: 'Analisador de CSP', about: 'Lê uma Content-Security-Policy e aponta o que ela deixa passar.', go: 'Analisar',
+      f: [['t', 'Política', 'area', "default-src 'self'; script-src 'self' 'unsafe-inline' https:; img-src *"]], run: function(v) { return B.csp(v.t); } },
+    { id: 'cors', name: 'Analisador de CORS', about: 'Diz quem consegue ler a resposta do seu servidor a partir de outro site.', go: 'Analisar',
+      f: [['t', 'Cabeçalhos da resposta', 'area', 'Access-Control-Allow-Origin: https://teste.example\nAccess-Control-Allow-Credentials: true'], ['o', 'Site que não deveria ter acesso, enviado como Origin no teste (opcional)', 'text', 'https://teste.example']], run: function(v) { return B.cors(v.t, v.o); } },
+    { id: 'jwt', name: 'Verificador de JWT', about: 'Confere a assinatura com a chave pública (RS, PS, ES) ou o segredo (HS), e revisa validade e destinatário.', go: 'Conferir',
+      f: [['t', 'Token', 'area', ''], ['k', 'Chave pública em PEM, JWK ou JWKS, ou o segredo HS (opcional)', 'area', '']], run: function(v) { return B.jwt(v.t, v.k); } },
+    { id: 'pkce', name: 'Gerador de PKCE', about: 'Cria o par code_verifier e code_challenge (S256) para testar um login OAuth.', go: 'Gerar',
+      f: [['v', 'code_verifier (vazio para gerar um novo)', 'text', '']], run: function(v) { return B.pkce(v.v); } },
+    { id: 'certificado', name: 'Leitor de certificado', about: 'Abre um certificado X.509 e mostra titular, nomes, validade, chave e impressões digitais.', go: 'Ler',
+      f: [['a', 'Arquivo .pem, .crt ou .cer', 'file'], ['t', 'Ou cole o PEM', 'area', '']],
+      run: async function(v) { if (!v.a) return B.cert(v.t); var b = new Uint8Array(await v.a.arrayBuffer()); return B.cert(b[0] === 48 ? b : new TextDecoder().decode(b)); } },
+    { id: 'hash', name: 'Hash de arquivo', about: 'Calcula SHA-256, SHA-384, SHA-512 e SHA-1, compara com o hash publicado e gera o atributo integrity.', go: 'Calcular',
+      f: [['a', 'Arquivo (até 500 MB)', 'file'], ['e', 'Hash esperado (opcional)', 'text', '']],
+      run: async function(v) { if (!v.a) throw new Error('Escolha um arquivo.'); if (v.a.size > 5e8) throw new Error('O arquivo passa de 500 MB.'); return B.fileHash(await v.a.arrayBuffer(), v.a.name, v.e); } },
+    { id: 'cvss', name: 'Calculadora CVSS 3.1', about: 'Calcula a nota base de uma vulnerabilidade para o relatório.', go: 'Calcular', short: true,
+      f: [['AV', 'Vetor de ataque', 'select', [['N', 'Rede'], ['A', 'Rede adjacente'], ['L', 'Local'], ['P', 'Físico']]], ['AC', 'Complexidade', 'select', [['L', 'Baixa'], ['H', 'Alta']]], ['PR', 'Privilégios necessários', 'select', YES],
+        ['UI', 'Interação do usuário', 'select', [['N', 'Nenhuma'], ['R', 'Necessária']]], ['S', 'Escopo', 'select', [['U', 'Inalterado'], ['C', 'Alterado']]], ['C', 'Confidencialidade', 'select', YES], ['I', 'Integridade', 'select', YES], ['A', 'Disponibilidade', 'select', YES],
+        ['vec', 'Ou cole um vetor', 'text', '']],
+      run: function(v) { return B.cvss(v.vec || 'CVSS:3.1/' + ['AV', 'AC', 'PR', 'UI', 'S', 'C', 'I', 'A'].map(function(k) { return k + ':' + v[k]; }).join('/')); } },
+    { id: 'email', name: 'Cabeçalho de e-mail', about: 'Mostra por onde a mensagem passou, o resultado de SPF, DKIM e DMARC, e sinais de remetente falso.', go: 'Analisar',
+      f: [['t', 'Cabeçalho original completo', 'area', 'Received: from mail.exemplo.net (203.0.113.9) by mx.almayer.example; Sat, 2 Jan 2027 10:00:05 +0000\nAuthentication-Results: mx.almayer.example; spf=pass; dkim=none; dmarc=fail\nFrom: "suporte@banco.example" <aviso@exemplo.net>\nReply-To: caixa@outro.example\nSubject: Aviso']], run: function(v) { return B.email(v.t); } },
+    { id: 'spf-dmarc', name: 'Analisador de SPF e DMARC', about: 'Lê o registro TXT do domínio e diz o quanto ele protege contra e-mail falso.', go: 'Analisar',
+      f: [['t', 'Registro TXT', 'area', 'v=DMARC1; p=none; pct=50']], run: function(v) { return B.spfDmarc(v.t); } }
+  ];
+  var LEVEL = { alto: 'Alto', medio: 'Médio', baixo: 'Baixo', info: 'Nota', ok: 'Certo' };
+
+  function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+  function show(box, r) {
+    box.textContent = '';
+    if (r.title) box.append(el('p', r.title, 'score'));
+    if (r.findings.length) { var ul = el('ul'); r.findings.forEach(function(x) { var li = el('li', '', x[0]); li.append(el('b', LEVEL[x[0]]), el('span', x[1])); ul.append(li); }); box.append(ul); }
+    if (r.rows.length) { var t = el('table'); r.rows.forEach(function(x) { var tr = el('tr'), th = el('th', x[0]); th.scope = 'row'; tr.append(th, el('td', x[1])); t.append(tr); }); box.append(t); }
+  }
+  TOOLS.forEach(function(t) {
+    var a = el('a', t.name); a.href = '#' + t.id; $('nav').append(a);
+    var s = el('section'), form = el('form'), body = t.short ? el('div', '', 'short') : form, out = el('div', '', 'out'), inputs = {}, run = 0;
+    s.id = 'sec-' + t.id; out.setAttribute('role', 'status');
+    if (t.short) form.append(body);
+    t.f.forEach(function(f) {
+      var l = el('label', f[1]), i = el(f[2] === 'area' ? 'textarea' : f[2] === 'select' ? 'select' : 'input');
+      if (f[2] === 'file' || f[2] === 'text') i.type = f[2];
+      if (f[2] === 'select') f[3].forEach(function(o) { i.append(new Option(o[1], o[0])); });
+      i.name = f[0]; i.spellcheck = false; i.autocomplete = 'off'; inputs[f[0]] = i; l.append(i); body.append(l);
+    });
+    var go = el('button', t.go); go.type = 'submit'; form.append(go);
+    if (t.f.some(function(f) { return f[2] !== 'select' && f[3]; })) {
+      var ex = el('button', 'Usar exemplo', 'alt'); ex.type = 'button'; form.append(ex);
+      ex.addEventListener('click', function() { t.f.forEach(function(f) { if (f[2] !== 'select') inputs[f[0]].value = f[3] || ''; }); form.requestSubmit(); });
+    }
+    form.addEventListener('submit', async function(e) {
+      e.preventDefault();
+      var v = {}, mine = ++run, r;
+      Object.keys(inputs).forEach(function(k) { v[k] = inputs[k].type === 'file' ? inputs[k].files[0] : inputs[k].value; });
+      try { r = await t.run(v); } catch (x) { r = { findings: [['medio', x.message || 'Não foi possível concluir.']], rows: [] }; }
+      if (mine === run) show(out, r);
+    });
+    s.append(el('h2', t.name), el('p', t.about, 'about'), form, out);
+    $('main').append(s);
+  });
+  function route() {
+    var id = location.hash.slice(1), t = TOOLS.find(function(x) { return x.id === id; }) || TOOLS[0];
+    TOOLS.forEach(function(x) { $('sec-' + x.id).hidden = x !== t; });
+    document.querySelectorAll('#nav a').forEach(function(a) { if (a.hash === '#' + t.id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  }
+  window.addEventListener('hashchange', route);
+  route();
+})();
+</script>
+</body>
+</html>
