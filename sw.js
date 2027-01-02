@@ -42,6 +42,8 @@ self.addEventListener('fetch', (event) => {
   // esse GET fazia o ping devolver "Conectado" de cache antigo enquanto os
   // POSTs falhavam com "Failed to fetch" por a ponte estar offline/bloqueada.
   if (new URL(request.url).origin !== self.location.origin) return;
+  // Arquivo da 4,0: 44 MB, e o par .json/.enc precisa ser da mesma versão. Sem cache.
+  if (new URL(request.url).pathname.includes('/downloads/jamal-revenge-4.0.')) return;
 
   // ── HTML/navegação: NETWORK-FIRST ──────────────────────────────────────────
   // Busca a versão mais nova na rede; cai no cache só quando offline. Isso
