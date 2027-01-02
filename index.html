@@ -355,6 +355,11 @@ a:hover{text-decoration:underline}
 .af-pre{white-space:pre;overflow:auto;max-height:420px;background:#0b1020;border:1px solid #1a2235;border-radius:6px;padding:12px 14px;font:.76rem/1.5 Consolas,'Courier New',monospace;color:#c8d0e0}
 .af-copy{position:absolute;top:6px;right:6px;background:#e5c07b;color:#14181f;border:0;border-radius:5px;padding:3px 10px;font-size:.72rem;cursor:pointer}
 .af-copy:hover{filter:brightness(1.1)}
+.cod-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#0b1020;border:1px solid #2a3a55;border-radius:6px;padding:12px 14px;margin:10px 0}
+.cod-card code{font-size:1.1rem;color:#e5c07b;overflow-wrap:anywhere;user-select:all}
+.cod-card button{background:#e5c07b;color:#14181f;border:0;border-radius:5px;padding:6px 14px;font-size:.8rem;cursor:pointer}
+.cod-card p{flex-basis:100%;margin:0}
+.af-out .cod-warn{color:#e5c07b}
 
 </style>
 <!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
@@ -816,6 +821,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#4ec9b0">Ferramentas</div>
       <a class="sidebar-link" onclick="showArticle('afiadas')" style="color:#e5c07b">🗡 Ferramentas Afiadas <span class="sidebar-tag tag-ok">REAL</span></a>
+      <a class="sidebar-link" onclick="showArticle('codigos')" style="color:#e5c07b">🎟 Códigos do RotMG</a>
       <a class="sidebar-link" onclick="showArticle('tools')" style="color:#4ec9b0">⚙ Pentesting Suite <span class="sidebar-tag tag-ok">LIVE</span></a>
       <a class="sidebar-link" onclick="showArticle('msf')" style="color:#ce9178">☠ MSF Console <span class="sidebar-tag tag-danger">MSF6</span></a>
       <a class="sidebar-link" onclick="showArticle('urltool')" style="color:#61afef">🔗 URL Tool <span class="sidebar-tag" style="background:#0a1a2f;color:#61afef">NEW</span></a>
@@ -6575,6 +6581,17 @@ marines!</textarea>
         <input class="af-in" id="af-wal-rpc" aria-label="RPC próprio, opcional" placeholder="RPC próprio (opcional)" autocomplete="off" spellcheck="false">
         <button class="action-btn" style="border-color:#e5c07b;color:#e5c07b" onclick="afWallet()">Rastrear</button>
         <div class="af-out" id="af-wal-out" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="article-page" id="page-codigos">
+      <h1 style="color:#e5c07b">🎟 Códigos do RotMG</h1>
+      <div class="article-meta">Só códigos divulgados pela Deca nos anúncios oficiais</div>
+      <div class="af-tool">
+        <h3>🎟 Mural de códigos oficiais</h3>
+        <p>O mural lê sozinho os <a href="https://store.steampowered.com/news/app/200210" target="_blank" rel="noopener" style="color:#61afef">anúncios oficiais do jogo na Steam</a> e mostra os códigos de resgate que aparecem neles. Códigos divulgados só no Discord ou nas redes sociais não entram aqui.</p>
+        <button class="action-btn" style="border-color:#e5c07b;color:#e5c07b" onclick="codigosLoad()">Recarregar o mural</button>
+        <div class="af-out" id="codigos-out" aria-live="polite"></div>
       </div>
     </div>
 
@@ -24863,7 +24880,7 @@ async function jrInit() {
 // nova com título, ou página nova, aparece sozinha nos dois. Sem título (h2, h3 ou h4), marque com data-tool="Nome".
 (function() {
   // Ordem do índice. Página que não está aqui nem em ARTICLES entra no fim.
-  var GROUPS = ['afiadas','tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
+  var GROUPS = ['afiadas','codigos','tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
     'netops','wireshark','wireless','rf','pivot','adattack','c2','c2adv','beef','se','evasion','binexp','forensics','forensics2',
     'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
   // Páginas só de texto, sem ferramentas.
@@ -25579,7 +25596,7 @@ window.SQL_HISTORY = SQL_HISTORY;
     msf: '☠ MSF Console', burp: '🔥 Burp Suite', web: '⚡ Web Suite', passwords: '💀 Password Suite',
     wireless: '📡 Aircrack-ng', wireshark: '🦈 Wireshark', beef: '🥩 BeEF', c2: '👑 Empire / BloodHound',
     recon: '🌍 OSINT Suite', cyberchef: '🍳 CyberChef', forensics: '🔭 Forensics Suite',
-    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin', extension: '🧩 Extensão de Browser', afiadas: '🗡 Ferramentas Afiadas'
+    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin', extension: '🧩 Extensão de Browser', afiadas: '🗡 Ferramentas Afiadas', codigos: '🎟 Códigos do RotMG'
   };
   // Ordem preferida das páginas (as que não estiverem aqui entram no fim, em ordem alfabética)
   var NAV_ORDER = ['main', 'almayer', 'mother', 'skynet', 'xenos', 'marines', 'bestiary', 'aar',
@@ -26852,6 +26869,88 @@ async function afWallet() {
   }
   _afDraw(out, [{ p: 'O RPC não respondeu ou recusou o navegador. Informe outro endereço de RPC no campo acima.', c: 'bad' }]);
 }
+</script>
+<script>
+// ═══ MURAL DE CÓDIGOS — lê o codigos.json gravado por tools/codigos/leitor.mjs ═══
+// Confere tudo de novo antes de mostrar (testado em tests/codigos.test.mjs).
+var MURAL = (function() {
+  var DAY = 864e5, POST = /^https:\/\/store\.steampowered\.com\/news\/app\/200210\/view\/\d{1,25}$/;
+  function str(x, n) { return typeof x === 'string' ? x.slice(0, n) : ''; }
+  function time(x) { return typeof x === 'number' && x > 0 && x < 1e14 ? x : 0; }
+  function post(x) { return !!x && POST.test(x.url) && !!str(x.title, 1) && !!time(x.at); }
+  function view(d, now) {
+    if (!d || d.v !== 1 || !Array.isArray(d.codes) || !Array.isArray(d.mentions)) throw new Error('lista em formato inesperado');
+    var checked = time(d.checkedAt), failed = time(d.failedAt);
+    return {
+      checked: checked, stale: !checked || failed > checked || now - checked > DAY,
+      latest: post(d.latest) ? { title: str(d.latest.title, 140), url: d.latest.url, at: d.latest.at } : null,
+      codes: d.codes.filter(function(c) {
+        if (!post(c) || !/^[A-Z0-9][A-Z0-9-]{2,22}[A-Z0-9]$/.test(c.code)) return false;
+        if (c.expires === null) return now - c.at < 60 * DAY;
+        return /^\d{4}-\d\d-\d\d$/.test(c.expires) && now < Date.parse(c.expires) + 1.5 * DAY;
+      }).map(function(c) { return { code: c.code, reward: str(c.reward, 120), expires: c.expires, title: str(c.title, 140), url: c.url, at: c.at }; }),
+      mentions: d.mentions.filter(post).map(function(m) { return { title: str(m.title, 140), url: m.url, at: m.at }; })
+    };
+  }
+  return { view: view };
+})();
+// ═══ fim do núcleo MURAL ═══
+
+(function() {
+  var URL_DATA = 'https://raw.githubusercontent.com/theogbarquette-ctrl/almayer-skynet-memes/codigos-data/codigos.json';
+  var KEY = 'rotmg_codigos', lastLoad = 0;
+  function day(t, utc) { return new Date(t).toLocaleDateString('pt-BR', utc ? { timeZone: 'UTC' } : {}); }
+  function el(tag, txt, cls, box) { var e = document.createElement(tag); e.textContent = txt; if (cls) e.className = cls; box.appendChild(e); return e; }
+  function link(p, box) { var a = el('a', p.title, '', box); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.style.color = '#61afef'; }
+
+  function copy(code, bt, node) {
+    function done(t) { bt.textContent = t; setTimeout(function() { bt.textContent = 'Copiar'; }, 1500); }
+    function select() { var r = document.createRange(); r.selectNodeContents(node); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done('Use Ctrl+C'); }
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(function() { done('Copiado'); }, select); else select();
+  }
+
+  function draw(v, offline) {
+    var box = document.getElementById('codigos-out');
+    box.textContent = '';
+    if (v.checked) el('p', 'Última leitura da fonte: ' + new Date(v.checked).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '.', '', box);
+    if (offline) el('p', '⚠ Sem acesso à lista agora. Esta é a última cópia salva neste navegador e pode estar desatualizada.', 'cod-warn', box);
+    else if (v.stale) el('p', v.checked ? '⚠ Lista desatualizada: a leitura mais recente falhou ou atrasou. Confira os anúncios oficiais.' : '⚠ A fonte ainda não pôde ser lida. Confira os anúncios oficiais.', 'cod-warn', box);
+    v.codes.forEach(function(c) {
+      var card = el('div', '', 'cod-card', box), code = el('code', c.code, '', card), bt = el('button', 'Copiar', '', card);
+      bt.type = 'button'; bt.setAttribute('aria-label', 'Copiar o código ' + c.code);
+      bt.addEventListener('click', function() { copy(c.code, bt, code); });
+      el('p', 'Recompensa: ' + (c.reward || 'não informada, veja o anúncio'), '', card);
+      el('p', 'Validade: ' + (c.expires ? 'até ' + day(Date.parse(c.expires), true) : 'não informada, pode já ter acabado'), '', card);
+      var p = el('p', 'Anúncio de ' + day(c.at) + ': ', '', card); link(c, p);
+    });
+    if (!v.codes.length && v.checked) el('p', 'Nenhum código válido ' + (v.stale || offline ? 'na última leitura.' : 'nos anúncios oficiais agora.'), '', box);
+    v.mentions.forEach(function(m) { var p = el('p', 'Este anúncio cita um código que o mural não conseguiu ler. Confira: ', 'cod-warn', box); link(m, p); });
+    if (v.latest) { var p = el('p', 'Anúncio mais recente lido, de ' + day(v.latest.at) + ': ', '', box); link(v.latest, p); }
+  }
+
+  window.codigosLoad = async function() {
+    var box = document.getElementById('codigos-out');
+    lastLoad = Date.now();
+    if (!box.firstChild) el('p', 'Carregando...', '', box);
+    try {
+      var r = await fetch(URL_DATA, { cache: 'no-cache' });
+      if (r.status === 404) { box.textContent = ''; el('p', 'O mural ainda não fez a primeira leitura da fonte.', '', box); return; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var d = await r.json();
+      draw(MURAL.view(d, Date.now()), false);
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch(e) {}
+    } catch(e) {
+      try { draw(MURAL.view(JSON.parse(localStorage.getItem(KEY)), Date.now()), true); }
+      catch(e2) { box.textContent = ''; el('p', 'Não deu para carregar o mural agora. Veja os anúncios oficiais no link acima.', 'af-bad', box); }
+    }
+  };
+  // Carrega ao abrir a página, no máximo uma vez a cada 5 minutos.
+  var show = window.showArticle;
+  window.showArticle = function(id) {
+    show.apply(this, arguments);
+    if (id === 'codigos' && Date.now() - lastLoad > 300e3) window.codigosLoad();
+  };
+})();
 </script>
 </body>
 </html>

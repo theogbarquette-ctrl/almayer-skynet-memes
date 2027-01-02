@@ -1,0 +1,58 @@
+name: Mural de códigos
+
+# Lê os anúncios oficiais do RotMG na Steam e atualiza o mural de códigos da página.
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+  # Primeira leitura logo depois do merge, sem esperar o agendamento.
+  push:
+    branches: [main]
+    paths: ['tools/codigos/**', '.github/workflows/codigos.yml']
+  # No PR, só confere a leitura da fonte real. Não grava.
+  pull_request:
+    paths: ['tools/codigos/**', '.github/workflows/codigos.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  conferir:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GIT_DEFAULT_HASH: sha256   # mesmo motivo do ci.yml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tools/codigos/leitor.mjs --conferir
+
+  atualizar:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: codigos
+      cancel-in-progress: false
+    env:
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tools/codigos/leitor.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
