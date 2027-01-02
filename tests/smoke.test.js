@@ -95,12 +95,15 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   const menu = await page.evaluate(async () => {
     const articles = ['main', 'almayer', 'mother', 'skynet', 'xenos', 'marines', 'roteiro', 'ares', 'search', 'history', 'contribute'];
     const labels = (sel) => Array.from(document.querySelectorAll(sel)).map((a) => a.getAttribute('href') + ' ' + a.textContent);
-    const r = { empty: [], bad: [], side: labels('#sidebar .sb-tools a'), index: labels('.ti-card a:not(.ti-head)') };
+    const r = { empty: [], bad: [], side: labels('#sidebar .sb-tools a'), index: labels('.ti-card a:not(.ti-head)'),
+      ext: labels('#sidebar .sidebar-section a[target="_blank"]'), extIndex: labels('.ti-card a.ti-head[target="_blank"]') };
     document.querySelectorAll('.article-page').forEach((pg) => {
       const id = pg.id.slice(5);
       if (!articles.includes(id) && !document.querySelector('#sidebar .sb-tools a[href="#' + id + '"]')) r.empty.push(id);
     });
     for (const a of document.querySelectorAll('#sidebar .sb-tools a')) {
+      // Links de arquivo próprio abrem em nova aba; não navegam nesta página.
+      if (!a.getAttribute('href').startsWith('#')) continue;
       a.click();
       const on = Array.from(document.querySelectorAll('.article-page.active')).map((p) => p.id).join();
       if (on !== 'page-' + a.getAttribute('href').slice(1)) r.bad.push(a.textContent);
@@ -112,7 +115,10 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   if (menu.side.slice().sort().join('\n') !== menu.index.slice().sort().join('\n')) fail('menu e índice diferentes');
   ['#futura Ferramenta A', '#futura Ferramenta B'].forEach((t) => { if (!menu.side.includes(t)) fail('página nova não entrou no menu: ' + t); });
   if (clickErrors.length > before) fail('erro ao usar o menu: ' + clickErrors[before]);
-  ok('menu lateral com ' + menu.side.length + ' itens conferidos');
+  // Ferramentas em arquivo próprio: têm de estar no menu e no índice, apontando para o arquivo.
+  if (!menu.ext.some((t) => t.includes('tools/waf-lab.html'))) fail('WAF lab fora do menu lateral');
+  if (!menu.extIndex.some((t) => t.includes('tools/waf-lab.html'))) fail('WAF lab fora do índice');
+  ok('menu lateral com ' + (menu.side.length + menu.ext.length) + ' itens conferidos (' + menu.ext.length + ' em arquivo próprio)');
 
   await browser.close();
   console.log('\n' + (failures ? ('\u2717 ' + failures + ' falha(s)') : '\u2713 smoke test passou'));

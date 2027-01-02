@@ -24810,6 +24810,17 @@ async function jrInit() {
     'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
   // Páginas só de texto, sem ferramentas.
   var ARTICLES = ['main','almayer','mother','skynet','xenos','marines','roteiro','ares','search','history','contribute'];
+  // Ferramentas que vivem em um arquivo HTML próprio, servido pelo site, e não numa página daqui.
+  // Entram no índice e no menu como link que abre o arquivo. Acrescente uma linha por ferramenta nova.
+  var EXTERNAL = [
+    { url: 'tools/waf-lab.html', title: '🧱 WAF Resilience Lab', tools: ['Matriz payload × encoding', 'Análise de evasão', 'Load test (rate limiting)', 'Avaliador de assinaturas', 'Catálogo de regras de detecção'] }
+  ];
+  function extLink(url, label, cls) {
+    var a = document.createElement('a');
+    a.href = url; a.textContent = label; a.target = '_blank'; a.rel = 'noopener';
+    if (cls) a.className = cls;
+    return a;
+  }
   document.querySelectorAll('.article-page').forEach(function(pg) {
     var id = pg.id.slice(5);
     if (GROUPS.indexOf(id) < 0 && ARTICLES.indexOf(id) < 0) GROUPS.push(id);
@@ -24870,6 +24881,14 @@ async function jrInit() {
       grid.appendChild(card);
       menu(id, title, t.main.concat(t.minor));
     });
+    EXTERNAL.forEach(function(e) {
+      var card = document.createElement('div');
+      card.className = 'ti-card';
+      card.appendChild(extLink(e.url, e.title, 'ti-head'));
+      (e.tools || []).forEach(function(lbl) { card.appendChild(extLink(e.url, lbl)); });
+      grid.appendChild(card);
+      extMenu(e);
+    });
     document.getElementById('ti-q').addEventListener('input', filter);
     filter();
   }
@@ -24915,6 +24934,26 @@ async function jrInit() {
     list.forEach(function(x) { d.appendChild(link(id, x[0], x[1], 'sidebar-link indent')); });
     head.after(d);
     sideTools[id] = d;
+  }
+
+  // Ferramentas de arquivo próprio: seção fixa no fim do menu, com link que abre o arquivo.
+  var extSection = null;
+  function extMenu(e) {
+    if (!extSection) {
+      extSection = document.createElement('div');
+      extSection.className = 'sidebar-section';
+      extSection.innerHTML = '<div class="sidebar-head">Laboratórios</div>';
+      side.insertBefore(extSection, side.lastElementChild);
+    }
+    var head = extLink(e.url, e.title, 'sidebar-link');
+    extSection.appendChild(head);
+    if (!(e.tools || []).length) return;
+    var d = document.createElement('details'), sm = document.createElement('summary');
+    d.className = 'sb-tools';
+    sm.textContent = e.tools.length + ' ferramentas';
+    d.appendChild(sm);
+    e.tools.forEach(function(lbl) { d.appendChild(extLink(e.url, lbl, 'sidebar-link indent')); });
+    head.after(d);
   }
 
   // Deixa aberta só a lista da página atual.
