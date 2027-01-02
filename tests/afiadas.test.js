@@ -148,6 +148,18 @@ const tests = {
     assert.match(flat(A.release([{ name: 'leia-me.txt', bytes: cat('sem nada') }])), /Nada suspeito/);
   },
 
+  'yara: monta regra com hash e strings do binário'() {
+    const out = A.yara([{ name: 'mod.dll', bytes: dll(), sha256: 'ab'.repeat(32) }]);
+    const pre = out.find((x) => x.pre).pre;
+    assert.match(pre, /import "hash"/);
+    assert.match(pre, /rule jamal_revenge_mod_dll/);
+    assert.match(pre, /uint16\(0\) == 0x5a4d/);
+    assert.match(pre, /CreateRemoteThread/);
+    assert.match(pre, /hash\.sha256\(0, filesize\) == "(?:ab){32}"/);
+    assert.match(pre, /of \(\$s\*\)/);
+    assert.equal(kv(out, 'Regras geradas'), 1);
+  },
+
   'pe: lê imports, PDB, seção e caminho pessoal'() {
     const b = A.pe(dll());
     assert.equal(kv(b, 'Tipo'), 'DLL x64');

@@ -351,6 +351,11 @@ a:hover{text-decoration:underline}
 .af-out th,.af-out td{text-align:left;vertical-align:top;padding:5px 10px 5px 0;border-bottom:1px solid #1a2235;overflow-wrap:anywhere;min-width:44px}
 .af-out th{color:#8fa3c8;font-weight:normal}
 .af-kv th{width:170px}
+.af-prewrap{position:relative;margin:8px 0}
+.af-pre{white-space:pre;overflow:auto;max-height:420px;background:#0b1020;border:1px solid #1a2235;border-radius:6px;padding:12px 14px;font:.76rem/1.5 Consolas,'Courier New',monospace;color:#c8d0e0}
+.af-copy{position:absolute;top:6px;right:6px;background:#e5c07b;color:#14181f;border:0;border-radius:5px;padding:3px 10px;font-size:.72rem;cursor:pointer}
+.af-copy:hover{filter:brightness(1.1)}
+
 </style>
 <!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6508,6 +6513,13 @@ marines!</textarea>
         <p>Junta o crash do Trace.log com o arquivo <code>.map</code> da build e diz em que função o jogo caiu. Solte os dois juntos.</p>
         <label class="af-drop" data-tool="offsets"><input type="file" multiple>Solte o .map e o Trace.log aqui ou clique para escolher</label>
         <div class="af-out" id="af-offsets-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
+        <h3>📛 Gerador de regras YARA</h3>
+        <p>A partir de um binário, monta uma regra YARA que o reconhece pelo hash exato e por strings distintivas. Útil para um antivírus ou caçador identificar o mod. Solte o <code>.dll</code> ou <code>.exe</code>.</p>
+        <label class="af-drop" data-tool="yara"><input type="file" multiple>Solte o binário aqui ou clique para escolher</label>
+        <div class="af-out" id="af-yara-out" aria-live="polite"></div>
       </div>
 
       <div class="af-tool">
@@ -26297,6 +26309,61 @@ var AFIADAS = (function() {
     return out;
   }
 
+  // ── 10. Gerador de regras YARA ───────────────────────────────────────────
+  // A partir de um binário, monta uma regra YARA que casa com ele: strings
+  // distintivas + o hash exato. Serve para um antivírus/caçador reconhecer o mod.
+  function yaraStrings(bytes) {
+    var t = latin(bytes), runs = new Set(), m;
+    var reA = /[\x20-\x7e]{6,60}/g; while ((m = reA.exec(t))) runs.add(m[0]);
+    var wide = t.replace(/([\x20-\x7e])\x00/g, '$1'); var reW = /[\x20-\x7e]{6,60}/g;
+    while ((m = reW.exec(wide))) { var v = m[0]; if (!t.includes(v)) runs.add(v); }
+    var list = [...runs].filter(function(x) { return /[A-Za-z]{3}/.test(x); });
+    // tira strings que são pedaço de outra maior
+    list = list.filter(function(x) { return !list.some(function(y) { return y !== x && y.indexOf(x) >= 0; }); });
+    function score(x) {
+      var s = x.length / 20;
+      if (/\\|::|@@|\.dll|\.pdb|\.exe|https?:/i.test(x)) s += 2;
+      if (/\d/.test(x)) s += 1;
+      if (/[a-z]/.test(x) && /[A-Z]/.test(x)) s += 1;
+      return s;
+    }
+    return list.sort(function(a, b) { return score(b) - score(a) || b.length - a.length; }).slice(0, 8);
+  }
+  function yaraName(name) {
+    var id = name.replace(/.*[\\\/]/, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'amostra';
+    return 'jamal_revenge_' + (/^\d/.test(id) ? 'x' + id : id);
+  }
+  function yaraRule(f) {
+    var strs = yaraStrings(f.bytes), isPe = f.bytes[0] === 0x4d && f.bytes[1] === 0x5a;
+    var L = ['rule ' + yaraName(f.name), '{', '    meta:',
+      '        description = "Gerado pela AlmayerWiki para ' + f.name.replace(/"/g, '') + '"',
+      '        author = "AlmayerWiki"',
+      '        sample_sha256 = "' + f.sha256 + '"',
+      '        size = ' + f.bytes.length];
+    if (strs.length) {
+      L.push('    strings:');
+      strs.forEach(function(x, i) { L.push('        $s' + i + ' = "' + x.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '" ascii wide'); });
+    }
+    L.push('    condition:');
+    var cond = [];
+    if (isPe) cond.push('uint16(0) == 0x5a4d');
+    var exact = 'hash.sha256(0, filesize) == "' + f.sha256 + '"';
+    if (strs.length) cond.push('(' + exact + ' or ' + Math.min(3, strs.length) + ' of ($s*))');
+    else cond.push(exact);
+    L.push('        ' + cond.join(' and'));
+    L.push('}');
+    return { text: L.join('\n'), strs: strs.length, pe: isPe };
+  }
+  function yara(files) {
+    var rules = files.map(yaraRule);
+    var head = 'import "hash"' + (files.some(function(f) { return f.bytes[0] === 0x4d; }) ? '\nimport "pe"' : '');
+    var out = [{ h: 'Gerador de regras YARA' }];
+    out.push({ kv: [['Arquivos', files.length], ['Regras geradas', rules.length], ['Strings por regra', rules.map(function(r) { return r.strs; }).join(', ')]] });
+    out.push({ pre: head + '\n\n' + rules.map(function(r) { return r.text; }).join('\n\n') });
+    out.push({ p: 'A regra casa com esta amostra exata (hash) ou com variantes que mantenham as strings. Cole num .yar e rode com o YARA.', c: 'ok' });
+    return out;
+  }
+
   // ── 9. Limpador de release ───────────────────────────────────────────────
   // Olha os arquivos da pasta que vai virar o .rar e aponta o que não deveria ir
   // junto: símbolos (.pdb), caminhos pessoais dentro dos binários, logs, código-
@@ -26631,7 +26698,7 @@ var AFIADAS = (function() {
     return out;
   }
 
-  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets, timeline: timeline, release: release };
+  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets, timeline: timeline, release: release, yara: yara };
 })();
 // ═══ fim do núcleo AFIADAS ═══
 
@@ -26642,6 +26709,11 @@ function _afDraw(box, blocks) {
   blocks.forEach(function(b) {
     if (b.h) el('h5', b.h);
     if (b.p) el('p', b.p, b.c ? 'af-' + b.c : '');
+    if (b.pre) {
+      var wrap = el('div', null, 'af-prewrap'); var bt = el('button', 'copiar', 'af-copy', wrap); bt.type = 'button';
+      el('pre', b.pre, 'af-pre', wrap);
+      (function(txt) { bt.addEventListener('click', function() { if (navigator.clipboard) navigator.clipboard.writeText(txt); bt.textContent = 'copiado'; setTimeout(function() { bt.textContent = 'copiar'; }, 1200); }); })(b.pre);
+    }
     var rows = b.kv || b.rows;
     if (!rows) return;
     var t = el('table', null, b.kv ? 'af-kv' : '', el('div', null, 'af-scroll'));
@@ -26659,6 +26731,7 @@ var _AF_FILES = {
   offsets: async function(fs) { return AFIADAS.offsets(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
   timeline: async function(fs) { return AFIADAS.timeline(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
   release: async function(fs) { return AFIADAS.release(await Promise.all(fs.map(async function(f) { return { name: f.webkitRelativePath || f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }))); },
+  yara: async function(fs) { return AFIADAS.yara(await Promise.all(fs.map(async function(f) { var b = new Uint8Array(await f.arrayBuffer()); var h = await crypto.subtle.digest('SHA-256', b); return { name: f.name, bytes: b, sha256: [].map.call(new Uint8Array(h), function(x) { return x.toString(16).padStart(2, '0'); }).join('') }; }))); },
   pcap: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pcap(f.bytes)); }
 };
 async function _afBytes(f) { return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
