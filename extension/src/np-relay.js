@@ -1,6 +1,7 @@
-/* np-relay — deixa o painel Nonplayer do site falar com o Nonplayer pela extensão.
- * Roda só na página do AlmayerWiki (ver content_scripts no manifest). O servidor
- * não aceita chamadas de páginas (CORS); a extensão tem permissão só para ele.
+/* np-relay — deixa o site falar com o Nonplayer (painel da ponte) e com o Tinab
+ * (consulta da ROSA) pela extensão.
+ * Roda só na página do AlmayerWiki (ver content_scripts no manifest). Nenhum
+ * dos dois aceita chamadas de páginas (CORS); a extensão tem permissão só para eles.
  * A API key vem do painel em cada pedido e não é guardada aqui. */
 'use strict';
 (function () {
@@ -10,6 +11,13 @@
     var d = e.data;
     if (e.source !== window || !d) return;
     if (d.np === 'hello') return reply({ np: 'here' });
+    if (d.np === 'tinab-hello') return reply({ np: 'tinab-here', id: d.id });
+    if (d.np === 'tinab') {
+      var back = function (r) { reply(Object.assign({ np: 'tinab-res', id: d.id }, r || { error: 'extensão sem resposta' })); };
+      var bad = function (err) { back({ error: String((err && err.message) || err) }); };
+      try { api.runtime.sendMessage({ np: 'tinab', ids: d.ids, body: d.body }).then(back, bad); } catch (err) { bad(err); }
+      return;
+    }
     if (d.np !== 'req') return;
     var fail = function (err) { reply({ np: 'res', id: d.id, error: String((err && err.message) || err) }); };
     try {

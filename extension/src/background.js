@@ -40,3 +40,22 @@ api.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
     .catch(function (e) { sendResponse({ error: e && e.name === 'TimeoutError' ? 'timeout' : String((e && e.message) || e) }); });
   return true;   // resposta assíncrona
 });
+
+// Consulta ao Tinab pedida pelo painel da ROSA. Só dois pedidos existem: publicar
+// uma consulta (body) ou ler uma já feita (ids). O service worker do Chrome não
+// espera 30s por uma resposta, por isso wait=20.
+var TINAB_ASK_URL = 'https://tinab.tech/api/v1/ask';
+api.runtime.onMessage.addListener(function (msg, sender, sendResponse) {
+  if (!msg || msg.np !== 'tinab' || sender.id !== api.runtime.id) return;
+  var url = TINAB_ASK_URL, opt = { cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(28000) };
+  if (msg.ids) {
+    if (!/^\d{1,15}(,\d{1,15}){0,2}$/.test(msg.ids)) { sendResponse({ error: 'ids inválidos' }); return; }
+    url += '/' + msg.ids + '?wait=20';
+  } else {
+    opt.method = 'POST'; opt.headers = { 'Content-Type': 'application/json' }; opt.body = String(msg.body);
+  }
+  fetch(url, opt)
+    .then(function (r) { return r.text().then(function (t) { sendResponse({ status: r.status, text: t }); }); })
+    .catch(function (e) { sendResponse({ error: String((e && e.message) || e) }); });
+  return true;
+});

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AlmayerWiki Launcher",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Launcher offline das ferramentas do AlmayerWiki (CM-SS13). Abre pelo ícone da barra, sem precisar do site aberto.",
   "action": {
     "default_title": "Abrir AlmayerWiki Launcher",
@@ -11,7 +11,7 @@
       "128": "icons/icon-128.png"
     }
   },
-  "host_permissions": ["https://mcp.nonplayer.bot/*"],
+  "host_permissions": ["https://mcp.nonplayer.bot/*", "https://tinab.tech/*"],
   "content_scripts": [
     {
       "matches": ["https://theogbarquette-ctrl.github.io/almayer-skynet-memes/*"],

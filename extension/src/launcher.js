@@ -79,13 +79,19 @@
     } catch (e) { /* offline / sem CORS / rate limit → sem aviso, segue normal */ }
   }
 
-  // Painel Nonplayer do app embutido: mesmo repasse que src/np-relay.js faz no site.
+  // Painel Nonplayer e consulta ao Tinab do app embutido: mesmo repasse que src/np-relay.js faz no site.
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (e.source !== frame.contentWindow || !d) return;
     // '*' porque a página sandbox tem origem opaca; só vai o resultado, nunca a chave
     var reply = function (m) { frame.contentWindow.postMessage(m, '*'); };
     if (d.np === 'hello') return reply({ np: 'here' });
+    if (d.np === 'tinab-hello') return reply({ np: 'tinab-here', id: d.id });
+    if (d.np === 'tinab') {
+      var back = function (r) { reply(Object.assign({ np: 'tinab-res', id: d.id }, r || { error: 'extensão sem resposta' })); };
+      api.runtime.sendMessage({ np: 'tinab', ids: d.ids, body: d.body }).then(back, function (err) { back({ error: String((err && err.message) || err) }); });
+      return;
+    }
     if (d.np !== 'req') return;
     api.runtime.sendMessage({ np: 'mcp', body: d.body, token: d.token }).then(function (r) {
       reply(Object.assign({ np: 'res', id: d.id }, r || { error: 'extensão sem resposta' }));
