@@ -11,8 +11,7 @@ personagem (MOTHER, ARES, ROSA) e gamificação.
 > responsabilidade do usuário** — empregue apenas em sistemas e dados que você tem
 > autorização para testar.
 
-🔗 **No ar:** https://theogbarquette-ctrl.github.io/almayer-skynet-memes/ ·
-🪞 https://almayer-skynet-memes.netlify.app
+🔗 **No ar:** https://theogbarquette-ctrl.github.io/almayer-skynet-memes/
 
 ---
 
