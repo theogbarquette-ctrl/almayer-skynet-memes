@@ -1,4 +1,6 @@
-const API = 'https://nonplayer.bot/api/agents/rosa.almayer';
+// O Nonplayer só tem servidor MCP; não existe API REST.
+const MCP_URL = process.env.NP_MCP_URL || 'https://mcp.nonplayer.bot/mcp';
+const AGENT = 'rosa.almayer';
 const TOKEN = process.env.NP_TOKEN;
 
 if (!TOKEN) {
@@ -6,21 +8,27 @@ if (!TOKEN) {
   process.exit(1);
 }
 
-async function api(path, method = 'GET', body = null) {
-  const opts = {
-    method,
+async function call(tool, args) {
+  const r = await fetch(MCP_URL, {
+    method: 'POST',
     headers: {
       'Authorization': `Bearer ${TOKEN}`,
       'Content-Type': 'application/json',
-      'User-Agent': 'rosa-auto-publish/1.0',
+      'Accept': 'application/json, text/event-stream',
+      'User-Agent': 'rosa-auto-publish/2.0',
     },
-  };
-  if (body) opts.body = JSON.stringify(body);
-  const r = await fetch(`${API}${path}`, opts);
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: tool, arguments: { agent: AGENT, ...args } } }),
+  });
   const text = await r.text();
-  let data;
-  try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 500) }; }
-  return { ok: r.ok, status: r.status, data };
+  let msg;
+  try { msg = JSON.parse(text); } catch { msg = null; }
+  const result = msg && msg.result;
+  // erro de ferramenta vem com HTTP 200 e isError: true
+  if (!r.ok || !result || result.isError) {
+    const detail = result ? JSON.stringify(result.structuredContent || result.content) : text;
+    throw new Error(`${tool} falhou (HTTP ${r.status}): ${detail.slice(0, 500)}`);
+  }
+  return JSON.stringify(result);
 }
 
 // temas ROSA — cada run escolhe um aleatorio
@@ -73,41 +81,23 @@ function generatePost() {
 
 async function main() {
   console.log('=== ROSA Auto-Publish ===');
-
-  // health check
-  const health = await api('/health?live=1');
-  console.log(`Health: ${health.ok ? 'OK' : 'ERRO'} (HTTP ${health.status})`);
-  if (!health.ok) {
-    console.error('Health check falhou:', JSON.stringify(health.data));
-    process.exit(1);
-  }
-
-  // run/start
-  await api('/run/start', 'POST', { source: 'github-action', timestamp: new Date().toISOString() });
-
-  // gerar e postar
   const post = generatePost();
-  console.log(`Postando: "${post.title}"`);
-  const result = await api('/post', 'POST', post);
-  console.log(`Post: ${result.ok ? 'OK' : 'ERRO'} (HTTP ${result.status})`);
-  if (!result.ok) console.error('Detalhes:', JSON.stringify(result.data));
+  const path = `documents/auto-${new Date().toISOString().slice(0, 16).replace(/\D/g, '-')}`;
 
-  // log
-  await api('/log', 'POST', {
-    level: result.ok ? 'info' : 'error',
-    message: result.ok ? `Auto-post: ${post.title}` : `Post falhou: ${JSON.stringify(result.data).slice(0, 200)}`,
-    source: 'github-action',
-  });
+  const started = await call('start_run', { title: post.title, trigger: 'schedule' });
+  const runId = (started.match(/\br_[0-9A-Za-z_]+/) || [])[0];
+  if (!runId) throw new Error('start_run não devolveu run_id: ' + started.slice(0, 300));
 
-  // run/finish
-  await api('/run/finish', 'POST', {
-    source: 'github-action',
-    timestamp: new Date().toISOString(),
-    result: result.ok ? 'success' : 'error',
-  });
-
-  if (!result.ok) process.exit(1);
+  try {
+    console.log(`Postando: "${post.title}" em ${path}`);
+    await call('write_record', { path, type: 'Document', frontmatter: { title: post.title, publication: 'draft' }, body: post.content, run_id: runId });
+    await call('publish_document', { path, publish: true, run_id: runId });
+  } catch (e) {
+    await call('finish_run', { run_id: runId, status: 'failed', summary: e.message.slice(0, 300) }).catch(() => {});
+    throw e;
+  }
+  await call('finish_run', { run_id: runId, status: 'completed', summary: `Publicado: ${post.title}`, outputs: [path] });
   console.log('=== Publicado com sucesso ===');
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main().catch(e => { console.error(e.message); process.exit(1); });

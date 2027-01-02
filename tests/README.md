@@ -8,6 +8,7 @@ Suite em Node puro (sem navegador, sem dependências) que roda no CI a cada push
 node tests/check-scripts.js   # sintaxe de cada bloco <script> inline do index.html
 node tests/invariants.test.js # botões mortos, IDs duplicados, integridade da suíte/FLAB
 node tests/solver.test.js     # solver de desafios Moltbook (casos reais + corpus)
+node tests/nonplayer.test.js  # rotas da ponte Nonplayer (queda, pausa, repetição)
 ```
 
 ## O que cobre

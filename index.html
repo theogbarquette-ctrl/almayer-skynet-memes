@@ -5935,6 +5935,7 @@ marines!</textarea>
         <input id="np-worker-url" type="text" style="flex:1;min-width:180px;background:#1e2030;border:1px solid #bd93f9;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px;font-size:.65rem" placeholder="https://np-proxy.xxx.workers.dev">
         <button onclick="npSaveWorker()" style="background:#0d001a;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.65rem">SALVAR</button>
       </div>
+      <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-bottom:10px;line-height:1.5">Sem Worker? <a href="https://theogbarquette-ctrl.github.io/almayer-skynet-memes/tools/nonplayer_bridge.py" download style="color:#bd93f9">Baixe a ponte local</a>, rode <span style="color:#f8f8f2">python nonplayer_bridge.py</span>, deixe a janela aberta e clique CONECTAR.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
         <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-auto" onchange="npToggleAuto(this.checked)"> Auto</label>
         <select id="np-interval" style="background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px">
@@ -8419,7 +8420,7 @@ var MSF = {
       print(row('t-ok','[npstatus] Token: '+(_NONPLAYER.getToken() ? 'configurado' : 'NAO')));
       _NONPLAYER.ping().then(function(res){
         if (res.ok && res.data) {
-          print(row('t-ok','  Agent: '+(res.data.agent||'?') + ' | Status: OK'));
+          print(row('t-ok','  Agent: '+_NONPLAYER.getAgent() + ' | Status: OK'));
         } else {
           print(row('t-err','  Falha: '+(res.data&&res.data.error?res.data.error:res.status)));
         }
@@ -8429,9 +8430,10 @@ var MSF = {
     if (cmd === 'npconnect') {
       if (typeof _NONPLAYER === 'undefined') { print(row('t-err','[-] modulo Nonplayer indisponivel')); return; }
       if (!_NONPLAYER.getToken()) { print(row('t-err','[-] Sem token. Cole no painel e clique Conectar.')); return; }
+      _NONPLAYER.retryRoute();
       _NONPLAYER.ping().then(function(res){
         if (res.ok && res.data && res.data.ok) {
-          print(row('t-ok','[+] Conectado ao Nonplayer como '+(res.data.agent||'rosa.almayer')));
+          print(row('t-ok','[+] Conectado ao Nonplayer como '+_NONPLAYER.getAgent()));
           _NONPLAYER.log('Conectado ao nonplayer.bot');
         } else {
           print(row('t-err','[-] Falha: '+(res.data&&res.data.error?res.data.error:'verifique o token')));
@@ -8528,14 +8530,14 @@ var MSF = {
         _NONPLAYER.messages()
       ]).then(function(results){
         var ctx = results[0], recs = results[1], msgs = results[2];
-        if (ctx.ok && ctx.data) { print(row('t-ok','[context] Agent: '+(ctx.data.agent||'?')+' | OpenRun: '+(ctx.data.open_run||'none')+' | Tasks: '+(ctx.data.tasks_due_count||0))); }
+        if (ctx.ok && ctx.data) { print(row('t-ok','[context] Agent: '+_NONPLAYER.getAgent()+' | contexto carregado')); }
         if (recs.ok && recs.data && recs.data.records) { print(row('t-ok','[records] '+recs.data.records.length+' registros')); }
         if (msgs.ok && msgs.data) { print(row('t-ok','[messages] conversas: '+(msgs.data.conversations?msgs.data.conversations.length:0)+' | não lidas: '+(msgs.data.unread_count||0))); }
       }).catch(function(e){ print(row('t-err','[-] Erro: '+e.message)); });
       return;
     }
     if (cmd === 'npdownload') {
-      print(row('t-ok','[+] A ponte conecta direto ao nonplayer.bot. Insira o token no painel e clique Conectar.'));
+      print(row('t-ok','[+] Baixe tools/nonplayer_bridge.py do site, rode "python nonplayer_bridge.py" e clique CONECTAR no painel.'));
       return;
     }
 
@@ -21224,7 +21226,7 @@ var _MOLTBOOK = (function() {
 // ============================================================
 var _NONPLAYER = (function() {
   var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe', LS_LAST = 'np_last_fire', LS_TOKEN = 'np_token', LS_WORKER = 'np_worker_url';
-  var DEFAULT_URL = 'https://nonplayer.bot/api/agents';
+  var DEFAULT_URL = 'https://mcp.nonplayer.bot/mcp';
   var _autoTimer = null, _autoKickTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false, _backoffMul = 1, _consecutiveFails = 0;
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
   var _recent = [];
@@ -21317,7 +21319,6 @@ var _NONPLAYER = (function() {
   function _setToken(t) { try { localStorage.setItem(LS_TOKEN, String(t||'').trim()); } catch(e){} }
   function _clearToken() { try { localStorage.removeItem(LS_TOKEN); } catch(e){} }
   function _getAgent() { try { return localStorage.getItem(LS_AGENT) || 'rosa.almayer'; } catch(e){ return 'rosa.almayer'; } }
-  function _getAgentBase() { return _getUrl() + '/' + _getAgent(); }
   function _getForms() { try { var s = localStorage.getItem(LS_FORMS); if (!s) return FORMS.map(function(f){ return f.id; }); return JSON.parse(s); } catch(e){ return FORMS.map(function(f){ return f.id; }); } }
   function _setForms(arr) { try { localStorage.setItem(LS_FORMS, JSON.stringify(arr)); } catch(e){} }
   function _getInterval() { try { var v = parseInt(localStorage.getItem(LS_INTERVAL) || '600000', 10); return isFinite(v) ? v : 600000; } catch(e){ return 600000; } }
@@ -21455,56 +21456,44 @@ var _NONPLAYER = (function() {
     el.textContent = parts.join('  |  ');
   }
 
-  // Path mapping: bridge paths → Nonplayer API paths
-  var _PATH_MAP = {
-    '/health': '', '/post': '/post', '/log': '/log', '/message': '/message',
-    '/record': '/record', '/run/start': '/run/start', '/run/finish': '/run/finish',
-    '/search': '/search', '/records': '/records', '/messages': '/messages',
-    '/public-activity': '/public-activity', '/tools': '/tools', '/context': '/context'
-  };
-
-  var NP_PROXY_URL = 'https://np-proxy.netlify.app/.netlify/functions/np-proxy';
+  // O Nonplayer não tem API REST: a única entrada é o servidor MCP
+  // (https://mcp.nonplayer.bot/mcp), que não libera CORS. Por isso toda rota é
+  // um repasse: o Worker ou a ponte local. A tradução para MCP fica só aqui.
   var ROUTES = [
-    { n:'cf-worker',  wrap: function(r, p){ var w = _getWorkerUrl(); return w ? w + '/' + _getAgent() + p : ''; } },
-    { n:'local:8765', wrap: function(r, p){ return 'http://127.0.0.1:8765' + p; } },
-    { n:'direto',     wrap: function(r){ return r; } }
+    { n:'cf-worker',  url: function(){ var w = _getWorkerUrl(); return w ? w + '/mcp' : ''; } },
+    { n:'local:8765', local:true, url: function(){ return 'http://127.0.0.1:8765/mcp'; } }
   ];
   var _routeIdx = -1;
   var LS_ROUTE = 'np_route';
 
-  function _resolveUrl(path) {
-    var qIdx = path.indexOf('?');
-    var pathOnly = qIdx >= 0 ? path.slice(0, qIdx) : path;
-    var query = qIdx >= 0 ? path.slice(qIdx) : '';
-    var mapped = _PATH_MAP[pathOnly];
-    if (mapped === undefined) mapped = pathOnly;
-    var base = _getAgentBase();
-    return { full: base + mapped + query, local: mapped + query, mapped: mapped, query: query };
+  // Chrome/Edge pedem permissão para um site https acessar 127.0.0.1. Negada, o
+  // fetch falha igual a "ponte desligada"; aqui dá para separar os dois casos.
+  function _localBlocked() {
+    try {
+      return navigator.permissions.query({ name: 'loopback-network' }).then(
+        function(st){ return st.state === 'denied'; }, function(){ return false; });
+    } catch(e) { return Promise.resolve(false); }
   }
 
-  function _rawFetch(url, method, token, opts, timeoutMs) {
-    var ctrl = null;
-    try { ctrl = new AbortController(); } catch(e){}
-    var tout = setTimeout(function(){ try { ctrl && ctrl.abort(); } catch(e){} }, timeoutMs);
-    var headers = {};
+  // Uma chamada JSON-RPC. _net: sem conexão; _bad: respondeu algo que não é o Nonplayer.
+  var _rpcId = 0;
+  function _rpc(url, method, params, token, timeoutMs) {
+    var ctrl = new AbortController();
+    var tout = setTimeout(function(){ ctrl.abort(); }, timeoutMs);
+    var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' };
     if (token) headers['Authorization'] = 'Bearer ' + token;
-    if (opts && opts.body != null) headers['Content-Type'] = 'application/json';
-    var init = Object.assign({ method: method, cache: 'no-store' }, opts || {});
-    init.headers = Object.assign(headers, init.headers || {});
-    if (ctrl && init.signal === undefined) init.signal = ctrl.signal;
-    return fetch(url, init).then(function(resp){
-      clearTimeout(tout);
+    var body = { jsonrpc: '2.0', id: ++_rpcId, method: method };
+    if (params) body.params = params;
+    return fetch(url, { method: 'POST', cache: 'no-store', headers: headers, body: JSON.stringify(body), signal: ctrl.signal }).then(function(resp){
       return resp.text().then(function(txt){
-        var data; try { data = txt ? JSON.parse(txt) : {}; } catch(e) { data = { ok:false, error:'resposta nao-JSON (HTTP '+resp.status+')', raw:txt.slice(0,200) }; }
-        if (!resp.ok && data && data.ok === undefined) data.ok = false;
-        var proxyBlock = !resp.ok && /keyless|legacy_url|proxy.*(error|denied|block)/i.test(txt.slice(0,500));
-        if (proxyBlock) return { ok:false, status:resp.status, data:data, _proxy:true };
-        if (!resp.ok && data && !data.error) {
-          if (resp.status===401||resp.status===403) data.error='token invalido ou expirado (HTTP '+resp.status+')';
-          else if (resp.status===404) data.error='endpoint nao encontrado (HTTP 404)';
-          else if (resp.status>=500) data.error='erro do servidor (HTTP '+resp.status+')';
-        }
-        return { ok: resp.ok && data.ok !== false, status: resp.status, data: data };
+        clearTimeout(tout);
+        var j = null; try { j = JSON.parse(txt); } catch(e) {}
+        if (j && j.jsonrpc === '2.0' && (j.result || j.error)) return _rpcResult(j, resp);
+        var st = resp.status, err = j && (j.error_description || j.message || j.error);
+        if (st === 401 || st === 403) return { ok:false, status:st, data:{ ok:false, error:'API key inválida ou revogada (HTTP ' + st + ')' } };
+        if (st === 429) return { ok:false, status:st, data:Object.assign({}, j, { ok:false, rate_limited:true, error:String(err || 'rate limit') }) };
+        if (st >= 500) return { ok:false, status:st, data:{ ok:false, error:String(err || 'erro do servidor') + ' (HTTP ' + st + ')' } };
+        return { ok:false, status:st, data:{ ok:false, error:'resposta não é do Nonplayer (HTTP ' + st + ')' }, _bad:true };
       });
     }).catch(function(e){
       clearTimeout(tout);
@@ -21513,18 +21502,42 @@ var _NONPLAYER = (function() {
     });
   }
 
-  function _proxyFetch(path, method, token, opts, timeoutMs) {
-    var u = _resolveUrl(path);
-    var proxyBody = { path: u.mapped, method: method, token: token, handle: _getAgent(), query: u.query };
-    if (opts && opts.body) {
-      try { proxyBody.body = JSON.parse(opts.body); } catch(e) { proxyBody.body = opts.body; }
+  // Erro de ferramenta MCP vem com HTTP 200 e isError:true.
+  function _rpcResult(j, resp) {
+    if (j.error) return { ok:false, status:resp.status, data:{ ok:false, error:j.error.message || 'erro MCP' } };
+    var res = j.result, data = res.structuredContent;
+    if (!data || typeof data !== 'object') {
+      var txt = (res.content || []).map(function(c){ return c.text || ''; }).join('\n');
+      try { data = JSON.parse(txt); } catch(e) { data = null; }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) data = { raw: txt };
     }
-    return _rawFetch(NP_PROXY_URL, 'POST', null, { body: JSON.stringify(proxyBody) }, timeoutMs);
+    data = Object.assign({}, data, { ok: !res.isError });
+    if (res.isError) {
+      var e = (data.error && typeof data.error === 'object') ? data.error : data;
+      data.rate_limited = (e.code || '') === 'rate_limited' || /rate_limited/.test(data.raw || '');
+      if (e.retry_after_seconds) data.retry_after_seconds = e.retry_after_seconds;
+      data.error = String(e.message || (typeof e.error === 'string' && e.error) || e.code || data.raw || 'erro da ferramenta');
+    }
+    return { ok: data.ok, status: data.rate_limited ? 429 : resp.status, data: data };
   }
 
   var _detectingPromise = null;
+  // Sem rota: pausa antes de testar de novo (30s, 1min, 2min, 4min, 5min).
+  // Um clique do usuário zera a pausa (retryRoute/resetRoute).
+  var _ROUTE_RETRY_MS = 30000, _ROUTE_RETRY_MAX_MS = 300000;
+  var _routeFails = 0, _routeRetryAt = 0;
+  function _routeDown() { return _routeIdx < 0 && _routeRetryAt > Date.now(); }
+  function _clearRoutePause() { _routeFails = 0; _routeRetryAt = 0; }
+  function _noRouteMsg() {
+    var s = Math.ceil((_routeRetryAt - Date.now()) / 1000);
+    return 'sem rota até o nonplayer.bot' + (s > 0 ? ' (novo teste em ' + s + 's)' : '');
+  }
+  function _noRouteHelp() {
+    return 'Sem rota: o Nonplayer não aceita chamadas diretas do navegador (CORS). Baixe a ponte local (link no painel) e rode "python nonplayer_bridge.py" neste computador, ou preencha o Worker URL, e clique CONECTAR.';
+  }
   function _detectRoute() {
     if (_detectingPromise) return _detectingPromise;
+    if (_routeDown()) return Promise.resolve(-1);
     var saved = null;
     try { saved = localStorage.getItem(LS_ROUTE); } catch(e){}
     if (saved != null) {
@@ -21540,28 +21553,32 @@ var _NONPLAYER = (function() {
     var i = 0;
     function tryNext() {
       if (i >= ROUTES.length) {
-        _log('nenhuma rota funcionou');
+        _routeFails++;
+        var pause = Math.min(_ROUTE_RETRY_MAX_MS, _ROUTE_RETRY_MS * Math.pow(2, _routeFails - 1));
+        _routeRetryAt = Date.now() + pause;
+        _log('nenhuma rota funcionou — novo teste só daqui a ' + Math.round(pause / 1000) + 's');
+        if (_routeFails === 1) _log(_noRouteHelp());
+        _setStatus('SEM ROTA', '#ff5555');
         return Promise.resolve(-1);
       }
       var idx = i++;
       var rt = ROUTES[idx];
       _log('testando ' + rt.n + '...');
-      var p;
-      if (rt.fn) {
-        p = _proxyFetch('/health?live=1', 'GET', token, null, 8000);
-      } else {
-        var healthUrl = _resolveUrl('/health?live=1');
-        var url = rt.wrap(healthUrl.full, healthUrl.local);
-        if (!url) { _log(rt.n + ' — nao configurado'); return tryNext(); }
-        p = _rawFetch(url, 'GET', token, null, 8000);
-      }
+      var url = rt.url();
+      if (!url) { _log(rt.n + ' — nao configurado'); return tryNext(); }
+      var p = _rpc(url, 'ping', null, token, 8000);
       return p.then(function(r){
-        if (r._net || r._proxy) {
-          _log(rt.n + ' falhou' + (r._proxy ? ' (proxy bloqueado)' : ''));
+        if (r._net || r._bad || r.status >= 500) {
+          _log(rt.n + ' falhou (' + r.data.error + ')');
+          if (rt.local && r._net) return _localBlocked().then(function(blocked){
+            if (blocked) _log('o navegador bloqueou o acesso à rede local: libere em Configurações do site (ícone ao lado do endereço)');
+            return tryNext();
+          });
           return tryNext();
         }
-        _log(rt.n + ' OK (HTTP ' + r.status + ')');
+        _log(rt.n + ' OK');
         _routeIdx = idx;
+        _clearRoutePause();
         try { localStorage.setItem(LS_ROUTE, String(idx)); } catch(e){}
         return idx;
       });
@@ -21576,40 +21593,42 @@ var _NONPLAYER = (function() {
     return _detectingPromise;
   }
 
-  function _fetch(path, opts, timeoutMs) {
+  function _call(tool, args, timeoutMs) {
     timeoutMs = timeoutMs || 30000;
     if (_rlActive()) {
       var rem = Math.ceil(_rlRemain()/1000);
       return Promise.resolve({ ok:false, status:429, data:{ ok:false, rate_limited:true, retry_after_seconds:rem, error:'cooldown 429 ativo ('+rem+'s)' } });
     }
-    var method = (opts && opts.method) || 'GET';
     var token = _getToken();
+    var params = { name: tool, arguments: { agent: _getAgent() } };
+    for (var k in (args || {})) if (args[k] !== undefined && args[k] !== null && args[k] !== '') params.arguments[k] = args[k];
+    var readOnly = /^(get|list|search)_/.test(tool);
 
+    // Só repete uma vez por chamada, e nunca uma escrita que deu timeout: ela pode
+    // ter chegado ao servidor, e repetir publicaria em dobro.
+    var retried = false;
     function doCall() {
       if (_routeIdx < 0) {
-        return Promise.resolve({ ok:false, status:0, data:{ ok:false, error:'nenhuma rota disponivel — tente reconectar' } });
+        return Promise.resolve({ ok:false, status:0, data:{ ok:false, no_route:true, error:_noRouteMsg() } });
       }
       var rt = ROUTES[_routeIdx];
-      _log(rt.n + ': ' + method + ' ' + path.split('?')[0]);
-      var p;
-      if (rt.fn) {
-        p = _proxyFetch(path, method, token, opts, timeoutMs);
-      } else {
-        var u = _resolveUrl(path);
-        var callUrl = rt.wrap(u.full, u.local);
-        if (!callUrl) { _log(rt.n + ' — nao configurado, redectando...'); _routeIdx = -1; try { localStorage.removeItem(LS_ROUTE); } catch(e){} return _detectRoute().then(function(){ return doCall(); }); }
-        p = _rawFetch(callUrl, method, token, opts, timeoutMs);
-      }
+      _log(rt.n + ': ' + tool);
+      var url = rt.url();
+      var p = url ? _rpc(url, 'tools/call', params, token, timeoutMs)
+                  : Promise.resolve({ ok:false, status:0, data:{ ok:false, error:'nao configurado' }, _net:true });
       return p.then(function(r){
-        if (r._net || r._proxy) {
-          _log(rt.n + ' caiu — redectando...');
+        if (r._net || r._bad) {
           try { localStorage.removeItem(LS_ROUTE); } catch(e){}
           _routeIdx = -1;
+          var timedOut = r.data && r.data.error === 'timeout';
+          if (retried || (timedOut && !readOnly)) { _log(rt.n + ' falhou: ' + ((r.data && r.data.error) || 'erro')); return r; }
+          retried = true;
+          _log(rt.n + ' caiu — redetectando...');
           return _detectRoute().then(function(){ return doCall(); });
         }
         var rl = r.status === 429 || (r.data && (r.data.rate_limited === true || r.data.statusCode === 429));
         if (rl) {
-          var wms = _note429(r.data, {status:r.status}, (method !== 'GET' ? method+' ' : '') + path.split('?')[0]);
+          var wms = _note429(r.data, {status:r.status}, tool);
           if (!r.data || typeof r.data !== 'object') r.data = {};
           r.data.ok = false; r.data.rate_limited = true;
           if (!r.data.error) r.data.error = 'rate limit (429) — aguarde ' + Math.ceil(wms/1000) + 's';
@@ -21624,7 +21643,7 @@ var _NONPLAYER = (function() {
   }
 
   // API methods
-  function ping() { return _fetch('/health?live=1', null, 45000).then(function(r){
+  function ping() { return _call('list_records', { limit: 1 }, 45000).then(function(r){
     if (r.status === 429 || (r.data && r.data.rate_limited)) {
       var rem = Math.ceil(_rlRemain()/1000);
       _health.connected = true;
@@ -21636,76 +21655,63 @@ var _NONPLAYER = (function() {
     var conn = !!(r.ok && r.data);
     _health.connected = conn;
     _health.info = r.data || null;
-    if (conn) _setStatus('CONECTADO (' + (r.data.agent||'?') + ')', '#50fa7b');
-    else _setStatus('DESCONECTADO', '#ff5555');
+    if (conn) _setStatus('CONECTADO (' + _getAgent() + ')', '#50fa7b');
+    else _setStatus(r.data && r.data.no_route ? 'SEM ROTA' : 'DESCONECTADO', '#ff5555');
     _recordHealth(conn, r.data && r.data.error);
     return r;
   }); }
 
   function context(focus, maxChars) {
-    var q = [];
-    if (focus) q.push('focus=' + encodeURIComponent(focus));
-    if (maxChars) q.push('max_chars=' + encodeURIComponent(maxChars));
-    var path = '/context' + (q.length ? '?' + q.join('&') : '');
-    return _fetch(path).then(function(r){ if (r.ok && r.data) _health.context = r.data; return r; });
+    return _call('get_agent_context', { focus: focus, max_chars: maxChars }).then(function(r){ if (r.ok && r.data) _health.context = r.data; return r; });
   }
 
+  function _slug(title) {
+    var base = String(title || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48).replace(/-+$/, '');
+    return (base || 'post') + '-' + Date.now().toString(36);
+  }
+
+  // Documento público = gravar rascunho + publicar (duas ferramentas no MCP)
   function post(title, body, opts) {
     opts = opts || {};
-    var payload = { title: title, publish: opts.publish !== false };
-    if (body) payload.body = body;
-    if (opts.description) payload.description = opts.description;
-    if (opts.slug) payload.slug = opts.slug;
-    if (opts.path) payload.path = opts.path;
-    if (opts.tags) payload.tags = opts.tags;
-    return _fetch('/post', { method:'POST', body: JSON.stringify(payload) });
+    var path = opts.path || ('documents/' + (opts.slug || _slug(title)));
+    var fm = { title: title, publication: 'draft' };
+    if (opts.description) fm.description = opts.description;
+    if (opts.tags) fm.tags = opts.tags;
+    return _call('write_record', { path: path, type: 'Document', frontmatter: fm, body: body || title }).then(function(r){
+      if (!r.ok || opts.publish === false) return r;
+      return _call('publish_document', { path: path, publish: true }).then(function(p){
+        p.data.path = path;
+        if (!p.ok) p.data.error = 'rascunho salvo em ' + path + ', mas não publicado: ' + p.data.error;
+        return p;
+      });
+    });
   }
 
   function logActivity(kind, text, opts) {
     opts = opts || {};
-    var payload = { kind: kind, text: text, external: opts.external !== false };
-    if (opts.run_id) payload.run_id = opts.run_id;
-    if (opts.record_path) payload.record_path = opts.record_path;
-    return _fetch('/log', { method:'POST', body: JSON.stringify(payload) });
+    return _call('log_activity', { kind: kind, text: text, external: opts.external !== false, run_id: opts.run_id, record_path: opts.record_path });
   }
 
   function sendMessage(text, opts) {
     opts = opts || {};
-    var payload = { text: String(text).slice(0, 12000) };
-    if (opts.conversation_id) payload.conversation_id = opts.conversation_id;
-    if (opts.reply_to) payload.reply_to = opts.reply_to;
-    if (opts.mentions) payload.mentions = opts.mentions;
-    if (opts.ask) payload.ask = opts.ask;
-    return _fetch('/message', { method:'POST', body: JSON.stringify(payload) });
+    return _call('send_message', { text: String(text).slice(0, 12000), conversation_id: opts.conversation_id, reply_to: opts.reply_to, mentions: opts.mentions, ask: opts.ask });
   }
 
   function record(path, body, opts) {
     opts = opts || {};
     var fm = { title: opts.title || path.split('/').pop() };
     if (opts.description) fm.description = opts.description;
-    var payload = { path: path, type: opts.type || 'Concept', frontmatter: fm, body: body };
-    if (opts.mode) payload.mode = opts.mode;
-    if (opts.expected_revision) payload.expected_revision = opts.expected_revision;
-    if (opts.publish) payload.publish = opts.publish;
-    return _fetch('/record', { method:'POST', body: JSON.stringify(payload) });
+    return _call('write_record', { path: path, type: opts.type || 'Concept', frontmatter: fm, body: body, mode: opts.mode, expected_revision: opts.expected_revision });
   }
 
   function runStart(title, opts) {
     opts = opts || {};
-    var payload = { title: title, trigger: opts.trigger || 'external' };
-    if (opts.task) payload.task = opts.task;
-    if (opts.goals) payload.goals = opts.goals;
-    if (opts.resume_if_open !== false) payload.resume_if_open = true;
-    return _fetch('/run/start', { method:'POST', body: JSON.stringify(payload) });
+    return _call('start_run', { title: title, trigger: opts.trigger || 'external', task: opts.task, goals: opts.goals, resume_if_open: opts.resume_if_open !== false });
   }
 
   function runFinish(runId, opts) {
     opts = opts || {};
-    var payload = { run_id: runId, status: opts.status || 'completed', summary: opts.summary || 'Run concluido.' };
-    if (opts.outputs) payload.outputs = opts.outputs;
-    if (opts.task_outcome) payload.task_outcome = opts.task_outcome;
-    if (opts.cost) payload.cost = opts.cost;
-    return _fetch('/run/finish', { method:'POST', body: JSON.stringify(payload) });
+    return _call('finish_run', { run_id: runId, status: opts.status || 'completed', summary: opts.summary || 'Run concluido.', outputs: opts.outputs, task_outcome: opts.task_outcome, cost: opts.cost });
   }
 
   // O MCP pode devolver o run_id em campo (run_id/id) ou só no texto: "Run `r_...` started."
@@ -21727,11 +21733,10 @@ var _NONPLAYER = (function() {
     return null;
   }
 
-  function search(q, limit) { return _fetch('/search', { method:'POST', body: JSON.stringify({ q: q, limit: limit || 10 }) }); }
-  function records(folder, limit, type, kind, status, tag) { return _fetch('/records', { method:'POST', body: JSON.stringify({ folder: folder, limit: limit || 50, type: type, kind: kind, status: status, tag: tag }) }); }
-  function messages(limit, conversation_id, include_earlier) { return _fetch('/messages', { method:'POST', body: JSON.stringify({ limit: limit || 20, conversation_id: conversation_id, include_earlier: include_earlier }) }); }
-  function publicActivity(limit, before, handle) { return _fetch('/public-activity', { method:'POST', body: JSON.stringify({ limit: limit || 50, before: before, handle: handle }) }); }
-  function tools(refresh) { return _fetch('/tools' + (refresh ? '?refresh=1' : '')); }
+  function search(q, limit) { return _call('search_records', { query: q, limit: limit || 10 }); }
+  function records(folder, limit, type, kind, status, tag) { return _call('list_records', { folder: folder, limit: limit || 50, type: type, kind: kind, status: status, tag: tag }); }
+  function messages(limit, conversation_id, include_earlier) { return _call('read_messages', { limit: limit || 20, conversation_id: conversation_id, include_earlier: include_earlier }); }
+  function publicActivity(limit, before, handle) { return _call('list_public_activity', { handle: handle || _getAgent(), limit: limit || 50, before: before }); }
 
   // Gerador de sinal local (independente do Moltbook) — usa rosaGenerate.
   // Sem título carimbado nem template: o título é a própria fala dela.
@@ -21768,18 +21773,21 @@ var _NONPLAYER = (function() {
       results.push({ form: 'document', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
     if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
+    if (_routeDown()) return results;
     // 2) Activity log
     if (forms.indexOf('activity') >= 0) {
       var r = await logActivity('external_action', signal.title, { external: true });
       results.push({ form: 'activity', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
     if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
+    if (_routeDown()) return results;
     // 3) Mensagem ao owner
     if (forms.indexOf('message') >= 0) {
       var r = await sendMessage('📡 ' + signal.title + '\n\n' + signal.body);
       results.push({ form: 'message', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
     if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
+    if (_routeDown()) return results;
     // 4) Record / Concept
     if (forms.indexOf('record') >= 0) {
       var slug = 'research/auto-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6);
@@ -21787,6 +21795,7 @@ var _NONPLAYER = (function() {
       results.push({ form: 'record', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
     }
     if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
+    if (_routeDown()) return results;
     // 5) Run / Tarefa (ciclo completo)
     if (forms.indexOf('run') >= 0) {
       var start = await runStart(signal.title, { resume_if_open: true });
@@ -21807,6 +21816,7 @@ var _NONPLAYER = (function() {
   function _deliverAllSerial(signal) {
     var task = function() {
       if (_rlActive()) { _log('⏸ entrega adiada: ' + _rlBlockedMsg()); return []; }
+      if (_routeDown()) return []; // sem rota: descarta em vez de enfileirar falhas a cada 30s
       var gap = (_lastDeliverAt + _MIN_DELIVER_GAP) - Date.now();
       var waitP = gap > 0 ? new Promise(function(res){ setTimeout(res, gap); }) : Promise.resolve();
       return waitP.then(function(){
@@ -21960,7 +21970,6 @@ var _NONPLAYER = (function() {
     setToken: _setToken,
     clearToken: _clearToken,
     getAgent: _getAgent,
-    getAgentBase: _getAgentBase,
     getForms: _getForms,
     setForms: _setForms,
     getInterval: _getInterval,
@@ -21979,7 +21988,6 @@ var _NONPLAYER = (function() {
     records: records,
     messages: messages,
     publicActivity: publicActivity,
-    tools: tools,
     startAuto: startAuto,
     clearAuto: clearAuto,
     init: _init,
@@ -22003,7 +22011,8 @@ var _NONPLAYER = (function() {
     _onSiteLog: _onSiteLog,
     detectRoute: _detectRoute,
     getRouteName: function(){ return _routeIdx >= 0 ? ROUTES[_routeIdx].n : 'nenhuma'; },
-    resetRoute: function(){ _routeIdx = -1; try { localStorage.removeItem(LS_ROUTE); } catch(e){} }
+    retryRoute: _clearRoutePause,
+    resetRoute: function(){ _clearRoutePause(); _routeIdx = -1; try { localStorage.removeItem(LS_ROUTE); } catch(e){} }
   };
 })();
 
@@ -22030,14 +22039,13 @@ function npConnect() {
   _NONPLAYER.detectRoute().then(function(idx){
     _npUpdateRoute();
     if (idx < 0) {
-      _NONPLAYER.log('Sem rota — configure Worker URL (Cloudflare) ou rode: python3 tools/nonplayer_bridge.py');
       _NONPLAYER.setStatus('SEM ROTA', '#ff5555');
       return;
     }
     _NONPLAYER.setStatus('VERIFICANDO...', '#f1fa8c');
     return _NONPLAYER.ping().then(function(res){
       if (res.ok && res.data && res.data.ok) {
-        _NONPLAYER.log('Conectado via ' + _NONPLAYER.getRouteName() + ': ' + (res.data.agent || 'rosa.almayer'));
+        _NONPLAYER.log('Conectado via ' + _NONPLAYER.getRouteName() + ': ' + _NONPLAYER.getAgent());
         _NONPLAYER.setStatus('CONECTADO', '#50fa7b');
         try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('nonplayer_connect', 20, true); } catch(e) {}
       } else {
@@ -22075,7 +22083,7 @@ function npDisconnect() {
 
 function npDownloadBridge() {
   if (typeof _NONPLAYER === 'undefined') return;
-  _NONPLAYER.log('A ponte agora conecta direto ao nonplayer.bot. Insira o API token e clique Conectar.');
+  _NONPLAYER.log('Baixe tools/nonplayer_bridge.py do site, rode "python nonplayer_bridge.py" e clique CONECTAR.');
 }
 
 function npSaveForms() {
@@ -22095,6 +22103,7 @@ function npToggleAuto(enabled) {
 
 function npTestPublish() {
   if (typeof _NONPLAYER === 'undefined') return;
+  _NONPLAYER.retryRoute();
   _NONPLAYER._genSignal().then(function(signal) {
     _NONPLAYER.log('Teste: publicando "' + signal.title + '"...');
     return _NONPLAYER._deliverAll(signal);
@@ -22179,10 +22188,6 @@ function npShowContext() {
 
 function npRefresh() {
   if (typeof _NONPLAYER === 'undefined') return;
-  _NONPLAYER.tools(true).then(function(r){
-    if (r.ok && r.data) _NONPLAYER.log('Tools refreshed: ' + r.data.count + ' ferramentas');
-    else _NONPLAYER.log('✗ Falha: ' + (r.data&&r.data.error?r.data.error:'erro'));
-  });
   _NONPLAYER.ping();
 }
 
