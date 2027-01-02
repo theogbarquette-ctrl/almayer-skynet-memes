@@ -23025,6 +23025,9 @@ function chatUpdateUI(data) {
   var sortSel = document.getElementById('chat-sort-mode');
   var countEl = document.getElementById('chat-msg-count');
 
+  // sem servidor (ou dentro da extensão) o chat é local, e diz isso
+  if (!_CHAT_NET.on()) document.getElementById('chat-net-status').textContent = 'Chat local: as mensagens ficam só neste navegador. A sala entre visitantes ainda não está ligada.';
+
   if (profile) {
     loginBtn.style.display = 'none';
     logoutBtn.style.display = 'inline-block';
