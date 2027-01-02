@@ -1,0 +1,130 @@
+{
+  "id": "ics",
+  "label": "ICS / OT (restrito)",
+  "icon": "🏭",
+  "phase": "ics",
+  "restricted": true,
+  "tools": [
+    {
+      "slug": "modbus-cli",
+      "name": "modbus-cli",
+      "summary": "Lê e escreve registradores e coils Modbus TCP/RTU em redes industriais autorizadas.",
+      "phases": ["ics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/tallakt/modbus-cli",
+      "install": "gem install modbus-cli",
+      "tags": ["modbus", "plc", "ot"],
+      "cheatsheet": [
+        { "title": "Ler holding registers", "cmd": "modbus read <alvo> 40000 10" },
+        { "title": "Escrever um coil", "cmd": "modbus write <alvo> 1 1" }
+      ]
+    },
+    {
+      "slug": "plcscan",
+      "name": "plcscan",
+      "summary": "Descobre PLCs e identifica modelos Siemens, Modbus e outros em uma sub-rede.",
+      "phases": ["ics", "scanning"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/meeas/plcscan",
+      "install": "git clone https://github.com/meeas/plcscan && cd plcscan",
+      "tags": ["plc", "discovery", "ot"],
+      "cheatsheet": [
+        { "title": "Escaneamento da rede", "cmd": "python2 plcscan.py <rede>/24" },
+        { "title": "Ver opções", "cmd": "python2 plcscan.py -h" }
+      ]
+    },
+    {
+      "slug": "s7scan",
+      "name": "s7scan",
+      "summary": "Enumera dispositivos Siemens S7 em redes OT e expõe informações do PLC.",
+      "phases": ["ics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/klsecservices/s7scan",
+      "install": "pip install scapy python-snap7",
+      "tags": ["siemens", "s7", "plc"],
+      "cheatsheet": [
+        { "title": "Escaneamento de uma faixa", "cmd": "python3 s7scan.py -d <rede>/24" },
+        { "title": "Ajuda", "cmd": "python3 s7scan.py -h" }
+      ]
+    },
+    {
+      "slug": "mbtget",
+      "name": "mbtget",
+      "summary": "Cliente Modbus TCP minimalista em Perl para leitura e escrita de registradores.",
+      "phases": ["ics"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/sourceperl/mbtget",
+      "install": "sudo apt install libnet-tcpip-perl && cpan mbtget",
+      "tags": ["modbus", "plc", "ot"],
+      "cheatsheet": [
+        { "title": "Ler um holding register", "cmd": "mbtget -r 40000 -a 1 -n 10 -i 192.168.1.10" },
+        { "title": "Escrever um registro", "cmd": "mbtget -w 40000 -a 1 -v 42 -i 192.168.1.10" }
+      ]
+    },
+    {
+      "slug": "pymodbus",
+      "name": "pyModbus",
+      "summary": "Biblioteca Python para interagir com Modbus TCP, RTU e servidores simulados.",
+      "phases": ["ics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/pymodbus-dev/pymodbus",
+      "install": "pipx install pymodbus",
+      "tags": ["modbus", "python", "plc"],
+      "cheatsheet": [
+        { "title": "Console interativo", "cmd": "pymodbus.console tcp --host 192.168.1.10 --port 502" },
+        { "title": "Iniciar servidor de teste", "cmd": "pymodbus.server start --modbus_server_port 502" }
+      ]
+    },
+    {
+      "slug": "cpppo",
+      "name": "cpppo",
+      "summary": "Biblioteca e servidor EtherNet/IP para fuzzing e interação com PLCs Rockwell/Allen-Bradley.",
+      "phases": ["ics"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/pjkundert/cpppo",
+      "install": "pip install cpppo",
+      "tags": ["ethernet-ip", "plc", "fuzzing"],
+      "cheatsheet": [
+        { "title": "Ler um tag", "cmd": "python3 -m cpppo.server.enip.get_attribute 'ControlLogix' -a <alvo> tag" },
+        { "title": "Iniciar servidor de simulação", "cmd": "python3 -m cpppo.server.enip --port 44818" }
+      ]
+    },
+    {
+      "slug": "isf",
+      "name": "Industrial Exploitation Framework (ISF)",
+      "summary": "Framework de exploração para ICS baseado em Metasploit com módulos para PLCs.",
+      "phases": ["ics", "exploitation"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/dark-lbp/isf",
+      "install": "git clone https://github.com/dark-lbp/isf && cd isf && python3 isf.py",
+      "tags": ["ics", "exploitation", "plc"],
+      "cheatsheet": [
+        { "title": "Abrir o console", "cmd": "python3 isf.py" },
+        { "title": "Listar módulos Schneider/Modbus", "cmd": "isf> search modbus" }
+      ]
+    },
+    {
+      "slug": "wireshark-ics",
+      "name": "Wireshark (dissectors OT)",
+      "summary": "Captura e dissecação de protocolos industriais Modbus, S7, DNP3, IEC 60870 e CIP.",
+      "phases": ["ics", "network", "forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.wireshark.org/",
+      "install": "sudo apt install wireshark",
+      "tags": ["capture", "ot", "protocols"],
+      "cheatsheet": [
+        { "title": "Capturar tráfego Modbus", "cmd": "tshark -i eth0 -f 'tcp port 502'" },
+        { "title": "Filtrar DNP3", "cmd": "tshark -r captura.pcapng -Y dnp3" },
+        { "title": "Estatísticas de S7", "cmd": "tshark -r captura.pcapng -q -z conv,s7comm" }
+      ]
+    }
+  ]
+}

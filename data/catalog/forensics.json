@@ -1,0 +1,236 @@
+{
+  "id": "forensics",
+  "label": "Forense & Resposta a Incidentes",
+  "icon": "🔬",
+  "phase": "forensics",
+  "tools": [
+    {
+      "slug": "volatility3",
+      "name": "Volatility 3",
+      "summary": "Análise forense de memória RAM com plugins para processos, conexões e credenciais.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/volatilityfoundation/volatility3",
+      "install": "pipx install volatility3",
+      "tags": ["memory", "incident-response", "artifacts"],
+      "cheatsheet": [
+        { "title": "Listar processos", "cmd": "vol -f memoria.raw windows.pslist" },
+        { "title": "Conexões de rede", "cmd": "vol -f memoria.raw windows.netscan" },
+        { "title": "Linha do tempo de processos", "cmd": "vol -f memoria.raw windows.pstree" }
+      ]
+    },
+    {
+      "slug": "autopsy",
+      "name": "Autopsy",
+      "summary": "Plataforma gráfica de forense de disco sobre o The Sleuth Kit.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.autopsy.com/",
+      "install": "sudo apt install autopsy",
+      "tags": ["disk", "timeline", "gui"],
+      "cheatsheet": [
+        { "title": "Iniciar a interface", "cmd": "autopsy" },
+        { "title": "Abrir um caso existente via CLI", "cmd": "autopsy -c /casos/caso1" }
+      ]
+    },
+    {
+      "slug": "sleuthkit",
+      "name": "The Sleuth Kit (TSK)",
+      "summary": "Kit de linha de comando para forense de sistemas de arquivos e imagens de disco.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/sleuthkit/sleuthkit",
+      "install": "sudo apt install sleuthkit",
+      "tags": ["disk", "filesystem", "artifacts"],
+      "cheatsheet": [
+        { "title": "Listar partições", "cmd": "mmls disco.img" },
+        { "title": "Listar arquivos", "cmd": "fls -r -o 2048 disco.img" },
+        { "title": "Extrair arquivo pelo inode", "cmd": "icat -o 2048 disco.img 12345 > arquivo.bin" }
+      ]
+    },
+    {
+      "slug": "exiftool",
+      "name": "ExifTool",
+      "summary": "Lê e edita metadados de imagens, documentos e arquivos de mídia.",
+      "phases": ["forensics", "recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://exiftool.org/",
+      "install": "sudo apt install libimage-exiftool-perl",
+      "tags": ["metadata", "osint", "gps"],
+      "cheatsheet": [
+        { "title": "Ler todos os metadados", "cmd": "exiftool foto.jpg" },
+        { "title": "Metadados de um diretório em CSV", "cmd": "exiftool -csv -r . > meta.csv" },
+        { "title": "Remover metadados", "cmd": "exiftool -all= foto.jpg" }
+      ]
+    },
+    {
+      "slug": "bulk-extractor",
+      "name": "bulk_extractor",
+      "summary": "Extrai indicadores (e-mails, URLs, cartões, domínios) de imagens de disco sem montá-las.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/simsong/bulk_extractor",
+      "install": "sudo apt install bulk-extractor",
+      "tags": ["disk", "indicators", "ioc"],
+      "cheatsheet": [
+        { "title": "Extrair indicadores de uma imagem", "cmd": "bulk_extractor -o out disco.img" },
+        { "title": "Buscar um termo específico", "cmd": "bulk_extractor -E dominio -o out disco.img" }
+      ]
+    },
+    {
+      "slug": "steghide",
+      "name": "steghide",
+      "summary": "Oculta e extrai dados em imagens JPEG, BMP, WAV e AU com criptografia.",
+      "phases": ["forensics", "crypto"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/StefanoDeVuono/steghide",
+      "install": "sudo apt install steghide",
+      "tags": ["steganography", "images", "ctf"],
+      "cheatsheet": [
+        { "title": "Extrair dados embutidos", "cmd": "steghide extract -sf imagem.jpg" },
+        { "title": "Verificar se há dados ocultos", "cmd": "steghide info imagem.jpg" }
+      ]
+    },
+    {
+      "slug": "foremost",
+      "name": "Foremost",
+      "summary": "Recupera arquivos apagados por assinatura de cabeçalho em imagens de disco.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://foremost.sourceforge.net/",
+      "install": "sudo apt install foremost",
+      "tags": ["carving", "recovery", "disk"],
+      "cheatsheet": [
+        { "title": "Recuperar arquivos", "cmd": "foremost -i disco.img -o out/" },
+        { "title": "Recuperar apenas JPEGs", "cmd": "foremost -t jpeg -i disco.img -o out/" }
+      ]
+    },
+    {
+      "slug": "testdisk-photorec",
+      "name": "TestDisk & PhotoRec",
+      "summary": "Recupera partições e arquivos apagados em discos, cartões e pendrives.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.cgsecurity.org/wiki/TestDisk",
+      "install": "sudo apt install testdisk",
+      "tags": ["recovery", "disk", "partitions"],
+      "cheatsheet": [
+        { "title": "Analisar disco", "cmd": "sudo testdisk /dev/sdb" },
+        { "title": "Recuperar arquivos em um destino", "cmd": "sudo photorec /d /tmp/recuperados /dev/sdb" }
+      ]
+    },
+    {
+      "slug": "regripper",
+      "name": "RegRipper",
+      "summary": "Extrai artefatos do registro do Windows: execução, USB, profissionais e histórico.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/keydet89/RegRipper3.0",
+      "install": "git clone https://github.com/keydet89/RegRipper3.0",
+      "tags": ["windows", "registry", "artifacts"],
+      "cheatsheet": [
+        { "title": "Analisar um hive", "cmd": "rip.pl -r NTUSER.DAT -f ntuser" },
+        { "title": "Todos os plugins", "cmd": "rip.pl -r SYSTEM -f system -a" }
+      ]
+    },
+    {
+      "slug": "chainsaw",
+      "name": "Chainsaw",
+      "summary": "Busca rápida em EVTX do Windows com regras Sigma e linha do tempo.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/WithSecureLabs/chainsaw",
+      "install": "Baixe o binário do release oficial no GitHub",
+      "tags": ["windows", "evtx", "sigma"],
+      "cheatsheet": [
+        { "title": "Hunting com regras", "cmd": "chainsaw hunt evtx/ -s sigma/ --mapping mappings/sigma-event-logs-all.yml" },
+        { "title": "Ver o conteúdo de um EVTX", "cmd": "chainsaw dump Security.evtx" }
+      ]
+    },
+    {
+      "slug": "hayabusa",
+      "name": "Hayabusa",
+      "summary": "Análise rápida de EVTX com regras Sigma e relatório de linha do tempo.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/Yamato-Security/hayabusa",
+      "install": "Baixe o binário do release oficial no GitHub",
+      "tags": ["windows", "evtx", "timeline"],
+      "cheatsheet": [
+        { "title": "Análise de eventos", "cmd": "hayabusa csv-timeline -d evtx/ -o timeline.csv" },
+        { "title": "Listar perfis", "cmd": "hayabusa list-profiles" }
+      ]
+    },
+    {
+      "slug": "capa",
+      "name": "capa",
+      "summary": "Identifica capacidades de binários (ex.: download de arquivo, persistência) via regras.",
+      "phases": ["forensics", "exploitation"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/mandiant/capa",
+      "install": "pipx install flare-capa",
+      "tags": ["reverse", "malware", "binary"],
+      "cheatsheet": [
+        { "title": "Analisar um binário", "cmd": "capa arquivo.exe" },
+        { "title": "Maiores capacidades", "cmd": "capa -v arquivo.exe | head -40" }
+      ]
+    },
+    {
+      "slug": "floss",
+      "name": "FLOSS",
+      "summary": "Extrai strings ofuscadas e stack strings de binários suspeitos.",
+      "phases": ["forensics", "exploitation"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/mandiant/flare-floss",
+      "install": "pipx install flare-floss",
+      "tags": ["reverse", "malware", "strings"],
+      "cheatsheet": [
+        { "title": "Extrair strings", "cmd": "floss arquivo.exe" },
+        { "title": "Somente strings estáticas", "cmd": "floss -n arquivo.exe" }
+      ]
+    },
+    {
+      "slug": "yara",
+      "name": "YARA",
+      "summary": "Cria regras de padrões para classificar e detectar malware em arquivos e processos.",
+      "phases": ["forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/VirusTotal/yara",
+      "install": "sudo apt install yara",
+      "tags": ["malware", "detection", "rules"],
+      "cheatsheet": [
+        { "title": "Aplicar regra em um arquivo", "cmd": "yara regra.yar arquivo.exe" },
+        { "title": "Aplicar em um diretório", "cmd": "yara -r regra.yar /pasta" }
+      ]
+    },
+    {
+      "slug": "zsteg",
+      "name": "zsteg",
+      "summary": "Detecta dados ocultos (esteganografia) em imagens PNG e BMP.",
+      "phases": ["forensics", "crypto"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/zed-0xff/zsteg",
+      "install": "gem install zsteg",
+      "tags": ["steganography", "png", "ctf"],
+      "cheatsheet": [
+        { "title": "Escanear a imagem", "cmd": "zsteg imagem.png" },
+        { "title": "Extrair uma combinação específica", "cmd": "zsteg -E b1,bgr,lsb,xy imagem.png > saida.bin" }
+      ]
+    }
+  ]
+}
