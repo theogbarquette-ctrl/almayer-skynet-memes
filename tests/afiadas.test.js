@@ -80,6 +80,102 @@ const tests = {
     assert.deepEqual(table(u, 'Exceção'), [[2, 'NullReferenceException: a']]);
     assert.match(flat(A.crash([{ name: 'z', text: 'oi' }])), /Não reconheci/);
   },
+  'dllcmp: aponta mudanças entre duas versões'() {
+    const a = dll(), b = dll();
+    const v = new DataView(b.buffer); v.setUint32(0x48, 1.8e9, true); // muda a data de compilação
+    const bigger = cat(Array.from(b), Array(4096).fill(0)); // cresce o arquivo
+    const out = A.dllcmp([{ name: 'a.dll', bytes: a }, { name: 'b.dll', bytes: bigger }]);
+    assert.match(kv(out, 'Data de compilação'), /→/);
+    assert.match(kv(out, 'Tamanho'), /→/);
+    assert.match(flat(out), /a\.dll.{0,6}×.{0,6}b\.dll/);
+    assert.match(flat(A.dllcmp([{ name: 'x', bytes: dll() }])), /duas vers/);
+  },
+
+  'offsets: resolve o crash para a função pelo .map'() {
+    const map = 'Preferred load address is 0000000180000000\n' +
+      ' 0001:00000000   ?Init@Engine@@YAXXZ        0000000180001000     f   mod.obj\n' +
+      ' 0001:00000700   ?Teleport@Engine@@YAXXZ    0000000180001700     f   mod.obj\n' +
+      ' 0001:00000c00   ?Render@Engine@@YAXXZ      0000000180001c00     f   mod.obj\n';
+    const trace = line('10:00:00.000', 1, '[Run] Entered. Log path: x') +
+      line('10:00:05.000', 4, '[CrashProbe] UNHANDLED/terminal code=0xc0000005 (ACCESS_VIOLATION) at realm-engine.dll+0x1750 (base=00)') +
+      line('10:00:05.000', 4, '[CrashProbe]   phase=FeatureRuntime/IpTeleport') +
+      line('10:00:05.000', 4, '[CrashProbe]   S00 rsp+0x10 realm-engine.dll+0x1080 (base=00)');
+    const out = A.offsets([{ name: 'm.map', text: map }, { name: 't.log', text: trace }]);
+    assert.equal(kv(out, 'Símbolos lidos'), 3);
+    assert.match(kv(out, 'Função'), /Teleport\s+\(\+0x50\)/);
+    assert.match(flat(out), /Init \+0x80/);
+    assert.match(flat(A.offsets([{ name: 't.log', text: trace }])), /Falta o arquivo \.map/);
+    assert.match(flat(A.offsets([{ name: 'm.map', text: map }])), /não achei um crash/);
+  },
+
+  'timeline: atividade, pausa, pico e eventos antes do crash'() {
+    const tl = line('10:00:00.000', 1, '[Run] Entered. Log path: x') +
+      line('10:00:00.100', 1, '[AoeMap] scan') + line('10:00:00.200', 1, '[AoeMap] scan') +
+      line('10:00:00.300', 1, '[KillAura] tick') +
+      line('10:00:03.500', 1, '[AoeMap] scan') +
+      line('10:00:03.600', 1, '[KillAura] ultimo antes do crash') +
+      line('10:00:04.000', 1, '[CrashProbe] UNHANDLED/terminal code=0xc0000005 (ACCESS_VIOLATION) at realm-engine.dll+0x1 (base=00)');
+    const b = A.timeline([{ name: 't.log', text: tl }]);
+    assert.equal(table(b, 'Subsistema').find((r) => r[0] === 'AoeMap')[1], 3);
+    assert.equal(table(b, 'Subsistema').find((r) => r[0] === 'KillAura')[1], 2);
+    const gaps = table(b, 'Antes da pausa');
+    assert.ok(gaps && gaps.length >= 1);
+    assert.match(gaps[0][0], /3\.\d+ s/);
+    assert.match(kv(b, 'Pico de atividade'), /4 linhas/);
+    assert.equal(kv(b, 'Subsistema mais ativo'), 'AoeMap');
+    assert.ok(table(b, 'Evento').some((r) => /ultimo antes do crash/.test(r[2])));
+    assert.match(flat(A.timeline([{ name: 'z', text: 'oi' }])), /Não reconheci/);
+  },
+
+  'release: aponta pdb, caminho pessoal, log e segredo'() {
+    const tok = 'ghp_' + 'a1B2'.repeat(9);
+    const drop = [
+      { name: 'mod.pdb', bytes: cat('simbolos') },
+      { name: 'mod.dll', bytes: dll() },
+      { name: 'Trace.log', bytes: cat('linha de log') },
+      { name: 'config.json', bytes: cat('{"token":"' + tok + '"}') },
+      { name: 'leia-me.txt', bytes: cat('tudo certo por aqui') }
+    ];
+    const b = A.release(drop);
+    assert.equal(kv(b, 'Arquivos com problema'), 4);
+    const rows = table(b, 'Problema');
+    assert.ok(rows.some((r) => r[0] === 'mod.pdb' && /Símbolos/.test(r[1])));
+    assert.ok(rows.some((r) => r[0] === 'mod.dll' && /PDB embutido/.test(r[1])));
+    assert.ok(rows.some((r) => r[0] === 'mod.dll' && /Caminho pessoal/.test(r[1]) && /Fulano/.test(r[2])));
+    assert.ok(rows.some((r) => r[0] === 'Trace.log' && /Log de depura/.test(r[1])));
+    assert.ok(rows.some((r) => r[0] === 'config.json' && /Token do GitHub/.test(r[1])));
+    assert.ok(!flat(b).includes(tok));
+    assert.match(flat(A.release([{ name: 'leia-me.txt', bytes: cat('sem nada') }])), /Nada suspeito/);
+  },
+
+  'yara: monta regra com hash e strings do binário'() {
+    const out = A.yara([{ name: 'mod.dll', bytes: dll(), sha256: 'ab'.repeat(32) }]);
+    const pre = out.find((x) => x.pre).pre;
+    assert.match(pre, /import "hash"/);
+    assert.match(pre, /rule jamal_revenge_mod_dll/);
+    assert.match(pre, /uint16\(0\) == 0x5a4d/);
+    assert.match(pre, /CreateRemoteThread/);
+    assert.match(pre, /hash\.sha256\(0, filesize\) == "(?:ab){32}"/);
+    assert.match(pre, /of \(\$s\*\)/);
+    assert.equal(kv(out, 'Regras geradas'), 1);
+  },
+
+  'wallet: resume sinais e saldo da carteira'() {
+    const addr = '3D4U3ENnW81sQJJEuS7PQZm9h6xWdbNmMbzMDNCFCUaf';
+    const now = Math.floor(Date.now() / 1000);
+    const mkTx = (sig, d, err) => ({ blockTime: now, meta: { err: err || null, preBalances: [100e9, 0], postBalances: [100e9 + d * 1e9, 0] }, transaction: { message: { accountKeys: [addr, 'x'] }, signatures: [sig] } });
+    const info = { address: addr, sigs: [{ signature: 'a', blockTime: now, err: null }, { signature: 'b', blockTime: now - 10, err: {} }], txs: [mkTx('aaaaaaaaaaaaaaaaaaaa', 2), mkTx('bbbbbbbbbbbbbbbbbbbb', -0.5)] };
+    const b = A.wallet(info);
+    assert.equal(kv(b, 'Assinaturas recentes'), 2);
+    assert.equal(kv(b, 'Com erro'), 1);
+    assert.equal(kv(b, 'Entrou (SOL)'), '2.0000');
+    assert.equal(kv(b, 'Saiu (SOL)'), '0.5000');
+    assert.equal(kv(b, 'Saldo líquido (SOL)'), '1.5000');
+    assert.equal(kv(b, 'Ativa nos últimos 30 dias'), 'sim');
+    assert.equal(table(b, 'Assinatura').length, 2);
+    assert.match(flat(A.wallet({ address: addr, sigs: [], txs: [] })), /Sem transações/);
+  },
+
   'pe: lê imports, PDB, seção e caminho pessoal'() {
     const b = A.pe(dll());
     assert.equal(kv(b, 'Tipo'), 'DLL x64');
