@@ -430,3 +430,23 @@ Projeto **educacional** e de ficção, para **estudo** de segurança. Parte das 
 a entrada de verdade; outras têm, por ora, saída demonstrativa (ver
 [🧪 Novas implementações](#-novas-implementações)). **O uso é de inteira responsabilidade do
 usuário** — empregue apenas em sistemas que você tem autorização para testar.
+
+## Jamal Revenge 4,0: download liberado por doação
+
+Tudo roda no GitHub, sem servidor. O `.rar` publicado (`downloads/jamal-revenge-4.0.enc`) é criptografado com AES-256-GCM.
+
+1. A página cria um par de chaves no navegador e monta um pagamento Solana Pay de 2 dólares em SOL com a chave pública dentro (`reference`).
+2. O workflow `jr-donations.yml` lê a carteira na rede, confere valor e status finalizado e publica a chave do arquivo trancada para aquele navegador. Copiar a transação de outra pessoa não abre nada.
+3. O registro e a barra ficam em `jr.json`, na branch `jr-data`: só HMAC-SHA-256 da transação e da carteira, em listas separadas ligadas por um id aleatório.
+
+O agendamento do GitHub atrasa horas. A página oferece um link que abre uma issue `[JR]`, que dispara a conferência na hora.
+
+**Para abrir** (sem isso, a página não aceita doações):
+
+1. Gere o segredo com `openssl rand -hex 32` e guarde uma cópia fora do repositório. Crie com ele o secret `JR_SECRET` em Settings > Secrets and variables > Actions.
+2. Rode `JR_SECRET=<segredo> node tools/jr/encrypt.mjs "jamal revenge 4,0.rar"` e faça commit dos dois arquivos criados em `downloads/`. Nunca faça commit do `.rar` original.
+3. Em Actions, rode "Doações Jamal Revenge" uma vez.
+
+Opcional: o secret `SOLANA_RPC_URL`, com um RPC próprio, se o público da Solana recusar o GitHub.
+
+**Se o segredo vazar**, troque-o e criptografe de novo. Quem já doou precisaria de uma nova liberação. Para fechar as doações, apague os dois arquivos de `downloads/` e rode o workflow.

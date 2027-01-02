@@ -274,6 +274,38 @@ a:hover{text-decoration:underline}
 }
 .painting-label em { color: #c8a040; }
 
+
+/* ── Jamal Revenge 4,0: janela e barra de doações ── */
+.jrw{background:linear-gradient(180deg,#2c3f8c 0%,#16225a 55%,#0c1338 100%);border:3px solid #e8ecf8;border-radius:7px;box-shadow:0 0 0 2px #10142e,inset 0 0 0 2px #5a6cb4;color:#fff;font-family:'Courier New',monospace;font-weight:bold;text-shadow:1px 1px 0 #000;padding:14px 16px;margin:14px 0;font-size:.8rem;line-height:1.6}
+.jrw-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jrw-key{color:#9fc4ff}
+.jrw-gauge{height:18px;margin:8px 0;background:#080b1c;border:2px solid #e8ecf8;border-radius:3px;box-shadow:inset 0 2px 0 #000;position:relative;overflow:hidden}
+.jrw-fill{height:100%;width:0;background:linear-gradient(180deg,rgba(255,255,255,.55) 0 25%,transparent 25% 75%,rgba(0,0,0,.3) 75%),linear-gradient(90deg,#d8701c,#ffd84a)}
+.jrw-gauge::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),rgba(8,11,28,.75) calc(5% - 2px) 5%)}
+.jrw small{color:#c3cdf0;font-size:.68rem;font-weight:normal}
+.article-page .jrw .jrw-btn{display:inline-block;background:linear-gradient(180deg,#4a62c0,#22327c)!important;border:2px solid #e8ecf8!important;border-radius:5px;color:#fff!important;font:bold .8rem 'Courier New',monospace!important;text-shadow:1px 1px 0 #000;padding:10px 16px;margin:6px 6px 6px 0;cursor:pointer;text-decoration:none}
+.article-page .jrw .jrw-btn:hover,.article-page .jrw .jrw-btn:focus-visible{background:linear-gradient(180deg,#7088e4,#3348a4)!important}
+.article-page .jrw .jrw-btn:disabled{opacity:.5;cursor:default}
+.jrw-box{background:#080b1c;border:1px solid #5a6cb4;border-radius:4px;padding:8px 10px;margin:6px 0;word-break:break-all;user-select:all}
+.jrw [hidden]{display:none!important}
+.jrw-qr{display:inline-block;background:#fff;color:#000;text-shadow:none;padding:12px;margin:8px 0;min-width:40px;min-height:40px}
+.jrw-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
+.jrw-pair .jrw{margin:0}
+.jrw-ver{font-size:1.05rem}
+#jr-msg{min-height:1.6em;overflow-wrap:anywhere;color:#ffe27a}
+
+/* ── Índice de ferramentas (página principal) ── */
+#tool-index{margin:18px 0 26px}
+.ti-top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 14px}
+#ti-q{flex:1 1 220px;min-width:0;background:#0a0d16;border:1px solid #2a3a55;color:#c8d0e0;padding:9px 12px;font:.85rem monospace;border-radius:4px}
+#ti-count{color:#8a94a8;font-size:.75rem}
+.ti-grid{columns:230px;column-gap:14px}
+.ti-card{break-inside:avoid;background:#0a0d16;border:1px solid #1a2235;border-radius:5px;padding:12px 14px;margin:0 0 14px}
+.ti-card a{display:block;color:#abb2bf;text-decoration:none;font-size:.78rem;line-height:1.35;padding:4px 0}
+.ti-card a:hover,.ti-card a:focus-visible{color:#fff;text-decoration:underline}
+.ti-card a.ti-head{color:#5b9bd5;font-weight:bold;font-size:.9rem;padding-bottom:6px}
+.ti-card summary{cursor:pointer;color:#8a94a8;font-size:.74rem;padding:6px 0 2px}
+.ti-card[hidden],.ti-card a[hidden]{display:none}
 </style>
 <!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -728,6 +760,9 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link" onclick="showArticle('roteiro')">Roteiro v47 <span class="sidebar-tag tag-warn">FALHO</span></a>
       <a class="sidebar-link indent" onclick="showArticle('roteiro')">→ Quebra das Paredes</a>
       <a class="sidebar-link indent" onclick="showArticle('roteiro')">→ Timeline T+∞</a>
+      <a class="sidebar-link" onclick="showArticle('source')" style="color:#bd93f9">🔐 Código-Fonte</a>
+      <a class="sidebar-link" onclick="showArticle('contribute')" style="color:#50fa7b">◎ Contribuir</a>
+      <a class="sidebar-link" onclick="showArticle('history')" style="color:#8be9fd">📋 Histórico</a>
       <a class="sidebar-link" onclick="showArticle('main')" style="color:#334">Categorias</a>
       <a class="sidebar-link" onclick="showArticle('main')" style="color:#334">Mudanças Recentes</a>
     </div>
@@ -804,9 +839,6 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('forensics')">→ Binwalk / strings</a>
       <a class="sidebar-link indent" onclick="showArticle('forensics')">→ Ghidra / radare2</a>
       <a class="sidebar-link" onclick="showArticle('forensics2')" style="color:#98c379">🔬 Perícia &amp; Recuperação</a>
-      <a class="sidebar-link" onclick="showArticle('source')" style="color:#bd93f9">🔐 Código-Fonte</a>
-      <a class="sidebar-link" onclick="showArticle('contribute')" style="color:#50fa7b">◎ Contribuir</a>
-      <a class="sidebar-link" onclick="showArticle('history')" style="color:#8be9fd">📋 Histórico</a>
       <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ File Carver / foremost</a>
       <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ Recuperação de Dados</a>
       <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ Exiftool / Timeline</a>
@@ -942,7 +974,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Memória Q — Log de Erros</a>
       <a class="sidebar-link" onclick="showArticle('jamalrevenge')" style="color:#ff6b00">🏎 Jamal Revenge 2.0 <span class="sidebar-tag" style="background:#2a1500;color:#ff6b00">MOD</span></a>
       <a class="sidebar-link indent" onclick="showArticle('jamalrevenge')" style="color:#994400">→ Realm Engine Build</a>
-      <a class="sidebar-link indent" onclick="showArticle('jamalrevenge')" style="color:#994400">→ Download (.rar)</a>
+      <a class="sidebar-link indent" onclick="showArticle('jamalrevenge')" style="color:#994400">→ Download 4,0 e 3,9</a>
       <div style="padding:4px 14px;font-size:.6rem;color:#3a1515;margin-top:4px">Acesso: Nível Ω apenas<br>Revisado por: MOTHER (sigiloso)</div>
     </div>
     <div class="sidebar-section">
@@ -969,6 +1001,16 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
         <span>Revisado por: MOTHER v7.3</span>
         <span>Última edição: T+∞ (automatizada)</span>
         <span>Artigos vinculados: 2.847</span>
+      </div>
+
+      <div class="wiki-section" id="tool-index">
+        <h2 class="section-head">Índice de Ferramentas</h2>
+        <p>Todas as ferramentas do site, com acesso livre. Clique para ir direto a ela.</p>
+        <div class="ti-top">
+          <input id="ti-q" type="search" placeholder="Filtrar: nmap, hash, jwt..." aria-label="Filtrar ferramentas">
+          <span id="ti-count" role="status"></span>
+        </div>
+        <div class="ti-grid" id="ti-grid"></div>
       </div>
 
 <figure class="painting monet-painting" title="Impression — Almayer à Névoa · estilo Claude Monet">
@@ -6025,11 +6067,39 @@ marines!</textarea>
 
       <div id="jr-download-section" style="margin:24px 0">
         <h2 style="color:#ff6b00;border-bottom:1px solid #331a00;padding-bottom:6px">⬇ Download</h2>
-        <a href="downloads/jamal-revenge-3.9.rar" download style="display:block;text-align:center;background:#1a0800;border:2px solid #ff6b00;color:#ff6b00;padding:18px;font-family:monospace;font-size:1rem;cursor:pointer;font-weight:bold;text-decoration:none;border-radius:8px;margin:14px 0;transition:all .15s">
-          🏎 BAIXAR JAMAL REVENGE 2.0 — jamal-revenge-3.9.rar (~45 MB)
-        </a>
-        <div style="font-size:.65rem;color:#553300;font-family:monospace;text-align:center;margin-top:6px">
-          SHA-256 (parcial): <code style="color:#994400">50ea81a5f5582a24</code> &nbsp;|&nbsp; Formato: RAR v5 &nbsp;|&nbsp; Realm Engine Build 3.9
+        <div class="jrw" id="jr-bar">
+          <div class="jrw-row"><span>Doações da comunidade</span><span id="jr-bar-val">---</span></div>
+          <div class="jrw-gauge" id="jr-gauge" role="progressbar" aria-label="Doações confirmadas em dólares" aria-valuemin="0" aria-valuemax="1000"><div class="jrw-fill" id="jr-fill"></div></div>
+          <small id="jr-bar-note">Carregando doações confirmadas...</small>
+        </div>
+
+        <div class="jrw-pair">
+        <div class="jrw" id="jr-box">
+          <div class="jrw-row"><span class="jrw-ver">🔒 Versão 4,0</span><span class="jrw-key">RAR, 44 MB</span></div>
+          <div>Travada. Libera com uma doação de 2 dólares em SOL.</div>
+          <small>Problema conhecido: às vezes o jogo trava ao ser fechado.</small>
+          <div><button class="jrw-btn" id="jr-start" onclick="jrStart()">Doar e liberar</button></div>
+
+          <div id="jr-pay" hidden>
+            <div>Escaneie com a carteira no celular (Phantom, Solflare ou outra com Solana Pay):</div>
+            <div id="jr-qr" class="jrw-qr"></div>
+            <div class="jrw-box" id="jr-amount"></div>
+            <small>Pague só por este QR ou pelo botão abaixo. Enviar direto para o endereço não identifica você, e o arquivo não é liberado. Depois volte a este mesmo navegador: é ele que abre o arquivo.</small>
+            <div><a class="jrw-btn" id="jr-open" href="#">Abrir na carteira</a><button class="jrw-btn" id="jr-check" onclick="jrVerify()">Já paguei, verificar</button></div>
+            <small>A conferência automática pode levar horas. Para conferir em poucos minutos, <a id="jr-fast" href="#" target="_blank" rel="noopener" style="color:#ffe27a">peça pelo GitHub</a> (precisa de conta; seu nome de usuário fica público).</small>
+            <div><button class="jrw-btn" onclick="jrReset()">Criar outro pedido</button></div>
+          </div>
+
+          <div id="jr-msg" role="status"></div>
+          <small>Privacidade: o registro público da doação guarda códigos (hashes com chave secreta) da transação e da carteira que pagou, para não contar o mesmo pagamento duas vezes. Seu IP não é coletado. A transação em si é pública na rede Solana.</small>
+        </div>
+
+        <div class="jrw">
+          <div class="jrw-row"><span class="jrw-ver">Versão 3,9</span><span class="jrw-key">RAR, 45 MB</span></div>
+          <div>Download livre.</div>
+          <div><a class="jrw-btn" href="downloads/jamal-revenge-3.9.rar" download>Baixar a 3,9</a></div>
+          <small>jamal-revenge-3.9.rar<br>SHA-256 (parcial): 50ea81a5f5582a24</small>
+        </div>
         </div>
       </div>
 
@@ -6749,6 +6819,7 @@ function showArticle(id) {
   // Render live pages
   if (id === 'history') setTimeout(histRender, 50);
   if (id === 'contribute') setTimeout(_initSolQR, 100);
+  if (id === 'jamalrevenge') setTimeout(jrInit, 40);
   if (id === 'aresmf') setTimeout(aresMfInit, 60);
   if (id === 'aar') setTimeout(function(){ if (document.getElementById('aar-out').textContent === '(gerando relatório…)') aarGenerate(); }, 40);
   if (id === 'bestiary') setTimeout(bestiaryInit, 40);
@@ -24194,6 +24265,200 @@ function _initSolQR() {
   });
 }
 
+// ============================================================
+// JAMAL REVENGE 4,0 — doação, liberação e barra global
+// O .rar é público, mas criptografado. Este navegador cria um par de chaves e manda
+// a pública dentro do pagamento (reference do Solana Pay). O GitHub Actions confere a
+// doação na rede e publica a chave do arquivo trancada para ela. Ver tools/jr/.
+// ============================================================
+var _JR_REPO = 'theogbarquette-ctrl/almayer-skynet-memes';
+var _JR_B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+var _jrBusy = false, _jrTimer = null, _jrOrder = null, _jrSure = false;
+
+function _jrEl(id) { return document.getElementById(id); }
+function _jrMsg(t) { _jrEl('jr-msg').textContent = t; }
+function _jrHex(buf) { return Array.from(new Uint8Array(buf)).map(function(x){ return x.toString(16).padStart(2, '0'); }).join(''); }
+function _jrB64(t) { return Uint8Array.from(atob(t), function(c){ return c.charCodeAt(0); }); }
+function _jrB58(bytes) {
+  var n = BigInt('0x' + _jrHex(bytes)), out = '';
+  while (n > 0n) { out = _JR_B58[Number(n % 58n)] + out; n /= 58n; }
+  for (var i = 0; i < bytes.length && bytes[i] === 0; i++) out = '1' + out;
+  return out;
+}
+
+// Situação publicada pelo Actions. fresh=true pula o cache de 5 minutos.
+async function _jrState(fresh) {
+  var raw = 'https://raw.githubusercontent.com/' + _JR_REPO + '/jr-data/jr.json';
+  var api = 'https://api.github.com/repos/' + _JR_REPO + '/contents/jr.json?ref=jr-data';
+  var r = fresh ? await fetch(api, { headers: { accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }).catch(function(){ return null; }) : null;
+  if (!r || !r.ok) r = await fetch(raw);
+  if (!r.ok) throw new Error('Registro de doações indisponível agora.');
+  return r.json();
+}
+// Sem arquivo publicado ou sem conferência nas últimas 24 h, a página não pede dinheiro.
+function _jrIsOpen(s) { return s.open && Date.now() - s.at < 24 * 3600e3; }
+
+async function _jrPrice() {
+  var src = [
+    ['https://api.coinbase.com/v2/prices/SOL-USD/spot', function(j){ return j.data.amount; }],
+    ['https://api.kraken.com/0/public/Ticker?pair=SOLUSD', function(j){ return Object.values(j.result)[0].c[0]; }]
+  ];
+  for (var i = 0; i < src.length; i++) {
+    try {
+      var n = Number(src[i][1](await (await fetch(src[i][0])).json()));
+      if (n > 1 && n < 100000) return n;
+    } catch(e) {}
+  }
+  throw new Error('Cotação do SOL indisponível. Tente de novo em instantes.');
+}
+
+// Uma ação por vez; erros viram texto na janela.
+async function _jrRun(fn) {
+  if (_jrBusy) return;
+  _jrBusy = true;
+  _jrEl('jr-start').disabled = _jrEl('jr-check').disabled = true;
+  try { await fn(); } catch(e) { _jrMsg(e.message || 'Algo falhou. Tente de novo.'); }
+  _jrBusy = false;
+  _jrEl('jr-start').disabled = _jrEl('jr-check').disabled = false;
+}
+
+function _jrShow() {
+  var o = _jrOrder;
+  _jrEl('jr-start').hidden = !!o;
+  _jrEl('jr-pay').hidden = !o;
+  if (!o) return;
+  _jrEl('jr-amount').textContent = o.amount + ' SOL (2 dólares, com 1 SOL = ' + o.price + ')';
+  _jrEl('jr-open').href = o.pay;
+  _jrEl('jr-fast').href = 'https://github.com/' + _JR_REPO + '/issues/new?title=' + encodeURIComponent('[JR] conferir doações') +
+    '&body=' + encodeURIComponent('Pedido para conferir as doações agora. Não escreva dados pessoais aqui: esta página é pública.');
+  var el = _jrEl('jr-qr');
+  el.textContent = '';
+  _loadQRLib().then(function(ok) {
+    if (o !== _jrOrder) return;
+    if (!ok) { el.textContent = 'QR indisponível. Use o botão abaixo no celular.'; return; }
+    el.textContent = '';
+    new QRCode(el, { text: o.pay, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.L });
+  });
+}
+
+function jrStart() {
+  return _jrRun(async function() {
+    _jrMsg('Preparando...');
+    if (!_jrIsOpen(await _jrState(true))) throw new Error('A liberação da 4,0 ainda não está aberta. Não envie nada por enquanto.');
+    var price = await _jrPrice();
+    var kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+    var pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+    var ref = _jrB58(pub.slice(1, 33)); // só o x: 32 bytes, o tamanho de um endereço Solana
+    var amount = (Math.ceil(2 / price * 1e6) / 1e6).toFixed(6);
+    var o = {
+      ref: ref, amount: amount, price: price.toFixed(2), jwk: await crypto.subtle.exportKey('jwk', kp.privateKey),
+      pay: 'solana:' + _SOL_ADDR + '?amount=' + amount + '&reference=' + ref + '&label=AlmayerWiki'
+    };
+    // Sem guardar a chave, a doação não teria como liberar nada: então nem mostra o pagamento.
+    try { localStorage.setItem('jr_order', JSON.stringify(o)); }
+    catch(e) { throw new Error('Este navegador não deixa guardar o pedido. Saia do modo anônimo e tente de novo.'); }
+    _jrOrder = o;
+    _jrShow();
+    _jrMsg('');
+  });
+}
+
+function jrReset() {
+  if (_jrBusy) return;
+  if (!_jrSure) {
+    _jrSure = true;
+    _jrMsg('Se você já pagou este pedido, não crie outro: o acesso se perde. Para continuar mesmo assim, clique de novo.');
+    return;
+  }
+  _jrSure = false;
+  localStorage.removeItem('jr_order');
+  _jrOrder = null;
+  _jrShow();
+  _jrMsg('');
+}
+
+function jrVerify() {
+  return _jrRun(async function() {
+    var o = _jrOrder;
+    if (!o) return;
+    _jrMsg('Procurando sua doação...');
+    var s = await _jrState(true);
+    _jrStats(s);
+    var id = _jrHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(o.ref)));
+    var box = s.unlock[id];
+    if (!box) {
+      _jrMsg('Ainda não conferida. Última conferência: ' + new Date(s.at).toLocaleString('pt-BR') +
+        '. Seu pedido fica guardado neste navegador; pode fechar a página e voltar depois.');
+      return;
+    }
+    if (box.low) throw new Error('Chegaram só ' + box.low.toFixed(2) + ' dólares, abaixo do valor pedido, então o arquivo não foi liberado.');
+    await _jrDownload(await _jrOpenBox(o, box));
+  });
+}
+
+async function _jrOpenBox(o, box) {
+  var P = { name: 'ECDH', namedCurve: 'P-256' }, sub = crypto.subtle, enc = new TextEncoder();
+  var mine = await sub.importKey('jwk', o.jwk, P, false, ['deriveBits']);
+  var theirs = await sub.importKey('raw', _jrB64(box.e), P, false, []);
+  var shared = await sub.importKey('raw', await sub.deriveBits({ name: 'ECDH', public: theirs }, mine, 256), 'HKDF', false, ['deriveKey']);
+  var k = await sub.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('almayer-jr'), info: enc.encode('seal') },
+    shared, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  var raw = await sub.decrypt({ name: 'AES-GCM', iv: _jrB64(box.i) }, k, _jrB64(box.c));
+  return sub.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+}
+
+async function _jrDownload(key) {
+  _jrMsg('Doação confirmada. Baixando 44 MB, aguarde...');
+  var lost = 'O download falhou. Clique em verificar de novo; não precisa pagar outra vez.', data, info;
+  try {
+    var rs = await Promise.all([fetch('downloads/jamal-revenge-4.0.json', { cache: 'no-cache' }), fetch('downloads/jamal-revenge-4.0.enc', { cache: 'no-cache' })]);
+    if (!rs[0].ok || !rs[1].ok) throw 0;
+    info = await rs[0].json();
+    var enc = new Uint8Array(await rs[1].arrayBuffer());
+    data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: enc.subarray(0, 12) }, key, enc.subarray(12));
+  } catch(e) { throw new Error(lost); }
+  var hex = _jrHex(await crypto.subtle.digest('SHA-256', data));
+  if (hex !== info.sha256) throw new Error(lost);
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([data], { type: 'application/vnd.rar' }));
+  a.download = info.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
+  _jrMsg('Obrigado! Arquivo entregue. SHA-256: ' + hex);
+}
+
+function _jrDrawBar(n) {
+  _jrEl('jr-fill').style.width = (n / 10) + '%';
+  _jrEl('jr-bar-val').textContent = n + ' / 1000 dólares';
+  _jrEl('jr-gauge').setAttribute('aria-valuenow', n);
+}
+
+// Só doações confirmadas na rede. Avança de 1 em 1 dólar.
+function _jrStats(s) {
+  clearInterval(_jrTimer);
+  var total = Math.floor(s.cents / 100), goal = total % 1000;
+  _jrEl('jr-bar-note').textContent = 'Ciclo ' + (Math.floor(total / 1000) + 1) + ' · total confirmado: ' + total +
+    ' dólares em ' + s.count + (s.count === 1 ? ' doação' : ' doações');
+  var n = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? goal : 0;
+  _jrDrawBar(n);
+  if (n < goal) _jrTimer = setInterval(function() {
+    _jrDrawBar(++n);
+    if (n >= goal) clearInterval(_jrTimer);
+  }, Math.max(4, Math.min(80, 2000 / goal)));
+}
+
+async function jrInit() {
+  try { _jrOrder = JSON.parse(localStorage.getItem('jr_order')); } catch(e) { _jrOrder = null; }
+  _jrShow();
+  try {
+    var s = await _jrState(false);
+    _jrStats(s);
+    if (!_jrIsOpen(s) && !_jrOrder) _jrMsg('A liberação da 4,0 ainda não está aberta. Não envie nada por enquanto.');
+  } catch(e) {
+    _jrEl('jr-bar-note').textContent = 'As doações ainda não estão abertas.';
+  }
+}
+
 /* ═══════════════════════════════════════════════════════════════════
    SPRINT FEATURES: Hash Routing, Campaign, IndexedDB, ROSA Trust,
    Dynamic Events, Mobile Sidebar, SQL History, A11y
@@ -24445,7 +24710,7 @@ function _initSolQR() {
     }
     var hash = window.location.hash.slice(1);
     if (!hash) return;
-    var article = routeMap[hash.toLowerCase()];
+    var article = routeMap[hash.toLowerCase()] || (document.getElementById('page-' + hash) ? hash : null);
     if (article && typeof showArticle === 'function') {
       showArticle(article);
       var link = document.querySelector('.sidebar-link[onclick*="' + article + '"]');
@@ -24462,10 +24727,103 @@ function _initSolQR() {
     if (origShowArticle) origShowArticle(id);
     var hash = '';
     Object.keys(routeMap).forEach(function(k) { if (routeMap[k] === id) hash = k; });
+    if (!hash && document.getElementById('page-' + id)) hash = id;
     if (hash && window.location.hash !== '#' + hash) {
       history.replaceState(null, '', '#' + hash);
     }
   };
+})();
+
+// ─── Índice de ferramentas ─────────────────────────────────────────────────
+// Montado a partir das próprias páginas: ferramenta nova com título aparece sozinha.
+(function() {
+  var GROUPS = ['tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
+    'netops','wireshark','wireless','rf','pivot','adattack','c2','c2adv','beef','se','evasion','binexp','forensics','forensics2',
+    'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
+  // Painéis que só mostram entrada ou saída, sem ferramenta própria.
+  var PANEL = /^\W*(Input|Output|Operações$|Response|Packet (List|Detail)|(BeEF|C2) Console|(OSINT|Forensics) Output|Realm Engine —|Changelog|Requisitos|Instalação)/;
+  var NOISE = /^\W*(clear|limpar.*|copiar.*|copy.*|clear recipe|baixar.*)\W*$/i;
+
+  function text(el) { return el.textContent.replace(/\s+/g, ' ').trim(); }
+
+  // Abre a página e rola até o alvo, depois do foco automático do showArticle.
+  function go(page, el) {
+    window.showArticle(page);
+    if (el) setTimeout(function() { el.scrollIntoView({ block: 'start' }); }, 140);
+  }
+  function link(page, label, el, cls) {
+    var a = document.createElement('a');
+    a.href = '#' + page;
+    a.textContent = label;
+    if (cls) a.className = cls;
+    a.addEventListener('click', function(e) { e.preventDefault(); go(page, el); });
+    return a;
+  }
+  function heads(pg) {
+    return Array.from(pg.querySelectorAll('h2,h3')).filter(function(h) { return !PANEL.test(text(h)); });
+  }
+
+  function build() {
+    var grid = document.getElementById('ti-grid');
+    GROUPS.forEach(function(id) {
+      var pg = document.getElementById('page-' + id);
+      if (!pg) return;
+      var card = document.createElement('div');
+      card.className = 'ti-card';
+      card.appendChild(link(id, text(pg.querySelector('.page-title,h1,h2')), null, 'ti-head'));
+      heads(pg).forEach(function(h) { card.appendChild(link(id, text(h).replace(/^[\d.]+ — /, ''), h)); });
+      // Utilidades menores têm título h4; no CyberChef, cada botão é uma operação.
+      var seen = {}, subs = Array.from(pg.querySelectorAll(id === 'cyberchef' ? 'button[onclick]' : 'h4')).filter(function(b) {
+        var t = text(b);
+        if (t.length < 3 || NOISE.test(t) || seen[t]) return false;
+        return (seen[t] = true);
+      });
+      if (subs.length) {
+        var d = document.createElement('details'), sm = document.createElement('summary');
+        sm.textContent = 'Mais ' + subs.length + ' utilidades';
+        d.appendChild(sm);
+        subs.forEach(function(b) { d.appendChild(link(id, text(b), b)); });
+        card.appendChild(d);
+      }
+      grid.appendChild(card);
+    });
+    document.getElementById('ti-q').addEventListener('input', filter);
+    filter();
+  }
+
+  function filter() {
+    var q = document.getElementById('ti-q').value.trim().toLowerCase(), n = 0;
+    document.querySelectorAll('.ti-card').forEach(function(card) {
+      var title = card.querySelector('.ti-head').textContent.toLowerCase(), any = false;
+      card.querySelectorAll('a:not(.ti-head)').forEach(function(a) {
+        var hit = !q || title.indexOf(q) >= 0 || a.textContent.toLowerCase().indexOf(q) >= 0;
+        a.hidden = !hit;
+        if (hit) { any = true; n++; }
+      });
+      if (title.indexOf(q) >= 0) { if (!any) n++; any = true; }
+      card.hidden = !any;
+      var d = card.querySelector('details');
+      if (d) { d.hidden = !d.querySelector('a:not([hidden])'); d.open = !!q && !d.hidden; }
+    });
+    document.getElementById('ti-count').textContent = n ? n + ' ferramentas' : 'Nada encontrado';
+  }
+
+  // Subitens do menu lateral ("→ Hashcat") vão até a seção, e não só até a página.
+  function words(t) { return t.toLowerCase().match(/[a-zà-ÿ0-9]{3,}/g) || []; }
+  document.getElementById('sidebar').addEventListener('click', function(e) {
+    var a = e.target.closest('.sidebar-link.indent');
+    var m = a && /showArticle\('([\w-]+)'\)/.exec(a.getAttribute('onclick'));
+    var pg = m && document.getElementById('page-' + m[1]);
+    if (!pg || !pg.classList.contains('active')) return;
+    var want = words(text(a)), best = null, top = 0;
+    pg.querySelectorAll('h2,h3').forEach(function(h) {
+      var has = words(text(h)), score = want.filter(function(w) { return has.indexOf(w) >= 0; }).length;
+      if (score > top) { top = score; best = h; }
+    });
+    if (best) setTimeout(function() { best.scrollIntoView({ block: 'start' }); }, 140);
+  });
+
+  build();
 })();
 
 // ─── Mobile Sidebar Toggle ───
