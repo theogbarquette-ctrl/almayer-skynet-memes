@@ -4,7 +4,7 @@
   "private": true,
   "description": "Testes do AlmayerWiki (CI).",
   "scripts": {
-    "test": "node tests/check-scripts.js && node tests/invariants.test.js && node tests/solver.test.js && node tests/nonplayer.test.js && node tests/jr-donation.test.mjs && node tests/afiadas.test.js && node tests/codigos.test.mjs",
+    "test": "node tests/check-scripts.js && node tests/invariants.test.js && node tests/solver.test.js && node tests/nonplayer.test.js && node tests/jr-donation.test.mjs && node tests/afiadas.test.js && node tests/codigos.test.mjs && node tests/tinab.test.js",
     "test:smoke": "node tests/smoke.test.js"
   },
   "devDependencies": {

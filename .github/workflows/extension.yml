@@ -5,8 +5,14 @@ on:
     branches: [main]
     paths:
       - 'extension/**'
+      - 'index.html'   # a extensão leva uma cópia do site
       - '.github/workflows/extension.yml'
   workflow_dispatch:
+
+# vários merges seguidos: só o mais novo vira release
+concurrency:
+  group: extension-release
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -23,14 +29,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node (for web-ext)
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install web-ext (Firefox packing)
-        run: npm install -g web-ext@latest
-
       - name: Build extension (sync snapshot + pack)
         working-directory: extension
         run: |
@@ -39,25 +37,13 @@ jobs:
           ./build.sh
           ls -la dist/
 
-      - name: Package Firefox .xpi (unsigned, installable directly)
-        working-directory: extension
+      # O .xpi é o zip do Firefox feito pelo build.sh. Empacotar a pasta inteira
+      # levava o manifest do Chromium, que o Firefox não roda.
+      - name: Package Firefox .xpi (unsigned)
         run: |
-          # web-ext build cria .xpi em web-ext-artifacts/
-          web-ext build --source-dir . --artifacts-dir ../web-ext-artifacts -o
-
-      - name: Prepare Firefox .xpi with correct name
-        working-directory: extension
-        run: |
-          # Renomeia o .xpi gerado pelo web-ext para o nome esperado pelo site
-          XPI_FILE=$(find ../web-ext-artifacts -name "*.xpi" -o -name "*.zip" | head -1)
-          if [ -f "$XPI_FILE" ]; then
-            cp "$XPI_FILE" ../web-ext-artifacts/almayerwiki-firefox.xpi
-            echo "Created almayerwiki-firefox.xpi"
-          else
-            echo "ERROR: No xpi/zip found in web-ext-artifacts"
-            ls -la ../web-ext-artifacts/
-            exit 1
-          fi
+          mkdir -p web-ext-artifacts
+          cp extension/dist/almayerwiki-firefox.zip web-ext-artifacts/almayerwiki-firefox.xpi
+          unzip -p web-ext-artifacts/almayerwiki-firefox.xpi manifest.json | grep -q '"gecko"'
 
       - name: Read VERSION
         id: version

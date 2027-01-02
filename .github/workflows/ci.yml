@@ -47,6 +47,9 @@ jobs:
       - name: Mural de códigos
         run: node tests/codigos.test.mjs
 
+      - name: Consulta ao Tinab
+        run: node tests/tinab.test.js
+
       - name: Install Playwright (Chromium) for smoke test
         run: |
           npm ci --no-audit --no-fund

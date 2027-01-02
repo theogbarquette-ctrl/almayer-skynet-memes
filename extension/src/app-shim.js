@@ -17,6 +17,7 @@
   var lsOk = false;
   try { window.localStorage.getItem('__shim_probe__'); lsOk = true; } catch (e) { lsOk = false; }
   if (!lsOk) {
+    window.__ALMAYER_MEM_STORAGE__ = true;   // some ao fechar a aba; o painel avisa
     var _mem = Object.create(null);
     var memLS = {
       getItem: function (k) { k = String(k); return Object.prototype.hasOwnProperty.call(_mem, k) ? _mem[k] : null; },
