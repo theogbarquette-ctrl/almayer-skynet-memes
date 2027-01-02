@@ -44,6 +44,9 @@ jobs:
       - name: Ferramentas Afiadas
         run: node tests/afiadas.test.js
 
+      - name: Catálogo de pentest (schema + página gerada)
+        run: node tests/catalog.test.js
+
       - name: Install Playwright (Chromium) for smoke test
         run: |
           npm ci --no-audit --no-fund
