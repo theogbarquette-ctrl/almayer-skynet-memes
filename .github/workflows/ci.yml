@@ -60,3 +60,6 @@ jobs:
 
       - name: ROSA e as ferramentas (chat, headless)
         run: node tests/rosa-tools.test.js
+
+      - name: Atualização do site (visita antiga, publicação nova)
+        run: node tests/update.test.js
