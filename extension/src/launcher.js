@@ -73,11 +73,30 @@
         updBtn.classList.add('show');
         updBtn.title = 'Nova versão do site (' + remote + '). Atualização é opcional.';
         updBtn.addEventListener('click', function () {
-          api.tabs ? api.tabs.create({ url: 'https://github.com/' + REPO }) : window.open('https://github.com/' + REPO, '_blank');
+          api.tabs.create({ url: 'https://github.com/' + REPO + '/releases/latest' });
         });
       }
     } catch (e) { /* offline / sem CORS / rate limit → sem aviso, segue normal */ }
   }
+
+  // Painel Nonplayer e consulta ao Tinab do app embutido: mesmo repasse que src/np-relay.js faz no site.
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (e.source !== frame.contentWindow || !d) return;
+    // '*' porque a página sandbox tem origem opaca; só vai o resultado, nunca a chave
+    var reply = function (m) { frame.contentWindow.postMessage(m, '*'); };
+    if (d.np === 'hello') return reply({ np: 'here' });
+    if (d.np === 'tinab-hello') return reply({ np: 'tinab-here', id: d.id });
+    if (d.np === 'tinab') {
+      var back = function (r) { reply(Object.assign({ np: 'tinab-res', id: d.id }, r || { error: 'extensão sem resposta' })); };
+      api.runtime.sendMessage({ np: 'tinab', ids: d.ids, body: d.body }).then(back, function (err) { back({ error: String((err && err.message) || err) }); });
+      return;
+    }
+    if (d.np !== 'req') return;
+    api.runtime.sendMessage({ np: 'mcp', body: d.body, token: d.token }).then(function (r) {
+      reply(Object.assign({ np: 'res', id: d.id }, r || { error: 'extensão sem resposta' }));
+    }, function (err) { reply({ np: 'res', id: d.id, error: String((err && err.message) || err) }); });
+  });
 
   (async function main() {
     var ver = await readVersion();

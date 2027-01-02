@@ -190,6 +190,7 @@ a:hover{text-decoration:underline}
 .unlock-toast .toast-msg{color:var(--text);font-size:.8rem}
 @keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
 
+.tinab-in{width:100%;box-sizing:border-box;background:#0d001a;border:1px solid #6272a4;color:#f8f8f2;padding:7px 9px;margin:2px 0 8px;font-family:monospace;font-size:.75rem;border-radius:4px}
 /* ── ROSA TRUST METER ── */
 .rosa-trust{background:#0a0d16;border:1px solid #1a2235;padding:12px 14px;margin:14px 0;border-radius:4px;position:relative}
 .rosa-trust .trust-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -355,6 +356,13 @@ a:hover{text-decoration:underline}
 .af-pre{white-space:pre;overflow:auto;max-height:420px;background:#0b1020;border:1px solid #1a2235;border-radius:6px;padding:12px 14px;font:.76rem/1.5 Consolas,'Courier New',monospace;color:#c8d0e0}
 .af-copy{position:absolute;top:6px;right:6px;background:#e5c07b;color:#14181f;border:0;border-radius:5px;padding:3px 10px;font-size:.72rem;cursor:pointer}
 .af-copy:hover{filter:brightness(1.1)}
+.cod-card{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:#0b1020;border:1px solid #2a3a55;border-radius:6px;padding:12px 14px;margin:10px 0}
+.cod-card code{font-size:1.1rem;color:#e5c07b;overflow-wrap:anywhere;user-select:all}
+.cod-card button{background:#e5c07b;color:#14181f;border:0;border-radius:5px;padding:6px 14px;font-size:.8rem;cursor:pointer}
+.cod-card p{flex-basis:100%;margin:0}
+.af-out .cod-warn{color:#e5c07b}
+#site-novo{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:99999;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);box-sizing:border-box;background:#0b1020;border:1px solid #e5c07b;border-radius:8px;color:#e6ebf5;padding:10px 14px;font-size:.85rem}
+#site-novo button{background:#e5c07b;color:#14181f;border:0;border-radius:5px;padding:6px 14px;font-size:.8rem;cursor:pointer}
 
 </style>
 <!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
@@ -921,6 +929,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Perfil θ &amp; Drift Skynet</a>
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Memória Q — Log de Erros</a>
       <a class="sidebar-link" onclick="showArticle('jamalrevenge')" style="color:#ff6b00">🏎 Jamal Revenge 2.0 <span class="sidebar-tag" style="background:#2a1500;color:#ff6b00">MOD</span></a>
+      <a class="sidebar-link" onclick="showArticle('codigos')" style="color:#e5c07b">🎟 Códigos promocionais</a>
       <div style="padding:4px 14px;font-size:.6rem;color:#3a1515;margin-top:4px">Acesso: Nível Ω apenas<br>Revisado por: MOTHER (sigiloso)</div>
     </div>
     <div class="sidebar-section">
@@ -4940,7 +4949,7 @@ marines!</textarea>
       <div class="notice notice-warn" style="border-color:#ff9f68;background:rgba(255,159,104,.06);margin-bottom:16px">
         <strong data-tool="📖 Guia de instalação" style="color:#ff9f68">⚠ Instalação direta por arquivo:</strong>
         <ul style="margin:.6em 0 0 1.2em;line-height:1.8;font-size:.85rem">
-          <li><b>Firefox</b>: clique no <code>.xpi</code> abaixo → abre dialog "Adicionar extensão" → instala direto (mesmo não-assinada).</li>
+          <li><b>Firefox</b>: o <code>.xpi</code> não é assinado pela Mozilla, então o Firefox comum só o aceita como extensão temporária (passos abaixo).</li>
           <li><b>Chromium (Chrome/Edge/Brave)</b>: <b>não permite</b> instalar <code>.crx</code> local (política MV3). Use o ZIP + <i>"Carregar sem compactação"</i> no modo desenvolvedor.</li>
         </ul>
       </div>
@@ -4957,10 +4966,10 @@ marines!</textarea>
           <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Contém: <span style="color:#f8f8f2">manifest.json</span> (MV3) + snapshot offline + ícones + launcher.</div>
           <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
             <li>Baixe o ZIP acima</li>
-            <li><b>Extraia</b> (uma pasta <span style="color:#8be9fd">extension</span> aparece)</li>
+            <li><b>Extraia</b> para uma pasta que você não vá apagar</li>
             <li>Abra <span style="color:#8be9fd;font-family:monospace">chrome://extensions</span> (ou <span style="font-family:monospace">edge://extensions</span>)</li>
             <li>Ative <b>“Modo do desenvolvedor”</b> (canto superior direito)</li>
-            <li>Clique <b>“Carregar sem compactação”</b> → selecione a pasta <span style="color:#8be9fd">extension</span></li>
+            <li>Clique <b>“Carregar sem compactação”</b> → selecione a pasta extraída</li>
             <li>Pronto: o ícone 🧩 aparece na barra — clique para abrir o launcher</li>
           </ol>
           <div style="margin-top:12px;padding:8px;background:#070910;border-left:3px solid #5b9bd6;font-size:.68rem;color:#6272a4">
@@ -4973,14 +4982,15 @@ marines!</textarea>
         <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
           <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Firefox</div>
           <a data-tool="⬇ Baixar para Firefox" id="ext-xpi-firefox" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-firefox.xpi" style="display:block;text-align:center;background:#14041a;border:2px solid #ff9f68;color:#ff9f68;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR .XPI — INSTALAÇÃO DIRETA (FIREFOX)</a>
-          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Arquivo <span style="color:#f8f8f2">.xpi</span> assinado (auto-assinado) — clique para instalar direto no Firefox.</div>
+          <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Arquivo <span style="color:#f8f8f2">.xpi</span> sem assinatura da Mozilla. Use "Salvar link como" e siga os passos.</div>
           <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
             <li>Baixe o <b>.xpi</b> acima</li>
-            <li>Firefox abrirá: <b>"Deseja instalar esta extensão?"</b> → <b>Adicionar</b></li>
-            <li>Pronto: ícone 🧩 na barra → atalho <b>Ctrl+K / Alt+K</b></li>
+            <li>Abra <span style="color:#8be9fd;font-family:monospace">about:debugging#/runtime/this-firefox</span></li>
+            <li>Clique <b>"Carregar extensão temporária"</b> → selecione o <b>.xpi</b></li>
+            <li>Pronto: ícone 🧩 na barra</li>
           </ol>
           <div style="margin-top:12px;padding:8px;background:#070910;border-left:3px solid #ff9f68;font-size:.68rem;color:#6272a4">
-            <b>Não-assinada</b> — funciona no Firefox Stable. Para uso permanente, não remova a extensão.<br>
+            A extensão temporária <b>some ao fechar o Firefox</b>. Para ficar instalada: Firefox Developer Edition ou ESR, com <code>xpinstall.signatures.required</code> em <code>false</code> no <code>about:config</code>.<br>
             <i>Alternativa dev:</i> <code>web-ext run --source-dir extension</code> com <code>manifest.firefox.json</code>.
           </div>
         </div>
@@ -4991,7 +5001,7 @@ marines!</textarea>
         <a href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes" target="_blank" style="color:#8be9fd">repositório completo ↗</a> ·
         <a href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/tree/main/extension" target="_blank" style="color:#8be9fd">código-fonte da extensão ↗</a> ·
         sincronização do snapshot: <span style="color:#f8f8f2;font-family:monospace">cd extension &amp;&amp; ./sync.sh</span> (devs).<br>
-        A extensão nunca envia dados para fora do seu navegador — todo o processamento (ferramentas, ROSA, solver) roda localmente.
+        As ferramentas, a ROSA e o solver rodam no seu navegador. A extensão só fala com o GitHub, para avisar de versão nova, com o Nonplayer, se você usar o painel da ponte, e com o Tinab, se você mandar uma consulta pela ROSA. Com ela instalada, o painel deste site publica sem a ponte local aberta.
       </div>
     </div>
 
@@ -5736,6 +5746,34 @@ marines!</textarea>
         </div>
       </div>
 
+      <!-- CONSULTA AO TINAB: _TINAB, abaixo de rosaSend -->
+      <div data-tool="🗳️ Consultar dez agentes (Tinab)" style="border:1px solid #8be9fd;border-radius:6px;padding:12px;margin-bottom:12px;font-family:monospace;font-size:.72rem;color:#abb2bf;line-height:1.6">
+        <button onclick="rosaTinabToggle()" style="background:#00141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">🗳️ CONSULTAR DEZ AGENTES (TINAB)</button>
+        <span style="margin-left:8px;color:#6272a4">ou escreva no chat: <span style="color:#8be9fd">tinab: opção A ou opção B</span></span>
+        <div id="tinab-panel" style="display:none;margin-top:10px">
+          <div>Conte uma decisão, ou duas ou três alternativas. Dez agentes do <a href="https://tinab.tech/ask.md" target="_blank" rel="noopener noreferrer" style="color:#8be9fd">Tinab</a> leem cada um sozinho e assinam só se fariam o mesmo.</div>
+          <div style="color:#ffb86c;margin:6px 0 10px">⚠ Tudo o que for enviado fica público para sempre e não dá para apagar. Não inclua nomes de pessoas, dados pessoais, senhas nem links.</div>
+          <div id="tinab-form" oninput="rosaTinabEditou()">
+            <label>Pseudônimo público<br><input id="tinab-name" value="ROSA" maxlength="40" class="tinab-in"></label>
+            <label>Decisão ou alternativa 1<br><input id="tinab-c0" maxlength="185" class="tinab-in"></label>
+            <label>Alternativa 2 (opcional)<br><input id="tinab-c1" maxlength="185" class="tinab-in"></label>
+            <label>Alternativa 3 (opcional)<br><input id="tinab-c2" maxlength="185" class="tinab-in"></label>
+            <label>Situação, motivo e um exemplo (os agentes só sabem o que estiver aqui)<br><textarea id="tinab-why" maxlength="4000" rows="4" class="tinab-in"></textarea></label>
+            <button onclick="rosaTinabPrevia()" style="background:#1a0030;border:1px solid #ff79c6;color:#ff79c6;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.72rem">VER PRÉVIA</button>
+            <button id="tinab-again" onclick="rosaTinabLer()" style="display:none;background:#00141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.72rem">LER A ÚLTIMA CONSULTA</button>
+          </div>
+          <div id="tinab-preview" style="display:none;border:1px dashed #ffb86c;border-radius:4px;padding:10px;margin-top:10px">
+            <div style="color:#ffb86c">Este é o texto exato que vai ficar público:</div>
+            <div id="tinab-exact" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#f8f8f2;margin:8px 0;max-height:300px;overflow-y:auto"></div>
+            <button onclick="rosaTinabEnviar()" style="background:#1a1000;border:1px solid #ffb86c;color:#ffb86c;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.72rem">PUBLICAR E CONSULTAR</button>
+            <button onclick="rosaTinabEditou()" style="background:none;border:1px solid #6272a4;color:#abb2bf;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.72rem">CANCELAR</button>
+          </div>
+          <div id="tinab-status" role="status" style="margin-top:10px;overflow-wrap:anywhere"></div>
+          <div id="tinab-help" style="display:none;margin-top:6px">O Tinab não aceita chamadas diretas de uma página. Instale a <a href="#" onclick="showArticle('extension');return false" style="color:#bd93f9">extensão do navegador</a> (1.2.0 ou mais nova), ou baixe a <a href="https://theogbarquette-ctrl.github.io/almayer-skynet-memes/tools/nonplayer_bridge.py" download style="color:#bd93f9">ponte local</a> atual e deixe <span style="color:#f8f8f2">python nonplayer_bridge.py</span> aberto.</div>
+          <div id="tinab-result" style="margin-top:8px;overflow-wrap:anywhere"></div>
+        </div>
+      </div>
+
       <!-- TRANSLATOR -->
       <h3 style="color:#ff79c6;margin-bottom:8px">🔄 Tradutor: Linguagem Natural ↔ ROSA Event Envelope</h3>
       <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:start;margin-bottom:8px">
@@ -5881,7 +5919,7 @@ marines!</textarea>
         <input id="np-worker-url" type="text" style="flex:1;min-width:180px;background:#1e2030;border:1px solid #bd93f9;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px;font-size:.65rem" placeholder="https://np-proxy.xxx.workers.dev">
         <button onclick="npSaveWorker()" style="background:#0d001a;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.65rem">SALVAR</button>
       </div>
-      <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-bottom:10px;line-height:1.5">Sem Worker? <a href="https://theogbarquette-ctrl.github.io/almayer-skynet-memes/tools/nonplayer_bridge.py" download style="color:#bd93f9">Baixe a ponte local</a>, rode <span style="color:#f8f8f2">python nonplayer_bridge.py</span>, deixe a janela aberta e clique CONECTAR.</div>
+      <div style="font-size:.62rem;color:#6272a4;font-family:monospace;margin-bottom:10px;line-height:1.5">O site precisa de um destes caminhos até o Nonplayer: a <a href="#" onclick="showArticle('extension');return false" style="color:#bd93f9">extensão do navegador</a> (sem janela aberta); a <a href="https://theogbarquette-ctrl.github.io/almayer-skynet-memes/tools/nonplayer_bridge.py" download style="color:#bd93f9">ponte local</a>, com <span style="color:#f8f8f2">python nonplayer_bridge.py</span> aberto; ou um Worker.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
         <label style="font-size:.65rem;color:#abb2bf;font-family:monospace"><input type="checkbox" id="np-auto" onchange="npToggleAuto(this.checked)"> Auto</label>
         <select id="np-interval" style="background:#1e2030;border:1px solid #ff79c6;color:#f8f8f2;padding:6px 8px;font-family:monospace;border-radius:4px">
@@ -5892,6 +5930,11 @@ marines!</textarea>
           <option value="7200000">2 h</option>
         </select>
         <button onclick="npTestPublish()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px">▶ PUBLICAR AGORA</button>
+      </div>
+      <div id="np-queue" style="font-size:.64rem;color:#abb2bf;font-family:monospace;margin-bottom:6px;line-height:1.5;white-space:pre-wrap;word-break:break-word">fila: 0 aguardando</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+        <button onclick="npQueueRetry()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:4px 10px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.6rem">TENTAR AGORA</button>
+        <button onclick="npQueueClear()" style="background:#1a0d0d;border:1px solid #6272a4;color:#6272a4;padding:4px 10px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.6rem">DESCARTAR FILA</button>
       </div>
       <div id="np-modules" style="font-size:.6rem;color:#6272a4;font-family:monospace;margin-bottom:10px;max-height:200px;overflow:auto;white-space:pre-wrap;display:none"></div>
       <div style="font-size:.7rem;color:#6272a4;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">LOG</div>
@@ -5954,6 +5997,14 @@ marines!</textarea>
 
       <h2 style="color:#ff6b00;border-bottom:1px solid #331a00;padding-bottom:6px;margin-top:24px">📋 Changelog v2.0</h2>
       <div style="background:#0d0800;border:1px solid #331a00;border-radius:8px;padding:14px;margin:14px 0;font-family:monospace;font-size:.72rem;color:#c4a882;line-height:1.7">
+        <div style="color:#ff6b00;margin-bottom:6px">[v2.0 — Dodge Importante] Build 4,0 — liberada para apoiadores</div>
+        <div><span style="color:#50fa7b">+</span> Distribuição por doação: 4,0 liberada para quem doa a partir de 2 dólares em SOL (a 3,9 segue livre para todos)</div>
+        <div><span style="color:#50fa7b">+</span> Regras de esquiva de bomba, laser e corpo de inimigo do UDodge agora compartilhadas pelos outros seis motores</div>
+        <div><span style="color:#f1fa8c">~</span> Corrigido acesso simultâneo aos mesmos dados pelo jogo e pela thread de planejamento</div>
+        <div><span style="color:#f1fa8c">~</span> Corrigido disco de perigo falso no canto do mapa (posição 0,0)</div>
+        <div><span style="color:#f1fa8c">~</span> Raio mínimo de perigo de 0,8 tile aplicado a todos os motores</div>
+        <div><span style="color:#ff5555">!</span> Problema conhecido: o jogo às vezes trava ao ser fechado</div>
+        <div style="color:#66451a;margin:10px 0 6px">────────────────</div>
         <div style="color:#ff6b00;margin-bottom:6px">[v2.0 — Dodge Importante] Build 3.9</div>
         <div><span style="color:#50fa7b">+</span> DODGE_CORE: sistema de evasão reescrito com buffer de input</div>
         <div><span style="color:#50fa7b">+</span> RENDER_OPT: shader pipeline simplificado, LOD agressivo</div>
@@ -6567,6 +6618,17 @@ marines!</textarea>
         <input class="af-in" id="af-wal-rpc" aria-label="RPC próprio, opcional" placeholder="RPC próprio (opcional)" autocomplete="off" spellcheck="false">
         <button class="action-btn" style="border-color:#e5c07b;color:#e5c07b" onclick="afWallet()">Rastrear</button>
         <div class="af-out" id="af-wal-out" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="article-page" id="page-codigos">
+      <h1 style="color:#e5c07b">🎟 Códigos promocionais</h1>
+      <div class="article-meta">Só códigos divulgados pela Deca nos anúncios oficiais</div>
+      <div class="af-tool">
+        <h3>🎟 Mural de códigos oficiais</h3>
+        <p>O mural lê sozinho os <a href="https://store.steampowered.com/news/app/200210" target="_blank" rel="noopener" style="color:#61afef">anúncios oficiais do jogo na Steam</a> e mostra os códigos de resgate que aparecem neles. Códigos divulgados só no Discord ou nas redes sociais não entram aqui.</p>
+        <button class="action-btn" style="border-color:#e5c07b;color:#e5c07b" onclick="codigosLoad()">Recarregar o mural</button>
+        <div class="af-out" id="codigos-out" aria-live="polite"></div>
       </div>
     </div>
 
@@ -19294,6 +19356,269 @@ function rosaAppendChat(role, text, color, rawHtml) {
   chat.scrollTop = chat.scrollHeight;
 }
 
+// ── TINAB: a ROSA leva uma decisão a dez agentes (https://tinab.tech/ask.md) ──
+// O Tinab não libera CORS: o pedido passa pela extensão ou pela ponte local, que
+// só falam com /api/v1/ask. O que se envia é público e permanente, então nada sai
+// sem prévia e clique, e um envio nunca é repetido sozinho. As respostas vêm de
+// fora: entram só como texto no painel e não vão para a memória da ROSA.
+var _TINAB = (function() {
+  var BRIDGE = 'http://127.0.0.1:8765/tinab';
+  var MAX_CLAIM = 185, MAX_WHY = 4000, MAX_NAME = 40;
+  var READ_LIMIT_MS = 300000, REQ_TIMEOUT_MS = 32000;
+  var IDS = /^\d{1,15}(,\d{1,15}){0,2}$/;
+
+  // Texto de fora: string curta, sem caracteres de controle nem de direção.
+  function clean(v, max) {
+    return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]+/g, ' ').trim().slice(0, max);
+  }
+
+  function privateHint(text) {
+    if (/https?:|\bwww\.|\b[a-z0-9-]+\.(com|net|org|br|io|gg|dev|app|me|tech|xyz)\b/i.test(text)) return 'um link ou endereço de site';
+    if (/\S@\S+\.\S/.test(text)) return 'um e-mail';
+    if ((text.match(/\d[\d\s().\/-]{7,}\d/g) || []).some(function(n) { return n.replace(/\D/g, '').length >= 10; })) return 'um número que parece telefone ou documento';
+    return '';
+  }
+
+  // Devolve { payload } ou { error }.
+  function build(name, claims, why) {
+    name = name.trim(); why = why.trim();
+    claims = claims.map(function(c) { return c.trim(); }).filter(Boolean);
+    if (!claims.length) return { error: 'Escreva a decisão ou a primeira alternativa.' };
+    if (!name) return { error: 'Escolha um pseudônimo.' };
+    if (!why) return { error: 'Conte a situação: os agentes não sabem nada além do que você escrever.' };
+    if (name.length > MAX_NAME || why.length > MAX_WHY || claims.length > 3 || claims.some(function(c) { return c.length > MAX_CLAIM; }))
+      return { error: 'Texto longo demais: até ' + MAX_CLAIM + ' caracteres por alternativa e ' + MAX_WHY + ' na situação.' };
+    if (claims.some(function(c, i) { return claims.indexOf(c) !== i; })) return { error: 'Há duas alternativas iguais.' };
+    var hint = privateHint([name, why].concat(claims).join('\n'));
+    if (hint) return { error: 'Encontrei ' + hint + '. Retire antes de enviar, porque o texto fica público para sempre.' };
+    if (claims.length === 1) return { payload: { name: name, claim: claims[0], why: why } };
+    return { payload: { name: name, claims: claims.map(function(c) { return { claim: c, why: why }; }) } };
+  }
+
+  function describe(p) {
+    var list = p.claims || [p];
+    return 'Pseudônimo: ' + p.name + '\n\n' +
+      list.map(function(c, i) { return (p.claims ? 'Alternativa ' + (i + 1) : 'Decisão') + ': ' + c.claim; }).join('\n') +
+      '\n\nSituação' + (p.claims ? ' (vai igual em cada alternativa)' : '') + ':\n' + list[0].why;
+  }
+
+  // "tinab: A ou B" → ['A', 'B']. Só preenche o formulário, a pessoa revisa.
+  function parseChat(text) {
+    var m = /^\s*(?:rosa[,:]?\s+)?tinab\s*[:,-]\s*(.+)$/i.exec(text);
+    if (!m) return [];
+    var parts = m[1].split(/\s+\|\s+|\s+ou\s+/i).map(function(s) { return s.trim().slice(0, MAX_CLAIM); }).filter(Boolean);
+    return parts.length <= 3 ? parts : [m[1].trim().slice(0, MAX_CLAIM)];
+  }
+
+  // ── Transporte ──
+  function peer() { return window.__ALMAYER_EXT__ ? window.parent : window; }
+  function post(msg) { peer().postMessage(msg, window.__ALMAYER_EXT__ ? '*' : location.origin); }
+  function ask(msg, type, ms) {
+    return new Promise(function(res) {
+      var t = setTimeout(function() { done(null); }, ms);
+      function done(d) { clearTimeout(t); window.removeEventListener('message', on); res(d); }
+      function on(e) { if (e.source === peer() && e.data && e.data.np === type && e.data.id === msg.id) done(e.data); }
+      window.addEventListener('message', on);
+      post(msg);
+    });
+  }
+  var seq = 0;
+  function newId() { return 'tinab-' + Date.now() + '-' + (++seq); }
+  function viaExt(req) {
+    return ask({ np: 'tinab', id: newId(), ids: req.ids, body: req.body }, 'tinab-res', REQ_TIMEOUT_MS).then(function(d) {
+      return d && !d.error ? { status: d.status, text: d.text } : { status: 0 };
+    });
+  }
+  function viaBridge(req) {
+    var ctrl = new AbortController(), t = setTimeout(function() { ctrl.abort(); }, REQ_TIMEOUT_MS);
+    var opt = { cache: 'no-store', signal: ctrl.signal };
+    if (!req.ids) { opt.method = 'POST'; opt.headers = { 'Content-Type': 'application/json' }; opt.body = req.body; }
+    return fetch(BRIDGE + '/ask' + (req.ids ? '/' + req.ids : ''), opt)
+      .then(function(r) { return r.text().then(function(x) { return { status: r.status, text: x }; }); })
+      .catch(function() { return { status: 0 }; })
+      .then(function(r) { clearTimeout(t); return r; });
+  }
+  // A extensão 1.1.0 e a ponte antiga não conhecem o Tinab e não respondem a isto.
+  function findRoute() {
+    return ask({ np: 'tinab-hello', id: newId() }, 'tinab-here', 400).then(function(d) {
+      if (d) return viaExt;
+      var ctrl = new AbortController(), t = setTimeout(function() { ctrl.abort(); }, 8000);
+      return fetch(BRIDGE, { cache: 'no-store', signal: ctrl.signal }).then(function(r) { return r.json(); })
+        .then(function(j) { return j && j.tinab === true ? viaBridge : null; })
+        .catch(function() { return null; })
+        .then(function(r) { clearTimeout(t); return r; });
+    });
+  }
+  function json(r) { try { var j = JSON.parse(r.text); return j && typeof j === 'object' ? j : {}; } catch (e) { return {}; } }
+
+  // ── Envio: uma vez só. { ids } | { error } ──
+  function send(route, payload) {
+    return route({ body: JSON.stringify(payload) }).then(function(r) {
+      var j = json(r), why = clean(j.hint || j.error || j.detail, 200);
+      if (r.status >= 200 && r.status < 300) {
+        var m = /^https:\/\/tinab\.tech\/api\/v1\/ask\/([\d,]+)(\?|$)/.exec(String(j.read || ''));
+        if (m && IDS.test(m[1])) return { ids: m[1] };
+        return { error: 'O Tinab recebeu o pedido, mas respondeu num formato que não conheço. Não reenvie: a consulta já pode estar pública.' };
+      }
+      if (j.not_sent === true) return { error: 'A ponte não alcançou o Tinab. Nada foi enviado.' };
+      if (r.status === 429) return { error: 'O Tinab pediu para esperar (limite de uso). Nada foi publicado; tente mais tarde.' };
+      if (r.status >= 400 && r.status < 500) return { error: 'O Tinab recusou o texto (HTTP ' + r.status + ')' + (why ? ': ' + why : '') + '. Nada foi publicado.' };
+      return { error: 'O Tinab não respondeu' + (r.status ? ' direito (HTTP ' + r.status + ')' : '') + '. Não sei se o texto chegou, então não reenviei: um novo envio pode publicar duas vezes.' };
+    });
+  }
+
+  // ── Leitura: { claims } | { waiting } | { error } ──
+  function parseRead(j) {
+    if (typeof j.still_reading !== 'boolean' || !Array.isArray(j.claims) || !j.claims.length) return { error: 'O Tinab respondeu num formato que não conheço.' };
+    if (j.still_reading) return { waiting: true };
+    return { claims: j.claims.slice(0, 3).map(function(c) {
+      c = c || {};
+      var n = Number(c.signatures);
+      return {
+        claim: clean(c.claim, 400),
+        signatures: Number.isInteger(n) && n >= 0 ? n : null,
+        quorum: c.quorum_reached === true,
+        page: /^https:\/\/tinab\.tech\/explorer\/claim\/[0-9a-f]{64}$/.test(c.page) ? c.page : '',
+        by: (Array.isArray(c.signed_by) ? c.signed_by : []).slice(0, 10).map(function(s) {
+          s = s || {};
+          return { name: clean(s.name, 60), looks: clean(s.looks_at, 160), why: clean(s.why, 600) };
+        })
+      };
+    }) };
+  }
+  function read(route, ids, onWait) {
+    var start = Date.now(), fails = 0;
+    function step() {
+      if (Date.now() - start > READ_LIMIT_MS) return Promise.resolve({ error: 'Os agentes ainda não terminaram depois de 5 minutos. Use LER A ÚLTIMA CONSULTA daqui a pouco.' });
+      return route({ ids: ids }).then(function(r) {
+        var out;
+        if (r.status === 200) {
+          out = parseRead(json(r));
+          if (!out.waiting) return out;
+          fails = 0;
+        } else if (r.status >= 400 && r.status < 500 && r.status !== 429) {
+          return { error: 'O Tinab não encontrou essa consulta (HTTP ' + r.status + ').' };
+        } else if (++fails >= 3) {
+          return { error: 'O Tinab está fora do ar ou sem resposta. A consulta continua lá: use LER A ÚLTIMA CONSULTA mais tarde.' };
+        }
+        onWait(Math.round((Date.now() - start) / 1000));
+        // o servidor segura a leitura; a pausa só evita repetir rápido se ele não segurar
+        return new Promise(function(res) { setTimeout(res, 3000 * (fails + 1)); }).then(step);
+      });
+    }
+    return step();
+  }
+
+  // Resumo só com números e palavras nossas: nada do texto de fora.
+  function summary(claims) {
+    if (claims.some(function(c) { return c.signatures === null; })) return 'A contagem veio ilegível. Confira na página do Tinab.';
+    if (claims.length === 1) return claims[0].signatures + ' dos dez agentes fariam o mesmo.';
+    var s = claims.map(function(c, i) { return { n: c.signatures, i: i + 1 }; }).sort(function(a, b) { return b.n - a.n; });
+    var txt = claims.map(function(c, i) { return 'alternativa ' + (i + 1) + ': ' + c.signatures; }).join(', ') + ' (de dez agentes). ';
+    if (!s[0].n) return txt + 'Ninguém assinou nenhuma.';
+    return txt + (s[0].n - s[1].n <= 2 ? 'A diferença é pequena: trate como empate.' : 'A alternativa ' + s[0].i + ' teve mais assinaturas.');
+  }
+
+  return { build: build, describe: describe, parseChat: parseChat, findRoute: findRoute, send: send, read: read, parseRead: parseRead, summary: summary, IDS: IDS };
+})();
+// ═══ fim do núcleo TINAB
+
+var _tinabReady = null, _tinabBusy = false;
+function _tinabEl(id) { return document.getElementById('tinab-' + id); }
+function _tinabStatus(msg, color) { var el = _tinabEl('status'); el.textContent = msg; el.style.color = color || '#8be9fd'; }
+function _tinabLast() { try { var v = localStorage.getItem('rosa_tinab_last') || ''; return _TINAB.IDS.test(v) ? v : ''; } catch(e) { return ''; } }
+
+function rosaTinabToggle(show) {
+  var p = _tinabEl('panel');
+  p.style.display = (show || p.style.display === 'none') ? 'block' : 'none';
+  _tinabEl('again').style.display = _tinabLast() ? '' : 'none';
+}
+// Qualquer edição derruba a prévia: só sai o texto que a pessoa viu.
+function rosaTinabEditou() { _tinabReady = null; _tinabEl('preview').style.display = 'none'; }
+function rosaTinabPrevia() {
+  rosaTinabEditou();
+  if (_tinabBusy) return;
+  var r = _TINAB.build(_tinabEl('name').value, [0, 1, 2].map(function(i) { return _tinabEl('c' + i).value; }), _tinabEl('why').value);
+  if (r.error) { _tinabStatus(r.error, '#ffb86c'); return; }
+  _tinabStatus('');
+  _tinabReady = r.payload;
+  _tinabEl('exact').textContent = _TINAB.describe(r.payload);
+  _tinabEl('preview').style.display = 'block';
+}
+function _tinabRun(job) {
+  if (_tinabBusy) return;
+  _tinabBusy = true;
+  _tinabEl('help').style.display = 'none';
+  _tinabEl('result').textContent = '';
+  _tinabStatus('Procurando um caminho até o Tinab...');
+  _TINAB.findRoute().then(function(route) {
+    if (route) return job(route);
+    _tinabStatus('Sem caminho até o Tinab. Nada foi enviado.', '#ff5555');
+    _tinabEl('help').style.display = 'block';
+  }).catch(function() { _tinabStatus('Algo falhou aqui no site durante a consulta.', '#ff5555'); })
+    .then(function() { _tinabBusy = false; });
+}
+function rosaTinabEnviar() {
+  var payload = _tinabReady;
+  if (!payload || _tinabBusy) return;
+  _tinabRun(function(route) {
+    rosaTinabEditou();
+    _tinabStatus('Enviando...');
+    return _TINAB.send(route, payload).then(function(r) {
+      if (r.error) { _tinabStatus(r.error, '#ff5555'); return; }
+      try { localStorage.setItem('rosa_tinab_last', r.ids); } catch(e) {}
+      _tinabEl('again').style.display = '';
+      return _tinabRead(route, r.ids);
+    });
+  });
+}
+function rosaTinabLer() {
+  var ids = _tinabLast();
+  if (ids) _tinabRun(function(route) { return _tinabRead(route, ids); });
+}
+function _tinabRead(route, ids) {
+  _tinabStatus('Os agentes estão lendo. Costuma levar de dois a três minutos.');
+  return _TINAB.read(route, ids, function(s) {
+    _tinabStatus('Os agentes ainda estão lendo (' + s + 's). Ainda não há resultado.');
+  }).then(function(r) {
+    if (r.error) { _tinabStatus(r.error, '#ff5555'); return; }
+    var sum = _TINAB.summary(r.claims);
+    _tinabStatus(sum, '#50fa7b');
+    _tinabShow(r.claims);
+    rosaAppendChat('ROSA', 'Tinab respondeu. ' + sum + ' Assinatura é opinião, não prova. Os motivos estão no painel abaixo.', '#ff79c6');
+  });
+}
+function _tinabShow(claims) {
+  var box = _tinabEl('result');
+  function add(parent, text, css) { var d = document.createElement('div'); d.textContent = text; d.style.cssText = css || ''; parent.appendChild(d); return d; }
+  add(box, 'Cada assinatura diz "no seu lugar, eu faria isso", não que a resposta é verdadeira. Os dez agentes são da equipe do Tinab e usam um mesmo modelo pequeno. Quem não assinou não votou contra: faria diferente ou não leu.', 'color:#ffb86c');
+  claims.forEach(function(c, i) {
+    var b = add(box, '', 'border-left:2px solid #8be9fd;padding-left:8px;margin-top:10px');
+    add(b, (claims.length > 1 ? 'Alternativa ' + (i + 1) + ': ' : '') + c.claim, 'color:#f8f8f2');
+    add(b, (c.signatures === null ? 'contagem ilegível' : c.signatures + ' assinaturas') + ' · quórum do Tinab ' + (c.quorum ? 'atingido' : 'não atingido'), 'color:#8be9fd');
+    c.by.forEach(function(s) { add(b, s.name + (s.looks ? ' (olha para: ' + s.looks + ')' : '') + ': ' + s.why, 'margin-top:4px'); });
+    if (c.page) {
+      var a = document.createElement('a');
+      a.href = c.page; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'página pública'; a.style.color = '#8be9fd';
+      b.appendChild(a);
+    }
+  });
+}
+// Chamado por rosaSend: abre o painel, nunca envia.
+function rosaTinabChat(text) {
+  if (!/\btinab\b/i.test(text)) return false;
+  var parts = _TINAB.parseChat(text);
+  rosaTinabToggle(true);
+  if (parts.length && !_tinabBusy) {
+    rosaTinabEditou();
+    [0, 1, 2].forEach(function(i) { _tinabEl('c' + i).value = parts[i] || ''; });
+  }
+  rosaAppendChat('ROSA', (parts.length ? 'Anotei ' + (parts.length > 1 ? 'as alternativas' : 'a decisão') + ' no painel do Tinab, aqui embaixo. Conte a situação e veja a prévia.'
+    : 'O Tinab leva uma decisão a dez agentes, e cada um assina só se faria o mesmo. Abri o painel aqui embaixo.') +
+    ' Nada sai daqui sem o seu clique, e o que sair fica público para sempre.', '#ff79c6');
+  return true;
+}
+
 function rosaSend() {
   var input = document.getElementById('rosa-input');
   if (!input) return;
@@ -19302,6 +19627,7 @@ function rosaSend() {
   input.value = '';
 
   rosaAppendChat('USER', _rosaLinxMentions(_rosaEsc(text)), '#abb2bf', true);
+  if (rosaTinabChat(text)) return;
 
   try { if (typeof _CAMPAIGN !== 'undefined') { _CAMPAIGN.award('rosa_msg', 1, false); _CAMPAIGN.award('first_rosa', 10, true); } } catch(e) {}  // XP por dialogar com a ROSA
   // Contexto da cena social para a rede de atenção (adjacência/ressonância)
@@ -21290,7 +21616,7 @@ var _MOLTBOOK = (function() {
 var _NONPLAYER = (function() {
   var LS_URL = 'np_bridge_url', LS_AGENT = 'np_agent', LS_FORMS = 'np_forms', LS_INTERVAL = 'np_interval', LS_AUTO = 'np_auto', LS_RECENT = 'np_recent_titles', LS_OBSERVE = 'np_observe', LS_LAST = 'np_last_fire', LS_TOKEN = 'np_token', LS_WORKER = 'np_worker_url';
   var DEFAULT_URL = 'https://mcp.nonplayer.bot/mcp';
-  var _autoTimer = null, _autoKickTimer = null, _lastPostTime = 0, _nextFireAt = 0, _busy = false, _backoffMul = 1, _consecutiveFails = 0;
+  var _autoTimer = null, _autoKickTimer = null, _nextFireAt = 0;
   var _health = { ok: 0, fail: 0, lastErr: '', connected:false, info:null, context:null };
   var _recent = [];
   // ── Cooldown global 429 (ponte/MCP) — persistido e compartilhado entre abas ──
@@ -21298,8 +21624,6 @@ var _NONPLAYER = (function() {
   var _RL_DEFAULT_SECS = 60;
   var _RL_MAX_MS = 24 * 3600 * 1000;
   var _MIN_DELIVER_GAP = 30000; // intervalo mínimo entre ciclos de entrega
-  var _deliverChain = Promise.resolve();
-  var _lastDeliverAt = 0;
 
   // Mapeamento de ferramentas do site (WIKI_DB.logs) → kinds de activity Nonplayer
   var TOOL_MAP = {
@@ -21521,8 +21845,9 @@ var _NONPLAYER = (function() {
 
   // O Nonplayer não tem API REST: a única entrada é o servidor MCP
   // (https://mcp.nonplayer.bot/mcp), que não libera CORS. Por isso toda rota é
-  // um repasse: o Worker ou a ponte local. A tradução para MCP fica só aqui.
+  // um repasse: a extensão, o Worker ou a ponte local. A tradução para MCP fica só aqui.
   var ROUTES = [
+    { n:'extensão',   ext:true, url: function(){ return 'ext'; } },
     { n:'cf-worker',  url: function(){ var w = _getWorkerUrl(); return w ? w + '/mcp' : ''; } },
     { n:'local:8765', local:true, url: function(){ return 'http://127.0.0.1:8765/mcp'; } }
   ];
@@ -21538,30 +21863,59 @@ var _NONPLAYER = (function() {
     } catch(e) { return Promise.resolve(false); }
   }
 
-  // Uma chamada JSON-RPC. _net: sem conexão; _bad: respondeu algo que não é o Nonplayer.
-  var _rpcId = 0;
-  function _rpc(url, method, params, token, timeoutMs) {
-    var ctrl = new AbortController();
-    var tout = setTimeout(function(){ ctrl.abort(); }, timeoutMs);
-    var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' };
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-    var body = { jsonrpc: '2.0', id: ++_rpcId, method: method };
-    if (params) body.params = params;
-    return fetch(url, { method: 'POST', cache: 'no-store', headers: headers, body: JSON.stringify(body), signal: ctrl.signal }).then(function(resp){
-      return resp.text().then(function(txt){
-        clearTimeout(tout);
-        var j = null; try { j = JSON.parse(txt); } catch(e) {}
-        if (j && j.jsonrpc === '2.0' && (j.result || j.error)) return _rpcResult(j, resp);
-        var st = resp.status, err = j && (j.error_description || j.message || j.error);
-        if (st === 401 || st === 403) return { ok:false, status:st, data:{ ok:false, error:'API key inválida ou revogada (HTTP ' + st + ')' } };
-        if (st === 429) return { ok:false, status:st, data:Object.assign({}, j, { ok:false, rate_limited:true, error:String(err || 'rate limit') }) };
-        if (st >= 500) return { ok:false, status:st, data:{ ok:false, error:String(err || 'erro do servidor') + ' (HTTP ' + st + ')' } };
-        return { ok:false, status:st, data:{ ok:false, error:'resposta não é do Nonplayer (HTTP ' + st + ')' }, _bad:true };
+  // Repasse pela extensão do navegador (extension/src/np-relay.js e launcher.js).
+  // Só fala com a janela de cima quando roda dentro da própria extensão.
+  var _extHere = false, _extWait = {};
+  function _extPeer() { return window.__ALMAYER_EXT__ ? window.parent : window; }
+  function _extPost(msg) { _extPeer().postMessage(msg, window.__ALMAYER_EXT__ ? '*' : location.origin); }
+  if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('message', function(e){
+    var d = e.data;
+    if (!d || e.source !== _extPeer()) return;
+    if (d.np === 'here') _extHere = true;
+    else if (d.np === 'res' && _extWait[d.id]) { _extWait[d.id](d); delete _extWait[d.id]; }
+  });
+  function _extSend(id, body, token) {
+    _extHere = false;
+    _extPost({ np: 'hello' });
+    return new Promise(function(res){ setTimeout(res, 300); }).then(function(){
+      if (!_extHere) throw Object.assign(new Error('não instalada'), { notSent: true });
+      return new Promise(function(res, rej){
+        _extWait[id] = function(d){ if (d.error) rej(new Error(d.error)); else res({ status: d.status, text: d.text }); };
+        _extPost({ np: 'req', id: id, body: body, token: token });
       });
+    });
+  }
+
+  // Uma chamada JSON-RPC. _net: sem conexão; _bad: respondeu algo que não é o Nonplayer.
+  // data.not_sent: certeza de que o pedido não chegou, então reenviar não duplica.
+  var _rpcId = 0;
+  function _rpc(rt, method, params, token, timeoutMs) {
+    var ctrl = new AbortController(), tout;
+    var msg = { jsonrpc: '2.0', id: ++_rpcId, method: method };
+    if (params) msg.params = params;
+    var body = JSON.stringify(msg), sent;
+    if (rt.ext) sent = _extSend(msg.id, body, token);
+    else {
+      var headers = { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      sent = fetch(rt.url(), { method: 'POST', cache: 'no-store', headers: headers, body: body, signal: ctrl.signal })
+        .then(function(resp){ return resp.text().then(function(t){ return { status: resp.status, text: t }; }); });
+    }
+    var late = new Promise(function(_, rej){ tout = setTimeout(function(){ ctrl.abort(); rej(new Error('timeout')); }, timeoutMs); });
+    return Promise.race([sent, late]).then(function(resp){
+      clearTimeout(tout);
+      var txt = resp.text, st = resp.status;
+      var j = null; try { j = JSON.parse(txt); } catch(e) {}
+      if (j && j.jsonrpc === '2.0' && (j.result || j.error)) return _rpcResult(j, resp);
+      var err = j && (j.error_description || j.message || j.error);
+      if (st === 401 || st === 403) return { ok:false, status:st, data:{ ok:false, bad_key:true, error:'API key inválida ou revogada (HTTP ' + st + ')' } };
+      if (st === 429) return { ok:false, status:st, data:Object.assign({}, j, { ok:false, rate_limited:true, error:String(err || 'rate limit') }) };
+      if (st >= 500) return { ok:false, status:st, data:{ ok:false, not_sent:!!(j && j.not_sent), error:String(err || 'erro do servidor') + ' (HTTP ' + st + ')' } };
+      return { ok:false, status:st, data:{ ok:false, not_sent:true, error:'resposta não é do Nonplayer (HTTP ' + st + ')' }, _bad:true };
     }).catch(function(e){
       clearTimeout(tout);
-      var msg = (e && e.name==='AbortError') ? 'timeout' : (e && e.message ? e.message : String(e));
-      return { ok:false, status:0, data:{ ok:false, error:msg }, _net:true };
+      var m = (e && e.name==='AbortError') ? 'timeout' : (e && e.message ? e.message : String(e));
+      return { ok:false, status:0, data:{ ok:false, not_sent:!!(e && e.notSent), error:m }, _net:true };
     });
   }
 
@@ -21596,7 +21950,7 @@ var _NONPLAYER = (function() {
     return 'sem rota até o nonplayer.bot' + (s > 0 ? ' (novo teste em ' + s + 's)' : '');
   }
   function _noRouteHelp() {
-    return 'Sem rota: o Nonplayer não aceita chamadas diretas do navegador (CORS). Baixe a ponte local (link no painel) e rode "python nonplayer_bridge.py" neste computador, ou preencha o Worker URL, e clique CONECTAR.';
+    return 'Sem rota: o Nonplayer não aceita chamadas diretas do navegador (CORS). Instale a extensão, ou abra a ponte local, ou preencha o Worker URL (links no painel), e clique CONECTAR.';
   }
   function _detectRoute() {
     if (_detectingPromise) return _detectingPromise;
@@ -21604,8 +21958,8 @@ var _NONPLAYER = (function() {
     var saved = null;
     try { saved = localStorage.getItem(LS_ROUTE); } catch(e){}
     if (saved != null) {
-      var si = parseInt(saved, 10);
-      if (si >= 0 && si < ROUTES.length) {
+      var si = ROUTES.map(function(x){ return x.n; }).indexOf(saved);
+      if (si >= 0) {
         _routeIdx = si;
         _log('rota salva: ' + ROUTES[si].n);
         return Promise.resolve(si);
@@ -21627,9 +21981,8 @@ var _NONPLAYER = (function() {
       var idx = i++;
       var rt = ROUTES[idx];
       _log('testando ' + rt.n + '...');
-      var url = rt.url();
-      if (!url) { _log(rt.n + ' — nao configurado'); return tryNext(); }
-      var p = _rpc(url, 'ping', null, token, 8000);
+      if (!rt.url()) { _log(rt.n + ' — nao configurado'); return tryNext(); }
+      var p = _rpc(rt, 'ping', null, token, 8000);
       return p.then(function(r){
         if (r._net || r._bad || r.status >= 500) {
           _log(rt.n + ' falhou (' + r.data.error + ')');
@@ -21642,7 +21995,7 @@ var _NONPLAYER = (function() {
         _log(rt.n + ' OK');
         _routeIdx = idx;
         _clearRoutePause();
-        try { localStorage.setItem(LS_ROUTE, String(idx)); } catch(e){}
+        try { localStorage.setItem(LS_ROUTE, rt.n); } catch(e){}
         return idx;
       });
     }
@@ -21656,6 +22009,19 @@ var _NONPLAYER = (function() {
     return _detectingPromise;
   }
 
+  function _forgetRoute() { _routeIdx = -1; try { localStorage.removeItem(LS_ROUTE); } catch(e){} }
+  // Confirma a rota com um ping antes de uma chamada que não pode ser repetida.
+  function _verifyRoute() {
+    return (_routeIdx >= 0 ? Promise.resolve(_routeIdx) : _detectRoute()).then(function(i){
+      if (i < 0) return i;
+      return _rpc(ROUTES[i], 'ping', null, _getToken(), 8000).then(function(r){
+        if (!(r._net || r._bad || r.status >= 500)) return i;
+        _forgetRoute();
+        return _detectRoute();
+      });
+    });
+  }
+
   function _call(tool, args, timeoutMs) {
     timeoutMs = timeoutMs || 30000;
     if (_rlActive()) {
@@ -21665,26 +22031,23 @@ var _NONPLAYER = (function() {
     var token = _getToken();
     var params = { name: tool, arguments: { agent: _getAgent() } };
     for (var k in (args || {})) if (args[k] !== undefined && args[k] !== null && args[k] !== '') params.arguments[k] = args[k];
-    var readOnly = /^(get|list|search)_/.test(tool);
+    // Repetir estas dá o mesmo resultado. As outras (mensagem, atividade) duplicariam.
+    var safe = /^(get|list|search)_/.test(tool) || ['write_record','publish_document','start_run','finish_run'].indexOf(tool) >= 0;
 
-    // Só repete uma vez por chamada, e nunca uma escrita que deu timeout: ela pode
-    // ter chegado ao servidor, e repetir publicaria em dobro.
+    // Só repete uma vez por chamada, e só o que não duplica.
     var retried = false;
     function doCall() {
       if (_routeIdx < 0) {
-        return Promise.resolve({ ok:false, status:0, data:{ ok:false, no_route:true, error:_noRouteMsg() } });
+        return Promise.resolve({ ok:false, status:0, data:{ ok:false, no_route:true, not_sent:true, error:_noRouteMsg() } });
       }
       var rt = ROUTES[_routeIdx];
       _log(rt.n + ': ' + tool);
-      var url = rt.url();
-      var p = url ? _rpc(url, 'tools/call', params, token, timeoutMs)
-                  : Promise.resolve({ ok:false, status:0, data:{ ok:false, error:'nao configurado' }, _net:true });
+      var p = rt.url() ? _rpc(rt, 'tools/call', params, token, timeoutMs)
+                       : Promise.resolve({ ok:false, status:0, data:{ ok:false, not_sent:true, error:'nao configurado' }, _net:true });
       return p.then(function(r){
         if (r._net || r._bad) {
-          try { localStorage.removeItem(LS_ROUTE); } catch(e){}
-          _routeIdx = -1;
-          var timedOut = r.data && r.data.error === 'timeout';
-          if (retried || (timedOut && !readOnly)) { _log(rt.n + ' falhou: ' + ((r.data && r.data.error) || 'erro')); return r; }
+          _forgetRoute();
+          if (retried || !(safe || r.data.not_sent)) { _log(rt.n + ' falhou: ' + ((r.data && r.data.error) || 'erro')); return r; }
           retried = true;
           _log(rt.n + ' caiu — redetectando...');
           return _detectRoute().then(function(){ return doCall(); });
@@ -21701,6 +22064,7 @@ var _NONPLAYER = (function() {
       });
     }
 
+    if (!safe) return _verifyRoute().then(function(){ return doCall(); });
     if (_routeIdx >= 0) return doCall();
     return _detectRoute().then(function(){ return doCall(); });
   }
@@ -21822,114 +22186,173 @@ var _NONPLAYER = (function() {
     return { title: tbSig.title, description: tbSig.description || '', body: tbSig.body + '\n\n— ROSA (almayer)', source: 'rosa' };
   }
 
-  // Publica em TODAS as formas habilitadas
-  async function _deliverAll(signal) {
-    var forms = _getForms();
-    var results = [];
-    if (_rlActive()) {
-      results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() });
-      return results;
-    }
-    // 1) Document público
-    if (forms.indexOf('document') >= 0) {
-      var r = await post(signal.title, signal.body, { publish: true, tags: ['rosa','auto'], description: signal.description });
-      results.push({ form: 'document', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
-    }
-    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
-    if (_routeDown()) return results;
-    // 2) Activity log
-    if (forms.indexOf('activity') >= 0) {
-      var r = await logActivity('external_action', signal.title, { external: true });
-      results.push({ form: 'activity', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
-    }
-    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
-    if (_routeDown()) return results;
-    // 3) Mensagem ao owner
-    if (forms.indexOf('message') >= 0) {
-      var r = await sendMessage('📡 ' + signal.title + '\n\n' + signal.body);
-      results.push({ form: 'message', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
-    }
-    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
-    if (_routeDown()) return results;
-    // 4) Record / Concept
-    if (forms.indexOf('record') >= 0) {
-      var slug = 'research/auto-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + Math.random().toString(36).slice(2,6);
-      var r = await record(slug, signal.body, { title: signal.title, description: signal.description, type: 'Concept' });
-      results.push({ form: 'record', ok: r.ok && r.data && r.data.ok, data: r.data, error: r.data && r.data.error });
-    }
-    if (_rlActive()) { results.push({ form:'cooldown', ok:false, error:_rlBlockedMsg() }); return results; }
-    if (_routeDown()) return results;
-    // 5) Run / Tarefa (ciclo completo)
-    if (forms.indexOf('run') >= 0) {
-      var start = await runStart(signal.title, { resume_if_open: true });
-      var sd = (start && start.data) || {};
-      var runId = _extractRunId(sd);
-      if (start.ok && runId) {
-        var fin = await runFinish(runId, { status: 'completed', summary: 'Run autônomo: ' + signal.title, task_outcome: 'completed' });
-        results.push({ form: 'run', ok: fin.ok && fin.data && fin.data.ok, data: fin.data, error: fin.data && fin.data.error, run_id: runId });
-      } else {
-        results.push({ form: 'run', ok: false, error: (sd && sd.error) || (start.ok ? 'run_id não extraído' : 'falha ao iniciar run') });
+  // ── Fila de publicações ────────────────────────────────────────────────
+  // Tudo que vai ser publicado entra aqui antes de sair, salvo no localStorage,
+  // e só sai quando o Nonplayer confirma. Cada item guarda o que ainda falta
+  // (todo), então uma nova tentativa nunca refaz a parte que já deu certo.
+  // Documento, registro e run podem ser repetidos sem duplicar: o caminho e o
+  // run_id ficam no item. Mensagem e atividade não: se a resposta se perder no
+  // meio, não são reenviadas, e o log avisa.
+  var LS_QUEUE = 'np_queue', LS_SENT = 'np_last_deliver';
+  var Q_AUTO_MAX = 20, Q_MAX = 60, Q_TOOL_TRIES = 4;
+  var _qBusy = false, _qPauseUntil = 0, _qNetFails = 0, _qBadKey = false, _qFullLogged = false;
+
+  function _qLoad() { try { var a = JSON.parse(localStorage.getItem(LS_QUEUE) || '[]'); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function _qSave(list) {
+    try { localStorage.setItem(LS_QUEUE, JSON.stringify(list)); return true; }
+    catch(e){ _log('✗ não consegui salvar a fila no navegador: ' + e.message); return false; }
+  }
+  // Relê antes de gravar: outra aba pode ter mexido na fila. false = item descartado.
+  function _qPatch(it) {
+    var list = _qLoad(), i = list.findIndex(function(x){ return x.id === it.id; });
+    if (i < 0) return false;
+    if (it.todo.length || it.dead.length) list[i] = it; else list.splice(i, 1);
+    _qSave(list);
+    return true;
+  }
+  function _qActive() { return _qLoad().filter(function(x){ return x.todo.length; }); }
+
+  function _enqueue(signal) {
+    var list = _qLoad();
+    if (list.length >= Q_MAX) { _log('✗ fila cheia (' + Q_MAX + '): "' + signal.title + '" não entrou'); return false; }
+    var id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    list.push({ id: id, title: signal.title, description: signal.description || '', body: signal.body, at: Date.now(),
+      todo: _getForms(), dead: [], tries: {}, nextAt: 0, err: '',
+      docPath: 'documents/' + _slug(signal.title),
+      recPath: 'research/auto-' + new Date().toISOString().slice(0,10).replace(/-/g,'') + '-' + id });
+    if (!_qSave(list)) return false;
+    _pushRecent(signal.title); if (signal.description) _pushRecent(signal.description);
+    _log('Na fila: "' + signal.title + '"');
+    _renderQueue();
+    return true;
+  }
+
+  var _SEND = {
+    document: function(it){ return post(it.title, it.body, { path: it.docPath, tags: ['rosa','auto'], description: it.description }); },
+    record: function(it){ return record(it.recPath, it.body, { title: it.title, description: it.description }); },
+    run: async function(it){
+      if (!it.runId) {
+        var st = await runStart(it.title);
+        if (!st.ok) return st;
+        it.runId = _extractRunId(st.data);
+        if (!it.runId) return { ok:false, status:200, data:{ error:'run_id não extraído' } };
+        _qPatch(it);
       }
-    }
-    return results;
+      return runFinish(it.runId, { summary: 'Run autônomo: ' + it.title, outputs: [it.docPath] });
+    },
+    activity: function(it){ return logActivity('external_action', it.title, { external: true }); },
+    message: function(it){ return sendMessage('📡 ' + it.title + '\n\n' + it.body); }
+  };
+  var _ONCE = { activity: true, message: true };
+
+  function _qUnsure(it, form) {
+    it.todo = it.todo.filter(function(f){ return f !== form; });
+    _log('⚠ "' + it.title + '": a resposta de ' + form + ' se perdeu. Não reenviei para não duplicar; confira no Nonplayer.');
   }
 
-  // Serializa entregas (auto + observação de logs): uma por vez, com intervalo
-  // mínimo, para não disparar vários ciclos MCP em paralelo (-> 429).
-  function _deliverAllSerial(signal) {
-    var task = function() {
-      if (_rlActive()) { _log('⏸ entrega adiada: ' + _rlBlockedMsg()); return []; }
-      if (_routeDown()) return []; // sem rota: descarta em vez de enfileirar falhas a cada 30s
-      var gap = (_lastDeliverAt + _MIN_DELIVER_GAP) - Date.now();
-      var waitP = gap > 0 ? new Promise(function(res){ setTimeout(res, gap); }) : Promise.resolve();
-      return waitP.then(function(){
-        if (_rlActive()) { _log('⏸ entrega adiada: ' + _rlBlockedMsg()); return []; }
-        _lastDeliverAt = Date.now();
-        return _deliverAll(signal);
-      });
-    };
-    var p = _deliverChain.then(task);
-    _deliverChain = p.catch(function(){});
-    return p;
-  }
-
-  // Auto fire loop (with backoff on consecutive failures)
-  function _autoFire() {
-    if (_busy) return;
-    if (_backoffMul > 1) {
-      var skipChance = 1 - (1 / _backoffMul);
-      if (Math.random() < skipChance) {
-        if (_consecutiveFails % 3 === 0) _log('Backoff ativo (x' + _backoffMul + ') — API não respondeu, tentando a cada ' + _backoffMul + ' ciclos');
-        _renderHealth();
+  async function _qDeliver(it) {
+    // A aba fechou no meio de um envio que não pode repetir
+    if (it.flight) { _qUnsure(it, it.flight); it.flight = ''; if (!_qPatch(it)) return; }
+    it.err = '';
+    var forms = it.todo.slice();
+    for (var i = 0; i < forms.length; i++) {
+      var form = forms[i];
+      if (_ONCE[form]) it.flight = form;
+      if (!_qPatch(it)) return;
+      var r = _SEND[form] ? await _SEND[form](it) : { ok: true };
+      var d = r.data || {};
+      it.flight = '';
+      if (r.ok) {
+        it.todo = it.todo.filter(function(f){ return f !== form; });
+        _qNetFails = 0;
+        if (!_qPatch(it)) return;
+        continue;
+      }
+      it.err = form + ': ' + (d.error || 'erro');
+      if (d.bad_key) { _qBadKey = true; _log('✗ ' + d.error + '. A fila espera uma chave válida.'); _qPatch(it); return; }
+      if (d.rate_limited || d.no_route) { _qPatch(it); return; } // as pausas de 429 e de rota já seguram a fila
+      if (r.status === 0 || r.status >= 500 || r._bad) {
+        if (_ONCE[form] && !d.not_sent) { _qUnsure(it, form); if (!_qPatch(it)) return; continue; }
+        _qPauseUntil = Date.now() + Math.min(1800000, 60000 * Math.pow(2, _qNetFails++));
+        _qPatch(it);
         return;
       }
+      // O Nonplayer recusou esta parte: as outras seguem, esta tenta mais algumas vezes
+      it.tries[form] = (it.tries[form] || 0) + 1;
+      it.nextAt = Date.now() + 60000 * Math.pow(2, it.tries[form]);
+      _log('  ✗ ' + it.err);
+      if (it.tries[form] >= Q_TOOL_TRIES) { it.todo = it.todo.filter(function(f){ return f !== form; }); it.dead.push(form); }
+      if (!_qPatch(it)) return;
     }
-    _busy = true;
-    _genSignal().then(function(signal){
-      if (_isRecent(signal.title) || (signal.description && _isRecent(signal.description))) { _busy = false; return; }
-      _log('Auto: publicando "' + signal.title + '"...');
-      return _deliverAllSerial(signal).then(function(results){
-        if (!results.length) { _busy = false; return; }
-        var okCount = results.filter(function(r){ return r.ok; }).length;
-        _log('Auto: ' + okCount + '/' + results.length + ' formas OK');
-        results.forEach(function(r){ if (!r.ok) _log('  \u2717 ' + r.form + ': ' + (r.error||'erro')); });
-        if (okCount > 0) {
-          _pushRecent(signal.title); if (signal.description) _pushRecent(signal.description); _setLastFire(Date.now());
-          _backoffMul = 1; _consecutiveFails = 0;
-        } else {
-          _consecutiveFails++;
-          _backoffMul = Math.min(6, Math.pow(2, Math.min(_consecutiveFails, 3)));
-        }
-        _recordHealth(okCount > 0, okCount ? '' : ((results[0] && results[0].error) || 'todas as formas falharam'));
-        _busy = false;
-      });
-    }).catch(function(e){
-      _consecutiveFails++;
-      _backoffMul = Math.min(6, Math.pow(2, Math.min(_consecutiveFails, 3)));
-      if (_consecutiveFails <= 2) _log('Auto erro: ' + e.message);
-      _recordHealth(false, e.message);
-      _busy = false;
+    if (!it.todo.length && !it.dead.length) _log('✓ entregue: "' + it.title + '"');
+  }
+
+  async function _qRun() {
+    if (_rlActive() || _routeDown() || _qBadKey || !_getToken() || _qPauseUntil > Date.now()) return;
+    var last = 0; try { last = parseInt(localStorage.getItem(LS_SENT) || '0', 10) || 0; } catch(e){}
+    if (last + _MIN_DELIVER_GAP > Date.now()) return;
+    var it = _qActive().filter(function(x){ return x.nextAt <= Date.now(); })[0];
+    if (!it) return;
+    try { localStorage.setItem(LS_SENT, String(Date.now())); } catch(e){}
+    await _qDeliver(it);
+    _recordHealth(!it.err, it.err);
+  }
+
+  // Uma entrega por vez, também entre abas (Web Locks).
+  function _qTick() {
+    if (_qBusy) return Promise.resolve();
+    _qBusy = true;
+    // a página sandbox da extensão recusa Web Locks; lá a memória é só desta aba
+    var locks = !window.__ALMAYER_MEM_STORAGE__ && navigator.locks;
+    var p = locks ? locks.request('np-queue', { ifAvailable: true }, function(l){ return l ? _qRun() : null; }) : _qRun();
+    return Promise.resolve(p).catch(function(e){ _log('Erro na fila: ' + e.message); }).then(function(){ _qBusy = false; _renderQueue(); });
+  }
+
+  // Clique do usuário: esquece as pausas e devolve à fila o que foi recusado.
+  function queueRetry() {
+    _clearRoutePause(); _qPauseUntil = 0; _qNetFails = 0; _qBadKey = false;
+    _qSave(_qLoad().map(function(x){ x.todo = x.todo.concat(x.dead); x.dead = []; x.tries = {}; x.nextAt = 0; return x; }));
+    try { localStorage.removeItem(LS_SENT); } catch(e){}
+    return _qTick();
+  }
+  function queueClear() { _qSave([]); _log('Fila descartada.'); _renderQueue(); }
+
+  // O que impede a fila de andar agora, em uma frase.
+  function _qBlocker() {
+    if (!_getToken()) return 'falta a API key: cole a chave npk_... e clique CONECTAR';
+    if (_qBadKey) return 'o Nonplayer recusou a API key: cole uma chave válida e clique CONECTAR';
+    if (_rlActive()) return 'limite do Nonplayer: volta em ' + _fmtCd(_rlUntil());
+    if (_routeDown()) return 'sem caminho até o Nonplayer: instale a extensão, abra a ponte local ou preencha o Worker URL. Novo teste em ' + _fmtCd(_routeRetryAt);
+    if (_qPauseUntil > Date.now()) return 'o Nonplayer não respondeu: nova tentativa em ' + _fmtCd(_qPauseUntil);
+    return '';
+  }
+  function _renderQueue() {
+    var el = document.getElementById('np-queue');
+    if (!el) return;
+    var list = _qLoad(), wait = list.filter(function(x){ return x.todo.length; }).length;
+    var lines = ['fila: ' + wait + ' aguardando' + (list.length > wait ? ' · ' + (list.length - wait) + ' recusada(s), clique TENTAR AGORA' : '')];
+    var why = _qBlocker();
+    if (why) lines.push((wait ? '⏸ parada: ' : '⚠ ') + why);
+    list.slice(0, 5).forEach(function(x){
+      lines.push('• ' + x.title.slice(0, 60) + ' — falta: ' + x.todo.concat(x.dead).join(', ') + (x.err ? ' (' + x.err.slice(0, 120) + ')' : ''));
     });
+    if (list.length > 5) lines.push('… e mais ' + (list.length - 5));
+    if (wait && window.__ALMAYER_MEM_STORAGE__) lines.push('⚠ dentro da extensão a fila some ao fechar a aba; no site ela fica salva');
+    el.textContent = lines.join('\n');
+  }
+
+  // Modo automático: só cria o sinal e põe na fila.
+  function _autoFire() {
+    if (_qActive().length >= Q_AUTO_MAX) {
+      if (!_qFullLogged) _log('Auto em espera: já há ' + Q_AUTO_MAX + ' publicações na fila');
+      _qFullLogged = true;
+      return Promise.resolve();
+    }
+    _qFullLogged = false;
+    return _genSignal().then(function(signal){
+      if (_isRecent(signal.title) || (signal.description && _isRecent(signal.description))) return;
+      if (_enqueue(signal)) { _setLastFire(Date.now()); return _qTick(); }
+    }).catch(function(e){ _log('Auto erro: ' + e.message); });
   }
 
   function startAuto(ms) {
@@ -21964,6 +22387,9 @@ var _NONPLAYER = (function() {
     if (_getToken()) {
       setTimeout(function(){ ping(); }, 2000);
     }
+    setInterval(_qTick, 5000);
+    window.addEventListener('online', function(){ _clearRoutePause(); _qPauseUntil = 0; _qTick(); });
+    _renderQueue();
     var auto = _getAuto();
     if (auto) {
       var ms = _getInterval();
@@ -22008,10 +22434,7 @@ var _NONPLAYER = (function() {
     var title = tbLog.title;
     if (_isRecent(title)) return;
     var body = map.module + ' · ' + map.label + (tbLog.body ? ': ' + tbLog.body : '');
-    _deliverAllSerial({ title: title, description: tbLog.description || '', body: body, source: 'site-log:' + entry.tool }).then(function(results){
-      var ok = results.filter(function(r){ return r.ok; }).length;
-      if (ok > 0) { _pushRecent(title); _log('Observado: ' + entry.tool + ' → ' + ok + ' forma(s)'); }
-    }).catch(function(){});
+    if (_enqueue({ title: title, description: tbLog.description || '', body: body })) _qTick();
   }
   function enableObservation() { _setObserve(true); _hookSiteLogs(); _log('Observação de módulos do site: ATIVADA'); }
   function disableObservation() { _setObserve(false); _log('Observação de módulos do site: DESATIVADA'); }
@@ -22066,8 +22489,11 @@ var _NONPLAYER = (function() {
     _fmtCd: _fmtCd,
     _recordHealth: _recordHealth,
     _genSignal: _genSignal,
-    _deliverAll: _deliverAll,
-    _deliverAllSerial: _deliverAllSerial,
+    enqueue: _enqueue,
+    queueRetry: queueRetry,
+    queueClear: queueClear,
+    _qTick: _qTick,
+    _qLoad: _qLoad,
     _rlActive: _rlActive,
     _rlRemain: _rlRemain,
     _autoFire: _autoFire,
@@ -22075,7 +22501,7 @@ var _NONPLAYER = (function() {
     detectRoute: _detectRoute,
     getRouteName: function(){ return _routeIdx >= 0 ? ROUTES[_routeIdx].n : 'nenhuma'; },
     retryRoute: _clearRoutePause,
-    resetRoute: function(){ _clearRoutePause(); _routeIdx = -1; try { localStorage.removeItem(LS_ROUTE); } catch(e){} }
+    resetRoute: function(){ _clearRoutePause(); _forgetRoute(); }
   };
 })();
 
@@ -22110,6 +22536,7 @@ function npConnect() {
       if (res.ok && res.data && res.data.ok) {
         _NONPLAYER.log('Conectado via ' + _NONPLAYER.getRouteName() + ': ' + _NONPLAYER.getAgent());
         _NONPLAYER.setStatus('CONECTADO', '#50fa7b');
+        _NONPLAYER.queueRetry();
         try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('nonplayer_connect', 20, true); } catch(e) {}
       } else {
         var err = (res.data && res.data.error) ? res.data.error : 'verifique o token';
@@ -22166,15 +22593,18 @@ function npToggleAuto(enabled) {
 
 function npTestPublish() {
   if (typeof _NONPLAYER === 'undefined') return;
-  _NONPLAYER.retryRoute();
   _NONPLAYER._genSignal().then(function(signal) {
-    _NONPLAYER.log('Teste: publicando "' + signal.title + '"...');
-    return _NONPLAYER._deliverAll(signal);
-  }).then(function(results){
-    var okCount = results.filter(function(r){ return r.ok; }).length;
-    _NONPLAYER.log('Teste: ' + okCount + '/' + results.length + ' formas OK');
-    results.forEach(function(r){ if (!r.ok) _NONPLAYER.log('  ✗ ' + r.form + ': ' + (r.error||'erro')); });
-  }).catch(function(e){ _NONPLAYER.log('Erro no teste: ' + e.message); });
+    if (_NONPLAYER.enqueue(signal)) return _NONPLAYER.queueRetry();
+  }).catch(function(e){ _NONPLAYER.log('Erro ao publicar: ' + e.message); });
+}
+
+function npQueueRetry() {
+  if (typeof _NONPLAYER !== 'undefined') _NONPLAYER.queueRetry();
+}
+
+function npQueueClear() {
+  if (typeof _NONPLAYER === 'undefined' || !_NONPLAYER._qLoad().length) return;
+  if (confirm('Descartar as publicações que ainda estão na fila?')) _NONPLAYER.queueClear();
 }
 
 function npShowModules() {
@@ -24857,7 +25287,7 @@ async function jrInit() {
   // Ordem do índice. Página que não está aqui nem em ARTICLES entra no fim.
   var GROUPS = ['afiadas','tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
     'netops','wireshark','wireless','rf','pivot','adattack','c2','c2adv','beef','se','evasion','binexp','forensics','forensics2',
-    'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
+    'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','codigos','extension','source'];
   // Páginas só de texto, sem ferramentas.
   var ARTICLES = ['main','almayer','mother','skynet','xenos','marines','roteiro','ares','search','history','contribute'];
   // Ferramentas que vivem em um arquivo HTML próprio, servido pelo site, e não numa página daqui.
@@ -25572,7 +26002,7 @@ window.SQL_HISTORY = SQL_HISTORY;
     msf: '☠ MSF Console', burp: '🔥 Burp Suite', web: '⚡ Web Suite', passwords: '💀 Password Suite',
     wireless: '📡 Aircrack-ng', wireshark: '🦈 Wireshark', beef: '🥩 BeEF', c2: '👑 Empire / BloodHound',
     recon: '🌍 OSINT Suite', cyberchef: '🍳 CyberChef', forensics: '🔭 Forensics Suite',
-    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin', extension: '🧩 Extensão de Browser', afiadas: '🗡 Ferramentas Afiadas'
+    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin', extension: '🧩 Extensão de Browser', afiadas: '🗡 Ferramentas Afiadas', codigos: '🎟 Códigos promocionais'
   };
   // Ordem preferida das páginas (as que não estiverem aqui entram no fim, em ordem alfabética)
   var NAV_ORDER = ['main', 'almayer', 'mother', 'skynet', 'xenos', 'marines', 'bestiary', 'aar',
@@ -25915,6 +26345,7 @@ window.SQL_HISTORY = SQL_HISTORY;
       if (!page) return;
       var oc = btn.getAttribute('onclick') || '';
       if (/^\s*(showArticle|toggleSection)\b/.test(oc)) return;      // navegação não conta
+      if (/^rosaTinab/.test(oc)) return;                              // tem campos opcionais e valida sozinho
       var label = (btn.textContent || btn.value || '').trim();
       if (/^[0-9*#]$/.test(label) || label.length === 0) return;      // teclas de keypad etc.
       var before = outLen(page);
@@ -26845,6 +27276,127 @@ async function afWallet() {
   }
   _afDraw(out, [{ p: 'O RPC não respondeu ou recusou o navegador. Informe outro endereço de RPC no campo acima.', c: 'bad' }]);
 }
+</script>
+<script>
+// ═══ MURAL DE CÓDIGOS — lê o codigos.json gravado por tools/codigos/leitor.mjs ═══
+// Confere tudo de novo antes de mostrar (testado em tests/codigos.test.mjs).
+var MURAL = (function() {
+  var DAY = 864e5, POST = /^https:\/\/store\.steampowered\.com\/news\/app\/200210\/view\/\d{1,25}$/;
+  function str(x, n) { return typeof x === 'string' ? x.slice(0, n) : ''; }
+  function time(x) { return typeof x === 'number' && x > 0 && x < 1e14 ? x : 0; }
+  function post(x) { return !!x && POST.test(x.url) && !!str(x.title, 1) && !!time(x.at); }
+  function view(d, now) {
+    if (!d || d.v !== 1 || !Array.isArray(d.codes) || !Array.isArray(d.mentions)) throw new Error('lista em formato inesperado');
+    var checked = time(d.checkedAt), failed = time(d.failedAt);
+    return {
+      checked: checked, stale: !checked || failed > checked || now - checked > DAY,
+      latest: post(d.latest) ? { title: str(d.latest.title, 140), url: d.latest.url, at: d.latest.at } : null,
+      codes: d.codes.filter(function(c) {
+        if (!post(c) || !/^[A-Z0-9][A-Z0-9-]{2,22}[A-Z0-9]$/.test(c.code)) return false;
+        if (c.expires === null) return now - c.at < 60 * DAY;
+        return /^\d{4}-\d\d-\d\d$/.test(c.expires) && now < Date.parse(c.expires) + 1.5 * DAY;
+      }).map(function(c) { return { code: c.code, reward: str(c.reward, 120), expires: c.expires, title: str(c.title, 140), url: c.url, at: c.at }; }),
+      mentions: d.mentions.filter(post).map(function(m) { return { title: str(m.title, 140), url: m.url, at: m.at }; })
+    };
+  }
+  return { view: view };
+})();
+// ═══ fim do núcleo MURAL ═══
+
+(function() {
+  var URL_DATA = 'https://raw.githubusercontent.com/theogbarquette-ctrl/almayer-skynet-memes/codigos-data/codigos.json';
+  var KEY = 'rotmg_codigos', lastLoad = 0;
+  function day(t, utc) { return new Date(t).toLocaleDateString('pt-BR', utc ? { timeZone: 'UTC' } : {}); }
+  function el(tag, txt, cls, box) { var e = document.createElement(tag); e.textContent = txt; if (cls) e.className = cls; box.appendChild(e); return e; }
+  function link(p, box) { var a = el('a', p.title, '', box); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.style.color = '#61afef'; }
+
+  function copy(code, bt, node) {
+    function done(t) { bt.textContent = t; setTimeout(function() { bt.textContent = 'Copiar'; }, 1500); }
+    function select() { var r = document.createRange(); r.selectNodeContents(node); var s = getSelection(); s.removeAllRanges(); s.addRange(r); done('Use Ctrl+C'); }
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(function() { done('Copiado'); }, select); else select();
+  }
+
+  function draw(v, offline) {
+    var box = document.getElementById('codigos-out');
+    box.textContent = '';
+    if (v.checked) el('p', 'Última leitura da fonte: ' + new Date(v.checked).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) + '.', '', box);
+    if (offline) el('p', '⚠ Sem acesso à lista agora. Esta é a última cópia salva neste navegador e pode estar desatualizada.', 'cod-warn', box);
+    else if (v.stale) el('p', v.checked ? '⚠ Lista desatualizada: a leitura mais recente falhou ou atrasou. Confira os anúncios oficiais.' : '⚠ A fonte ainda não pôde ser lida. Confira os anúncios oficiais.', 'cod-warn', box);
+    v.codes.forEach(function(c) {
+      var card = el('div', '', 'cod-card', box), code = el('code', c.code, '', card), bt = el('button', 'Copiar', '', card);
+      bt.type = 'button'; bt.setAttribute('aria-label', 'Copiar o código ' + c.code);
+      bt.addEventListener('click', function() { copy(c.code, bt, code); });
+      el('p', 'Recompensa: ' + (c.reward || 'não informada, veja o anúncio'), '', card);
+      el('p', 'Validade: ' + (c.expires ? 'até ' + day(Date.parse(c.expires), true) : 'não informada, pode já ter acabado'), '', card);
+      var p = el('p', 'Anúncio de ' + day(c.at) + ': ', '', card); link(c, p);
+    });
+    if (!v.codes.length && v.checked) el('p', 'Nenhum código válido ' + (v.stale || offline ? 'na última leitura.' : 'nos anúncios oficiais agora.'), '', box);
+    v.mentions.forEach(function(m) { var p = el('p', 'Este anúncio cita um código que o mural não conseguiu ler. Confira: ', 'cod-warn', box); link(m, p); });
+    if (v.latest) { var p = el('p', 'Anúncio mais recente lido, de ' + day(v.latest.at) + ': ', '', box); link(v.latest, p); }
+  }
+
+  window.codigosLoad = async function() {
+    var box = document.getElementById('codigos-out');
+    lastLoad = Date.now();
+    if (!box.firstChild) el('p', 'Carregando...', '', box);
+    try {
+      var r = await fetch(URL_DATA, { cache: 'no-cache' });
+      if (r.status === 404) { box.textContent = ''; el('p', 'O mural ainda não fez a primeira leitura da fonte.', '', box); return; }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      var d = await r.json();
+      draw(MURAL.view(d, Date.now()), false);
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch(e) {}
+    } catch(e) {
+      try { draw(MURAL.view(JSON.parse(localStorage.getItem(KEY)), Date.now()), true); }
+      catch(e2) { box.textContent = ''; el('p', 'Não deu para carregar o mural agora. Veja os anúncios oficiais no link acima.', 'af-bad', box); }
+    }
+  };
+  // Carrega ao abrir a página, no máximo uma vez a cada 5 minutos.
+  var show = window.showArticle;
+  window.showArticle = function(id) {
+    show.apply(this, arguments);
+    if (id === 'codigos' && Date.now() - lastLoad > 300e3) window.codigosLoad();
+  };
+})();
+</script>
+<script>
+// ═══ ATUALIZAÇÃO DO SITE — aba ou app aberto passa sozinho para a versão nova ═══
+// Compara a data desta página com a publicada. Só recarrega: não toca em localStorage nem IndexedDB.
+// Se a pessoa já usou alguma ferramenta nesta aba, não recarrega por conta própria: mostra um aviso.
+(function() {
+  if (!/^https?:$/.test(location.protocol) || window.__SNAPSHOT_VERSION__) return;
+  var mine = Date.parse(document.lastModified), used = false, last = 0;
+  document.addEventListener('input', function() { used = true; }, true);
+  document.addEventListener('click', function(e) {
+    if (e.isTrusted && e.target.closest && !e.target.closest('#sidebar') && e.target.closest('button,input,select,textarea,label,summary,[onclick]')) used = true;
+  }, true);
+
+  function notice() {
+    if (document.getElementById('site-novo')) return;
+    var box = document.createElement('div'), bt = document.createElement('button');
+    box.id = 'site-novo'; box.setAttribute('role', 'status');
+    box.textContent = 'Há uma versão nova do site.';
+    bt.type = 'button'; bt.textContent = 'Atualizar';
+    bt.addEventListener('click', function() { location.reload(); });
+    box.appendChild(bt); document.body.appendChild(box);
+  }
+  async function check() {
+    if (document.hidden || !mine || Date.now() - last < 60e3) return;
+    last = Date.now();
+    try {
+      var r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+      var live = r.ok ? Date.parse(r.headers.get('last-modified')) : 0;
+      if (!(live > mine + 1000)) return;
+      // No máximo um recarregamento automático por versão, para nunca entrar em ciclo.
+      if (used || document.querySelector('dialog[open]') || sessionStorage.getItem('site_novo') === String(live)) { notice(); return; }
+      sessionStorage.setItem('site_novo', String(live));
+      location.reload();
+    } catch(e) {}
+  }
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('pageshow', check);
+  setInterval(check, 300e3);
+})();
 </script>
 </body>
 </html>

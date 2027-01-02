@@ -1,13 +1,12 @@
 const CACHE_NAME = 'almayer-wiki-v9';
 const ASSETS_TO_CACHE = [
-  './',
   './index.html'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
+      return cache.addAll(ASSETS_TO_CACHE.map((u) => new Request(u, { cache: 'reload' })));
     })
   );
   self.skipWaiting();
@@ -49,16 +48,22 @@ self.addEventListener('fetch', (event) => {
   // Busca a versão mais nova na rede; cai no cache só quando offline. Isso
   // elimina o "uma visita atrás" — uma atualização aparece já no próximo load.
   if (isNavigation(request)) {
+    // './' e './index.html' são a mesma página: uma cópia só. As outras páginas
+    // (tools/waf-lab.html) têm a própria, para não tomar o lugar da principal.
+    const path = new URL(request.url).pathname;
+    const key = path === new URL('./', self.location).pathname || path.endsWith('/index.html') ? './index.html' : request;
     event.respondWith(
-      fetch(request).then((networkResponse) => {
+      // no-cache: confere com o servidor. Sem isso, o cache HTTP do navegador
+      // devolvia a página antiga por até 10 minutos depois de cada publicação.
+      fetch(request, { cache: 'no-cache' }).then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200) {
           const copy = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(key, copy));
         }
         return networkResponse;
       }).catch(() => {
         // offline → serve o último HTML em cache
-        return caches.match(request).then((c) => c || caches.match('./index.html'));
+        return caches.match(key).then((c) => c || caches.match('./index.html'));
       })
     );
     return;

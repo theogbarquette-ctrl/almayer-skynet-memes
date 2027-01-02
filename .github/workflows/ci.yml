@@ -44,6 +44,12 @@ jobs:
       - name: Ferramentas Afiadas
         run: node tests/afiadas.test.js
 
+      - name: Mural de códigos
+        run: node tests/codigos.test.mjs
+
+      - name: Consulta ao Tinab
+        run: node tests/tinab.test.js
+
       - name: Catálogo de pentest (schema + página gerada)
         run: node tests/catalog.test.js
 
@@ -54,3 +60,6 @@ jobs:
 
       - name: Smoke test (todas as ferramentas, headless)
         run: node tests/smoke.test.js
+
+      - name: Atualização do site (visita antiga, publicação nova)
+        run: node tests/update.test.js

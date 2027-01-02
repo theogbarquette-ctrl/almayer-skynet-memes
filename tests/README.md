@@ -9,6 +9,9 @@ node tests/check-scripts.js   # sintaxe de cada bloco <script> inline do index.h
 node tests/invariants.test.js # botões mortos, IDs duplicados, integridade da suíte/FLAB
 node tests/solver.test.js     # solver de desafios Moltbook (casos reais + corpus)
 node tests/nonplayer.test.js  # rotas da ponte Nonplayer (queda, pausa, repetição)
+node tests/codigos.test.mjs   # mural de códigos: leitura do feed, validade e falhas
+node tests/update.test.js     # service worker: quem já visitou recebe a versão nova (Playwright)
+node tests/tinab.test.js      # consulta da ROSA ao Tinab: prévia, envio único, leitura e ponte
 ```
 
 ## O que cobre

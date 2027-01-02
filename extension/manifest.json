@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AlmayerWiki Launcher",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Launcher offline das ferramentas do AlmayerWiki (CM-SS13). Abre pelo ícone da barra, sem precisar do site aberto.",
   "action": {
     "default_title": "Abrir AlmayerWiki Launcher",
@@ -11,6 +11,14 @@
       "128": "icons/icon-128.png"
     }
   },
+  "host_permissions": ["https://mcp.nonplayer.bot/*", "https://tinab.tech/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://theogbarquette-ctrl.github.io/almayer-skynet-memes/*"],
+      "js": ["src/np-relay.js"],
+      "run_at": "document_start"
+    }
+  ],
   "background": {
     "service_worker": "src/background.js"
   },
@@ -24,6 +32,6 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; child-src 'self'; frame-src 'self'",
-    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-popups-to-escape-sandbox; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: http://127.0.0.1:* http://localhost:*; child-src 'self' blob:; worker-src 'self' blob:"
+    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads allow-popups-to-escape-sandbox; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: http://127.0.0.1:* http://localhost:* https://*.workers.dev; child-src 'self' blob:; worker-src 'self' blob:"
   }
 }
