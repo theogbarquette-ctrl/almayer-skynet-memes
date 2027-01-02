@@ -80,6 +80,17 @@ const tests = {
     assert.deepEqual(table(u, 'Exceção'), [[2, 'NullReferenceException: a']]);
     assert.match(flat(A.crash([{ name: 'z', text: 'oi' }])), /Não reconheci/);
   },
+  'dllcmp: aponta mudanças entre duas versões'() {
+    const a = dll(), b = dll();
+    const v = new DataView(b.buffer); v.setUint32(0x48, 1.8e9, true); // muda a data de compilação
+    const bigger = cat(Array.from(b), Array(4096).fill(0)); // cresce o arquivo
+    const out = A.dllcmp([{ name: 'a.dll', bytes: a }, { name: 'b.dll', bytes: bigger }]);
+    assert.match(kv(out, 'Data de compilação'), /→/);
+    assert.match(kv(out, 'Tamanho'), /→/);
+    assert.match(flat(out), /a\.dll.{0,6}×.{0,6}b\.dll/);
+    assert.match(flat(A.dllcmp([{ name: 'x', bytes: dll() }])), /duas vers/);
+  },
+
   'pe: lê imports, PDB, seção e caminho pessoal'() {
     const b = A.pe(dll());
     assert.equal(kv(b, 'Tipo'), 'DLL x64');

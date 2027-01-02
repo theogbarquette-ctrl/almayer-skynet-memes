@@ -6497,6 +6497,13 @@ marines!</textarea>
       </div>
 
       <div class="af-tool">
+        <h3>🧬 Comparador de DLLs e EXEs</h3>
+        <p>Solte duas versões juntas (por exemplo a 3,9 e a 4,0) e veja o que mudou em seções, imports, exports, PDB e data de compilação.</p>
+        <label class="af-drop" data-tool="dllcmp"><input type="file" multiple>Solte as duas versões aqui ou clique para escolher</label>
+        <div class="af-out" id="af-dllcmp-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
         <h3>🔦 Caçador de segredos</h3>
         <p>Procura tokens, chaves, senhas, e-mails e caminhos com seu nome antes de você publicar um arquivo.</p>
         <label class="af-drop" data-tool="secrets"><input type="file" multiple>Solte um ou mais arquivos aqui ou clique para escolher</label>
@@ -26070,6 +26077,86 @@ var AFIADAS = (function() {
     return out;
   }
 
+  // ── 6. Comparador de DLLs/EXEs ───────────────────────────────────────────
+  // Lê os campos de um PE de forma independente do raio-X, para comparar duas versões.
+  function peInfo(b) {
+    var v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    if (b.length < 64 || v.getUint16(0, true) !== 0x5a4d) throw new Error('Não é um EXE ou DLL do Windows válido.');
+    var h = v.getUint32(60, true);
+    if (h + 24 > b.length || v.getUint32(h, true) !== 0x4550) throw new Error('Não é um EXE ou DLL do Windows válido.');
+    var nsec = v.getUint16(h + 6, true), optSize = v.getUint16(h + 20, true), flags = v.getUint16(h + 22, true), o = h + 24;
+    var plus = v.getUint16(o, true) === 0x20b, dirs = o + (plus ? 112 : 96), nd = v.getUint32(dirs - 4, true);
+    function dir(i) { return i < nd ? [v.getUint32(dirs + i * 8, true), v.getUint32(dirs + i * 8 + 4, true)] : [0, 0]; }
+    var secs = [];
+    for (var i = 0; i < nsec; i++) {
+      var p2 = o + optSize + i * 40, raw = v.getUint32(p2 + 20, true), rs = v.getUint32(p2 + 16, true);
+      secs.push({ name: latin(b.subarray(p2, p2 + 8)).replace(/\0+$/, ''), va: v.getUint32(p2 + 12, true), vs: v.getUint32(p2 + 8, true), raw: raw, rs: rs, e: entropy(b.subarray(raw, raw + rs)) });
+    }
+    function off(rva) { var s = secs.find(function(s) { return rva >= s.va && rva < s.va + Math.max(s.vs, s.rs); }); return s && rva - s.va < s.rs ? s.raw + rva - s.va : -1; }
+    function str(at) { var e = at; while (e < b.length && b[e] && e - at < 300) e++; return at < 0 ? '?' : latin(b.subarray(at, e)); }
+    var imports = {}, d = off(dir(1)[0]);
+    for (; dir(1)[0] && d >= 0 && d + 20 <= b.length && Object.keys(imports).length < 500; d += 20) {
+      var nameRva = v.getUint32(d + 12, true); if (!nameRva) break;
+      var t = off(v.getUint32(d, true) || v.getUint32(d + 16, true)), step = plus ? 8 : 4, fns = [];
+      for (; t >= 0 && t + step <= b.length && fns.length < 5000; t += step) {
+        var lo = v.getUint32(t, true), hi = plus ? v.getUint32(t + 4, true) : lo;
+        if (!lo && !hi) break;
+        fns.push(hi & 0x80000000 ? '#' + (lo & 0xffff) : str(off(lo) < 0 ? -1 : off(lo) + 2));
+      }
+      imports[str(off(nameRva)).toLowerCase()] = fns;
+    }
+    var exps = [], x = dir(0)[0] ? off(dir(0)[0]) : -1;
+    if (x >= 0) { var cnt = Math.min(v.getUint32(x + 24, true), 5000), nt = off(v.getUint32(x + 32, true));
+      for (i = 0; nt >= 0 && i < cnt && nt + i * 4 + 4 <= b.length; i++) exps.push(str(off(v.getUint32(nt + i * 4, true)))); }
+    var pdb = '', g = dir(6)[0] ? off(dir(6)[0]) : -1;
+    for (i = 0; g >= 0 && i < dir(6)[1] / 28 && g + i * 28 + 28 <= b.length; i++) {
+      var q = v.getUint32(g + i * 28 + 24, true);
+      if (v.getUint32(g + i * 28 + 12, true) === 2 && q + 24 < b.length && v.getUint32(q, true) === 0x53445352) pdb = str(q + 24);
+    }
+    return { size: b.length, arch: { 0x8664: 'x64', 0x14c: 'x86', 0xaa64: 'ARM64' }[v.getUint16(h + 4, true)] || hex(v.getUint16(h + 4, true)),
+      type: (flags & 0x2000 ? 'DLL' : 'EXE') + (dir(14)[0] ? ' .NET' : ''), stamp: v.getUint32(h + 8, true), pdb: pdb, secs: secs, imports: imports, exps: exps };
+  }
+
+  function dcmp(a, b) { return a === b ? String(a) : a + ' → ' + b; }
+  function dllcmp(files) {
+    if (files.length !== 2) return [{ p: 'Solte as duas versões juntas (por exemplo a 3,9 e a 4,0), dois arquivos de uma vez.', c: 'bad' }];
+    var A = peInfo(files[0].bytes), B = peInfo(files[1].bytes);
+    var when = function(s) { return new Date(s * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'; };
+    var out = [{ h: files[0].name + '  ×  ' + files[1].name }];
+    out.push({ kv: [
+      ['Tipo', dcmp(A.type + ' ' + A.arch, B.type + ' ' + B.arch)],
+      ['Tamanho', A.size === B.size ? size(A.size) : size(A.size) + ' → ' + size(B.size) + ' (' + (B.size - A.size > 0 ? '+' : '') + size(Math.abs(B.size - A.size)) + ')'],
+      ['Data de compilação', dcmp(when(A.stamp), when(B.stamp))],
+      ['PDB', dcmp(A.pdb || 'não tem', B.pdb || 'não tem')]
+    ] });
+    // Seções: adicionadas, removidas e com tamanho/entropia diferentes.
+    var an = {}, bn = {}; A.secs.forEach(function(s) { an[s.name] = s; }); B.secs.forEach(function(s) { bn[s.name] = s; });
+    var srows = [], names = Array.from(new Set(A.secs.map(function(s){return s.name;}).concat(B.secs.map(function(s){return s.name;}))));
+    names.forEach(function(nm) {
+      var x = an[nm], y = bn[nm];
+      if (x && y && x.rs === y.rs && Math.abs(x.e - y.e) < 0.05) return;
+      srows.push([nm, !x ? 'nova' : !y ? 'removida' : (y.rs - x.rs ? (y.rs - x.rs > 0 ? '+' : '') + size(Math.abs(y.rs - x.rs)) : 'igual') + (Math.abs((y.e||0)-(x.e||0)) >= 0.05 ? ', entropia ' + x.e.toFixed(2) + '→' + y.e.toFixed(2) : '')]);
+    });
+    out.push({ h: 'Seções que mudaram' });
+    out.push(srows.length ? { cols: ['Seção', 'Mudança'], rows: srows } : { p: 'Nenhuma seção mudou de tamanho.', c: 'ok' });
+    // Imports: DLLs e funções ganhas e perdidas.
+    var addLib = [], delLib = [], addFn = [], delFn = [];
+    Object.keys(B.imports).forEach(function(l) { if (!A.imports[l]) addLib.push(l); });
+    Object.keys(A.imports).forEach(function(l) { if (!B.imports[l]) delLib.push(l); });
+    Object.keys(B.imports).forEach(function(l) { if (A.imports[l]) { var s = new Set(A.imports[l]); B.imports[l].forEach(function(f) { if (!s.has(f)) addFn.push(l + '!' + f); }); } });
+    Object.keys(A.imports).forEach(function(l) { if (B.imports[l]) { var s = new Set(B.imports[l]); A.imports[l].forEach(function(f) { if (!s.has(f)) delFn.push(l + '!' + f); }); } });
+    out.push({ h: 'Imports' });
+    out.push({ kv: [['DLLs novas', addLib.join(', ') || '-'], ['DLLs removidas', delLib.join(', ') || '-'],
+      ['Funções novas', cut(addFn.join(', '), 600) || '-'], ['Funções removidas', cut(delFn.join(', '), 600) || '-']] });
+    var riskyNew = addFn.concat(addLib).filter(function(x) { return Object.keys(RISKY).some(function(r) { return x.indexOf(r) >= 0; }); });
+    if (riskyNew.length) out.push({ p: 'Novas chamadas sensíveis na versão mais nova: ' + riskyNew.join(', ') + '. Não provam nada sozinhas, mas valem um olhar.', c: 'bad' });
+    // Exports.
+    var ae = new Set(A.exps), be = new Set(B.exps);
+    var ax = B.exps.filter(function(e) { return !ae.has(e); }), dx = A.exps.filter(function(e) { return !be.has(e); });
+    if (ax.length || dx.length) { out.push({ h: 'Exports' }); out.push({ kv: [['Novos', cut(ax.join(', '), 600) || '-'], ['Removidos', cut(dx.join(', '), 600) || '-']] }); }
+    return out;
+  }
+
   // ── 3. Caçador de segredos ──────────────────────────────────────────────
   var SECRETS = [
     ['Chave privada', /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/g, 'alto'],
@@ -26290,7 +26377,7 @@ var AFIADAS = (function() {
     return out;
   }
 
-  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana };
+  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp };
 })();
 // ═══ fim do núcleo AFIADAS ═══
 
@@ -26314,6 +26401,7 @@ var _AF_FILES = {
   crash: async function(fs) { return AFIADAS.crash(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
   secrets: async function(fs) { return AFIADAS.secrets(await Promise.all(fs.map(_afBytes))); },
   pe: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pe(f.bytes)); },
+  dllcmp: async function(fs) { return AFIADAS.dllcmp(await Promise.all(fs.map(_afBytes))); },
   pcap: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pcap(f.bytes)); }
 };
 async function _afBytes(f) { return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
