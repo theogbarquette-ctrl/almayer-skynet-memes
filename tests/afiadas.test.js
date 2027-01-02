@@ -160,6 +160,22 @@ const tests = {
     assert.equal(kv(out, 'Regras geradas'), 1);
   },
 
+  'wallet: resume sinais e saldo da carteira'() {
+    const addr = '3D4U3ENnW81sQJJEuS7PQZm9h6xWdbNmMbzMDNCFCUaf';
+    const now = Math.floor(Date.now() / 1000);
+    const mkTx = (sig, d, err) => ({ blockTime: now, meta: { err: err || null, preBalances: [100e9, 0], postBalances: [100e9 + d * 1e9, 0] }, transaction: { message: { accountKeys: [addr, 'x'] }, signatures: [sig] } });
+    const info = { address: addr, sigs: [{ signature: 'a', blockTime: now, err: null }, { signature: 'b', blockTime: now - 10, err: {} }], txs: [mkTx('aaaaaaaaaaaaaaaaaaaa', 2), mkTx('bbbbbbbbbbbbbbbbbbbb', -0.5)] };
+    const b = A.wallet(info);
+    assert.equal(kv(b, 'Assinaturas recentes'), 2);
+    assert.equal(kv(b, 'Com erro'), 1);
+    assert.equal(kv(b, 'Entrou (SOL)'), '2.0000');
+    assert.equal(kv(b, 'Saiu (SOL)'), '0.5000');
+    assert.equal(kv(b, 'Saldo líquido (SOL)'), '1.5000');
+    assert.equal(kv(b, 'Ativa nos últimos 30 dias'), 'sim');
+    assert.equal(table(b, 'Assinatura').length, 2);
+    assert.match(flat(A.wallet({ address: addr, sigs: [], txs: [] })), /Sem transações/);
+  },
+
   'pe: lê imports, PDB, seção e caminho pessoal'() {
     const b = A.pe(dll());
     assert.equal(kv(b, 'Tipo'), 'DLL x64');

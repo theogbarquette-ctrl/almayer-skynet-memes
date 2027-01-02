@@ -6558,6 +6558,15 @@ marines!</textarea>
         <button class="action-btn" style="border-color:#e5c07b;color:#e5c07b" onclick="afSolana()">Inspecionar</button>
         <div class="af-out" id="af-sol-out" aria-live="polite"></div>
       </div>
+
+      <div class="af-tool">
+        <h3>📡 Radar da carteira Solana</h3>
+        <p>Resume a atividade recente de um endereço: quantas transações, quantas com erro, desde quando e o saldo que entrou e saiu. Só leitura da rede pública.</p>
+        <input class="af-in" id="af-wal-addr" aria-label="Endereço da carteira" placeholder="Endereço da carteira (base58)" autocomplete="off" spellcheck="false">
+        <input class="af-in" id="af-wal-rpc" aria-label="RPC próprio, opcional" placeholder="RPC próprio (opcional)" autocomplete="off" spellcheck="false">
+        <button class="action-btn" style="border-color:#e5c07b;color:#e5c07b" onclick="afWallet()">Rastrear</button>
+        <div class="af-out" id="af-wal-out" aria-live="polite"></div>
+      </div>
     </div>
 
     <div class="article-page" id="page-evasion">
@@ -26309,6 +26318,40 @@ var AFIADAS = (function() {
     return out;
   }
 
+  // ── 11. Radar da carteira Solana ─────────────────────────────────────────
+  // Resume a atividade recente de um endereço: quantas transações, com erro,
+  // desde quando, e o saldo que entrou/saiu nas últimas analisadas. O núcleo é
+  // puro (recebe o que o RPC devolveu); a consulta à rede fica na página.
+  function wallet(info) {
+    var addr = info.address, sigs = info.sigs || [], txs = info.txs || [];
+    var shortA = function(x) { return x && x.length > 16 ? x.slice(0, 8) + '…' + x.slice(-8) : x; };
+    var fmt = function(t) { return t ? new Date(t * 1000).toISOString().replace('T', ' ').slice(0, 16) + ' UTC' : '-'; };
+    var out = [{ h: 'Radar da carteira' }];
+    if (!sigs.length) { out.push({ p: 'Sem transações recentes para esse endereço (ou o RPC não retornou nada).', c: 'bad' }); return out; }
+    var failed = sigs.filter(function(s) { return s.err; }).length;
+    var times = sigs.map(function(s) { return s.blockTime; }).filter(Boolean).sort(function(a, b) { return a - b; });
+    var first = times[0], last = times[times.length - 1];
+    var active = last && (Date.now() / 1000 - last) < 30 * 86400;
+    function delta(tx) {
+      if (!tx || !tx.meta) return null;
+      var keys = tx.transaction.message.accountKeys.map(function(k) { return typeof k === 'string' ? k : k.pubkey; });
+      var i = keys.indexOf(addr);
+      return i < 0 ? null : (tx.meta.postBalances[i] - tx.meta.preBalances[i]) / 1e9;
+    }
+    var rows = [], inSol = 0, outSol = 0, analyzed = 0;
+    txs.forEach(function(tx) {
+      var d = delta(tx); if (d === null) return; analyzed++;
+      if (d > 0) inSol += d; else outSol += -d;
+      rows.push([fmt(tx.blockTime), shortA(tx.transaction.signatures[0]), (d > 0 ? '+' : '') + d.toFixed(4), tx.meta.err ? 'erro' : 'ok']);
+    });
+    out.push({ kv: [['Endereço', shortA(addr)], ['Assinaturas recentes', sigs.length], ['Com erro', failed],
+      ['Primeira vista', fmt(first)], ['Última vista', fmt(last)], ['Ativa nos últimos 30 dias', active ? 'sim' : 'não'],
+      ['Analisadas em detalhe', analyzed], ['Entrou (SOL)', inSol.toFixed(4)], ['Saiu (SOL)', outSol.toFixed(4)], ['Saldo líquido (SOL)', (inSol - outSol).toFixed(4)]] });
+    if (rows.length) out.push({ cols: ['Quando', 'Assinatura', 'SOL', 'Status'], rows: rows });
+    out.push({ p: 'Só leitura da rede pública. Não revela quem é o dono nem dá acesso a nada.', c: 'ok' });
+    return out;
+  }
+
   // ── 10. Gerador de regras YARA ───────────────────────────────────────────
   // A partir de um binário, monta uma regra YARA que casa com ele: strings
   // distintivas + o hash exato. Serve para um antivírus/caçador reconhecer o mod.
@@ -26698,7 +26741,7 @@ var AFIADAS = (function() {
     return out;
   }
 
-  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets, timeline: timeline, release: release, yara: yara };
+  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets, timeline: timeline, release: release, yara: yara, wallet: wallet };
 })();
 // ═══ fim do núcleo AFIADAS ═══
 
@@ -26772,6 +26815,31 @@ async function afSolana() {
       var j = await r.json();
       if (r.ok && !j.error) { _afDraw(out, AFIADAS.solana(j.result)); return; }
     } catch(e) {}
+  }
+  _afDraw(out, [{ p: 'O RPC não respondeu ou recusou o navegador. Informe outro endereço de RPC no campo acima.', c: 'bad' }]);
+}
+
+async function afWallet() {
+  var out = document.getElementById('af-wal-out');
+  var addr = (document.getElementById('af-wal-addr').value.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/) || [])[0];
+  var own = document.getElementById('af-wal-rpc').value.trim();
+  if (!addr) { _afDraw(out, [{ p: 'Cole o endereço da carteira (base58, 32 a 44 caracteres).', c: 'bad' }]); return; }
+  _afDraw(out, [{ p: 'Consultando a rede Solana...' }]);
+  var urls = own ? [own] : ['https://api.mainnet.solana.com', 'https://api.mainnet-beta.solana.com'];
+  async function rpc(url, method, params) {
+    var r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: method, params: params }) });
+    var j = await r.json(); if (!r.ok || j.error) throw new Error('rpc'); return j.result;
+  }
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var sigs = await rpc(urls[i], 'getSignaturesForAddress', [addr, { limit: 25 }]);
+      var recent = (sigs || []).slice(0, 8);
+      var txs = [];
+      for (var k = 0; k < recent.length; k++) {
+        try { var tx = await rpc(urls[i], 'getTransaction', [recent[k].signature, { encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 0 }]); if (tx) txs.push(tx); } catch (e) {}
+      }
+      _afDraw(out, AFIADAS.wallet({ address: addr, sigs: sigs || [], txs: txs })); return;
+    } catch (e) {}
   }
   _afDraw(out, [{ p: 'O RPC não respondeu ou recusou o navegador. Informe outro endereço de RPC no campo acima.', c: 'bad' }]);
 }
