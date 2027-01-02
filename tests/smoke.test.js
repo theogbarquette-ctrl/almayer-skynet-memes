@@ -114,6 +114,12 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   if (menu.bad.length) fail('item do menu não abre a página: ' + menu.bad.join(', '));
   if (menu.side.slice().sort().join('\n') !== menu.index.slice().sort().join('\n')) fail('menu e índice diferentes');
   if (!menu.side.some((t) => t.startsWith('#codigos ')) || !menu.index.some((t) => t.startsWith('#codigos '))) fail('mural de códigos fora do menu ou do índice');
+  // O mural fica logo abaixo da Jamal Revenge, no menu e no índice.
+  const order = await page.evaluate(() => ['#sidebar .sidebar-link:not(.indent)', '.ti-card > .ti-head'].map((sel) => {
+    const ids = Array.from(document.querySelectorAll(sel)).map((a) => (a.getAttribute('onclick') || a.getAttribute('href') || '').replace(/^.*showArticle\('|'\).*$|^#/g, ''));
+    return ids[ids.indexOf('jamalrevenge') + 1];
+  }));
+  if (order.join() !== 'codigos,codigos') fail('mural fora do lugar, abaixo da Jamal Revenge: ' + order.join());
   ['#futura Ferramenta A', '#futura Ferramenta B'].forEach((t) => { if (!menu.side.includes(t)) fail('página nova não entrou no menu: ' + t); });
   if (clickErrors.length > before) fail('erro ao usar o menu: ' + clickErrors[before]);
   // Operações que vivem numa lista suspensa (CyberChef) têm de ser encontráveis pelo nome.
