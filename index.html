@@ -292,6 +292,26 @@ a:hover{text-decoration:underline}
 .jrw-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px;align-items:start}
 .jrw-pair .jrw{margin:0}
 .jrw-ver{font-size:1.05rem}
+.jrw-hot{border-color:#ffd84a;box-shadow:0 0 0 2px #10142e,inset 0 0 0 2px #a8741c,0 0 26px rgba(255,190,50,.45);animation:jrwGlow 2.6s ease-in-out infinite alternate}
+@keyframes jrwGlow{to{box-shadow:0 0 0 2px #10142e,inset 0 0 0 2px #ffd84a,0 0 46px rgba(255,190,50,.75)}}
+.jrw-hero{display:flex;gap:16px;align-items:center;margin:10px 0}
+.jrw-hero svg{width:88px;flex:none;filter:drop-shadow(0 0 10px rgba(255,216,74,.6))}
+.jrw-price{color:#ffd84a;font-size:1.5rem;line-height:1.2}
+.article-page .jrw .jrw-gold{background:linear-gradient(180deg,#ffe27a,#d8701c)!important;border-color:#fff!important;color:#241000!important;text-shadow:none;font-size:1rem!important}
+.article-page .jrw .jrw-gold:hover,.article-page .jrw .jrw-gold:focus-visible{background:linear-gradient(180deg,#fff0b0,#f08a2c)!important}
+.jrw-pop{width:min(780px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 20px);margin:auto;overflow:auto;padding:18px 20px}
+.jrw-pair .jrw-pop{margin:auto}
+.jrw-pop::backdrop{background:rgba(3,5,18,.86)}
+.jrw-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px;margin:12px 0}
+.jrw-cols>div{min-width:0}
+.jrw-slot{text-align:center}
+.jrw-lock{border:2px dashed #9fc4ff;border-radius:5px;background:#080b1c;padding:36px 14px;margin:8px 0}
+.jrw-lock svg{width:96px}
+.jrw-pop ol{margin:0 0 10px;padding-left:22px}
+.jrw-pop li{margin-bottom:6px}
+.jrw-pop details{font-size:.7rem;font-weight:normal;color:#c3cdf0;margin-top:8px}
+.jrw-pop summary{cursor:pointer;color:#9fc4ff}
+@media (prefers-reduced-motion:reduce){.jrw-hot{animation:none}}
 #jr-msg{min-height:1.6em;overflow-wrap:anywhere;color:#ffe27a}
 
 /* ── Índice de ferramentas (página principal) ── */
@@ -6098,31 +6118,53 @@ marines!</textarea>
         </div>
 
         <div class="jrw-pair">
-        <div class="jrw" id="jr-box">
+        <div class="jrw jrw-hot" id="jr-box">
           <div class="jrw-row"><span class="jrw-ver">🔒 Versão 4,0</span><span class="jrw-key">RAR, 44 MB</span></div>
-          <div>Travada. Libera com uma doação de pelo menos 2 dólares em SOL.</div>
-          <small>Problema conhecido: às vezes o jogo trava ao ser fechado.</small>
-          <div><button class="jrw-btn" id="jr-start" onclick="jrStart()">Doar e liberar</button></div>
-
-          <div id="jr-pay" hidden>
-            <div id="jr-live">
-              <div>Escaneie com a carteira no celular (Phantom, Solflare ou outra com Solana Pay):</div>
-              <div id="jr-qr" class="jrw-qr"></div>
-              <div class="jrw-box" id="jr-amount"></div>
-            </div>
-            <div id="jr-stale" hidden>
-              <div>A cotação deste pedido venceu. Se você ainda não pagou, atualize o valor. Se já pagou, só clique em verificar.</div>
-              <div><button class="jrw-btn" id="jr-requote" onclick="jrRequote()">Atualizar o valor</button></div>
-            </div>
-            <small>Pague só por este QR ou pelo botão abaixo. Enviar direto para o endereço não identifica você, e o arquivo não é liberado. Depois volte a este mesmo navegador: é ele que abre o arquivo.</small>
-            <div><a class="jrw-btn" id="jr-open" href="#">Abrir na carteira</a><button class="jrw-btn" id="jr-check" onclick="jrVerify()">Já paguei, verificar</button></div>
-            <small>A conferência automática pode levar horas. Para conferir em poucos minutos, <a id="jr-fast" href="#" target="_blank" rel="noopener" style="color:#ffe27a">peça pelo GitHub</a> (precisa de conta; seu nome de usuário fica público).</small>
-            <div><button class="jrw-btn" onclick="jrReset()">Criar outro pedido</button></div>
+          <div class="jrw-hero"><svg viewBox="0 0 16 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1206" d="M2 0h12v1h1v1h1v10h-1v1H1v-1H0V2h1V1h1z"/><path fill="#a4521c" d="M2 1h12v1h1v3H1V2h1zM1 7h14v5H1z"/><path fill="#d98236" d="M2 1h12v1H2zM1 7h14v1H1z"/><path fill="#ffd84a" d="M3 1h1v4H3zM12 1h1v4h-1zM3 7h1v5H3zM12 7h1v5h-1zM6 4h4v5H6z"/><path fill="#2a1206" d="M7 5h2v2H7zM7.5 7h1v1h-1z"/></svg>
+            <div><div class="jrw-price">2 dólares</div>A versão mais nova, para quem apoia o projeto. Doe em SOL e leve o arquivo.</div>
           </div>
-
-          <div id="jr-msg" role="status"></div>
-          <small>Privacidade: o registro público da doação guarda códigos (hashes com chave secreta) da transação e da carteira que pagou, para não contar o mesmo pagamento duas vezes. Seu IP não é coletado. A transação em si é pública na rede Solana.</small>
+          <div><button class="jrw-btn jrw-gold" id="jr-start" onclick="jrStart()">▶ Doar e liberar</button></div>
+          <div id="jr-note" role="status"></div>
+          <small>Problema conhecido: às vezes o jogo trava ao ser fechado.</small>
         </div>
+
+        <dialog class="jrw jrw-hot jrw-pop" id="jr-pop" aria-labelledby="jr-title">
+          <div class="jrw-row"><span class="jrw-ver" id="jr-title">Liberar a Versão 4,0</span><button class="jrw-btn" style="margin:0" onclick="_jrEl('jr-pop').close()" aria-label="Fechar">✕</button></div>
+          <div class="jrw-cols">
+            <div class="jrw-slot">
+              <div id="jr-live" hidden>
+                <div id="jr-qr" class="jrw-qr"></div>
+                <div class="jrw-price" id="jr-amount"></div>
+                <div id="jr-rate"></div>
+                <div class="jrw-key" id="jr-left"></div>
+                <a class="jrw-btn jrw-gold" id="jr-open" href="#">Abrir na carteira</a>
+              </div>
+              <div id="jr-stale" class="jrw-lock" hidden>
+                <div>A cotação deste pedido venceu. Se você ainda não pagou, atualize o valor. Se já pagou, só clique em verificar.</div>
+                <button class="jrw-btn jrw-gold" id="jr-requote" onclick="jrRequote()">Atualizar o valor</button>
+              </div>
+              <div id="jr-lock" class="jrw-lock"><svg viewBox="0 0 16 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2a1206" d="M2 0h12v1h1v1h1v10h-1v1H1v-1H0V2h1V1h1z"/><path fill="#a4521c" d="M2 1h12v1h1v3H1V2h1zM1 7h14v5H1z"/><path fill="#d98236" d="M2 1h12v1H2zM1 7h14v1H1z"/><path fill="#ffd84a" d="M3 1h1v4H3zM12 1h1v4h-1zM3 7h1v5H3zM12 7h1v5h-1zM6 4h4v5H6z"/><path fill="#2a1206" d="M7 5h2v2H7zM7.5 7h1v1h-1z"/></svg><div id="jr-lock-msg"></div></div>
+            </div>
+            <div>
+              <ol>
+                <li>Abra a Phantom, a Solflare ou outra carteira com Solana Pay e escaneie o QR. Se estiver no celular, toque em Abrir na carteira.</li>
+                <li>Confira o valor e o destino antes de aprovar.</li>
+                <li>Volte a este mesmo navegador e clique em verificar. O download começa quando a doação for confirmada.</li>
+              </ol>
+              <div id="jr-pay" hidden>
+                <small>Destino, só para conferir:</small>
+                <div class="jrw-box" id="jr-to"></div>
+                <small>Não envie direto para esse endereço: sem o QR, a doação não identifica você e o arquivo não é liberado.</small>
+                <div><button class="jrw-btn" id="jr-check" onclick="jrVerify()">Já paguei, verificar</button></div>
+                <small>A conferência automática pode levar horas. Para conferir em poucos minutos, <a id="jr-fast" href="#" target="_blank" rel="noopener" style="color:#ffe27a">peça pelo GitHub</a> (precisa de conta; seu nome de usuário fica público).</small>
+              </div>
+              <div id="jr-msg" role="status" style="color:#ffe27a"></div>
+            </div>
+          </div>
+          <small>Transferências em SOL não podem ser desfeitas. A carteira cobra à parte a taxa da rede.</small>
+          <details><summary>Privacidade</summary>O registro público da doação guarda códigos (hashes com chave secreta) da transação e da carteira que pagou, para não contar o mesmo pagamento duas vezes. Seu IP não é coletado. A transação em si é pública na rede Solana.</details>
+          <div id="jr-again" hidden><button class="jrw-btn" onclick="jrReset()">Criar outro pedido</button></div>
+        </dialog>
 
         <div class="jrw">
           <div class="jrw-row"><span class="jrw-ver">Versão 3,9</span><span class="jrw-key">RAR, 45 MB</span></div>
@@ -24347,7 +24389,8 @@ function _initSolQR() {
 // ============================================================
 var _JR_REPO = 'theogbarquette-ctrl/almayer-skynet-memes';
 var _JR_B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-var _jrBusy = false, _jrTimer = null, _jrStale = null, _jrOrder = null, _jrSure = false;
+var _jrBusy = false, _jrTimer = null, _jrTick = null, _jrOrder = null, _jrSure = false, _jrClosed = true;
+var _JR_SHUT = 'As doações ainda não abriram. Não envie nada por enquanto.';
 
 function _jrEl(id) { return document.getElementById(id); }
 function _jrMsg(t) { _jrEl('jr-msg').textContent = t; }
@@ -24366,6 +24409,8 @@ async function _jrState(fresh) {
   var api = 'https://api.github.com/repos/' + _JR_REPO + '/contents/jr.json?ref=jr-data';
   var r = fresh ? await fetch(api, { headers: { accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }).catch(function(){ return null; }) : null;
   if (!r || !r.ok) r = await fetch(raw);
+  // O registro só passa a existir quando as doações abrem.
+  if (r.status === 404) return { open: false, at: 0, cents: 0, count: 0, unlock: {} };
   if (!r.ok) throw new Error('Registro de doações indisponível agora.');
   return r.json();
 }
@@ -24396,19 +24441,30 @@ async function _jrRun(fn) {
   _jrEl('jr-start').disabled = _jrEl('jr-check').disabled = false;
 }
 
+// Mostra um só estado: fechado, vencido ou pronto para pagar.
 function _jrShow() {
   var o = _jrOrder;
-  _jrEl('jr-start').hidden = !!o;
-  _jrEl('jr-pay').hidden = !o;
-  if (!o) return;
+  clearInterval(_jrTick);
+  _jrEl('jr-start').textContent = o ? '▶ Continuar doação' : '▶ Doar e liberar';
+  _jrEl('jr-pay').hidden = _jrEl('jr-again').hidden = !o;
   // A varredura aceita o preço de até 1 hora antes do pagamento; o QR some bem antes disso.
-  var left = (o.at || 0) + 30 * 60e3 - Date.now();
-  clearTimeout(_jrStale);
-  _jrEl('jr-live').hidden = _jrEl('jr-open').hidden = left <= 0;
-  _jrEl('jr-stale').hidden = left > 0;
-  if (left > 0) _jrStale = setTimeout(_jrShow, left);
-  _jrEl('jr-amount').textContent = o.amount + ' SOL (2,02 dólares, com 1 SOL = ' + o.price + '). Vale até ' +
-    new Date((o.at || 0) + 30 * 60e3).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.';
+  var left = o ? (o.at || 0) + 30 * 60e3 - Date.now() : 0, live = !!o && !_jrClosed && left > 0;
+  _jrEl('jr-live').hidden = !live;
+  _jrEl('jr-stale').hidden = !o || _jrClosed || live;
+  _jrEl('jr-lock').hidden = !!o && !_jrClosed;
+  _jrEl('jr-to').textContent = live ? _SOL_ADDR : 'Aparece junto com o QR.';
+  if (!o) return;
+  _jrEl('jr-amount').textContent = o.amount.replace('.', ',') + ' SOL';
+  _jrEl('jr-rate').textContent = '2,02 dólares, com 1 SOL = ' + o.price.replace('.', ',');
+  if (live) {
+    var clock = function() {
+      var n = Math.ceil((o.at + 30 * 60e3 - Date.now()) / 1000);
+      if (n <= 0) return _jrShow();
+      _jrEl('jr-left').textContent = 'Valor garantido por ' + Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+    };
+    _jrTick = setInterval(clock, 1000);
+    clock();
+  }
   _jrEl('jr-open').href = o.pay;
   _jrEl('jr-fast').href = 'https://github.com/' + _JR_REPO + '/issues/new?title=' + encodeURIComponent('[JR] conferir doações') +
     '&body=' + encodeURIComponent('Pedido para conferir as doações agora. Não escreva dados pessoais aqui: esta página é pública.');
@@ -24424,7 +24480,6 @@ function _jrShow() {
 
 // Põe no pedido o valor de agora. O 1% a mais cobre a diferença de preço entre corretoras.
 async function _jrQuote(o) {
-  if (!_jrIsOpen(await _jrState(true))) throw new Error('A liberação da 4,0 ainda não está aberta. Não envie nada por enquanto.');
   var price = await _jrPrice();
   o.at = Date.now();
   o.price = price.toFixed(2);
@@ -24443,18 +24498,39 @@ function jrRequote() {
   return _jrRun(async function() {
     if (!_jrOrder) return;
     _jrMsg('Atualizando...');
+    if (!await _jrGate()) return;
     await _jrQuote(Object.assign({}, _jrOrder));
   });
 }
 
+// Confere se a liberação funciona agora. Se não, o popup não mostra QR nem endereço.
+async function _jrGate() {
+  _jrClosed = true;
+  _jrEl('jr-lock-msg').textContent = 'Conferindo se as doações estão abertas...';
+  _jrShow();
+  try { _jrClosed = !_jrIsOpen(await _jrState(true)); }
+  catch(e) { _jrEl('jr-lock-msg').textContent = 'Não consegui ler o registro de doações. Não envie nada agora; tente de novo em instantes.'; return false; }
+  _jrEl('jr-lock-msg').textContent = _jrClosed ? _JR_SHUT : 'Preparando seu pedido...';
+  _jrShow();
+  return !_jrClosed;
+}
+
 function jrStart() {
+  var pop = _jrEl('jr-pop');
+  if (!pop.open) pop.showModal();
   return _jrRun(async function() {
-    _jrMsg('Preparando...');
-    var kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
-    var pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
-    var ref = _jrB58(pub.slice(1, 33)); // só o x: 32 bytes, o tamanho de um endereço Solana
-    await _jrQuote({ ref: ref, jwk: await crypto.subtle.exportKey('jwk', kp.privateKey) });
+    _jrMsg('');
+    if (!await _jrGate() || _jrOrder) return;
+    try { await _jrNew(); }
+    catch(e) { _jrEl('jr-lock-msg').textContent = e.message || 'Não consegui preparar o pedido. Tente de novo.'; }
   });
+}
+
+async function _jrNew() {
+  var kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  var pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+  var ref = _jrB58(pub.slice(1, 33)); // só o x: 32 bytes, o tamanho de um endereço Solana
+  await _jrQuote({ ref: ref, jwk: await crypto.subtle.exportKey('jwk', kp.privateKey) });
 }
 
 function jrReset() {
@@ -24467,8 +24543,7 @@ function jrReset() {
   _jrSure = false;
   localStorage.removeItem('jr_order');
   _jrOrder = null;
-  _jrShow();
-  _jrMsg('');
+  return jrStart();
 }
 
 function jrVerify() {
@@ -24481,8 +24556,8 @@ function jrVerify() {
     var id = _jrHex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(o.ref)));
     var box = s.unlock[id];
     if (!box) {
-      _jrMsg('Ainda não conferida. Última conferência: ' + new Date(s.at).toLocaleString('pt-BR') +
-        '. Seu pedido fica guardado neste navegador; pode fechar a página e voltar depois.');
+      _jrMsg('Ainda não conferida.' + (s.at ? ' Última conferência: ' + new Date(s.at).toLocaleString('pt-BR') + '.' : '') +
+        ' Seu pedido fica guardado neste navegador; pode fechar a página e voltar depois.');
       return;
     }
     if (box.low) throw new Error('Chegaram só ' + box.low.toFixed(2) + ' dólares, abaixo do valor pedido, então o arquivo não foi liberado.');
@@ -24547,9 +24622,9 @@ async function jrInit() {
   try {
     var s = await _jrState(false);
     _jrStats(s);
-    if (!_jrIsOpen(s) && !_jrOrder) _jrMsg('A liberação da 4,0 ainda não está aberta. Não envie nada por enquanto.');
+    if (!_jrIsOpen(s)) _jrEl('jr-note').textContent = _JR_SHUT;
   } catch(e) {
-    _jrEl('jr-bar-note').textContent = 'As doações ainda não estão abertas.';
+    _jrEl('jr-bar-note').textContent = 'Não consegui ler o registro de doações agora.';
   }
 }
 
