@@ -1,0 +1,293 @@
+{
+  "id": "recon",
+  "label": "Recon & OSINT",
+  "icon": "🛰️",
+  "phase": "recon",
+  "tools": [
+    {
+      "slug": "nmap",
+      "name": "Nmap",
+      "summary": "Descoberta de hosts, portas, serviços e execução de scripts NSE.",
+      "phases": ["recon", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://nmap.org/",
+      "local": "#nmap",
+      "install": "sudo apt install nmap",
+      "tags": ["port-scan", "service-detection", "nse"],
+      "cheatsheet": [
+        { "title": "TCP completo com detecção de versão", "cmd": "nmap -p- -T4 -A <alvo>" },
+        { "title": "Portas comuns + scripts padrão", "cmd": "nmap -sC -sV -oA scan <alvo>" },
+        { "title": "UDP mais comuns", "cmd": "nmap -sU --top-ports 50 <alvo>" }
+      ]
+    },
+    {
+      "slug": "masscan",
+      "name": "Masscan",
+      "summary": "Varredura de portas em alta velocidade na internet inteira.",
+      "phases": ["recon", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/robertdavidgraham/masscan",
+      "install": "sudo apt install masscan",
+      "tags": ["port-scan", "high-speed"],
+      "cheatsheet": [
+        { "title": "Faixa de rede em portas comuns", "cmd": "masscan -p1-65535 --rate 1000 <alvo>" }
+      ]
+    },
+    {
+      "slug": "rustscan",
+      "name": "RustScan",
+      "summary": "Scanner de portas rápido que alimenta o Nmap automaticamente.",
+      "phases": ["recon", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/RustScan/RustScan",
+      "install": "cargo install rustscan",
+      "tags": ["port-scan", "nmap"],
+      "cheatsheet": [
+        { "title": "Todas as portas e passa para o Nmap", "cmd": "rustscan -a <alvo> -- -A -sV" }
+      ]
+    },
+    {
+      "slug": "amass",
+      "name": "OWASP Amass",
+      "summary": "Mapeamento de superfície de ataque e enumeração de subdomínios.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://owasp.org/www-project-amass/",
+      "install": "go install github.com/owasp-amass/amass/v4/...@latest",
+      "tags": ["subdomain", "attack-surface", "osint"],
+      "cheatsheet": [
+        { "title": "Enumeração passiva", "cmd": "amass enum -passive -d <alvo>" },
+        { "title": "Enumeração ativa com saída", "cmd": "amass enum -active -d <alvo> -o subs.txt" }
+      ]
+    },
+    {
+      "slug": "subfinder",
+      "name": "Subfinder",
+      "summary": "Enumeração passiva de subdomínios com dezenas de fontes.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/projectdiscovery/subfinder",
+      "install": "go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@latest",
+      "tags": ["subdomain", "passive"],
+      "cheatsheet": [
+        { "title": "Subdomínios de um domínio", "cmd": "subfinder -d <alvo> -all -silent -o subs.txt" }
+      ]
+    },
+    {
+      "slug": "assetfinder",
+      "name": "Assetfinder",
+      "summary": "Encontra domínios e subdomínios relacionados a um alvo.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/tomnomnom/assetfinder",
+      "install": "go install github.com/tomnomnom/assetfinder@latest",
+      "tags": ["subdomain", "osint"],
+      "cheatsheet": [
+        { "title": "Subdomínios e relacionados", "cmd": "assetfinder --subs-only <alvo>" }
+      ]
+    },
+    {
+      "slug": "theharvester",
+      "name": "theHarvester",
+      "summary": "Coleta e-mails, nomes, hosts e subdomínios de fontes públicas.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/laramies/theHarvester",
+      "install": "pipx install theHarvester",
+      "tags": ["osint", "email", "subdomain"],
+      "cheatsheet": [
+        { "title": "Fontes web e DNS", "cmd": "theHarvester -d <alvo> -b all -l 500" }
+      ]
+    },
+    {
+      "slug": "dnsx",
+      "name": "dnsx",
+      "summary": "Consultas DNS em massa: resolução, registros e bruteforce.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/projectdiscovery/dnsx",
+      "install": "go install github.com/projectdiscovery/dnsx/cmd/dnsx@latest",
+      "tags": ["dns", "resolution"],
+      "cheatsheet": [
+        { "title": "Resolver lista de subdomínios", "cmd": "dnsx -l subs.txt -a -resp -silent" }
+      ]
+    },
+    {
+      "slug": "dnsrecon",
+      "name": "DNSRecon",
+      "summary": "Enumeração de registros DNS, zone transfer e bruteforce.",
+      "phases": ["recon"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/darkoperator/dnsrecon",
+      "install": "sudo apt install dnsrecon",
+      "tags": ["dns", "zone-transfer"],
+      "cheatsheet": [
+        { "title": "Enumeração padrão", "cmd": "dnsrecon -d <alvo> -t std" },
+        { "title": "Transferência de zona", "cmd": "dnsrecon -d <alvo> -t axfr" }
+      ]
+    },
+    {
+      "slug": "whois",
+      "name": "WHOIS",
+      "summary": "Consulta registros de domínio, titularidade e servidores DNS.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.iana.org/whois",
+      "install": "sudo apt install whois",
+      "tags": ["domain", "osint"],
+      "cheatsheet": [
+        { "title": "Registro de domínio", "cmd": "whois <alvo>" }
+      ]
+    },
+    {
+      "slug": "dig",
+      "name": "dig",
+      "summary": "Consulta e diagnóstico de registros DNS com controle total.",
+      "phases": ["recon"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://www.isc.org/bind/",
+      "install": "sudo apt install dnsutils",
+      "tags": ["dns"],
+      "cheatsheet": [
+        { "title": "Registros A, MX, NS e TXT", "cmd": "dig A <alvo> +short; dig MX <alvo> +short" }
+      ]
+    },
+    {
+      "slug": "shodan",
+      "name": "Shodan",
+      "summary": "Mecanismo de busca de dispositivos e serviços expostos.",
+      "phases": ["recon"],
+      "platforms": ["browser", "linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.shodan.io/",
+      "install": "pipx install shodan",
+      "tags": ["osint", "internet-exposure"],
+      "cheatsheet": [
+        { "title": "Consulta CLI", "cmd": "shodan search 'apache country:BR' --limit 50" },
+        { "title": "Info do host", "cmd": "shodan host <alvo>" }
+      ]
+    },
+    {
+      "slug": "censys",
+      "name": "Censys",
+      "summary": "Inventário de hosts e certificados expostos na internet.",
+      "phases": ["recon"],
+      "platforms": ["browser", "linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://censys.io/",
+      "install": "pipx install censys",
+      "tags": ["osint", "certificates"],
+      "cheatsheet": [
+        { "title": "Pesquisa de hosts", "cmd": "censys search 'services.service_name: HTTP' --index-type hosts" }
+      ]
+    },
+    {
+      "slug": "recon-ng",
+      "name": "recon-ng",
+      "summary": "Framework modular de OSINT com módulos e banco de dados.",
+      "phases": ["recon"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/lanmaster53/recon-ng",
+      "install": "sudo apt install recon-ng",
+      "tags": ["osint", "framework"],
+      "cheatsheet": [
+        { "title": "Abrir workspace e módulos", "cmd": "recon-ng -w <alvo>" }
+      ]
+    },
+    {
+      "slug": "spiderfoot",
+      "name": "SpiderFoot",
+      "summary": "Automação de OSINT com centenas de módulos e correlação.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.spiderfoot.net/",
+      "install": "pipx install spiderfoot",
+      "tags": ["osint", "automation"],
+      "cheatsheet": [
+        { "title": "Varredura contra alvo", "cmd": "spiderfoot -s <alvo> -t DOMAIN_NAME -o csv" }
+      ]
+    },
+    {
+      "slug": "maltego",
+      "name": "Maltego",
+      "summary": "Análise visual de link entre pessoas, domínios e entidades.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "reference",
+      "url": "https://www.maltego.com/",
+      "tags": ["osint", "graph"],
+      "cheatsheet": [
+        { "title": "Abrir a interface gráfica", "cmd": "maltego" }
+      ]
+    },
+    {
+      "slug": "httpx",
+      "name": "httpx",
+      "summary": "Sondagem HTTP massiva: status, título, tecnologias e TLS.",
+      "phases": ["recon", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/projectdiscovery/httpx",
+      "install": "go install github.com/projectdiscovery/httpx/cmd/httpx@latest",
+      "tags": ["http", "probing"],
+      "cheatsheet": [
+        { "title": "Timeline de subdomínios vivos", "cmd": "httpx -l subs.txt -title -status-code -tech-detect -silent" }
+      ]
+    },
+    {
+      "slug": "whatweb",
+      "name": "WhatWeb",
+      "summary": "Fingerprint de tecnologias web: CMS, frameworks e servidores.",
+      "phases": ["recon", "web"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/urbanadventurer/WhatWeb",
+      "install": "sudo apt install whatweb",
+      "tags": ["fingerprint", "web"],
+      "cheatsheet": [
+        { "title": "Fingerprint agressivo", "cmd": "whatweb -a 3 <alvo>" }
+      ]
+    },
+    {
+      "slug": "wafw00f",
+      "name": "Wafw00f",
+      "summary": "Identifica qual Web Application Firewall protege o alvo.",
+      "phases": ["recon", "web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/EnableSecurity/wafw00f",
+      "install": "pipx install wafw00f",
+      "tags": ["waf", "fingerprint"],
+      "cheatsheet": [
+        { "title": "Detectar WAF", "cmd": "wafw00f <alvo>" }
+      ]
+    },
+    {
+      "slug": "gau",
+      "name": "gau (GetAllUrls)",
+      "summary": "Extrai URLs conhecidas de arquivos e serviços de arquivo.",
+      "phases": ["recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/lc/gau",
+      "install": "go install github.com/lc/gau/v2/cmd/gau@latest",
+      "tags": ["urls", "osint"],
+      "cheatsheet": [
+        { "title": "URLs históricas do domínio", "cmd": "gau <alvo> | sort -u > urls.txt" }
+      ]
+    }
+  ]
+}

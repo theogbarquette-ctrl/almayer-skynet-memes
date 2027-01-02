@@ -1,0 +1,255 @@
+{
+  "id": "cloud",
+  "label": "Cloud & Containers",
+  "icon": "☁️",
+  "phase": "cloud",
+  "tools": [
+    {
+      "slug": "prowler",
+      "name": "Prowler",
+      "summary": "Auditoria de segurança multi-cloud (AWS, Azure, GCP, Kubernetes) com centenas de checks.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/prowler-cloud/prowler",
+      "install": "pipx install prowler",
+      "tags": ["aws", "azure", "gcp", "audit"],
+      "cheatsheet": [
+        { "title": "Auditar o perfil AWS atual", "cmd": "prowler aws" },
+        { "title": "Auditar somente um serviço", "cmd": "prowler aws -s s3 iam" },
+        { "title": "Gerar relatório HTML", "cmd": "prowler aws -M html -F relatorio" }
+      ]
+    },
+    {
+      "slug": "scoutsuite",
+      "name": "ScoutSuite",
+      "summary": "Ferramenta multi-cloud para avaliação de configuração e postura de segurança.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/nccgroup/ScoutSuite",
+      "install": "pipx install scoutsuite",
+      "tags": ["aws", "azure", "gcp", "posture"],
+      "cheatsheet": [
+        { "title": "Coletar dados da AWS", "cmd": "scout aws" },
+        { "title": "Coletar dados do Azure", "cmd": "scout azure --cli --report-dir ./azure" },
+        { "title": "Coletar dados do GCP", "cmd": "scout gcp --user-account" }
+      ]
+    },
+    {
+      "slug": "pacu",
+      "name": "Pacu",
+      "summary": "Framework de exploração de AWS com módulos de enumeração, privesc e persistência.",
+      "phases": ["cloud", "exploitation"],
+      "platforms": ["linux", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/RhinoSecurityLabs/pacu",
+      "install": "pipx install pacu",
+      "tags": ["aws", "exploitation", "privesc"],
+      "cheatsheet": [
+        { "title": "Iniciar sessão", "cmd": "pacu" },
+        { "title": "Enumerar permissões", "cmd": "run iam__enum_permissions" },
+        { "title": "Ver módulos de enumeração", "cmd": "ls iam__enum" }
+      ]
+    },
+    {
+      "slug": "cloud-enum",
+      "name": "cloud_enum",
+      "summary": "Enumera buckets e recursos públicos em AWS, Azure e GCP a partir de um nome.",
+      "phases": ["cloud", "recon"],
+      "platforms": ["linux", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/initstring/cloud_enum",
+      "install": "pipx install cloud-enum",
+      "tags": ["aws", "azure", "gcp", "enumeration"],
+      "cheatsheet": [
+        { "title": "Buscar por palavra-chave", "cmd": "cloud_enum -k empresa" },
+        { "title": "Busca rápida", "cmd": "cloud_enum -k empresa -l saida.txt" }
+      ]
+    },
+    {
+      "slug": "s3scanner",
+      "name": "S3Scanner",
+      "summary": "Verifica buckets S3 expostos, permissões e listagem pública de objetos.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/sa7mon/S3Scanner",
+      "install": "pipx install s3scanner",
+      "tags": ["aws", "s3", "exposure"],
+      "cheatsheet": [
+        { "title": "Testar um bucket", "cmd": "s3scanner scan --bucket meu-bucket" },
+        { "title": "Listar buckets de um arquivo", "cmd": "s3scanner scan --bucket-file buckets.txt" }
+      ]
+    },
+    {
+      "slug": "cloudsplaining",
+      "name": "Cloudsplaining",
+      "summary": "Analisa políticas IAM da AWS e aponta permissões excessivas e privilegiadas.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/salesforce/cloudsplaining",
+      "install": "pipx install cloudsplaining",
+      "tags": ["aws", "iam", "audit"],
+      "cheatsheet": [
+        { "title": "Baixar dados de autorização", "cmd": "cloudsplaining download" },
+        { "title": "Escandir os dados", "cmd": "cloudsplaining scan --input-file default.json --output ./out" }
+      ]
+    },
+    {
+      "slug": "trivy",
+      "name": "Trivy",
+      "summary": "Scanner de vulnerabilidades para imagens, repositórios, IaC e Kubernetes.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/aquasecurity/trivy",
+      "install": "sudo apt install trivy (ou baixe o release oficial)",
+      "tags": ["containers", "vulnerabilities", "iac"],
+      "cheatsheet": [
+        { "title": "Escanear uma imagem", "cmd": "trivy image nginx:latest" },
+        { "title": "Escanear o diretório atual", "cmd": "trivy fs ." },
+        { "title": "Escanear configuração IaC", "cmd": "trivy config ./infra" }
+      ]
+    },
+    {
+      "slug": "checkov",
+      "name": "Checkov",
+      "summary": "Análise estática de IaC (Terraform, Kubernetes, Dockerfile, CloudFormation).",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/bridgecrewio/checkov",
+      "install": "pipx install checkov",
+      "tags": ["iac", "terraform", "kubernetes"],
+      "cheatsheet": [
+        { "title": "Escanear o projeto", "cmd": "checkov -d ." },
+        { "title": "Escanear um arquivo Terraform", "cmd": "checkov -f main.tf" },
+        { "title": "Saída em JSON", "cmd": "checkov -d . -o json" }
+      ]
+    },
+    {
+      "slug": "kube-hunter",
+      "name": "kube-hunter",
+      "summary": "Caça vulnerabilidades em clusters Kubernetes a partir de dentro ou de fora.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/aquasecurity/kube-hunter",
+      "install": "pipx install kube-hunter",
+      "tags": ["kubernetes", "pentest", "cluster"],
+      "cheatsheet": [
+        { "title": "Escaneamento remoto", "cmd": "kube-hunter --remote <alvo>" },
+        { "title": "Escaneamento interno (pod)", "cmd": "kube-hunter --pod" }
+      ]
+    },
+    {
+      "slug": "kube-bench",
+      "name": "kube-bench",
+      "summary": "Verifica o cluster Kubernetes contra o CIS Kubernetes Benchmark.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/aquasecurity/kube-bench",
+      "install": "docker run --pid=host -v /etc:/etc:ro aquasec/kube-bench:latest",
+      "tags": ["kubernetes", "cis", "benchmark"],
+      "cheatsheet": [
+        { "title": "Rodar no nó master", "cmd": "kube-bench master" },
+        { "title": "Rodar no nó worker", "cmd": "kube-bench node" },
+        { "title": "Saída em JSON", "cmd": "kube-bench --json" }
+      ]
+    },
+    {
+      "slug": "docker-bench-security",
+      "name": "Docker Bench Security",
+      "summary": "Checa o host e o daemon Docker conforme as recomendações CIS.",
+      "phases": ["cloud"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/docker/docker-bench-security",
+      "install": "git clone https://github.com/docker/docker-bench-security && cd docker-bench-security",
+      "tags": ["docker", "cis", "host"],
+      "cheatsheet": [
+        { "title": "Executar a checagem", "cmd": "sudo ./docker-bench-security.sh" },
+        { "title": "Somente o Docker Daemon", "cmd": "sudo ./docker-bench-security.sh -c docker_daemon" }
+      ]
+    },
+    {
+      "slug": "syft",
+      "name": "Syft",
+      "summary": "Gera o SBOM de imagens e diretórios em vários formatos (SPDX, CycloneDX).",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/anchore/syft",
+      "install": "brew install syft (ou baixe o release oficial)",
+      "tags": ["sbom", "containers", "supply-chain"],
+      "cheatsheet": [
+        { "title": "SBOM de uma imagem", "cmd": "syft nginx:latest" },
+        { "title": "SBOM em CycloneDX", "cmd": "syft dir:. -o cyclonedx-json" }
+      ]
+    },
+    {
+      "slug": "grype",
+      "name": "Grype",
+      "summary": "Escaneia imagens e sistemas de arquivos em busca de vulnerabilidades conhecidas.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/anchore/grype",
+      "install": "brew install grype (ou baixe o release oficial)",
+      "tags": ["containers", "vulnerabilities", "sbom"],
+      "cheatsheet": [
+        { "title": "Escanear imagem", "cmd": "grype nginx:latest" },
+        { "title": "Escanear SBOM", "cmd": "grype sbom:./sbom.json" }
+      ]
+    },
+    {
+      "slug": "roadtools",
+      "name": "ROADTools",
+      "summary": "Exploração e enumeração do Azure AD com autenticação e coleta de objetos.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/dirkjanm/ROADtools",
+      "install": "pipx install roadrecon",
+      "tags": ["azure", "azure-ad", "enumeration"],
+      "cheatsheet": [
+        { "title": "Autenticar no Azure AD", "cmd": "roadrecon auth -u usuario@dominio.com" },
+        { "title": "Coletar o tenant", "cmd": "roadrecon gather" },
+        { "title": "Abrir o banco em GUI", "cmd": "roadrecon gui" }
+      ]
+    },
+    {
+      "slug": "azurehound",
+      "name": "AzureHound",
+      "summary": "Coletor de dados do Azure AD e Azure Resource Manager para o BloodHound.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/BloodHoundAD/AzureHound",
+      "install": "Baixe o binário do release oficial no GitHub",
+      "tags": ["azure", "bloodhound", "enumeration"],
+      "cheatsheet": [
+        { "title": "Coletar tudo", "cmd": "azurehound -u usuario@dominio.com -p senha list -o azure.json" },
+        { "title": "Listar tenants", "cmd": "azurehound list -u usuario@dominio.com -p senha" }
+      ]
+    },
+    {
+      "slug": "steampipe",
+      "name": "Steampipe",
+      "summary": "Consulta APIs de cloud e serviços em SQL para inventário e checagens ad hoc.",
+      "phases": ["cloud"],
+      "platforms": ["linux", "windows", "mac", "cloud"],
+      "mode": "cli",
+      "url": "https://github.com/turbot/steampipe",
+      "install": "brew install steampipe (ou baixe o release oficial)",
+      "tags": ["sql", "aws", "inventory"],
+      "cheatsheet": [
+        { "title": "Instalar o plugin AWS", "cmd": "steampipe plugin install aws" },
+        { "title": "Consultar instâncias EC2", "cmd": "steampipe query \"select instance_id, instance_type from aws_ec2_instance\"" }
+      ]
+    }
+  ]
+}

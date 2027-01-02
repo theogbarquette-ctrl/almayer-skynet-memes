@@ -101,7 +101,8 @@
     {"id":"codigos","title":"🎟 Códigos promocionais","category":"site","url":"index.html#codigos"},
     {"id":"extension","title":"🧩 Extensão de Browser — Almayer Launcher","category":"site","url":"index.html#extension"},
     {"id":"source","title":"SOURCE CODE — AlmayerWiki","category":"site","url":"index.html#source","classification":"RESTRITO_DEV"},
-    {"id":"waf-lab","title":"🧱 WAF Resilience Lab","category":"laboratorios","url":"tools/waf-lab.html"}
+    {"id":"waf-lab","title":"🧱 WAF Resilience Lab","category":"laboratorios","url":"tools/waf-lab.html"},
+    {"id":"arsenal","title":"🧰 Arsenal de Pentest","category":"laboratorios","url":"tools/pentest-catalog.html"}
   ],
   "tools": [
     {"slug":"leitor-de-crash-do-rotmg","name":"Leitor de crash do RotMG","icon":"💥","page":"afiadas","phases":["forense"],"category":"ferramentas","platforms":["web"],"mode":"browser","url":"index.html#afiadas","status":"online","lastChecked":"2027-01-02"},
@@ -401,6 +402,11 @@
     {"slug":"analise-de-evasao","name":"Análise de evasão","page":"waf-lab","phases":["web"],"category":"laboratorios","platforms":["web"],"url":"tools/waf-lab.html","status":"online","lastChecked":"2027-01-02"},
     {"slug":"load-test","name":"Load test (rate limiting)","page":"waf-lab","phases":["web"],"category":"laboratorios","platforms":["web"],"url":"tools/waf-lab.html","status":"online","lastChecked":"2027-01-02"},
     {"slug":"avaliador-de-assinaturas","name":"Avaliador de assinaturas","page":"waf-lab","phases":["web"],"category":"laboratorios","platforms":["web"],"url":"tools/waf-lab.html","status":"online","lastChecked":"2027-01-02"},
-    {"slug":"catalogo-de-regras-de-deteccao","name":"Catálogo de regras de detecção","page":"waf-lab","phases":["web"],"category":"laboratorios","platforms":["web"],"url":"tools/waf-lab.html","status":"online","lastChecked":"2027-01-02"}
+    {"slug":"catalogo-de-regras-de-deteccao","name":"Catálogo de regras de detecção","page":"waf-lab","phases":["web"],"category":"laboratorios","platforms":["web"],"url":"tools/waf-lab.html","status":"online","lastChecked":"2027-01-02"},
+    {"slug":"catalogo-por-fase-do-engajamento","name":"Catálogo por fase do engajamento","page":"arsenal","phases":[],"category":"laboratorios","platforms":["web"],"mode":"browser","url":"tools/pentest-catalog.html"},
+    {"slug":"arsenal-busca-instantanea","name":"Busca instantânea","page":"arsenal","phases":[],"category":"laboratorios","platforms":["web"],"mode":"browser","url":"tools/pentest-catalog.html"},
+    {"slug":"arsenal-filtros","name":"Filtros por fase, categoria, plataforma e modo","page":"arsenal","phases":[],"category":"laboratorios","platforms":["web"],"mode":"browser","url":"tools/pentest-catalog.html"},
+    {"slug":"arsenal-cheatsheets","name":"Cheatsheets com cópia rápida","page":"arsenal","phases":[],"category":"laboratorios","platforms":["web"],"mode":"browser","url":"tools/pentest-catalog.html"},
+    {"slug":"arsenal-links-oficiais","name":"Links oficiais e instalação","page":"arsenal","phases":[],"category":"laboratorios","platforms":["web"],"mode":"browser","url":"tools/pentest-catalog.html"}
   ]
 }

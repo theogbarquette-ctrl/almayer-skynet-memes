@@ -37,8 +37,8 @@ const built = vm.runInNewContext(block(data) + ';CATALOG', {});
 const inSite = data.tools.filter((t) => t.page);
 const listed = built.flatMap((p) => [...p.main, ...p.minor].map(([l, s]) => p.id + ' ' + s + ' ' + l)).sort().join('\n');
 check('toda ferramenta do site está no bloco, uma vez', listed === inSite.map((t) => t.page + ' ' + t.slug + ' ' + label(t)).sort().join('\n'));
-// Piso: as 298 migradas na Fase 0. Baixe só ao retirar uma ferramenta de propósito.
-check('nenhuma ferramenta perdida (' + inSite.length + ' no site)', inSite.length >= 298);
+// Piso: as 298 migradas na Fase 0 e as 5 entradas do Arsenal. Baixe só ao retirar uma ferramenta de propósito.
+check('nenhuma ferramenta perdida (' + inSite.length + ' no site)', inSite.length >= 303);
 const gone = data.pages.filter((p) => p.url.startsWith('index.html#') ? !html.includes('id="page-' + p.id + '"') || p.url !== 'index.html#' + p.id : !existsSync(new URL(p.url, root)));
 check('toda página do catálogo existe', !gone.length, gone.map((p) => p.id).join(', '));
 const d = structuredClone(data); d.tools[0].name = '</script><b>';
