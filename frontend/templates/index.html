@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Almayer-Skynet-Memes | Centro de Comando de Operações</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#0b0f19',
+                        cardbg: '#111827',
+                        accent: '#3b82f6'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-darkbg text-gray-100 flex h-screen overflow-hidden">
+
+    <!-- Navegação Lateral -->
+    <aside class="w-64 bg-cardbg border-r border-gray-800 flex flex-col justify-between">
+        <div class="p-6">
+            <h1 class="text-xl font-bold tracking-wider text-accent">SKYNET CORE</h1>
+            <p class="text-xs text-gray-500 mt-1">Gestão de Infraestrutura & Auditoria</p>
+            <nav class="mt-8 space-y-2">
+                <a href="#overview" onclick="switchTab('overview')" id="nav-overview" class="flex items-center px-4 py-2.5 bg-gray-800 text-white rounded-lg font-medium transition">Visão Geral</a>
+                <a href="#research" onclick="switchTab('research')" id="nav-research" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Recon & Port Scan</a>
+                <a href="#audit" onclick="switchTab('audit')" id="nav-audit" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Load Test & WAF / Suricata</a>
+                <a href="#plugins" onclick="switchTab('plugins')" id="nav-plugins" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Plugins Ativos</a>
+            </nav>
+        </div>
+        <div class="p-6 border-t border-gray-800 text-xs text-gray-500">
+            Status: <span class="text-green-400 font-semibold">● Operacional</span>
+        </div>
+    </aside>
+
+    <!-- Área Principal / Console Central -->
+    <main class="flex-1 flex flex-col h-screen overflow-hidden">
+        <!-- Topbar -->
+        <header class="h-16 bg-cardbg border-b border-gray-800 flex items-center justify-between px-8">
+            <h2 id="page-title" class="text-lg font-semibold">Centro de Comando Unificado</h2>
+            <div class="flex items-center space-x-4 text-sm text-gray-400">
+                <span>Versão 2.5.0-GOAT</span>
+            </div>
+        </header>
+
+        <!-- Dashboard Content -->
+        <div class="flex-1 p-8 overflow-y-auto space-y-6">
+            
+            <!-- Aba Visão Geral -->
+            <div id="tab-overview" class="space-y-6">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800">
+                        <p class="text-sm text-gray-400">Módulos Carregados</p>
+                        <p class="text-3xl font-bold mt-2 text-accent">2 (Research & Audit)</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800">
+                        <p class="text-sm text-gray-400">Status do Core</p>
+                        <p class="text-3xl font-bold mt-2 text-green-400">Online</p>
+                    </div>
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800">
+                        <p class="text-sm text-gray-400">Escopo do Lab</p>
+                        <p class="text-3xl font-bold mt-2 text-yellow-400">Protegido</p>
+                    </div>
+                </div>
+
+                <!-- Console Centralizado em Tempo Real -->
+                <div class="bg-cardbg rounded-xl border border-gray-800 flex flex-col h-80">
+                    <div class="px-6 py-4 border-b border-gray-800 flex justify-between items-center">
+                        <span class="font-mono text-sm text-gray-300">Terminal de Eventos / Log do Sistema</span>
+                        <button onclick="clearConsole()" class="text-xs bg-gray-800 hover:bg-gray-700 px-3 py-1 rounded text-gray-300 transition">Limpar Log</button>
+                    </div>
+                    <div id="console-output" class="flex-1 p-4 font-mono text-xs text-gray-400 overflow-y-auto space-y-1 bg-black/40">
+                        <p class="text-green-500">[INFO] Sistema inicializado com sucesso em C:\Users\Theo\Desktop\almayer-skynet-memes</p>
+                        <p class="text-blue-400">[PLUGIN] Módulos 'research' e 'audit' carregados via plugin_loader.</p>
+                        <p class="text-gray-500">[SYSTEM] Pronto para operações de rede, testes de carga e auditoria...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba Recon & Port Scan -->
+            <div id="tab-research" class="space-y-6 hidden">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4">
+                        <h3 class="font-semibold text-accent">Varredura de Portas</h3>
+                        <p class="text-xs text-gray-400">Verifica portas TCP abertas em um alvo de rede.</p>
+                        <input id="scan-target" type="text" value="127.0.0.1" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent">
+                        <button onclick="runPortScan()" class="w-full bg-accent hover:bg-blue-600 text-white font-medium py-2 rounded text-sm transition">Executar Scan</button>
+                    </div>
+
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4">
+                        <h3 class="font-semibold text-accent">Inspeção Web</h3>
+                        <p class="text-xs text-gray-400">Coleta cabeçalhos e trechos HTML de URLs.</p>
+                        <input id="inspect-url" type="text" value="http://localhost:8000/health" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent">
+                        <button onclick="runWebInspect()" class="w-full bg-accent hover:bg-blue-600 text-white font-medium py-2 rounded text-sm transition">Inspecionar URL</button>
+                    </div>
+
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4">
+                        <h3 class="font-semibold text-accent">Busca em Código (Grep)</h3>
+                        <p class="text-xs text-gray-400">Pesquisa padrões regex nos arquivos do workspace.</p>
+                        <input id="search-query" type="text" value="FastAPI" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent">
+                        <button onclick="runCodeSearch()" class="w-full bg-accent hover:bg-blue-600 text-white font-medium py-2 rounded text-sm transition">Pesquisar Código</button>
+                    </div>
+                </div>
+
+                <div class="bg-cardbg rounded-xl border border-gray-800 p-6">
+                    <h3 class="font-semibold text-sm text-gray-300 mb-3">Resultado da Operação</h3>
+                    <pre id="research-result" class="bg-black/50 p-4 rounded text-xs font-mono text-green-400 overflow-x-auto h-64">Nenhuma operação executada no momento.</pre>
+                </div>
+            </div>
+
+            <!-- Aba Load Test & WAF / Suricata -->
+            <div id="tab-audit" class="space-y-6 hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Load Test -->
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4">
+                        <h3 class="font-semibold text-accent">Load Tester (Rate Limiting & Concorrência)</h3>
+                        <p class="text-xs text-gray-400">Dispara requisições concorrentes com jitter e rotação de User-Agent.</p>
+                        <div>
+                            <label class="text-xs text-gray-400">URL Alvo (Lab)</label>
+                            <input id="load-url" type="text" value="http://localhost:8000/health" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent mt-1">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-xs text-gray-400">Requisições (N)</label>
+                                <input id="load-n" type="number" value="50" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent mt-1">
+                            </div>
+                            <div>
+                                <label class="text-xs text-gray-400">Concorrência</label>
+                                <input id="load-conc" type="number" value="10" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent mt-1">
+                            </div>
+                        </div>
+                        <button onclick="runLoadTest()" class="w-full bg-accent hover:bg-blue-600 text-white font-medium py-2 rounded text-sm transition">Iniciar Load Test</button>
+                    </div>
+
+                    <!-- Emulador Suricata -->
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4">
+                        <h3 class="font-semibold text-accent">Emulador de Regras Suricata</h3>
+                        <p class="text-xs text-gray-400">Testa se um payload aciona as assinaturas de IDS/IPS do laboratório.</p>
+                        <div>
+                            <label class="text-xs text-gray-400">Payload HTTP</label>
+                            <input id="suricata-payload" type="text" value="' UNION SELECT null,null--" class="w-full bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent mt-1">
+                        </div>
+                        <button onclick="runSuricataEmulate()" class="w-full bg-accent hover:bg-blue-600 text-white font-medium py-2 rounded text-sm transition">Emular Deteção</button>
+                    </div>
+                </div>
+
+                <div class="bg-cardbg rounded-xl border border-gray-800 p-6">
+                    <h3 class="font-semibold text-sm text-gray-300 mb-3">Resultado da Auditoria / Job</h3>
+                    <pre id="audit-result" class="bg-black/50 p-4 rounded text-xs font-mono text-green-400 overflow-x-auto h-64">Nenhum teste de carga ou emulação executado.</pre>
+                </div>
+            </div>
+
+            <!-- Aba Plugins Ativos -->
+            <div id="tab-plugins" class="space-y-6 hidden">
+                <div class="bg-cardbg rounded-xl border border-gray-800 p-6 space-y-4">
+                    <h3 class="font-semibold text-accent">Módulos Carregados Dinamicamente</h3>
+                    <p class="text-xs text-gray-400">O diretório <code class="text-gray-200">backend/modules/</code> é escaneado em tempo de execução pelo <code class="text-gray-200">plugin_loader.py</code>.</p>
+                    <div class="border border-gray-800 rounded-lg overflow-hidden">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-gray-900 text-gray-400 border-b border-gray-800">
+                                <tr>
+                                    <th class="p-3">Nome do Módulo</th>
+                                    <th class="p-3">Endpoint Base</th>
+                                    <th class="p-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-800">
+                                <tr>
+                                    <td class="p-3 font-semibold text-white">research</td>
+                                    <td class="p-3 font-mono text-accent">/api/research</td>
+                                    <td class="p-3 text-green-400 font-semibold">● Ativo</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3 font-semibold text-white">audit</td>
+                                    <td class="p-3 font-mono text-accent">/api/audit</td>
+                                    <td class="p-3 text-green-400 font-semibold">● Ativo</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script>
+        const API_BASE = "http://localhost:8000";
+
+        function switchTab(tabName) {
+            ['overview', 'research', 'audit', 'plugins'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                document.getElementById(`nav-${t}`).classList.remove('bg-gray-800', 'text-white');
+                document.getElementById(`nav-${t}`).classList.add('text-gray-400');
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`nav-${tabName}`).classList.add('bg-gray-800', 'text-white');
+            document.getElementById(`nav-${tabName}`).classList.remove('text-gray-400');
+            
+            const titles = { overview: 'Centro de Comando Unificado', research: 'Recon & Port Scan', audit: 'Load Test & WAF / Suricata', plugins: 'Gerenciamento de Plugins' };
+            document.getElementById('page-title').innerText = titles[tabName];
+        }
+
+        function logToConsole(msg, type='info') {
+            const consoleBox = document.getElementById('console-output');
+            const p = document.createElement('p');
+            p.className = type === 'error' ? 'text-red-400' : type === 'success' ? 'text-green-400' : 'text-blue-400';
+            p.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+            consoleBox.appendChild(p);
+            consoleBox.scrollTop = consoleBox.scrollHeight;
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = '';
+        }
+
+        async function runPortScan() {
+            const target = document.getElementById('scan-target').value || '127.0.0.1';
+            logToConsole(`Iniciando varredura de portas em ${target}...`);
+            try {
+                const res = await fetch(`${API_BASE}/api/research/port-scan?target=${encodeURIComponent(target)}`);
+                const data = await res.json();
+                document.getElementById('research-result').innerText = JSON.stringify(data, null, 2);
+                logToConsole(`Varredura concluída para ${target}`, 'success');
+            } catch (e) {
+                document.getElementById('research-result').innerText = `Erro: ${e.message}`;
+                logToConsole(`Erro na varredura: ${e.message}`, 'error');
+            }
+        }
+
+        async function runWebInspect() {
+            const url = document.getElementById('inspect-url').value;
+            if (!url) return alert('Insira uma URL válida.');
+            logToConsole(`Inspecionando URL: ${url}...`);
+            try {
+                const res = await fetch(`${API_BASE}/api/research/web-inspect?url=${encodeURIComponent(url)}`);
+                const data = await res.json();
+                document.getElementById('research-result').innerText = JSON.stringify(data, null, 2);
+                logToConsole(`Inspeção concluída para ${url}`, 'success');
+            } catch (e) {
+                document.getElementById('research-result').innerText = `Erro: ${e.message}`;
+                logToConsole(`Erro na inspeção web: ${e.message}`, 'error');
+            }
+        }
+
+        async function runCodeSearch() {
+            const q = document.getElementById('search-query').value;
+            if (!q) return alert('Insira um termo de busca.');
+            logToConsole(`Pesquisando por '${q}' no workspace...`);
+            try {
+                const res = await fetch(`${API_BASE}/api/research/code-search?q=${encodeURIComponent(q)}`);
+                const data = await res.json();
+                document.getElementById('research-result').innerText = JSON.stringify(data, null, 2);
+                logToConsole(`Busca por '${q}' concluída (${data.total_matches} resultados)`, 'success');
+            } catch (e) {
+                document.getElementById('research-result').innerText = `Erro: ${e.message}`;
+                logToConsole(`Erro na busca de código: ${e.message}`, 'error');
+            }
+        }
+
+        async function runSuricataEmulate() {
+            const payload = document.getElementById('suricata-payload').value;
+            logToConsole(`Emulando detecção Suricata para payload: ${payload}`);
+            try {
+                const res = await fetch(`${API_BASE}/api/audit/suricata/emulate`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({payload})
+                });
+                const data = await res.json();
+                document.getElementById('audit-result').innerText = JSON.stringify(data, null, 2);
+                logToConsole(`Emulação Suricata concluída`, 'success');
+            } catch (e) {
+                document.getElementById('audit-result').innerText = `Erro: ${e.message}`;
+                logToConsole(`Erro na emulação: ${e.message}`, 'error');
+            }
+        }
+
+        async function runLoadTest() {
+            const url = document.getElementById('load-url').value;
+            const n_requests = parseInt(document.getElementById('load-n').value);
+            const concurrency = parseInt(document.getElementById('load-conc').value);
+            logToConsole(`Iniciando Job de Load Test em ${url} (N=${n_requests}, conc=${concurrency})...`);
+            
+            try {
+                const res = await fetch(`${API_BASE}/api/audit/load-test/start`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({url, n_requests, concurrency, method: 'GET'})
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Erro ao iniciar job');
+                const jobId = data.job_id;
+                logToConsole(`Job ${jobId} criado. Acompanhando progresso...`);
+
+                // Polling do job
+                const interval = setInterval(async () => {
+                    const jobRes = await fetch(`${API_BASE}/api/audit/jobs/${jobId}`);
+                    const jobData = await jobRes.json();
+                    document.getElementById('audit-result').innerText = JSON.stringify(jobData, null, 2);
+                    if (jobData.status === 'done' || jobData.status === 'error' || jobData.status === 'cancelled') {
+                        clearInterval(interval);
+                        logToConsole(`Job ${jobId} finalizado com status: ${jobData.status}`, jobData.status === 'done' ? 'success' : 'error');
+                    }
+                }, 1000);
+
+            } catch (e) {
+                document.getElementById('audit-result').innerText = `Erro: ${e.message}`;
+                logToConsole(`Erro ao iniciar Load Test: ${e.message}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
