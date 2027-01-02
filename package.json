@@ -4,10 +4,13 @@
   "private": true,
   "description": "Testes do AlmayerWiki (CI).",
   "scripts": {
-    "test": "node tests/check-scripts.js && node tests/invariants.test.js && node tests/solver.test.js",
+    "test": "node tests/check-scripts.js && node tests/invariants.test.js && node tests/solver.test.js && node tests/jr-donation.test.mjs",
     "test:smoke": "node tests/smoke.test.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15"
   }
 }

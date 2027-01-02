@@ -42,6 +42,8 @@ self.addEventListener('fetch', (event) => {
   // esse GET fazia o ping devolver "Conectado" de cache antigo enquanto os
   // POSTs falhavam com "Failed to fetch" por a ponte estar offline/bloqueada.
   if (new URL(request.url).origin !== self.location.origin) return;
+  // API da doação: nunca guardar em cache (total ao vivo e partes do arquivo).
+  if (new URL(request.url).pathname.startsWith('/api/')) return;
 
   // ── HTML/navegação: NETWORK-FIRST ──────────────────────────────────────────
   // Busca a versão mais nova na rede; cai no cache só quando offline. Isso

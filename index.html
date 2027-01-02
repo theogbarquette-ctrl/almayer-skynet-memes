@@ -274,6 +274,22 @@ a:hover{text-decoration:underline}
 }
 .painting-label em { color: #c8a040; }
 
+
+/* ── Jamal Revenge 4,0: janela e barra de doações ── */
+.jrw{background:linear-gradient(180deg,#2c3f8c 0%,#16225a 55%,#0c1338 100%);border:3px solid #e8ecf8;border-radius:7px;box-shadow:0 0 0 2px #10142e,inset 0 0 0 2px #5a6cb4;color:#fff;font-family:'Courier New',monospace;font-weight:bold;text-shadow:1px 1px 0 #000;padding:14px 16px;margin:14px 0;font-size:.8rem;line-height:1.6}
+.jrw-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.jrw-key{color:#9fc4ff}
+.jrw-gauge{height:18px;margin:8px 0;background:#080b1c;border:2px solid #e8ecf8;border-radius:3px;box-shadow:inset 0 2px 0 #000;position:relative;overflow:hidden}
+.jrw-fill{height:100%;width:0;background:linear-gradient(180deg,rgba(255,255,255,.55) 0 25%,transparent 25% 75%,rgba(0,0,0,.3) 75%),linear-gradient(90deg,#d8701c,#ffd84a)}
+.jrw-gauge::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(5% - 2px),rgba(8,11,28,.75) calc(5% - 2px) 5%)}
+.jrw small{color:#c3cdf0;font-size:.68rem;font-weight:normal}
+.article-page .jrw .jrw-btn{display:inline-block;background:linear-gradient(180deg,#4a62c0,#22327c)!important;border:2px solid #e8ecf8!important;border-radius:5px;color:#fff!important;font:bold .8rem 'Courier New',monospace!important;text-shadow:1px 1px 0 #000;padding:10px 16px;margin:6px 6px 6px 0;cursor:pointer;text-decoration:none}
+.article-page .jrw .jrw-btn:hover,.article-page .jrw .jrw-btn:focus-visible{background:linear-gradient(180deg,#7088e4,#3348a4)!important}
+.article-page .jrw .jrw-btn:disabled{opacity:.5;cursor:default}
+.jrw-box{background:#080b1c;border:1px solid #5a6cb4;border-radius:4px;padding:8px 10px;margin:6px 0;word-break:break-all;user-select:all}
+.jrw input{width:100%;box-sizing:border-box;background:#080b1c;border:1px solid #5a6cb4;border-radius:4px;color:#fff;font:.75rem 'Courier New',monospace;padding:8px 10px}
+.jrw [hidden]{display:none!important}
+#jr-msg{min-height:1.6em;overflow-wrap:anywhere;color:#ffe27a}
 </style>
 <!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -6024,6 +6040,34 @@ marines!</textarea>
 
       <div id="jr-download-section" style="margin:24px 0">
         <h2 style="color:#ff6b00;border-bottom:1px solid #331a00;padding-bottom:6px">⬇ Download</h2>
+        <div class="jrw" id="jr-bar">
+          <div class="jrw-row"><span>Doações da comunidade</span><span id="jr-bar-val">---</span></div>
+          <div class="jrw-gauge" id="jr-gauge" role="progressbar" aria-label="Doações confirmadas em dólares" aria-valuemin="0" aria-valuemax="1000"><div class="jrw-fill" id="jr-fill"></div></div>
+          <small id="jr-bar-note">Carregando doações confirmadas...</small>
+        </div>
+
+        <div class="jrw" id="jr-box">
+          <div class="jrw-row"><span>Jamal Revenge 4,0</span><span class="jrw-key">RAR, 44 MB</span></div>
+          <div>Liberada com uma doação de 2 dólares em SOL.</div>
+          <small>Problema conhecido: às vezes o jogo trava ao ser fechado.</small>
+          <div><button class="jrw-btn" id="jr-start" onclick="jrStart()">Doar e liberar</button></div>
+
+          <div id="jr-pay" hidden>
+            <div>Envie <span class="jrw-key">exatamente</span> este valor em SOL. Ele é único e identifica o seu pedido:</div>
+            <div class="jrw-box" id="jr-amount"></div>
+            <div>Para a carteira:</div>
+            <div class="jrw-box" id="jr-wallet"></div>
+            <small id="jr-quote"></small>
+            <div><a class="jrw-btn" id="jr-open" href="#">Abrir na carteira</a><button class="jrw-btn" id="jr-check" onclick="jrVerify()">Já paguei, verificar</button></div>
+            <label for="jr-sig"><small>Se a verificação não encontrar, cole a assinatura da transação:</small></label>
+            <input id="jr-sig" autocomplete="off" spellcheck="false" maxlength="90">
+            <div><button class="jrw-btn" onclick="jrReset()">Criar outro pedido</button></div>
+          </div>
+
+          <div id="jr-msg" role="status"></div>
+          <small>Privacidade: ao confirmar a doação, o servidor guarda códigos (hashes com chave secreta) da transação, da carteira que pagou e do seu IP. Servem para registrar a doação e impedir que o mesmo pagamento seja usado duas vezes. O IP e a carteira não são guardados em texto.</small>
+        </div>
+
         <a href="downloads/jamal-revenge-3.9.rar" download style="display:block;text-align:center;background:#1a0800;border:2px solid #ff6b00;color:#ff6b00;padding:18px;font-family:monospace;font-size:1rem;cursor:pointer;font-weight:bold;text-decoration:none;border-radius:8px;margin:14px 0;transition:all .15s">
           🏎 BAIXAR JAMAL REVENGE 2.0 — jamal-revenge-3.9.rar (~45 MB)
         </a>
@@ -6748,6 +6792,7 @@ function showArticle(id) {
   // Render live pages
   if (id === 'history') setTimeout(histRender, 50);
   if (id === 'contribute') setTimeout(_initSolQR, 100);
+  if (id === 'jamalrevenge') setTimeout(jrInit, 40);
   if (id === 'aresmf') setTimeout(aresMfInit, 60);
   if (id === 'aar') setTimeout(function(){ if (document.getElementById('aar-out').textContent === '(gerando relatório…)') aarGenerate(); }, 40);
   if (id === 'bestiary') setTimeout(bestiaryInit, 40);
@@ -24187,6 +24232,155 @@ function _initSolQR() {
       if (statusEl) statusEl.textContent = 'QR indisponível — use o endereço acima';
     }
   });
+}
+
+// ============================================================
+// JAMAL REVENGE 4,0 — doação, liberação e barra global
+// A regra fica toda no servidor (netlify/functions/jr-*). Aqui é só a tela.
+// ============================================================
+var _JR_SITE = 'https://almayer-skynet-memes.netlify.app';
+var _jrHere = /(^|\.)netlify\.app$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+var _jrBusy = false, _jrTimer = null;
+
+function _jrEl(id) { return document.getElementById(id); }
+function _jrMsg(t) { _jrEl('jr-msg').textContent = t; }
+function _jrSaved() { try { return JSON.parse(localStorage.getItem('jr_order')); } catch(e) { return null; } }
+
+function _jrApi(path, body) {
+  return fetch('/api/jr/' + path, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {})
+  }).then(function(r) {
+    return r.json().catch(function(){ return {}; }).then(function(j) {
+      if (r.ok) return j;
+      var e = new Error(r.status === 429 ? 'Muitas tentativas. Espere um minuto.' : (j.message || 'O servidor não respondeu.'));
+      e.code = j.error;
+      throw e;
+    });
+  });
+}
+
+// Uma ação por vez; erros viram texto na janela.
+function _jrRun(fn) {
+  if (_jrBusy) return;
+  _jrBusy = true;
+  _jrEl('jr-start').disabled = _jrEl('jr-check').disabled = true;
+  fn().catch(function(e) { _jrMsg(e.message); }).then(function() {
+    _jrBusy = false;
+    _jrEl('jr-start').disabled = _jrEl('jr-check').disabled = false;
+  });
+}
+
+function _jrShow(o) {
+  _jrEl('jr-start').hidden = !!o;
+  _jrEl('jr-pay').hidden = !o;
+  if (!o) return;
+  _jrEl('jr-amount').textContent = o.amount + ' SOL';
+  _jrEl('jr-wallet').textContent = o.wallet;
+  _jrEl('jr-open').href = o.pay;
+  _jrEl('jr-quote').textContent = 'Cotação: 1 SOL = ' + o.solUsd + ' dólares, válida até ' +
+    new Date(o.quoteExpires).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) +
+    '. Se você já pagou, o pedido continua valendo por 7 dias. Algumas corretoras descontam taxa do valor enviado: prefira pagar de uma carteira própria.';
+}
+
+function jrStart() {
+  if (!_jrHere) { _jrMsg('A doação com liberação funciona em ' + _JR_SITE + '/#jamalrevenge'); return; }
+  _jrRun(function() {
+    _jrMsg('Criando pedido...');
+    return _jrApi('order').then(function(o) {
+      try { localStorage.setItem('jr_order', JSON.stringify(o)); } catch(e) {}
+      window._jrOrder = o;
+      _jrShow(o);
+      _jrMsg('');
+    });
+  });
+}
+
+function jrReset() {
+  if (_jrBusy) return;
+  // O pedido é o que prova o pagamento: depois de pago, trocar perderia o acesso.
+  if (!_jrEl('jr-pay').dataset.sure) {
+    _jrEl('jr-pay').dataset.sure = '1';
+    _jrMsg('Se você já pagou este pedido, não crie outro. Para continuar mesmo assim, clique de novo.');
+    return;
+  }
+  delete _jrEl('jr-pay').dataset.sure;
+  try { localStorage.removeItem('jr_order'); } catch(e) {}
+  window._jrOrder = null;
+  _jrShow(null);
+  _jrMsg('');
+}
+
+function jrVerify() {
+  var o = window._jrOrder;
+  if (!o) return;
+  _jrRun(function() {
+    _jrMsg('Procurando o pagamento na rede Solana...');
+    return _jrApi('verify', { order: o.order, signature: _jrEl('jr-sig').value }).then(function(v) {
+      if (v.status !== 'ok') {
+        _jrMsg('Pagamento ainda não encontrado. A confirmação final leva cerca de 30 segundos. Confira também se o valor enviado foi exato.');
+        return;
+      }
+      return _jrDownload(v).then(jrStats);
+    });
+  });
+}
+
+function _jrDownload(v) {
+  var chunks = [];
+  function next(i) {
+    if (i >= v.parts) return Promise.resolve();
+    _jrMsg('Doação confirmada. Baixando: ' + Math.round(i / v.parts * 100) + '%');
+    return fetch('/api/jr/part?i=' + i + '&t=' + encodeURIComponent(v.dl)).then(function(r) {
+      if (!r.ok) throw new Error('O download parou. Clique em verificar para continuar; não precisa pagar de novo.');
+      return r.arrayBuffer();
+    }).then(function(b) { chunks.push(b); return next(i + 1); });
+  }
+  return next(0).then(function() {
+    var blob = new Blob(chunks, { type: 'application/vnd.rar' });
+    return blob.arrayBuffer().then(function(b) { return crypto.subtle.digest('SHA-256', b); }).then(function(d) {
+      var hex = Array.from(new Uint8Array(d)).map(function(x){ return x.toString(16).padStart(2, '0'); }).join('');
+      if (hex !== v.sha256) throw new Error('O arquivo chegou incompleto. Clique em verificar para baixar de novo.');
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = v.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 60000);
+      _jrMsg('Obrigado! Arquivo entregue. SHA-256: ' + hex);
+    });
+  });
+}
+
+function _jrDrawBar(n) {
+  _jrEl('jr-fill').style.width = (n / 10) + '%';
+  _jrEl('jr-bar-val').textContent = n + ' / 1000 dólares';
+  _jrEl('jr-gauge').setAttribute('aria-valuenow', n);
+}
+
+// Só doações confirmadas na rede. Avança de 1 em 1 dólar.
+function jrStats() {
+  return fetch((_jrHere ? '' : _JR_SITE) + '/api/jr/stats').then(function(r) {
+    if (!r.ok) throw new Error();
+    return r.json();
+  }).then(function(s) {
+    clearInterval(_jrTimer);
+    _jrEl('jr-bar-note').textContent = 'Ciclo ' + s.cycle + ' · total confirmado: ' + s.total + ' dólares em ' + s.count + (s.count === 1 ? ' doação' : ' doações');
+    if (!s.open) { _jrMsg('A liberação da 4,0 ainda não está aberta. Não envie nada por enquanto.'); _jrEl('jr-start').disabled = true; }
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var n = still ? s.bar : 0;
+    _jrDrawBar(n);
+    if (n < s.bar) _jrTimer = setInterval(function() {
+      _jrDrawBar(++n);
+      if (n >= s.bar) clearInterval(_jrTimer);
+    }, Math.max(4, Math.min(80, 2000 / s.bar)));
+  }).catch(function() {
+    _jrEl('jr-bar-note').textContent = 'Total de doações indisponível agora.';
+  });
+}
+
+function jrInit() {
+  window._jrOrder = _jrHere ? _jrSaved() : null;
+  _jrShow(window._jrOrder);
+  jrStats();
 }
 
 /* ═══════════════════════════════════════════════════════════════════

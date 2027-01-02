@@ -430,3 +430,22 @@ Projeto **educacional** e de ficção, para **estudo** de segurança. Parte das 
 a entrada de verdade; outras têm, por ora, saída demonstrativa (ver
 [🧪 Novas implementações](#-novas-implementações)). **O uso é de inteira responsabilidade do
 usuário** — empregue apenas em sistemas que você tem autorização para testar.
+
+## Jamal Revenge 4,0: download liberado por doação
+
+O `.rar` da 4,0 **não fica neste repositório**. Ele fica no armazenamento privado do Netlify (Blobs) e só sai por `/api/jr/*` (`netlify/functions/jr-*.mjs`; regras em `netlify/lib/jr-core.mjs`).
+
+1. `POST /api/jr/order` cria um pedido com um valor exato em SOL (2 dólares pela cotação do momento mais uma fração única). É esse valor que liga o pagamento ao pedido, porque assinaturas de transação são públicas.
+2. `POST /api/jr/verify` confere na rede Solana destino, valor exato, data, status finalizado e se a transação já foi usada. Então registra a doação e devolve um link de 15 minutos. O mesmo pedido pode baixar de novo por 7 dias.
+3. `GET /api/jr/part` entrega o arquivo em partes de 4 MB; a página junta as partes e confere o SHA-256.
+4. `GET /api/jr/stats` soma as doações confirmadas para a barra (1000 dólares por ciclo).
+
+O servidor guarda só HMAC-SHA-256 da transação, da carteira pagadora e do IP, em registros separados ligados por um id aleatório.
+
+**Para abrir** (sem os passos 1 e 3, o site recusa pedidos e avisa para não enviar nada):
+
+1. No Netlify, em Environment variables, crie `JR_SECRET` com escopo Functions e pelo menos 32 caracteres aleatórios (`openssl rand -hex 32`). Não troque depois: pedidos abertos perdem a validade, e transações antigas deixam de ser reconhecidas como usadas.
+2. Recomendado: crie `SOLANA_RPC_URL` com um RPC próprio. Sem ela, o site usa o RPC público da Solana, que pode limitar ou bloquear. Faça um novo deploy depois de mudar variáveis.
+3. Rode `npm ci` e `NETLIFY_AUTH_TOKEN=... NETLIFY_SITE_ID=... node tools/jr-upload.mjs "jamal revenge 4,0.rar"`.
+
+**Para fechar:** `node tools/jr-upload.mjs --close`, com as mesmas variáveis.
