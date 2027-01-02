@@ -1,0 +1,130 @@
+{
+  "id": "social",
+  "label": "Engenharia Social & OSINT de Pessoas",
+  "icon": "🎭",
+  "phase": "social",
+  "tools": [
+    {
+      "slug": "setoolkit",
+      "name": "Social-Engineer Toolkit (SET)",
+      "summary": "Kit de ataques de engenharia social: phishing, clonagem de sites e payloads.",
+      "phases": ["social"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/trustedsec/social-engineer-toolkit",
+      "install": "git clone https://github.com/trustedsec/social-engineer-toolkit && cd social-engineer-toolkit && python3 setup.py install",
+      "tags": ["phishing", "social", "payloads"],
+      "cheatsheet": [
+        { "title": "Iniciar o SET", "cmd": "sudo setoolkit" },
+        { "title": "Clone de site (menu)", "cmd": "1) Social-Engineering Attacks > 2) Website Attack Vectors > 2) Site Cloner" },
+        { "title": "Credential Harvester", "cmd": "1) > 2) > 3) Credential Harvester Attack Method" }
+      ]
+    },
+    {
+      "slug": "gophish",
+      "name": "GoPhish",
+      "summary": "Plataforma de campanhas de phishing com landing pages, tracking e relatórios.",
+      "phases": ["social"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/gophish/gophish",
+      "install": "Baixe o release oficial em github.com/gophish/gophish/releases",
+      "tags": ["phishing", "campaigns", "email"],
+      "cheatsheet": [
+        { "title": "Iniciar o servidor", "cmd": "./gophish" },
+        { "title": "Acessar o painel", "cmd": "https://localhost:3333 (admin / gophish)" }
+      ]
+    },
+    {
+      "slug": "evilginx2",
+      "name": "Evilginx2",
+      "summary": "Proxy de phishing com bypass de MFA que captura sessões e cookies de autenticação.",
+      "phases": ["social", "web"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/kgretzky/evilginx2",
+      "install": "git clone https://github.com/kgretzky/evilginx2 && cd evilginx2 && make && sudo ./build/evilginx -p phishlets",
+      "tags": ["phishing", "mitm", "session"],
+      "cheatsheet": [
+        { "title": "Configurar domínio", "cmd": "config domain exemplo.com" },
+        { "title": "Habilitar phishlet", "cmd": "phishlets hostname o365 exemplo.com" },
+        { "title": "Iniciar a captura", "cmd": "lure o365" }
+      ]
+    },
+    {
+      "slug": "modlishka",
+      "name": "Modlishka",
+      "summary": "Proxy reverso de phishing com suporte a MFA para testes de autenticação.",
+      "phases": ["social"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/drk1wi/Modlishka",
+      "install": "Baixe o binário do release oficial no GitHub",
+      "tags": ["phishing", "proxy", "mfa"],
+      "cheatsheet": [
+        { "title": "Executar com configuração", "cmd": "./Modlishka -config config.json" },
+        { "title": "Verificar a configuração de exemplo", "cmd": "cat config.json" }
+      ]
+    },
+    {
+      "slug": "king-phisher",
+      "name": "King Phisher",
+      "summary": "Servidor de campanhas de phishing com painel de controle e gerenciamento de templates.",
+      "phases": ["social"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/rsmusllp/king-phisher",
+      "install": "pipx install king-phisher",
+      "tags": ["phishing", "campaigns", "training"],
+      "cheatsheet": [
+        { "title": "Iniciar o servidor", "cmd": "king-phisher --server" },
+        { "title": "Iniciar o cliente", "cmd": "king-phisher" }
+      ]
+    },
+    {
+      "slug": "sherlock",
+      "name": "Sherlock",
+      "summary": "Busca um nome de usuário em centenas de redes sociais e sites públicos.",
+      "phases": ["social", "recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/sherlock-project/sherlock",
+      "install": "pipx install sherlock-project",
+      "tags": ["osint", "username", "people"],
+      "cheatsheet": [
+        { "title": "Buscar um username", "cmd": "sherlock usuario" },
+        { "title": "Exportar resultados", "cmd": "sherlock usuario --output resultados.txt" }
+      ]
+    },
+    {
+      "slug": "maigret",
+      "name": "Maigret",
+      "summary": "Encontra perfis e dados associados a um nome de usuário em milhares de sites.",
+      "phases": ["social", "recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/soxoj/maigret",
+      "install": "pipx install maigret",
+      "tags": ["osint", "username", "recon"],
+      "cheatsheet": [
+        { "title": "Busca simples", "cmd": "maigret usuario" },
+        { "title": "Gerar relatório HTML", "cmd": "maigret usuario --html" }
+      ]
+    },
+    {
+      "slug": "social-analyzer",
+      "name": "Social Analyzer",
+      "summary": "Analisa perfis públicos em redes sociais com score de confiabilidade e detecção.",
+      "phases": ["social", "recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/qeeqbox/social-analyzer",
+      "install": "npx social-analyzer --help",
+      "tags": ["osint", "social", "profiles"],
+      "cheatsheet": [
+        { "title": "Analisar um username", "cmd": "social-analyzer --username usuario --metadata" },
+        { "title": "Interface web local", "cmd": "social-analyzer --username usuario --serve-app" }
+      ]
+    }
+  ]
+}

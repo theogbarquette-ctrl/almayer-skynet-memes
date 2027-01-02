@@ -1,0 +1,212 @@
+{
+  "id": "mobile",
+  "label": "Mobile (Android/iOS)",
+  "icon": "📱",
+  "phase": "mobile",
+  "tools": [
+    {
+      "slug": "apktool",
+      "name": "Apktool",
+      "summary": "Desmonta e remonta APKs Android, decodificando recursos e AndroidManifest.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/iBotPeaches/Apktool",
+      "install": "sudo apt install apktool",
+      "tags": ["android", "reverse", "apk"],
+      "cheatsheet": [
+        { "title": "Decodificar um APK", "cmd": "apktool d app.apk -o app_dec" },
+        { "title": "Recompilar", "cmd": "apktool b app_dec -o app_patched.apk" },
+        { "title": "Ver o AndroidManifest", "cmd": "aapt dump xmltree app.apk AndroidManifest.xml" }
+      ]
+    },
+    {
+      "slug": "jadx",
+      "name": "Jadx",
+      "summary": "Decompilador de bytecode Android para Java legível, com CLI e interface gráfica.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/skylot/jadx",
+      "install": "sudo apt install jadx",
+      "tags": ["android", "decompiler", "java"],
+      "cheatsheet": [
+        { "title": "Abrir a GUI", "cmd": "jadx-gui app.apk" },
+        { "title": "Decompilar via CLI", "cmd": "jadx -d out app.apk" },
+        { "title": "Buscar strings específicas", "cmd": "jadx -d out --show-bad-code app.apk && grep -ri 'api_key' out" }
+      ]
+    },
+    {
+      "slug": "frida",
+      "name": "Frida",
+      "summary": "Instrumentação dinâmica de apps iOS/Android para hooking, bypass e tracing.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/frida/frida",
+      "install": "pipx install frida-tools",
+      "tags": ["android", "ios", "instrumentation"],
+      "cheatsheet": [
+        { "title": "Listar apps e processos", "cmd": "frida-ps -Uai" },
+        { "title": "Anexar um script JS", "cmd": "frida -U -f com.exemplo.app -l script.js --no-pause" },
+        { "title": "Rastrear chamadas", "cmd": "frida-trace -U -f com.exemplo.app -i open" }
+      ]
+    },
+    {
+      "slug": "objection",
+      "name": "Objection",
+      "summary": "Runtime mobile toolkit sobre Frida para bypass de SSL pinning e root detection.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/sensepost/objection",
+      "install": "pipx install objection",
+      "tags": ["android", "ios", "bypass"],
+      "cheatsheet": [
+        { "title": "Conectar ao app", "cmd": "objection -g com.exemplo.app explore" },
+        { "title": "Desativar SSL pinning", "cmd": "android sslpinning disable" },
+        { "title": "Desativar root detection", "cmd": "android root disable" }
+      ]
+    },
+    {
+      "slug": "mobsf",
+      "name": "MobSF",
+      "summary": "Análise estática e dinâmica automatizada de APKs/IPAs com relatório e API REST.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/MobSF/Mobile-Security-Framework-MobSF",
+      "install": "docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest",
+      "tags": ["android", "ios", "analysis"],
+      "cheatsheet": [
+        { "title": "Subir via Docker", "cmd": "docker run -it --rm -p 8000:8000 opensecurity/mobile-security-framework-mobsf:latest" },
+        { "title": "Upload via API", "cmd": "curl -F 'file=@app.apk' http://localhost:8000/api/v1/upload -H 'Authorization: Token <chave>'" }
+      ]
+    },
+    {
+      "slug": "adb",
+      "name": "ADB (Android Debug Bridge)",
+      "summary": "Ferramenta oficial Android para instalar, depurar e inspecionar dispositivos.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://developer.android.com/tools/adb",
+      "install": "sudo apt install adb",
+      "tags": ["android", "debug", "device"],
+      "cheatsheet": [
+        { "title": "Listar dispositivos", "cmd": "adb devices -l" },
+        { "title": "Puxar um APK instalado", "cmd": "adb shell pm path com.exemplo.app && adb pull <caminho>" },
+        { "title": "Ver logs do app", "cmd": "adb logcat | grep com.exemplo.app" },
+        { "title": "Backup de dados do app", "cmd": "adb backup -f app.ab com.exemplo.app" }
+      ]
+    },
+    {
+      "slug": "drozer",
+      "name": "Drozer",
+      "summary": "Avalia superfície de ataque de apps Android: activities, providers e intents.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/WithSecureLabs/drozer",
+      "install": "pipx install drozer && adb install agent.apk",
+      "tags": ["android", "pentest", "surface"],
+      "cheatsheet": [
+        { "title": "Listar pacotes", "cmd": "dz> run app.package.list -f exemplo" },
+        { "title": "Ver a superfície de ataque", "cmd": "dz> run app.package.attacksurface com.exemplo.app" },
+        { "title": "Extrair activity via intent", "cmd": "dz> run app.activity.start --component com.exemplo.app com.exemplo.app.MainActivity" }
+      ]
+    },
+    {
+      "slug": "androguard",
+      "name": "Androguard",
+      "summary": "Biblioteca Python para análise estática de APKs, DEX e manipulação de bytecode.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/androguard/androguard",
+      "install": "pipx install androguard",
+      "tags": ["android", "python", "analysis"],
+      "cheatsheet": [
+        { "title": "Ver manifest e permissões", "cmd": "androguard axml app.apk" },
+        { "title": "Informações do APK", "cmd": "androguard apk app.apk" },
+        { "title": "Analisar DEX", "cmd": "androguard dex app.apk" }
+      ]
+    },
+    {
+      "slug": "apksigner",
+      "name": "apksigner",
+      "summary": "Assina e valida APKs antes de instalar versões modificadas em dispositivos.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://developer.android.com/tools/apksigner",
+      "install": "sudo apt install apksigner",
+      "tags": ["android", "signing", "apk"],
+      "cheatsheet": [
+        { "title": "Verificar assinatura", "cmd": "apksigner verify --verbose app.apk" },
+        { "title": "Assinar com chave de debug", "cmd": "apksigner sign --ks ~/.android/debug.keystore app.apk" }
+      ]
+    },
+    {
+      "slug": "frida-ios-dump",
+      "name": "frida-ios-dump",
+      "summary": "Extrai IPAs descriptografados de um dispositivo iOS com jailbreak via Frida.",
+      "phases": ["mobile"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/AloneMonkey/frida-ios-dump",
+      "install": "git clone https://github.com/AloneMonkey/frida-ios-dump && pip3 install -r requirements.txt",
+      "tags": ["ios", "ipa", "frida"],
+      "cheatsheet": [
+        { "title": "Listar apps instalados", "cmd": "python3 dump.py -l" },
+        { "title": "Descarregar um app", "cmd": "python3 dump.py com.exemplo.app" }
+      ]
+    },
+    {
+      "slug": "needle",
+      "name": "Needle",
+      "summary": "Framework modular de pentest iOS para análise de binários e runtime.",
+      "phases": ["mobile"],
+      "platforms": ["mac"],
+      "mode": "cli",
+      "url": "https://github.com/withsecurelabs/needle",
+      "install": "git clone https://github.com/withsecurelabs/needle && pip3 install -r requirements.txt",
+      "tags": ["ios", "pentest", "framework"],
+      "cheatsheet": [
+        { "title": "Abrir com um IPA", "cmd": "python3 needle.py -f app.ipa" },
+        { "title": "Análise binária", "cmd": "needle> binary analyze" },
+        { "title": "Checar armazenamento", "cmd": "needle> storage list" }
+      ]
+    },
+    {
+      "slug": "class-dump",
+      "name": "class-dump",
+      "summary": "Gera cabeçalhos Objective-C a partir de binários Mach-O do iOS/macOS.",
+      "phases": ["mobile"],
+      "platforms": ["mac"],
+      "mode": "cli",
+      "url": "https://github.com/nygard/class-dump",
+      "install": "Baixe o binário do release oficial no GitHub",
+      "tags": ["ios", "reverse", "mach-o"],
+      "cheatsheet": [
+        { "title": "Dump de cabeçalhos", "cmd": "class-dump -H App.app/App -o headers/" },
+        { "title": "Ver todas as classes", "cmd": "class-dump App.app/App | grep '@interface' | head" }
+      ]
+    },
+    {
+      "slug": "mitmproxy-mobile",
+      "name": "mitmproxy (proxy mobile)",
+      "summary": "Proxy de interceptação HTTPS usado para analisar tráfego de apps móveis.",
+      "phases": ["mobile", "network"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://mitmproxy.org/",
+      "install": "pipx install mitmproxy",
+      "tags": ["https", "proxy", "intercept"],
+      "cheatsheet": [
+        { "title": "Iniciar o proxy web", "cmd": "mitmweb --listen-port 8080" },
+        { "title": "Configurar proxy no Android", "cmd": "adb shell settings put global http_proxy <ip>:8080" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+{
+  "id": "crypto",
+  "label": "Cripto & Encoding",
+  "icon": "🔐",
+  "phase": "crypto",
+  "tools": [
+    {
+      "slug": "openssl",
+      "name": "OpenSSL",
+      "summary": "Kit de criptografia para TLS, certificados, hashing, cifra e inspeção de chaves.",
+      "phases": ["crypto"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.openssl.org/",
+      "install": "sudo apt install openssl",
+      "tags": ["tls", "hash", "certificates"],
+      "cheatsheet": [
+        { "title": "Ver detalhes de um certificado", "cmd": "openssl x509 -in cert.pem -text -noout" },
+        { "title": "Inspecionar uma conexão TLS", "cmd": "openssl s_client -connect <alvo>:443 -servername <alvo>" },
+        { "title": "Gerar hash SHA-256", "cmd": "echo -n 'texto' | openssl dgst -sha256" }
+      ]
+    },
+    {
+      "slug": "hashid",
+      "name": "hashID",
+      "summary": "Identifica o tipo provável de um hash a partir do formato e comprimento.",
+      "phases": ["crypto", "credentials"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/blackploit/hash-identifier",
+      "install": "pipx install hashid",
+      "tags": ["hash", "identification"],
+      "cheatsheet": [
+        { "title": "Identificar hash", "cmd": "hashid '5f4dcc3b5aa765d61d8327deb882cf99'" },
+        { "title": "Com modo específico", "cmd": "hashid -m '5f4dcc3b5aa765d61d8327deb882cf99'" }
+      ]
+    },
+    {
+      "slug": "hash-identifier",
+      "name": "hash-identifier",
+      "summary": "Script interativo que sugere o algoritmo de um hash desconhecido.",
+      "phases": ["crypto", "credentials"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/PenturaLabs/hash-identifier",
+      "install": "git clone https://github.com/PenturaLabs/hash-identifier && cd hash-identifier",
+      "tags": ["hash", "identification"],
+      "cheatsheet": [
+        { "title": "Executar interativamente", "cmd": "python3 hash-identifier.py" },
+        { "title": "Informar hash na entrada", "cmd": "echo '5f4dcc3b5aa765d61d8327deb882cf99' | python3 hash-identifier.py" }
+      ]
+    },
+    {
+      "slug": "cyberchef",
+      "name": "CyberChef",
+      "summary": "Navegador de operações criptográficas e de encoding: base64, XOR, AES, JWT e mais.",
+      "phases": ["crypto", "forensics"],
+      "platforms": ["browser"],
+      "mode": "browser",
+      "url": "https://gchq.github.io/CyberChef/",
+      "local": "#cyberchef",
+      "tags": ["encoding", "xor", "jwt"],
+      "cheatsheet": [
+        { "title": "Copiar a receita de uma operação", "cmd": "Console > Copy recipe" },
+        { "title": "Decodificar JWT", "cmd": "Input: <token>; Operation: JWT Decode" },
+        { "title": "XOR com chave conhecida", "cmd": "Operation: XOR; Key: <chave hex>" }
+      ]
+    },
+    {
+      "slug": "rsactftool",
+      "name": "RsaCtfTool",
+      "summary": "Recupera chaves RSA fracas com uma coleção de ataques a partir de módulo e expoente.",
+      "phases": ["crypto"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/RsaCtfTool/RsaCtfTool",
+      "install": "git clone https://github.com/RsaCtfTool/RsaCtfTool && pip3 install -r requirements.txt",
+      "tags": ["rsa", "cryptanalysis", "ctf"],
+      "cheatsheet": [
+        { "title": "Ataques com n e e", "cmd": "python3 RsaCtfTool.py -n <modulo> -e 65537 --attack all" },
+        { "title": "Extrair chave de parâmetros", "cmd": "python3 RsaCtfTool.py --publickey pub.pem --private" }
+      ]
+    },
+    {
+      "slug": "factordb",
+      "name": "FactorDB",
+      "summary": "Banco online de fatoração de números inteiros usado para quebrar RSA fraco.",
+      "phases": ["crypto"],
+      "platforms": ["browser"],
+      "mode": "reference",
+      "url": "https://factordb.com/",
+      "tags": ["rsa", "factorization", "ctf"],
+      "cheatsheet": [
+        { "title": "Consultar fatores", "cmd": "http://factordb.com/index.php?query=<modulo>" },
+        { "title": "Via API em JSON", "cmd": "curl 'http://factordb.com/api?query=<numero>'" }
+      ]
+    },
+    {
+      "slug": "xortool",
+      "name": "xortool",
+      "summary": "Quebra cifras XOR repetitivas estimando o tamanho da chave e o byte mais frequente.",
+      "phases": ["crypto", "forensics"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/hellman/xortool",
+      "install": "pipx install xortool",
+      "tags": ["xor", "ctf", "analysis"],
+      "cheatsheet": [
+        { "title": "Tentar quebrar", "cmd": "xortool -b cifra.bin" },
+        { "title": "Tamanho de chave específico", "cmd": "xortool -l 8 cifra.bin" }
+      ]
+    },
+    {
+      "slug": "ciphey",
+      "name": "Ciphey",
+      "summary": "Decodifica automaticamente cifras e codificações comuns usando aceleração de linguagem.",
+      "phases": ["crypto", "forensics"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/Ciphey/Ciphey",
+      "install": "pipx install ciphey",
+      "tags": ["encoding", "decoder", "ctf"],
+      "cheatsheet": [
+        { "title": "Decodificar texto", "cmd": "ciphey -t 'U0dWc2JHOGdWaUJJYkc5emNpQnNiVzlrWlM1emMyTmxkbThn' -q" },
+        { "title": "Arquivo de entrada", "cmd": "ciphey -f cifra.txt" }
+      ]
+    },
+    {
+      "slug": "hashpump",
+      "name": "hashpump",
+      "summary": "Executa ataques de extensão de comprimento em hashes SHA-1/MD5 maciços.",
+      "phases": ["crypto"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/bwall/HashPump",
+      "install": "sudo apt install hashpump",
+      "tags": ["hash", "length-extension", "crypto"],
+      "cheatsheet": [
+        { "title": "Criar novo hash e mensagem", "cmd": "hashpump -s <sig> -d '<dados>' -k <tamanho_chave> -a '&admin=1'" }
+      ]
+    },
+    {
+      "slug": "padbuster",
+      "name": "PadBuster",
+      "summary": "Explora padding oracle em cifras de bloco e testa falhas de criptografia em cookies.",
+      "phases": ["crypto", "web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/AonCyberLabs/PadBuster",
+      "install": "git clone https://github.com/AonCyberLabs/PadBuster && cd PadBuster",
+      "tags": ["crypto", "padding-oracle", "web"],
+      "cheatsheet": [
+        { "title": "Validar padding oracle", "cmd": "perl padBuster.pl <url> <cookie> <block_size>" },
+        { "title": "Decrypt de um bloco", "cmd": "perl padBuster.pl <url> <cookie> <block_size> -mode 1" }
+      ]
+    },
+    {
+      "slug": "gpg",
+      "name": "GnuPG",
+      "summary": "Criptografia e assinatura de arquivos e e-mails com chaves OpenPGP.",
+      "phases": ["crypto"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://gnupg.org/",
+      "install": "sudo apt install gnupg",
+      "tags": ["pgp", "encryption", "signing"],
+      "cheatsheet": [
+        { "title": "Listar chaves", "cmd": "gpg --list-keys" },
+        { "title": "Cifrar para um destinatário", "cmd": "gpg -e -r usuario@dominio.com arquivo.txt" },
+        { "title": "Decifrar", "cmd": "gpg -d arquivo.txt.gpg" }
+      ]
+    },
+    {
+      "slug": "aeskeyfind",
+      "name": "AESKeyFind",
+      "summary": "Localiza chaves AES em dumps de memória ou imagens de disco.",
+      "phases": ["crypto", "forensics"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/makomk/aeskeyfind",
+      "install": "sudo apt install aeskeyfind",
+      "tags": ["aes", "memory", "keys"],
+      "cheatsheet": [
+        { "title": "Buscar chaves em um dump", "cmd": "aeskeyfind memoria.dump" },
+        { "title": "Somente chaves de 256 bits", "cmd": "aeskeyfind -256 memoria.dump" }
+      ]
+    }
+  ]
+}

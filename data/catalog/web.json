@@ -1,0 +1,338 @@
+{
+  "id": "web",
+  "label": "Web Application",
+  "icon": "🕸️",
+  "phase": "web",
+  "tools": [
+    {
+      "slug": "burp-suite",
+      "name": "Burp Suite",
+      "summary": "Proxy de interceptação e plataforma de testes de aplicações web.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "reference",
+      "url": "https://portswigger.net/burp",
+      "local": "#burp",
+      "install": "https://portswigger.net/burp/communitydownload",
+      "tags": ["proxy", "intercept", "scanner"],
+      "cheatsheet": [
+        { "title": "Proxy em escuta em 127.0.0.1:8080", "cmd": "burpsuite --use-defaults" }
+      ]
+    },
+    {
+      "slug": "zaproxy",
+      "name": "OWASP ZAP",
+      "summary": "Proxy e scanner open source da OWASP com API e automação.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.zaproxy.org/",
+      "local": "#burp",
+      "install": "sudo apt install zaproxy",
+      "tags": ["proxy", "scanner", "owasp"],
+      "cheatsheet": [
+        { "title": "Baseline passivo", "cmd": "zap-baseline.py -t <alvo>" },
+        { "title": "Scan completo", "cmd": "zap-full-scan.py -t <alvo>" }
+      ]
+    },
+    {
+      "slug": "sqlmap",
+      "name": "sqlmap",
+      "summary": "Detecção e exploração automática de injeção SQL.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://sqlmap.org/",
+      "local": "#web",
+      "install": "sudo apt install sqlmap",
+      "tags": ["sqli", "exploit", "database"],
+      "cheatsheet": [
+        { "title": "Teste de parâmetro GET", "cmd": "sqlmap -u 'http://<alvo>/item?id=1' --batch --dbs" },
+        { "title": "Captura de requisição via arquivo", "cmd": "sqlmap -r req.txt -p id --batch --dump" }
+      ]
+    },
+    {
+      "slug": "dalfox",
+      "name": "Dalfox",
+      "summary": "Scanner moderno de XSS com verificação de contexto e DOM.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/hahwul/dalfox",
+      "install": "go install github.com/hahwul/dalfox/v2@latest",
+      "tags": ["xss", "scanner"],
+      "cheatsheet": [
+        { "title": "Scan de URL com parâmetros", "cmd": "dalfox url 'http://<alvo>/buscar?q=teste'" }
+      ]
+    },
+    {
+      "slug": "xsstrike",
+      "name": "XSStrike",
+      "summary": "Fuzzer e detector de XSS com análise de contextos e payloads.",
+      "phases": ["web"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/s0md3v/XSStrike",
+      "install": "git clone https://github.com/s0md3v/XSStrike && pip3 install -r XSStrike/requirements.txt",
+      "tags": ["xss", "fuzzer"],
+      "cheatsheet": [
+        { "title": "Scan de URL", "cmd": "python3 xsstrike.py -u 'http://<alvo>/pagina?q=1'" }
+      ]
+    },
+    {
+      "slug": "ffuf",
+      "name": "ffuf",
+      "summary": "Fuzzer HTTP rápido para descoberta de diretórios, vhosts e parâmetros.",
+      "phases": ["web", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/ffuf/ffuf",
+      "install": "go install github.com/ffuf/ffuf/v2@latest",
+      "tags": ["fuzzing", "content-discovery"],
+      "cheatsheet": [
+        { "title": "Descoberta de diretórios", "cmd": "ffuf -w wordlist.txt -u http://<alvo>/FUZZ -fc 404" },
+        { "title": "Fuzzing de parâmetros GET", "cmd": "ffuf -w params.txt -u 'http://<alvo>/index.php?FUZZ=1' -fs 0" }
+      ]
+    },
+    {
+      "slug": "gobuster",
+      "name": "Gobuster",
+      "summary": "Enumeração de diretórios, arquivos, DNS e vhosts em Go.",
+      "phases": ["web", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/OJ/gobuster",
+      "local": "#web",
+      "install": "sudo apt install gobuster",
+      "tags": ["content-discovery", "vhost"],
+      "cheatsheet": [
+        { "title": "Diretórios com extensões", "cmd": "gobuster dir -u http://<alvo> -w wordlist.txt -x php,html,txt" }
+      ]
+    },
+    {
+      "slug": "feroxbuster",
+      "name": "Feroxbuster",
+      "summary": "Content discovery recursivo e rápido escrito em Rust.",
+      "phases": ["web", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/epi052/feroxbuster",
+      "install": "cargo install feroxbuster",
+      "tags": ["content-discovery", "recursive"],
+      "cheatsheet": [
+        { "title": "Scan recursivo", "cmd": "feroxbuster -u http://<alvo> -w wordlist.txt" }
+      ]
+    },
+    {
+      "slug": "dirsearch",
+      "name": "Dirsearch",
+      "summary": "Força bruta de diretórios e arquivos em servidores web.",
+      "phases": ["web", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/maurosoria/dirsearch",
+      "install": "pipx install dirsearch",
+      "tags": ["content-discovery"],
+      "cheatsheet": [
+        { "title": "Scan padrão com extensões", "cmd": "dirsearch -u http://<alvo> -e php,asp,js" }
+      ]
+    },
+    {
+      "slug": "nikto",
+      "name": "Nikto",
+      "summary": "Scanner de servidores web para arquivos e configurações perigosas.",
+      "phases": ["web", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/sullo/nikto",
+      "local": "#web",
+      "install": "sudo apt install nikto",
+      "tags": ["scanner", "misconfig"],
+      "cheatsheet": [
+        { "title": "Varredura completa em HTTPS", "cmd": "nikto -h https://<alvo> -ssl" }
+      ]
+    },
+    {
+      "slug": "nuclei",
+      "name": "Nuclei",
+      "summary": "Scanner baseado em templates YAML para CVEs e misconfigurações.",
+      "phases": ["web", "scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/projectdiscovery/nuclei",
+      "install": "go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@latest",
+      "tags": ["templates", "cve", "scanner"],
+      "cheatsheet": [
+        { "title": "Templates críticos", "cmd": "nuclei -u https://<alvo> -severity critical,high -o nuclei.txt" }
+      ]
+    },
+    {
+      "slug": "wpscan",
+      "name": "WPScan",
+      "summary": "Scanner de vulnerabilidades em instalações WordPress.",
+      "phases": ["web"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://wpscan.com/",
+      "install": "gem install wpscan",
+      "tags": ["wordpress", "cms"],
+      "cheatsheet": [
+        { "title": "Enumeração de plugins e usuários", "cmd": "wpscan --url https://<alvo> --enumerate vp,vt,u" }
+      ]
+    },
+    {
+      "slug": "commix",
+      "name": "Commix",
+      "summary": "Automação de detecção e exploração de injeção de comandos.",
+      "phases": ["web"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/commixproject/commix",
+      "install": "git clone https://github.com/commixproject/commix && pip3 install -r commix/requirements.txt",
+      "tags": ["command-injection", "exploit"],
+      "cheatsheet": [
+        { "title": "Teste em URL", "cmd": "python3 commix.py -u 'http://<alvo>/ping?ip=127.0.0.1' --batch" }
+      ]
+    },
+    {
+      "slug": "jwt-tool",
+      "name": "jwt_tool",
+      "summary": "Análise e exploração de tokens JWT: alg confusion, brute e tamper.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/ticarpi/jwt_tool",
+      "install": "pipx install jwt-tool",
+      "tags": ["jwt", "authentication"],
+      "cheatsheet": [
+        { "title": "Varredura de vulnerabilidades no token", "cmd": "jwt_tool <token> -M at" }
+      ]
+    },
+    {
+      "slug": "graphqlmap",
+      "name": "GraphQLmap",
+      "summary": "Exploração e introspecção de endpoints GraphQL.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/swisskyrepo/GraphQLmap",
+      "install": "git clone https://github.com/swisskyrepo/GraphQLmap && pip3 install -r GraphQLmap/requirements.txt",
+      "tags": ["graphql", "api"],
+      "cheatsheet": [
+        { "title": "Conectar e testar introspecção", "cmd": "python3 graphqlmap.py -u http://<alvo>/graphql --method POST" }
+      ]
+    },
+    {
+      "slug": "arjun",
+      "name": "Arjun",
+      "summary": "Descoberta de parâmetros HTTP ocultos em GET e POST.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/s0md3v/Arjun",
+      "install": "pipx install arjun",
+      "tags": ["parameters", "discovery"],
+      "cheatsheet": [
+        { "title": "Encontrar parâmetros", "cmd": "arjun -u 'http://<alvo>/api/user'" }
+      ]
+    },
+    {
+      "slug": "katana",
+      "name": "Katana",
+      "summary": "Crawler de aplicações web com suporte a JavaScript e parsing.",
+      "phases": ["web", "recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/projectdiscovery/katana",
+      "install": "go install github.com/projectdiscovery/katana/cmd/katana@latest",
+      "tags": ["crawler", "spidering"],
+      "cheatsheet": [
+        { "title": "Crawl com execução de JS", "cmd": "katana -u https://<alvo> -js-crawl -d 3 -o urls.txt" }
+      ]
+    },
+    {
+      "slug": "waf-resilience-lab",
+      "name": "WAF Resilience Lab",
+      "summary": "Laboratório no navegador: matriz de payloads × encoding, evasão e assinaturas.",
+      "phases": ["web", "crypto"],
+      "platforms": ["browser"],
+      "mode": "browser",
+      "url": "https://theogbarquette-ctrl.github.io/almayer-skynet-memes/tools/waf-lab.html",
+      "local": "tools/waf-lab.html",
+      "tags": ["waf", "encoding", "lab"],
+      "cheatsheet": [
+        { "title": "Abrir o laboratório no navegador", "cmd": "Abra tools/waf-lab.html e escolha um payload na matriz" }
+      ]
+    },
+    {
+      "slug": "sstimap",
+      "name": "SSTImap",
+      "summary": "Detecção e exploração automática de injeção de template server-side.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/vladko312/SSTImap",
+      "install": "pipx install sstimap",
+      "tags": ["ssti", "template-injection"],
+      "cheatsheet": [
+        { "title": "Testar parâmetro GET", "cmd": "sstimap -u 'http://<alvo>/?name=teste'" }
+      ]
+    },
+    {
+      "slug": "tplmap",
+      "name": "Tplmap",
+      "summary": "Injeção de template server-side com shell e enumeração de engines.",
+      "phases": ["web"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/epinna/tplmap",
+      "install": "git clone https://github.com/epinna/tplmap && pip2 install -r tplmap/requirements.txt",
+      "tags": ["ssti", "exploit"],
+      "cheatsheet": [
+        { "title": "Testar alvo", "cmd": "python2 tplmap.py -u 'http://<alvo>/?page=home'" }
+      ]
+    },
+    {
+      "slug": "ysoserial",
+      "name": "ysoserial",
+      "summary": "Geração de payloads de desserialização Java para gadgets conhecidos.",
+      "phases": ["web", "exploitation"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/frohoff/ysoserial",
+      "install": "https://github.com/frohoff/ysoserial/releases",
+      "tags": ["deserialization", "java", "payload"],
+      "cheatsheet": [
+        { "title": "Payload CommonsCollections1", "cmd": "java -jar ysoserial.jar CommonsCollections1 'id' > payload.ser" }
+      ]
+    },
+    {
+      "slug": "ysoserial-net",
+      "name": "ysoserial.net",
+      "summary": "Payloads de desserialização .NET para ViewState, JSON.NET e afins.",
+      "phases": ["web", "exploitation"],
+      "platforms": ["windows"],
+      "mode": "cli",
+      "url": "https://github.com/pwntester/ysoserial.net",
+      "install": "https://github.com/pwntester/ysoserial.net/releases",
+      "tags": ["deserialization", "dotnet", "payload"],
+      "cheatsheet": [
+        { "title": "Payload TypeConfuseDelegate", "cmd": "ysoserial.exe -g TypeConfuseDelegate -f ObjectStateFormatter -c 'calc' -o base64" }
+      ]
+    },
+    {
+      "slug": "wapiti",
+      "name": "Wapiti",
+      "summary": "Auditoria de segurança web: SQLi, XSS, XXE, SSRF e mais.",
+      "phases": ["web"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://wapiti.sourceforge.io/",
+      "install": "pipx install wapiti3",
+      "tags": ["scanner", "audit"],
+      "cheatsheet": [
+        { "title": "Auditoria de um site", "cmd": "wapiti -u https://<alvo> -f html -o wapiti-report" }
+      ]
+    }
+  ]
+}
