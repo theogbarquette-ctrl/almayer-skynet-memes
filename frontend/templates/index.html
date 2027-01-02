@@ -28,7 +28,8 @@
             <h1 class="text-xl font-bold tracking-wider text-accent">SKYNET CORE</h1>
             <p class="text-xs text-gray-500 mt-1">Gestão de Infraestrutura & Auditoria</p>
             <nav class="mt-8 space-y-2">
-                <a href="#overview" onclick="switchTab('overview')" id="nav-overview" class="flex items-center px-4 py-2.5 bg-gray-800 text-white rounded-lg font-medium transition">Visão Geral</a>
+                <a href="#overview" onclick="switchTab('overview')" id="nav-overview" class="flex items-center px-4 py-2.5 bg-gray-800 text-white rounded-lg font-medium">Visão Geral</a>
+                <a href="#chat-room" onclick="switchTab('chat-room')" id="nav-chat-room" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Sala entre Visitantes</a>
                 <a href="#research" onclick="switchTab('research')" id="nav-research" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Recon & Port Scan</a>
                 <a href="#audit" onclick="switchTab('audit')" id="nav-audit" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Load Test & WAF / Suricata</a>
                 <a href="#waf-lab" onclick="switchTab('waf-lab')" id="nav-waf-lab" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">WAF Resilience Lab</a>
@@ -198,6 +199,31 @@
                 </div>
             </div>
 
+            <!-- Aba Sala entre Visitantes (Chat Global WebSocket) -->
+            <div id="tab-chat-room" class="space-y-6 hidden">
+                <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4 flex flex-col h-[550px]">
+                    <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                        <div>
+                            <h3 class="font-semibold text-accent text-lg">Sala entre Visitantes (Global WebSocket)</h3>
+                            <p id="ws-status" class="text-xs text-yellow-500">● Desconectado da Sala Global</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="chat-nickname" type="text" value="Operador_Skynet" class="bg-black/50 border border-gray-700 rounded px-3 py-1 text-xs text-white w-36">
+                            <button onclick="toggleChatConnection()" id="ws-toggle-btn" class="bg-green-600 hover:bg-green-500 text-white px-4 py-1 rounded text-xs font-medium transition">Conectar à Sala</button>
+                        </div>
+                    </div>
+
+                    <div id="visitor-chat-messages" class="flex-1 bg-black/50 p-4 rounded border border-gray-800 overflow-y-auto space-y-2 font-mono text-xs text-gray-300">
+                        <p class="text-gray-500">[INFO] Conecte-se à sala entre visitantes para interagir em tempo real com outros operadores.</p>
+                    </div>
+
+                    <div class="flex gap-2 pt-2">
+                        <input id="chat-input" type="text" placeholder="Digite sua mensagem para a sala..." class="flex-1 bg-black/50 border border-gray-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-accent" onkeypress="if(event.key === 'Enter') sendVisitorMessage()">
+                        <button onclick="sendVisitorMessage()" class="bg-accent hover:bg-blue-600 text-white px-6 py-2 rounded text-sm font-medium transition">Enviar</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Aba Plugins Ativos -->
             <div id="tab-plugins" class="space-y-6 hidden">
                 <div class="bg-cardbg rounded-xl border border-gray-800 p-6 space-y-4">
@@ -236,7 +262,7 @@
         const API_BASE = "http://localhost:8000";
 
         function switchTab(tabName) {
-            ['overview', 'research', 'audit', 'waf-lab', 'lethal-lab', 'plugins'].forEach(t => {
+            ['overview', 'research', 'audit', 'waf-lab', 'lethal-lab', 'chat-room', 'plugins'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 document.getElementById(`nav-${t}`).classList.remove('bg-gray-800', 'text-white');
                 document.getElementById(`nav-${t}`).classList.add('text-gray-400');
@@ -245,7 +271,7 @@
             document.getElementById(`nav-${tabName}`).classList.add('bg-gray-800', 'text-white');
             document.getElementById(`nav-${tabName}`).classList.remove('text-gray-400');
             
-            const titles = { overview: 'Centro de Comando Unificado', research: 'Recon & Port Scan', audit: 'Load Test & WAF / Suricata', 'waf-lab': 'WAF Resilience Lab', 'lethal-lab': 'Lethal Research Lab', plugins: 'Gerenciamento de Plugins' };
+            const titles = { overview: 'Centro de Comando Unificado', research: 'Recon & Port Scan', audit: 'Load Test & WAF / Suricata', 'waf-lab': 'WAF Resilience Lab', 'lethal-lab': 'Lethal Research Lab', 'chat-room': 'Sala entre Visitantes', plugins: 'Gerenciamento de Plugins' };
             document.getElementById('page-title').innerText = titles[tabName];
         }
 
@@ -358,7 +384,83 @@
             }
         }
 
-        async function probeLethal() {
+        let ws = null;
+
+        function toggleChatConnection() {
+            const statusEl = document.getElementById('ws-status');
+            const btnEl = document.getElementById('ws-toggle-btn');
+            const chatBox = document.getElementById('visitor-chat-messages');
+
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.close();
+                return;
+            }
+
+            statusEl.innerText = "● Conectando à Sala Global...";
+            statusEl.className = "text-xs text-yellow-400";
+
+            ws = new WebSocket("ws://127.0.0.1:8087");
+
+            ws.onopen = () => {
+                statusEl.innerText = "● Conectado à Sala Global (Online)";
+                statusEl.className = "text-xs text-green-400";
+                btnEl.innerText = "Desconectar";
+                btnEl.className = "bg-red-600 hover:bg-red-500 text-white px-4 py-1 rounded text-xs font-medium transition";
+                logToConsole("Conectado com sucesso ao chat WebSocket na porta 8087.", "success");
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+                    const p = document.createElement('p');
+                    if (data.type === "system") {
+                        p.className = "text-yellow-400 italic";
+                        p.innerText = `[SALA] ${data.content}`;
+                    } else {
+                        const isSelf = data.sender === document.getElementById('chat-nickname').value;
+                        p.className = isSelf ? "text-blue-400" : "text-gray-200";
+                        p.innerHTML = `<span class="font-bold text-accent">[${data.sender}]:</span> ${escapeHtml(data.text)}`;
+                    }
+                    chatBox.appendChild(p);
+                    chatBox.scrollTop = chatBox.scrollHeight;
+                } catch (e) {
+                    console.error(e);
+                }
+            };
+
+            ws.onclose = () => {
+                statusEl.innerText = "● Desconectado da Sala Global";
+                statusEl.className = "text-xs text-yellow-500";
+                btnEl.innerText = "Conectar à Sala";
+                btnEl.className = "bg-green-600 hover:bg-green-500 text-white px-4 py-1 rounded text-xs font-medium transition";
+                ws = null;
+                logToConsole("Desconectado do chat WebSocket.", "error");
+            };
+
+            ws.onerror = (err) => {
+                statusEl.innerText = "● Erro de Conexão WebSocket";
+                statusEl.className = "text-xs text-red-500";
+                logToConsole("Erro na conexão WebSocket. Certifique-se de que o chat_server.py está rodando.", "error");
+            };
+        }
+
+        function sendVisitorMessage() {
+            if (!ws || ws.readyState !== WebSocket.OPEN) {
+                alert("Você não está conectado à sala entre visitantes!");
+                return;
+            }
+            const input = document.getElementById('chat-input');
+            const sender = document.getElementById('chat-nickname').value || 'Anônimo';
+            const text = input.value.trim();
+            if (!text) return;
+
+            ws.send(JSON.stringify({ sender, text }));
+            input.value = '';
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
             logToConsole("Probing Lethal Research Lab...");
             try {
                 const res = await fetch(`${API_BASE}/api/lethal/probe`);
