@@ -6504,6 +6504,13 @@ marines!</textarea>
       </div>
 
       <div class="af-tool">
+        <h3>🎯 Tradutor de offset</h3>
+        <p>Junta o crash do Trace.log com o arquivo <code>.map</code> da build e diz em que função o jogo caiu. Solte os dois juntos.</p>
+        <label class="af-drop" data-tool="offsets"><input type="file" multiple>Solte o .map e o Trace.log aqui ou clique para escolher</label>
+        <div class="af-out" id="af-offsets-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
         <h3>🔦 Caçador de segredos</h3>
         <p>Procura tokens, chaves, senhas, e-mails e caminhos com seu nome antes de você publicar um arquivo.</p>
         <label class="af-drop" data-tool="secrets"><input type="file" multiple>Solte um ou mais arquivos aqui ou clique para escolher</label>
@@ -26218,6 +26225,64 @@ var AFIADAS = (function() {
     return out;
   }
 
+  // ── 7. Tradutor de offset (crash + .map) ─────────────────────────────────
+  // Lê um .map (link map do MSVC ou lista "endereço símbolo") e resolve cada
+  // offset do crash para a função, sem enviar nada.
+  function parseMap(text) {
+    var base = 0, m = /Preferred load address is\s+([0-9a-fA-F]+)/.exec(text);
+    if (m) base = parseInt(m[1], 16);
+    var syms = [], lines = text.split(/\r?\n/);
+    lines.forEach(function(l) {
+      // MSVC: "0001:00000abc  ?nome@@...  0000000180001abc  f   obj"
+      var a = /^\s*[0-9a-fA-F]{4}:[0-9a-fA-F]{8}\s+(\S+)\s+([0-9a-fA-F]{8,16})\b/.exec(l);
+      if (a) { syms.push([parseInt(a[2], 16), a[1]]); return; }
+      // Genérico: "0x180001abc nome" ou "180001abc nome"
+      var g = /^\s*(?:0x)?([0-9a-fA-F]{6,16})\s+(\S.{0,120})$/.exec(l);
+      if (g && /[a-zA-Z_?@$]/.test(g[2])) syms.push([parseInt(g[1], 16), g[2].trim()]);
+    });
+    // Se os endereços já parecem RVA (pequenos), base fica 0.
+    if (!base && syms.length && syms[0][0] > 0x10000000) { base = syms.reduce(function(a, s) { return Math.min(a, s[0]); }, Infinity) & ~0xffff; }
+    var rvas = syms.map(function(s) { return [s[0] - base, s[1]]; }).filter(function(s) { return s[0] >= 0; }).sort(function(a, b) { return a[0] - b[0]; });
+    return { base: base, syms: rvas };
+  }
+  function resolveRva(map, rva) {
+    var lo = 0, hi = map.syms.length - 1, best = -1;
+    while (lo <= hi) { var mid = (lo + hi) >> 1; if (map.syms[mid][0] <= rva) { best = mid; lo = mid + 1; } else hi = mid - 1; }
+    if (best < 0) return null;
+    return { name: map.syms[best][1], delta: rva - map.syms[best][0] };
+  }
+  function demangle(n) { var m = /^\?(\w+)@/.exec(n); return m ? m[1] : n; } // MSVC: tira o resto do nome decorado
+  function frameRva(at) { var m = /\+0x([0-9a-fA-F]+)/.exec(at); return m ? parseInt(m[1], 16) : null; }
+
+  function offsets(files) {
+    var mapFile = files.filter(function(f) { return /Preferred load address/.test(f.text) || /^\s*[0-9a-fA-F]{4}:[0-9a-fA-F]{8}\s/m.test(f.text); })[0];
+    var traces = files.filter(function(f) { return f !== mapFile; });
+    if (!mapFile) return [{ p: 'Falta o arquivo .map da build (link map do MSVC). Solte o .map junto com o Trace.log.', c: 'bad' }];
+    var map = parseMap(mapFile.text);
+    if (!map.syms.length) return [{ p: 'Não reconheci símbolos nesse .map. Use o link map gerado pela build (opção /MAP no MSVC).', c: 'bad' }];
+    var out = [{ h: mapFile.name }, { kv: [['Símbolos lidos', map.syms.length], ['Endereço base', hex(map.base, 8)]] }];
+    var did = false;
+    traces.forEach(function(f) {
+      var sessions = parseTrace(f.text);
+      sessions.forEach(function(s, si) {
+        var c = s.crashes.filter(function(c) { return /^UNHANDLED/.test(c.kind); })[0] || s.crashes.filter(function(c) { return /^0xc0000(374|409)$/i.test(c.code); })[0];
+        if (!c) return;
+        did = true;
+        out.push({ h: f.name + ' — sessão ' + (si + 1) + ', crash em ' + c.at });
+        var rva = frameRva(c.at), r = rva != null && resolveRva(map, rva);
+        out.push({ kv: [['Função', r ? demangle(r.name) + '  (+' + hex(r.delta) + ')' : 'fora do .map (o crash pode ser em outro módulo)'],
+          ['Offset no módulo', rva != null ? hex(rva) : '?'], ['Etapa do mod', c.phase || 'não registrada']] });
+        var frames = (c.scan.length ? c.scan : c.stack).map(function(fr) {
+          var fv = frameRva(fr), rr = fv != null && resolveRva(map, fv);
+          return [fr, rr ? demangle(rr.name) + ' +' + hex(rr.delta) : '(outro módulo)'];
+        });
+        if (frames.length) { out.push({ cols: ['Quadro da pilha', 'Função no .map'], rows: frames.slice(0, 20) }); }
+      });
+    });
+    if (!did) out.push({ p: 'O .map foi lido, mas não achei um crash nos logs. Solte também o Trace.log com a falha.', c: traces.length ? 'bad' : '' });
+    return out;
+  }
+
   // ── 3. Caçador de segredos ──────────────────────────────────────────────
   var SECRETS = [
     ['Chave privada', /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/g, 'alto'],
@@ -26438,7 +26503,7 @@ var AFIADAS = (function() {
     return out;
   }
 
-  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp };
+  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets };
 })();
 // ═══ fim do núcleo AFIADAS ═══
 
@@ -26463,6 +26528,7 @@ var _AF_FILES = {
   secrets: async function(fs) { return AFIADAS.secrets(await Promise.all(fs.map(_afBytes))); },
   pe: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pe(f.bytes)); },
   dllcmp: async function(fs) { return AFIADAS.dllcmp(await Promise.all(fs.map(_afBytes))); },
+  offsets: async function(fs) { return AFIADAS.offsets(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
   pcap: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pcap(f.bytes)); }
 };
 async function _afBytes(f) { return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }

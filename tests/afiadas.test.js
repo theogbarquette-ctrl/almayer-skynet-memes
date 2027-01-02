@@ -91,6 +91,23 @@ const tests = {
     assert.match(flat(A.dllcmp([{ name: 'x', bytes: dll() }])), /duas vers/);
   },
 
+  'offsets: resolve o crash para a função pelo .map'() {
+    const map = 'Preferred load address is 0000000180000000\n' +
+      ' 0001:00000000   ?Init@Engine@@YAXXZ        0000000180001000     f   mod.obj\n' +
+      ' 0001:00000700   ?Teleport@Engine@@YAXXZ    0000000180001700     f   mod.obj\n' +
+      ' 0001:00000c00   ?Render@Engine@@YAXXZ      0000000180001c00     f   mod.obj\n';
+    const trace = line('10:00:00.000', 1, '[Run] Entered. Log path: x') +
+      line('10:00:05.000', 4, '[CrashProbe] UNHANDLED/terminal code=0xc0000005 (ACCESS_VIOLATION) at realm-engine.dll+0x1750 (base=00)') +
+      line('10:00:05.000', 4, '[CrashProbe]   phase=FeatureRuntime/IpTeleport') +
+      line('10:00:05.000', 4, '[CrashProbe]   S00 rsp+0x10 realm-engine.dll+0x1080 (base=00)');
+    const out = A.offsets([{ name: 'm.map', text: map }, { name: 't.log', text: trace }]);
+    assert.equal(kv(out, 'Símbolos lidos'), 3);
+    assert.match(kv(out, 'Função'), /Teleport\s+\(\+0x50\)/);
+    assert.match(flat(out), /Init \+0x80/);
+    assert.match(flat(A.offsets([{ name: 't.log', text: trace }])), /Falta o arquivo \.map/);
+    assert.match(flat(A.offsets([{ name: 'm.map', text: map }])), /não achei um crash/);
+  },
+
   'pe: lê imports, PDB, seção e caminho pessoal'() {
     const b = A.pe(dll());
     assert.equal(kv(b, 'Tipo'), 'DLL x64');
