@@ -1,0 +1,69 @@
+name: Servidor do chat
+
+# Testa o servidor do chat e o publica no Cloudflare. Publicar precisa do segredo
+# CLOUDFLARE_API_TOKEN no repositório; sem ele, só testa.
+on:
+  push:
+    branches: [main]
+    paths: ['tools/chat-server/**', '.github/workflows/chat-server.yml']
+  pull_request:
+    paths: ['tools/chat-server/**', '.github/workflows/chat-server.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GIT_DEFAULT_HASH: sha256   # mesmo motivo do ci.yml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools/chat-server
+      - run: npm test
+        working-directory: tools/chat-server
+
+  publicar:
+    needs: testar
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: chat-server
+      cancel-in-progress: false
+    env:
+      GIT_DEFAULT_HASH: sha256
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools/chat-server
+      - name: Publicar no Cloudflare
+        working-directory: tools/chat-server
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CHAT_ADMIN_KEY: ${{ secrets.CHAT_ADMIN_KEY }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::notice::Sem o segredo CLOUDFLARE_API_TOKEN: nada foi publicado."
+            exit 0
+          fi
+          npx wrangler deploy
+          if [ -n "$CHAT_ADMIN_KEY" ]; then
+            printf '%s' "$CHAT_ADMIN_KEY" | npx wrangler secret put ADMIN_KEY
+          fi

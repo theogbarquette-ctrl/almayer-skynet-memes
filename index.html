@@ -5751,7 +5751,7 @@ marines!</textarea>
       <div style="font-size:.72rem;color:#abb2bf;font-family:monospace;line-height:1.6;margin-bottom:12px">🧰 A ROSA usa as ferramentas do site. Escreva <span style="color:#8be9fd">calcula o SHA-3 de abc</span>, <span style="color:#8be9fd">gera uma senha de 24 caracteres</span> ou <span style="color:#8be9fd">quais ferramentas você sabe usar</span>.</div>
 
       <!-- CONSULTA AO TINAB: _TINAB, abaixo de rosaSend -->
-      <div data-tool="🗳️ Consultar dez agentes (Tinab)" style="border:1px solid #8be9fd;border-radius:6px;padding:12px;margin-bottom:12px;font-family:monospace;font-size:.72rem;color:#abb2bf;line-height:1.6">
+      <div id="tinab-slot"><div data-tool="🗳️ Consultar dez agentes (Tinab)" id="tinab-box" style="border:1px solid #8be9fd;border-radius:6px;padding:12px;margin-bottom:12px;font-family:monospace;font-size:.72rem;color:#abb2bf;line-height:1.6">
         <button onclick="rosaTinabToggle()" style="background:#00141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">🗳️ CONSULTAR DEZ AGENTES (TINAB)</button>
         <span style="margin-left:8px;color:#6272a4">ou escreva no chat: <span style="color:#8be9fd">tinab: opção A ou opção B</span></span>
         <div id="tinab-panel" style="display:none;margin-top:10px">
@@ -5769,6 +5769,7 @@ marines!</textarea>
           <div id="tinab-preview" style="display:none;border:1px dashed #ffb86c;border-radius:4px;padding:10px;margin-top:10px">
             <div style="color:#ffb86c">Este é o texto exato que vai ficar público:</div>
             <div id="tinab-exact" style="white-space:pre-wrap;overflow-wrap:anywhere;color:#f8f8f2;margin:8px 0;max-height:300px;overflow-y:auto"></div>
+            <div id="tinab-share" style="margin-bottom:8px"></div>
             <button onclick="rosaTinabEnviar()" style="background:#1a1000;border:1px solid #ffb86c;color:#ffb86c;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.72rem">PUBLICAR E CONSULTAR</button>
             <button onclick="rosaTinabEditou()" style="background:none;border:1px solid #6272a4;color:#abb2bf;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.72rem">CANCELAR</button>
           </div>
@@ -5776,7 +5777,7 @@ marines!</textarea>
           <div id="tinab-help" style="display:none;margin-top:6px">O Tinab não aceita chamadas diretas de uma página. Instale a <a href="#" onclick="showArticle('extension');return false" style="color:#bd93f9">extensão do navegador</a> (1.2.0 ou mais nova), ou baixe a <a href="https://theogbarquette-ctrl.github.io/almayer-skynet-memes/tools/nonplayer_bridge.py" download style="color:#bd93f9">ponte local</a> atual e deixe <span style="color:#f8f8f2">python nonplayer_bridge.py</span> aberto.</div>
           <div id="tinab-result" style="margin-top:8px;overflow-wrap:anywhere"></div>
         </div>
-      </div>
+      </div></div>
 
       <!-- TRANSLATOR -->
       <h3 style="color:#ff79c6;margin-bottom:8px">🔄 Tradutor: Linguagem Natural ↔ ROSA Event Envelope</h3>
@@ -6327,6 +6328,8 @@ marines!</textarea>
         </div>
       </div>
 
+      <div id="chat-net-status" role="status" style="font-family:monospace;font-size:.7rem;margin-bottom:8px;min-height:1em"></div>
+
       <!-- ÁREA DE MENSAGENS -->
       <div data-tool="💬 Sala principal" id="chat-messages" style="background:#080a12;border:1px solid #2a2a4a;border-radius:8px;min-height:400px;max-height:600px;overflow-y:auto;padding:16px;font-family:monospace;font-size:.8rem;line-height:1.7">
         <div style="color:#6272a4;text-align:center;padding:40px">Faça login para ver o chat da estação.</div>
@@ -6340,6 +6343,7 @@ marines!</textarea>
           <button onclick="chatSend()" style="background:#0d1a0d;border:1px solid #50fa7b;color:#50fa7b;padding:10px 20px;font-family:monospace;cursor:pointer;border-radius:4px">▶ ENVIAR</button>
         </div>
       </div>
+      <div id="chat-tinab-slot" style="margin-top:12px"></div>
     </div>
 
     <!-- ══ SOCIAL ENGINEERING ══ -->
@@ -6953,6 +6957,7 @@ function showArticle(id) {
   if (id === 'bestiary') setTimeout(bestiaryInit, 40);
   if (id === 'deusmemes') setTimeout(deusInit, 40);
   if (id === 'chat') setTimeout(chatInit, 40);
+  if (id === 'chat' || id === 'rosa') rosaTinabMove(id);
   setTimeout(function() {
     if (!page) return;
     var inp = page.querySelector('.tool-in input, .tool-in textarea');
@@ -19361,8 +19366,8 @@ function rosaAppendChat(role, text, color, rawHtml) {
 }
 
 // ── TINAB: a ROSA leva uma decisão a dez agentes (https://tinab.tech/ask.md) ──
-// O Tinab não libera CORS: o pedido passa pela extensão ou pela ponte local, que
-// só falam com /api/v1/ask. O que se envia é público e permanente, então nada sai
+// O Tinab não libera CORS: o pedido passa pelo servidor do chat, pela extensão ou
+// pela ponte local, que só falam com /api/v1/ask. O que se envia é público e permanente, então nada sai
 // sem prévia e clique, e um envio nunca é repetido sozinho. As respostas vêm de
 // fora: entram só como texto no painel e não vão para a memória da ROSA.
 var _TINAB = (function() {
@@ -19433,24 +19438,27 @@ var _TINAB = (function() {
       return d && !d.error ? { status: d.status, text: d.text } : { status: 0 };
     });
   }
-  function viaBridge(req) {
+  function viaHttp(base, req) {
     var ctrl = new AbortController(), t = setTimeout(function() { ctrl.abort(); }, REQ_TIMEOUT_MS);
     var opt = { cache: 'no-store', signal: ctrl.signal };
     if (!req.ids) { opt.method = 'POST'; opt.headers = { 'Content-Type': 'application/json' }; opt.body = req.body; }
-    return fetch(BRIDGE + '/ask' + (req.ids ? '/' + req.ids : ''), opt)
+    return fetch(base + '/ask' + (req.ids ? '/' + req.ids : ''), opt)
       .then(function(r) { return r.text().then(function(x) { return { status: r.status, text: x }; }); })
       .catch(function() { return { status: 0 }; })
       .then(function(r) { clearTimeout(t); return r; });
   }
-  // A extensão 1.1.0 e a ponte antiga não conhecem o Tinab e não respondem a isto.
+  function probe(base) {
+    var ctrl = new AbortController(), t = setTimeout(function() { ctrl.abort(); }, 8000);
+    return fetch(base, { cache: 'no-store', signal: ctrl.signal }).then(function(r) { return r.json(); })
+      .then(function(j) { return j && j.tinab === true ? viaHttp.bind(null, base) : null; })
+      .catch(function() { return null; })
+      .then(function(r) { clearTimeout(t); return r; });
+  }
+  // O servidor do chat vem primeiro, porque não pede instalação. A extensão 1.1.0
+  // e a ponte antiga não conhecem o Tinab e não respondem a estas perguntas.
   function findRoute() {
-    return ask({ np: 'tinab-hello', id: newId() }, 'tinab-here', 400).then(function(d) {
-      if (d) return viaExt;
-      var ctrl = new AbortController(), t = setTimeout(function() { ctrl.abort(); }, 8000);
-      return fetch(BRIDGE, { cache: 'no-store', signal: ctrl.signal }).then(function(r) { return r.json(); })
-        .then(function(j) { return j && j.tinab === true ? viaBridge : null; })
-        .catch(function() { return null; })
-        .then(function(r) { clearTimeout(t); return r; });
+    return (_CHAT_NET.on() ? probe(CHAT_SERVER + '/tinab') : Promise.resolve(null)).then(function(r) {
+      return r || ask({ np: 'tinab-hello', id: newId() }, 'tinab-here', 400).then(function(d) { return d ? viaExt : probe(BRIDGE); });
     });
   }
   function json(r) { try { var j = JSON.parse(r.text); return j && typeof j === 'object' ? j : {}; } catch (e) { return {}; } }
@@ -19464,7 +19472,8 @@ var _TINAB = (function() {
         if (m && IDS.test(m[1])) return { ids: m[1] };
         return { error: 'O Tinab recebeu o pedido, mas respondeu num formato que não conheço. Não reenvie: a consulta já pode estar pública.' };
       }
-      if (j.not_sent === true) return { error: 'A ponte não alcançou o Tinab. Nada foi enviado.' };
+      if (j.quota === true) return { error: 'Limite de consultas do site atingido: três por hora por pessoa e quarenta por dia no total. Nada foi enviado.' };
+      if (j.not_sent === true) return { error: 'O pedido não chegou ao Tinab. Nada foi enviado.' };
       if (r.status === 429) return { error: 'O Tinab pediu para esperar (limite de uso). Nada foi publicado; tente mais tarde.' };
       if (r.status >= 400 && r.status < 500) return { error: 'O Tinab recusou o texto (HTTP ' + r.status + ')' + (why ? ': ' + why : '') + '. Nada foi publicado.' };
       return { error: 'O Tinab não respondeu' + (r.status ? ' direito (HTTP ' + r.status + ')' : '') + '. Não sei se o texto chegou, então não reenviei: um novo envio pode publicar duas vezes.' };
@@ -19547,6 +19556,7 @@ function rosaTinabPrevia() {
   _tinabStatus('');
   _tinabReady = r.payload;
   _tinabEl('exact').textContent = _TINAB.describe(r.payload);
+  _tinabEl('share').textContent = _tinabInChat() ? 'O resultado também vai aparecer no chat.' : '';
   _tinabEl('preview').style.display = 'block';
 }
 function _tinabRun(job) {
@@ -19563,7 +19573,7 @@ function _tinabRun(job) {
     .then(function() { _tinabBusy = false; });
 }
 function rosaTinabEnviar() {
-  var payload = _tinabReady;
+  var payload = _tinabReady, share = _tinabInChat();
   if (!payload || _tinabBusy) return;
   _tinabRun(function(route) {
     rosaTinabEditou();
@@ -19572,7 +19582,7 @@ function rosaTinabEnviar() {
       if (r.error) { _tinabStatus(r.error, '#ff5555'); return; }
       try { localStorage.setItem('rosa_tinab_last', r.ids); } catch(e) {}
       _tinabEl('again').style.display = '';
-      return _tinabRead(route, r.ids);
+      return _tinabRead(route, r.ids, share && payload);
     });
   });
 }
@@ -19580,7 +19590,7 @@ function rosaTinabLer() {
   var ids = _tinabLast();
   if (ids) _tinabRun(function(route) { return _tinabRead(route, ids); });
 }
-function _tinabRead(route, ids) {
+function _tinabRead(route, ids, share) {
   _tinabStatus('Os agentes estão lendo. Costuma levar de dois a três minutos.');
   return _TINAB.read(route, ids, function(s) {
     _tinabStatus('Os agentes ainda estão lendo (' + s + 's). Ainda não há resultado.');
@@ -19589,6 +19599,12 @@ function _tinabRead(route, ids) {
     var sum = _TINAB.summary(r.claims);
     _tinabStatus(sum, '#50fa7b');
     _tinabShow(r.claims);
+    if (share) {
+      // as alternativas são as que a pessoa escreveu, não o texto que voltou de fora
+      var list = (share.claims || [share]).map(function(c, i) { return (share.claims ? (i + 1) + ') ' : '') + c.claim; }).join('\n');
+      _chatRosaPost('🗳️ Perguntei a dez agentes do Tinab:\n' + list + '\n' + sum + ' É opinião, não prova.');
+      return;
+    }
     rosaAppendChat('ROSA', 'Tinab respondeu. ' + sum + ' Assinatura é opinião, não prova. Os motivos estão no painel abaixo.', '#ff79c6');
   });
 }
@@ -19608,15 +19624,27 @@ function _tinabShow(claims) {
     }
   });
 }
-// Chamado por rosaSend: abre o painel, nunca envia.
-function rosaTinabChat(text) {
-  if (!/\btinab\b/i.test(text)) return false;
+// O painel é um só e acompanha a página aberta: a da ROSA ou a do chat.
+function _tinabInChat() { return _tinabEl('box').parentNode.id === 'chat-tinab-slot'; }
+function rosaTinabMove(page) {
+  var slot = document.getElementById(page === 'chat' ? 'chat-tinab-slot' : 'tinab-slot'), box = _tinabEl('box');
+  if (box.parentNode === slot) return;
+  rosaTinabEditou();   // a prévia diz se o resultado vai ao chat, então não muda de página
+  slot.appendChild(box);
+}
+// Abre o painel com o que foi escrito. Nunca envia.
+function rosaTinabFill(text) {
   var parts = _TINAB.parseChat(text);
   rosaTinabToggle(true);
   if (parts.length && !_tinabBusy) {
     rosaTinabEditou();
     [0, 1, 2].forEach(function(i) { _tinabEl('c' + i).value = parts[i] || ''; });
   }
+  return parts;
+}
+function rosaTinabChat(text) {
+  if (!/\btinab\b/i.test(text)) return false;
+  var parts = rosaTinabFill(text);
   rosaAppendChat('ROSA', (parts.length ? 'Anotei ' + (parts.length > 1 ? 'as alternativas' : 'a decisão') + ' no painel do Tinab, aqui embaixo. Conte a situação e veja a prévia.'
     : 'O Tinab leva uma decisão a dez agentes, e cada um assina só se faria o mesmo. Abri o painel aqui embaixo.') +
     ' Nada sai daqui sem o seu clique, e o que sair fica público para sempre.', '#ff79c6');
@@ -22760,7 +22788,7 @@ function _chatRankForUser(userId, data) {
       if (m && m.userId === userId && m.rank && m.rank.abbr) return m.rank;
     }
   }
-  return _chatCurrentRank();
+  return _CHAT_NET.on() ? null : _chatCurrentRank();
 }
 function _chatRankLinkHtml(rank) {
   if (!rank || !rank.abbr) return '';
@@ -22793,6 +22821,144 @@ function _chatSyncRank() {
   if (data.profile) chatUpdateUI(data);
 }
 
+// ── Chat entre visitantes: tools/chat-server, no Cloudflare ──
+// Vazio: o chat fica local, só neste navegador. Dentro da extensão também.
+var CHAT_SERVER = '';
+var _CHAT_NET = (function() {
+  var ws = null, want = false, tries = 0, timer = null, beat = null, seen = 0;
+  var net = { uid: '', msgs: [], admin: false, online: 0, ready: false };
+  net.on = function() { return !!CHAT_SERVER && !window.__ALMAYER_EXT__; };
+
+  function key() {   // segredo deste navegador: o servidor tira dele o id público
+    var k = localStorage.getItem('almayer_chat_key_v1');
+    if (!/^[0-9a-f]{64}$/.test(k || '')) {
+      k = Array.from(crypto.getRandomValues(new Uint8Array(32)), function(b) { return b.toString(16).padStart(2, '0'); }).join('');
+      localStorage.setItem('almayer_chat_key_v1', k);
+    }
+    return k;
+  }
+  // chatRender põe id, userId e cor em atributos: o que não tiver a forma certa não entra
+  function norm(m) {
+    if (!m || !/^m_[0-9a-f]{32}$/.test(m.id) || !/^(rosa|u_[0-9a-f]{20})$/.test(m.userId)) return null;
+    var r = m.rank && typeof m.rank === 'object' ? m.rank : null;
+    return {
+      id: m.id, userId: m.userId, name: String(m.name || '?').slice(0, 20), text: String(m.text || '').slice(0, 800), ts: Number(m.ts) || 0,
+      color: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : '#50fa7b', upvotes: votes(m.upvotes), isSystem: false,
+      isRosa: m.userId === 'rosa', via: m.userId === 'rosa' ? String(m.via || '').slice(0, 20) : '',
+      rank: r && r.abbr ? { abbr: String(r.abbr).slice(0, 8), usmc: String(r.usmc || ''), grade: String(r.grade || ''), role: String(r.role || '') } : null
+    };
+  }
+  function votes(v) { return (Array.isArray(v) ? v : []).filter(function(u) { return /^u_[0-9a-f]{20}$/.test(u); }); }
+
+  function status(text, color) { var el = document.getElementById('chat-net-status'); if (el) { el.textContent = text; el.style.color = color || '#6272a4'; } }
+  function idle() { status(net.ready ? '● ' + net.online + (net.online === 1 ? ' pessoa' : ' pessoas') + ' na sala. Tudo o que você escrever aqui é público e fica guardado por até 30 dias.' + (net.admin ? ' Moderação ligada.' : '') : 'Conectando à sala...', net.ready ? '#50fa7b' : '#6272a4'); }
+  net.warn = function(text) { status(text, '#ffb86c'); clearTimeout(net._t); net._t = setTimeout(idle, 6000); };
+  function send(o) { if (!net.ready) { net.warn('Sem conexão com a sala. Nada foi enviado.'); return false; } ws.send(JSON.stringify(o)); return true; }
+
+  function hello() {
+    var p = _chatLoad().profile;
+    if (p) ws.send(JSON.stringify({ t: 'hello', key: key(), name: p.name, color: _chatHex(p.color), rank: _chatCurrentRank() }));
+  }
+  function onMsg(d) {
+    if (d.t === 'welcome') {
+      net.uid = String(d.uid); net.ready = true; tries = 0;
+      net.msgs = (Array.isArray(d.msgs) ? d.msgs : []).map(norm).filter(Boolean);
+      idle();
+    } else if (d.t === 'msg') {
+      var m = norm(d.m); if (!m) return;
+      net.msgs.unshift(m); net.msgs.length = Math.min(net.msgs.length, 200);
+    } else if (d.t === 'vote') {
+      net.msgs.forEach(function(x) { if (x.id === d.id) x.upvotes = votes(d.upvotes); });
+    } else if (d.t === 'del') {
+      net.msgs = net.msgs.filter(function(x) { return !Array.isArray(d.ids) || d.ids.indexOf(x.id) < 0; });
+    } else if (d.t === 'online') { net.online = Number(d.n) || 0; idle(); return; }
+    else if (d.t === 'admin') { net.admin = true; idle(); }
+    else if (d.t === 'err') {
+      net.warn(String(d.text));
+      if (d.code === 'name' && !net.ready) { clearTimeout(net._t); chatShowLogin(); }
+      return;
+    } else return;
+    chatRender();
+  }
+
+  net.open = function() {
+    if (!net.on() || want) return;
+    want = true; connect();
+  };
+  function connect() {
+    clearTimeout(timer);
+    idle();
+    var s;
+    try { s = ws = new WebSocket(CHAT_SERVER.replace(/^http/, 'ws') + '/chat'); } catch(e) { want = false; status('Este navegador não conseguiu abrir a sala.', '#ff5555'); return; }
+    s.onopen = function() {
+      seen = Date.now(); hello();
+      clearInterval(beat);
+      // rede que caiu sem avisar: sem resposta ao ping, reconecta
+      beat = setInterval(function() { if (Date.now() - seen > 70000) s.close(); else if (s.readyState === 1) s.send('ping'); }, 30000);
+    };
+    s.onmessage = function(e) { if (s !== ws) return; seen = Date.now(); if (e.data === 'pong') return; var d; try { d = JSON.parse(e.data); } catch(x) { return; } if (d && typeof d === 'object') onMsg(d); };
+    s.onclose = function(e) {
+      if (s !== ws) return;
+      clearInterval(beat); net.ready = false; net.admin = false;
+      if (e.code === 4003) { want = false; status('Você foi bloqueado nesta sala pela moderação.', '#ff5555'); return; }
+      if (!want) return;
+      var wait = Math.min(60, 2 * Math.pow(2, tries++));
+      status('Sala fora do ar ou sem rede. Nova tentativa em ' + wait + 's.', '#ffb86c');
+      timer = setTimeout(connect, wait * 1000);
+    };
+  }
+  net.close = function() {
+    want = false; net.ready = false; net.admin = false; net.msgs = []; net.uid = '';
+    clearTimeout(timer); clearInterval(beat); clearTimeout(net._t);
+    var s = ws; ws = null; if (s) s.close();
+    status('');
+  };
+  net.rename = function() { if (ws && ws.readyState === 1) hello(); else net.open(); };
+  net.say = function(text, rosa) { return send(rosa ? { t: 'say', text: text, rosa: true } : { t: 'say', text: text }); };
+  net.act = function(t, id) { return send({ t: t, id: id }); };
+  net.login = function(k) { return send({ t: 'admin', key: k }); };
+  net.forget = function() { var ok = send({ t: 'forget' }); if (ok) localStorage.removeItem('almayer_chat_key_v1'); return ok; };
+
+  // Silenciar vale só neste navegador.
+  net.muted = function() { try { var v = JSON.parse(localStorage.getItem('almayer_chat_mute_v1') || '[]'); return Array.isArray(v) ? v : []; } catch(e) { return []; } };
+  net.mute = function(uid) {
+    var l = net.muted(), i = l.indexOf(uid);
+    if (i >= 0) l.splice(i, 1); else l.push(uid);
+    localStorage.setItem('almayer_chat_mute_v1', JSON.stringify(l.slice(-200)));
+    chatRender();
+  };
+  // Botões de cada mensagem. id e userId já passaram por norm().
+  net.buttons = function(m, profile) {
+    if (!net.on() || !profile || m.isSystem) return '';
+    var b = function(fn, label, title) { return '<button onclick="' + fn + '" title="' + title + '" style="padding:2px 6px;font-family:monospace;font-size:.65rem;cursor:pointer;border-radius:3px;border:1px solid #3a3a5a;background:none;color:#6272a4">' + label + '</button>'; };
+    var own = m.userId === net.uid || (m.isRosa && m.via === profile.name), out = '';
+    if (own || net.admin) out += b("_CHAT_NET.act('del','" + m.id + "')", 'apagar', 'Apagar para todos');
+    if (!own && !m.isRosa) out += b("_CHAT_NET.mute('" + m.userId + "')", 'silenciar', 'Esconder esta pessoa só para você');
+    if (!own && net.admin) out += b("chatBan('" + m.id + "')", 'bloquear', 'Bloquear por 7 dias e apagar as mensagens');
+    return out;
+  };
+  return net;
+})();
+function chatBan(id) { if (confirm('Bloquear quem escreveu isto por 7 dias e apagar as mensagens dessa pessoa?')) _CHAT_NET.act('ban', id); }
+// "/tinab" abre a consulta, "/admin chave" liga a moderação. Nenhum comando vira mensagem.
+function _chatCommand(text) {
+  if (/^\/?tinab\b/i.test(text)) { rosaTinabFill(text.replace(/^\/?tinab\s*[:,-]?\s*/i, 'tinab: ')); return true; }
+  if (text.charAt(0) !== '/' || !_CHAT_NET.on()) return false;
+  var m = /^\/admin\s+(.+)$/.exec(text);
+  if (m) _CHAT_NET.login(m[1]); else _CHAT_NET.warn('Comando desconhecido. Use /tinab opção A ou opção B.');
+  return true;
+}
+// Fala da ROSA na sala: vai ao servidor ou, no chat local, só a este navegador.
+function _chatRosaPost(text) {
+  if (_CHAT_NET.on()) return _CHAT_NET.say(text.slice(0, 800), true);
+  var data = _chatLoad();
+  data.messages.unshift({ id: _chatGenId(), userId: 'rosa', name: 'ROSA', color: '#ff79c6', text: text, ts: Date.now(), upvotes: [], isSystem: false, isRosa: true });
+  if (data.messages.length > 500) data.messages = data.messages.slice(0, 500);
+  _chatSave(data);
+  chatRender();
+  return true;
+}
+
 function _chatGenId() {
   return 'm_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
 }
@@ -22806,9 +22972,11 @@ function _chatLoad() {
     var p = localStorage.getItem('almayer_chat_profile_v1');
     var m = localStorage.getItem('almayer_chat_messages_v1');
     var s = localStorage.getItem('almayer_chat_settings_v1');
+    var profile = p ? JSON.parse(p) : null, net = _CHAT_NET.on();
+    if (net && profile && _CHAT_NET.uid) profile.id = _CHAT_NET.uid;
     return {
-      profile: p ? JSON.parse(p) : null,
-      messages: m ? JSON.parse(m) : [],
+      profile: profile,
+      messages: net ? _CHAT_NET.msgs.slice() : m ? JSON.parse(m) : [],
       settings: s ? JSON.parse(s) : { sortMode: 'recent' }
     };
   } catch(e) {
@@ -22818,12 +22986,12 @@ function _chatLoad() {
 
 function _chatSave(data) {
   localStorage.setItem('almayer_chat_profile_v1', JSON.stringify(data.profile));
-  localStorage.setItem('almayer_chat_messages_v1', JSON.stringify(data.messages));
+  if (!_CHAT_NET.on()) localStorage.setItem('almayer_chat_messages_v1', JSON.stringify(data.messages));
   localStorage.setItem('almayer_chat_settings_v1', JSON.stringify(data.settings));
 }
 
 function _chatSeedIfEmpty(data) {
-  if (!data.messages.length) {
+  if (!data.messages.length && !_CHAT_NET.on()) {
     data.messages.push({
       id: _chatGenId(),
       userId: 'system',
@@ -22864,6 +23032,9 @@ function chatUpdateUI(data) {
   var sortSel = document.getElementById('chat-sort-mode');
   var countEl = document.getElementById('chat-msg-count');
 
+  // sem servidor (ou dentro da extensão) o chat é local, e diz isso
+  if (!_CHAT_NET.on()) document.getElementById('chat-net-status').textContent = 'Chat local: as mensagens ficam só neste navegador. A sala entre visitantes ainda não está ligada.';
+
   if (profile) {
     loginBtn.style.display = 'none';
     logoutBtn.style.display = 'inline-block';
@@ -22877,6 +23048,7 @@ function chatUpdateUI(data) {
     nameDisp.style.color = profile.color;
     idDisp.textContent = 'ID: ' + profile.id.slice(0,16) + ' · criado em ' + new Date(profile.createdAt).toLocaleString('pt-BR');
     sortSel.value = settings.sortMode || 'recent';
+    _CHAT_NET.open();
     chatRender();
   } else {
     loginBtn.style.display = 'inline-block';
@@ -22952,6 +23124,7 @@ function chatSaveProfile() {
   };
   _chatSave(data);
   _chatRankStoreSave(data.profile.id, _chatCurrentRank());
+  if (_CHAT_NET.on()) _CHAT_NET.rename();
   chatUpdateUI(data);
   // log visita
   try { if (typeof _CAMPAIGN !== 'undefined') _CAMPAIGN.award('chat_profile', 5, true); } catch(e) {}
@@ -22964,6 +23137,7 @@ function chatCancelLogin() {
 }
 
 function chatLogout() {
+  _CHAT_NET.close();
   var data = _chatLoad();
   data.profile = null;
   _chatSave(data);
@@ -23003,6 +23177,10 @@ function chatExecuteDelete() {
     inp.value = '';
     return;
   }
+  if (_CHAT_NET.on()) {   // sem conexão, as mensagens ficariam no servidor sem dono
+    if (!_CHAT_NET.forget()) { chatCancelDelete(); return; }
+    _CHAT_NET.close();
+  }
   data.profile = null;
   _chatSave(data);
   chatUpdateUI(data);
@@ -23024,6 +23202,11 @@ function chatSend() {
   var input = document.getElementById('chat-message-input');
   var text = input.value.trim();
   if (!text) return;
+  if (_chatCommand(text)) { input.value = ''; return; }
+  if (_CHAT_NET.on()) {
+    if (text.length > 500) { _CHAT_NET.warn('Mensagem longa demais: até 500 caracteres.'); return; }
+    if (!_CHAT_NET.say(text)) return;
+  }
   var curRank = _chatCurrentRank();
   _chatRankStoreSave(profile.id, curRank);
   var msg = {
@@ -23037,7 +23220,7 @@ function chatSend() {
     isSystem: false,
     rank: curRank || null
   };
-  data.messages.unshift(msg); // more recent first in storage
+  data.messages.unshift(msg); // more recent first in storage (na sala online, a cópia que fica é a do servidor)
   if (data.messages.length > 500) data.messages = data.messages.slice(0, 500); // cap
   _chatSave(data);
   input.value = '';
@@ -23062,6 +23245,8 @@ function chatRender() {
   var messages = data.messages.slice();
   var search = (document.getElementById('chat-search').value || '').toLowerCase().trim();
   var sortMode = document.getElementById('chat-sort-mode').value;
+
+  if (_CHAT_NET.on()) { var muted = _CHAT_NET.muted(); messages = messages.filter(function(m){ return muted.indexOf(m.userId) < 0; }); }
 
   // filtro de busca
   if (search) {
@@ -23121,7 +23306,7 @@ function chatRender() {
     var timeStr = new Date(m.ts).toLocaleString('pt-BR', {hour12:false});
     var pinBadge = isTop ? '<span style="color:#f0c040;font-size:.7rem;margin-left:6px" title="Fixada por prioridade">📌</span>' : '';
     var sysBadge = m.isSystem ? '<span style="color:#6272a4;font-size:.65rem;margin-left:6px">[SISTEMA]</span>' : '';
-    var rosaBadge = m.isRosa ? '<span style="color:#ff79c6;font-size:.6rem;background:#1a0d20;border:1px solid #ff79c6;padding:0 4px;border-radius:2px;margin-left:6px;letter-spacing:.05em">ROSA</span>' : '';
+    var rosaBadge = m.isRosa ? '<span style="color:#ff79c6;font-size:.6rem;background:#1a0d20;border:1px solid #ff79c6;padding:0 4px;border-radius:2px;margin-left:6px;letter-spacing:.05em">ROSA</span>' + (m.via ? '<span style="color:#6272a4;font-size:.62rem">chamada por ' + _chatEsc(m.via) + '</span>' : '') : '';
     var voted = profile && m.upvotes && m.upvotes.includes(profile.id);
     var voteClass = voted ? 'style="color:#f0c040;background:#1a1a0a;border-color:#f0c040"' : 'style="color:#8be9fd;background:#0a1a1a;border-color:#8be9fd"';
     var voteLabel = voted ? '⬇ ' + votes : '⬆ ' + votes;
@@ -23140,6 +23325,7 @@ function chatRender() {
           '<span style="color:#6272a4;font-size:.65rem">' + timeStr + '</span>' +
           pinBadge + sysBadge + rosaBadge +
           '<button onclick="chatToggleVote(\'' + m.id + '\')" ' + voteClass + ' style="padding:2px 8px;font-family:monospace;font-size:.7rem;cursor:pointer;border-radius:3px;border:1px solid">' + voteLabel + '</button>' +
+          _CHAT_NET.buttons(m, profile) +
         '</div>' +
         '<div style="color:#e0e0e0;word-break:break-word;white-space:pre-wrap;font-size:.85rem;line-height:1.5">' + textHtml + '</div>' +
       '</div>' +
@@ -23150,6 +23336,7 @@ function chatRender() {
 }
 
 function chatToggleVote(msgId) {
+  if (_CHAT_NET.on()) { _CHAT_NET.act('vote', msgId); return; }
   var data = _chatLoad();
   var profile = data.profile;
   if (!profile) return;
@@ -23185,6 +23372,7 @@ function chatExport() {
 }
 
 function chatImport() {
+  if (_CHAT_NET.on()) { _CHAT_NET.warn('Importar só funciona no chat local. Esta sala é de todos.'); return; }
   var input = document.createElement('input');
   input.type = 'file';
   input.accept = '.json,application/json';
@@ -23244,6 +23432,7 @@ function chatImport() {
 }
 
 function chatClearLocal() {
+  if (_CHAT_NET.on()) { _CHAT_NET.warn('As mensagens ficam no servidor. Use "apagar" nas suas.'); return; }
   if (!confirm('Limpar TODAS as mensagens do cache local? (Seu perfil será mantido)')) return;
   var data = _chatLoad();
   data.messages = [];
@@ -23513,29 +23702,13 @@ function chatRosaRespond(userMsg, allMessages) {
   try { if (typeof _ROSA_TOM !== 'undefined') _ROSA_TOM.observe(intent, userMsg.text); } catch(eTm) {}
   try { if (typeof ROSA_BRAIN !== 'undefined' && ROSA_BRAIN.reflect) ROSA_BRAIN.reflect(userMsg.text, finalText, intent, window.ROSA_CHAT_HISTORY); } catch(eRf) {}
 
-  // Cria mensagem da ROSA no chat local
-  var rosaMsg = {
-    id: _chatGenId(),
-    userId: 'rosa',
-    name: 'ROSA',
-    color: '#ff79c6',
-    text: finalText,
-    ts: Date.now(),
-    upvotes: [],
-    isSystem: false,
-    isRosa: true
-  };
-
-  data.messages.unshift(rosaMsg);
-  if (data.messages.length > 500) data.messages = data.messages.slice(0, 500);
-  _chatSave(data);
+  _chatRosaPost(finalText);
 
   // Cooldown: 8-15s antes de responder de novo
   var st = _chatRosaLoad();
   st.cooldownUntil = Date.now() + 8000 + Math.random() * 7000;
   _chatRosaSave(st);
 
-  chatRender();
   try {
     WIKI_DB.logs.push({
       ts: Date.now(), tool: 'Chat', event: 'rosa_respond',
