@@ -327,6 +327,13 @@ a:hover{text-decoration:underline}
 .ti-card summary{cursor:pointer;color:#8a94a8;font-size:.74rem;padding:6px 0 2px}
 .ti-card[hidden],.ti-card a[hidden]{display:none}
 
+/* ── Ferramentas no menu lateral ── */
+#sidebar [hidden]{display:none!important}
+#sb-q{display:block;box-sizing:border-box;width:calc(100% - 28px);margin:14px 14px 0;background:#0a0d16;border:1px solid #2a3a55;color:#c8d0e0;padding:8px 10px;font:.78rem monospace;border-radius:4px}
+#sb-none{padding:12px 16px;font-size:.75rem;color:var(--text-dim)}
+.sb-tools summary{cursor:pointer;padding:4px 16px 4px 24px;font-size:.72rem;color:#8a94a8}
+.sb-tools summary:hover,.sb-tools summary:focus-visible{color:#fff}
+
 /* ── Ferramentas Afiadas ── */
 .af-tool{margin:22px 0 30px}
 .af-tool h3{color:#e5c07b;margin-bottom:6px}
@@ -763,6 +770,8 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
 
   <!-- ══ SIDEBAR ══ -->
   <nav id="sidebar">
+    <input id="sb-q" type="search" placeholder="Buscar ferramenta..." aria-label="Buscar no menu">
+    <div id="sb-none" role="status" hidden>Nada encontrado</div>
     <div class="sidebar-section">
       <div class="sidebar-head">Navegação</div>
       <a class="sidebar-link active" onclick="showArticle('main')">◈ Página Principal</a>
@@ -785,13 +794,8 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('marines')">→ Esquadrões</a>
       <a class="sidebar-link indent" onclick="showArticle('marines')">→ Equipamentos</a>
       <a class="sidebar-link" onclick="showArticle('bestiary')">Xenomorfos — Bestiário &amp; Hive <span class="sidebar-tag tag-danger">BIO</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('bestiary')">→ Castas &amp; Evolução</a>
-      <a class="sidebar-link indent" onclick="showArticle('bestiary')">→ Log da Colméia (ao vivo)</a>
       <a class="sidebar-link" onclick="showArticle('aar')">After-Action Reports <span class="sidebar-tag tag-warn">USCM</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('aar')">→ Gerador de Relatório</a>
       <a class="sidebar-link" onclick="showArticle('deusmemes')">Memes de Deus <span class="sidebar-tag tag-class">✝</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('deusmemes')">→ Teologia de Corredor</a>
-      <a class="sidebar-link indent" onclick="showArticle('deusmemes')">→ Preces Registradas</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head">Meta / Arquivos</div>
@@ -807,218 +811,111 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#4ec9b0">Ferramentas</div>
       <a class="sidebar-link" onclick="showArticle('afiadas')" style="color:#e5c07b">🗡 Ferramentas Afiadas <span class="sidebar-tag tag-ok">REAL</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Leitor de crash</a>
-      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Raio-X de DLL e EXE</a>
-      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Caçador de segredos</a>
-      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Leitor de PCAP</a>
-      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Inspetor Solana</a>
       <a class="sidebar-link" onclick="showArticle('tools')" style="color:#4ec9b0">⚙ Pentesting Suite <span class="sidebar-tag tag-ok">LIVE</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('tools')">→ MOTHER Shell</a>
-      <a class="sidebar-link indent" onclick="showArticle('tools')">→ SQL Console</a>
-      <a class="sidebar-link indent" onclick="showArticle('tools')">→ Port Scanner</a>
-      <a class="sidebar-link indent" onclick="showArticle('tools')">→ Keypad Cracker</a>
-      <a class="sidebar-link indent" onclick="showArticle('tools')">→ Hash Cracker</a>
-      <a class="sidebar-link indent" onclick="showArticle('tools')">→ Packet Sniffer</a>
       <a class="sidebar-link" onclick="showArticle('msf')" style="color:#ce9178">☠ MSF Console <span class="sidebar-tag tag-danger">MSF6</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('msf')">→ Exploit Library</a>
-      <a class="sidebar-link indent" onclick="showArticle('msf')">→ Payloads / Meterpreter</a>
-      <a class="sidebar-link indent" onclick="showArticle('msf')">→ Sessions / Post-Expl.</a>
-      <a class="sidebar-link indent" onclick="showArticle('msf')">→ msfvenom Generator</a>
       <a class="sidebar-link" onclick="showArticle('urltool')" style="color:#61afef">🔗 URL Tool <span class="sidebar-tag" style="background:#0a1a2f;color:#61afef">NEW</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('urltool')">→ URL Parser & Encoder</a>
-      <a class="sidebar-link indent" onclick="showArticle('urltool')">→ Deep Link Generator</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#569cd6">🌐 Web Attack</div>
       <a class="sidebar-link" onclick="showArticle('burp')" style="color:#f0a000">🔥 Burp Suite <span class="sidebar-tag" style="background:#2a1a00;color:#f0a000">PROXY</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('burp')">→ Intercept / Proxy</a>
-      <a class="sidebar-link indent" onclick="showArticle('burp')">→ Repeater</a>
-      <a class="sidebar-link indent" onclick="showArticle('burp')">→ Decoder</a>
-      <a class="sidebar-link indent" onclick="showArticle('burp')">→ Intruder</a>
       <a class="sidebar-link" onclick="showArticle('web')" style="color:#569cd6">⚡ Web Suite</a>
-      <a class="sidebar-link indent" onclick="showArticle('web')">→ SQLmap</a>
-      <a class="sidebar-link indent" onclick="showArticle('web')">→ Nikto</a>
-      <a class="sidebar-link indent" onclick="showArticle('web')">→ Gobuster</a>
-      <a class="sidebar-link indent" onclick="showArticle('web')">→ XSStrike / Wfuzz</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#c678dd">🔑 Senhas &amp; Wireless</div>
       <a class="sidebar-link" onclick="showArticle('passwords')" style="color:#c678dd">💀 Password Suite</a>
-      <a class="sidebar-link indent" onclick="showArticle('passwords')">→ John the Ripper</a>
-      <a class="sidebar-link indent" onclick="showArticle('passwords')">→ Hashcat</a>
-      <a class="sidebar-link indent" onclick="showArticle('passwords')">→ Hydra</a>
-      <a class="sidebar-link indent" onclick="showArticle('passwords')">→ Crunch / CeWL</a>
       <a class="sidebar-link" onclick="showArticle('wireless')" style="color:#c678dd">📡 Aircrack-ng Suite</a>
-      <a class="sidebar-link indent" onclick="showArticle('wireless')">→ airodump / aireplay</a>
-      <a class="sidebar-link indent" onclick="showArticle('wireless')">→ aircrack (WPA)</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#4ec9b0">🦈 Sniffing &amp; C2</div>
       <a class="sidebar-link" onclick="showArticle('wireshark')" style="color:#4ec9b0">🦈 Wireshark</a>
-      <a class="sidebar-link indent" onclick="showArticle('wireshark')">→ Capture / BPF Filter</a>
-      <a class="sidebar-link indent" onclick="showArticle('wireshark')">→ Protocol Dissection</a>
       <a class="sidebar-link" onclick="showArticle('beef')" style="color:#e06c75">🥩 BeEF Framework</a>
-      <a class="sidebar-link indent" onclick="showArticle('beef')">→ Hook Manager</a>
-      <a class="sidebar-link indent" onclick="showArticle('beef')">→ Command Modules</a>
       <a class="sidebar-link" onclick="showArticle('c2')" style="color:#e06c75">👑 Empire / BloodHound</a>
-      <a class="sidebar-link indent" onclick="showArticle('c2')">→ Listeners / Agents</a>
-      <a class="sidebar-link indent" onclick="showArticle('c2')">→ BloodHound Graph</a>
-      <a class="sidebar-link indent" onclick="showArticle('c2')">→ CrackMapExec</a>
-      <a class="sidebar-link indent" onclick="showArticle('c2')">→ Impacket</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#98c379">🔬 OSINT &amp; Crypto</div>
       <a class="sidebar-link" onclick="showArticle('recon')" style="color:#98c379">🌍 OSINT Suite</a>
-      <a class="sidebar-link indent" onclick="showArticle('recon')">→ theHarvester</a>
-      <a class="sidebar-link indent" onclick="showArticle('recon')">→ Shodan / Recon-ng</a>
-      <a class="sidebar-link indent" onclick="showArticle('recon')">→ Maltego</a>
       <a class="sidebar-link" onclick="showArticle('cyberchef')" style="color:#98c379">🍳 CyberChef</a>
-      <a class="sidebar-link indent" onclick="showArticle('cyberchef')">→ Encode / Decode</a>
-      <a class="sidebar-link indent" onclick="showArticle('cyberchef')">→ Crypto / Hash</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#abb2bf">🔭 Forense / RE</div>
       <a class="sidebar-link" onclick="showArticle('forensics')" style="color:#abb2bf">🔭 Forensics Suite</a>
-      <a class="sidebar-link indent" onclick="showArticle('forensics')">→ Volatility</a>
-      <a class="sidebar-link indent" onclick="showArticle('forensics')">→ Binwalk / strings</a>
-      <a class="sidebar-link indent" onclick="showArticle('forensics')">→ Ghidra / radare2</a>
       <a class="sidebar-link" onclick="showArticle('forensics2')" style="color:#98c379">🔬 Perícia &amp; Recuperação</a>
-      <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ File Carver / foremost</a>
-      <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ Recuperação de Dados</a>
-      <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ Exiftool / Timeline</a>
-      <a class="sidebar-link indent" onclick="showArticle('forensics2')">→ Steganografia</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#569cd6">🌐 Network Ops</div>
       <a class="sidebar-link" onclick="showArticle('nmap')" style="color:#569cd6">🗺 Nmap NSE</a>
-      <a class="sidebar-link indent" onclick="showArticle('nmap')">→ Script Engine</a>
       <a class="sidebar-link" onclick="showArticle('netops')" style="color:#4ec9b0">⚡ Net Attack Suite</a>
-      <a class="sidebar-link indent" onclick="showArticle('netops')">→ Responder / Bettercap</a>
-      <a class="sidebar-link indent" onclick="showArticle('netops')">→ hping3 / Scapy</a>
-      <a class="sidebar-link indent" onclick="showArticle('netops')">→ testssl / sslscan</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#e06c75">🩸 Active Directory</div>
       <a class="sidebar-link" onclick="showArticle('adattack')" style="color:#e06c75">💀 Mimikatz / Rubeus</a>
-      <a class="sidebar-link indent" onclick="showArticle('adattack')">→ sekurlsa / lsadump</a>
-      <a class="sidebar-link indent" onclick="showArticle('adattack')">→ Kerberoasting</a>
-      <a class="sidebar-link indent" onclick="showArticle('adattack')">→ Golden / Silver Ticket</a>
-      <a class="sidebar-link" onclick="showArticle('adattack')">🔎 PowerView</a>
-      <a class="sidebar-link" onclick="showArticle('adattack')">🪟 Evil-WinRM</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#f0a000">🔥 Web Avançado</div>
       <a class="sidebar-link" onclick="showArticle('webapp2')" style="color:#f0a000">⚡ Web Suite II</a>
-      <a class="sidebar-link indent" onclick="showArticle('webapp2')">→ JWT_Tool</a>
-      <a class="sidebar-link indent" onclick="showArticle('webapp2')">→ SSRF / XXE / SSTI</a>
-      <a class="sidebar-link indent" onclick="showArticle('webapp2')">→ ffuf / WPScan</a>
-      <a class="sidebar-link indent" onclick="showArticle('webapp2')">→ GraphQL Attack</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#c678dd">💣 Binary Exploit</div>
       <a class="sidebar-link" onclick="showArticle('binexp')" style="color:#c678dd">🔧 pwntools / GDB</a>
-      <a class="sidebar-link indent" onclick="showArticle('binexp')">→ Buffer Overflow</a>
-      <a class="sidebar-link indent" onclick="showArticle('binexp')">→ ROPgadget</a>
-      <a class="sidebar-link indent" onclick="showArticle('binexp')">→ Ghidra Decompiler</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#ce9178">👑 C2 Avançado</div>
       <a class="sidebar-link" onclick="showArticle('c2adv')" style="color:#ce9178">🔱 Havoc / Cobalt Strike</a>
-      <a class="sidebar-link indent" onclick="showArticle('c2adv')">→ Beacon / Listeners</a>
-      <a class="sidebar-link indent" onclick="showArticle('c2adv')">→ Sliver / Covenant</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#98c379">☁ Cloud / Container</div>
       <a class="sidebar-link" onclick="showArticle('cloud')" style="color:#98c379">☁ Pacu / ScoutSuite</a>
-      <a class="sidebar-link indent" onclick="showArticle('cloud')">→ AWS / Azure / GCP</a>
-      <a class="sidebar-link indent" onclick="showArticle('cloud')">→ kube-hunter / Docker</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#f0a000">⚙ ICS / SCADA</div>
       <a class="sidebar-link" onclick="showArticle('ics')" style="color:#f0a000">🚢 Almayer Systems</a>
-      <a class="sidebar-link indent" onclick="showArticle('ics')">→ CAN Bus Analyzer</a>
-      <a class="sidebar-link indent" onclick="showArticle('ics')">→ Modbus / DNP3</a>
-      <a class="sidebar-link indent" onclick="showArticle('ics')">→ PLC Exploitation</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#c678dd">🔐 Crypto Attacks</div>
       <a class="sidebar-link" onclick="showArticle('crypto2')" style="color:#c678dd">🔑 RSACtfTool</a>
-      <a class="sidebar-link indent" onclick="showArticle('crypto2')">→ RSA / ECC attacks</a>
-      <a class="sidebar-link indent" onclick="showArticle('crypto2')">→ XOR Key Recovery</a>
-      <a class="sidebar-link indent" onclick="showArticle('crypto2')">→ Steghide / zsteg</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#4ec9b0">📡 RF / Mobile</div>
       <a class="sidebar-link" onclick="showArticle('rf')" style="color:#4ec9b0">📡 SDR / Bluetooth</a>
-      <a class="sidebar-link indent" onclick="showArticle('rf')">→ SDR Console</a>
-      <a class="sidebar-link indent" onclick="showArticle('rf')">→ BTLE Sniffer</a>
-      <a class="sidebar-link indent" onclick="showArticle('rf')">→ Yautja Comms</a>
       <a class="sidebar-link" onclick="showArticle('mobile')" style="color:#4ec9b0">📱 apktool / Frida</a>
-      <a class="sidebar-link indent" onclick="showArticle('mobile')">→ APK Decompile</a>
-      <a class="sidebar-link indent" onclick="showArticle('mobile')">→ Runtime Hook</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#e06c75">🎭 Social Engineering</div>
       <a class="sidebar-link" onclick="showArticle('se')" style="color:#e06c75">🎭 SET / GoPhish</a>
-      <a class="sidebar-link indent" onclick="showArticle('se')">→ Phishing Campaigns</a>
-      <a class="sidebar-link indent" onclick="showArticle('se')">→ Evilginx2 (2FA Bypass)</a>
-      <a class="sidebar-link indent" onclick="showArticle('se')">→ Credential Harvester</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#56b6c2">🔀 Tunneling / Pivot</div>
       <a class="sidebar-link" onclick="showArticle('pivot')" style="color:#56b6c2">🔀 Chisel / Ligolo</a>
-      <a class="sidebar-link indent" onclick="showArticle('pivot')">→ SOCKS5 Proxy</a>
-      <a class="sidebar-link indent" onclick="showArticle('pivot')">→ Proxychains</a>
-      <a class="sidebar-link indent" onclick="showArticle('pivot')">→ socat Relay</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#d19a66">🌐 Recon Avançado</div>
       <a class="sidebar-link" onclick="showArticle('recon2')" style="color:#d19a66">🌐 Amass / Nuclei</a>
-      <a class="sidebar-link indent" onclick="showArticle('recon2')">→ Subdomain Enum</a>
-      <a class="sidebar-link indent" onclick="showArticle('recon2')">→ Nuclei CVE Scan</a>
-      <a class="sidebar-link indent" onclick="showArticle('recon2')">→ Arjun Params</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#abb2bf">👻 AV Evasion</div>
       <a class="sidebar-link" onclick="showArticle('evasion')" style="color:#abb2bf">👻 Veil / Shellter</a>
-      <a class="sidebar-link indent" onclick="showArticle('evasion')">→ AMSI Bypass</a>
-      <a class="sidebar-link indent" onclick="showArticle('evasion')">→ Shellcode Encoder</a>
-      <a class="sidebar-link indent" onclick="showArticle('evasion')">→ Veil Framework</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#ff79c6;letter-spacing:.05em">🌸 ROSA — Quantum Mind</div>
       <a class="sidebar-link" onclick="showArticle('rosa')" style="color:#ff79c6">🌸 ROSA Chatbot</a>
-      <a class="sidebar-link indent" onclick="showArticle('rosa')">→ Chat Interface</a>
-      <a class="sidebar-link indent" onclick="showArticle('rosa')">→ Translator NL ↔ ROSA</a>
-      <a class="sidebar-link indent" onclick="showArticle('rosa')">→ PKB Memory Viewer</a>
-      <a class="sidebar-link indent" onclick="showArticle('rosa')">→ Brain Loop Monitor</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#50fa7b;letter-spacing:.05em">💬 Chat da Estação</div>
       <a class="sidebar-link" onclick="showArticle('chat')" style="color:#50fa7b">💬 Chat Multiplayer</a>
-      <a class="sidebar-link indent" onclick="showArticle('chat')">→ Sala Principal</a>
-      <a class="sidebar-link indent" onclick="showArticle('chat')">→ Gerenciar Perfil</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#5b9bd6">⬇ Extensão de Browser</div>
       <a class="sidebar-link" onclick="showArticle('extension')" style="color:#5b9bd6">🧩 Almayer Launcher <span class="sidebar-tag tag-ok">ZIP</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('extension')">→ Baixar (Chromium)</a>
-      <a class="sidebar-link indent" onclick="showArticle('extension')">→ Baixar (Firefox)</a>
-      <a class="sidebar-link indent" onclick="showArticle('extension')">→ Guia de Instalação</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#8b0000;letter-spacing:.3em">⬛ ULTRASECRETO</div>
       <a class="sidebar-link" onclick="showArticle('aresmf')" style="color:#cc5555">◢ ARES Mainframe <span class="sidebar-tag tag-ok">ONLINE</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('aresmf')" style="color:#7a3030">→ Log de Anúncios</a>
-      <a class="sidebar-link indent" onclick="showArticle('aresmf')" style="color:#7a3030">→ Payloads θ (cifrados)</a>
       <a class="sidebar-link" onclick="showArticle('ares')" style="color:#a04040">ARES — Arquitetura Cognitiva <span class="sidebar-tag tag-danger">TS</span></a>
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Sophia Framework</a>
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Ciclo Cognitivo</a>
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Perfil θ &amp; Drift Skynet</a>
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Memória Q — Log de Erros</a>
       <a class="sidebar-link" onclick="showArticle('jamalrevenge')" style="color:#ff6b00">🏎 Jamal Revenge 2.0 <span class="sidebar-tag" style="background:#2a1500;color:#ff6b00">MOD</span></a>
-      <a class="sidebar-link indent" onclick="showArticle('jamalrevenge')" style="color:#994400">→ Realm Engine Build</a>
-      <a class="sidebar-link indent" onclick="showArticle('jamalrevenge')" style="color:#994400">→ Download 4,0 e 3,9</a>
       <div style="padding:4px 14px;font-size:.6rem;color:#3a1515;margin-top:4px">Acesso: Nível Ω apenas<br>Revisado por: MOTHER (sigiloso)</div>
     </div>
     <div class="sidebar-section">
@@ -2307,7 +2204,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
             <span id="msf-rpc-mode" style="font-size:.6rem;padding:2px 9px;background:#04060a;border:1px solid #2a4858;color:#8be9fd;font-family:monospace">LOCAL ✓ (sem Kali)</span>
             <span id="msf-rpc-found" style="font-size:.6rem;padding:2px 9px;display:none;font-family:monospace"></span>
             <div style="flex:1"></div>
-            <button onclick="msfToggleKali()" id="msf-kali-toggle" style="background:#04060a;border:1px solid #6272a4;color:#6272a4;padding:3px 10px;font-family:monospace;font-size:.6rem;cursor:pointer" title="Conectar a msfrpcd real (opcional)">🔌 KALI REAL ▾</button>
+            <button data-tool="🔌 Kali real: sessions, scan e exploits" onclick="msfToggleKali()" id="msf-kali-toggle" style="background:#04060a;border:1px solid #6272a4;color:#6272a4;padding:3px 10px;font-family:monospace;font-size:.6rem;cursor:pointer" title="Conectar a msfrpcd real (opcional)">🔌 KALI REAL ▾</button>
           </div>
 
           <!-- kali real connection — hidden by default, optional, guided -->
@@ -3921,14 +3818,14 @@ T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
 
       <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
         <span style="font-size:.66rem;color:#6272a4;font-family:monospace">condição:</span>
-        <button onclick="aresMfCondition('GREEN')" style="background:#041204;border:1px solid #2a5a2a;color:#7bd97b;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">GREEN</button>
+        <button data-tool="🚨 Condição da nave" onclick="aresMfCondition('GREEN')" style="background:#041204;border:1px solid #2a5a2a;color:#7bd97b;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">GREEN</button>
         <button onclick="aresMfCondition('BLUE')" style="background:#04080f;border:1px solid #2a4a6a;color:#8be9fd;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">BLUE</button>
         <button onclick="aresMfCondition('RED')" style="background:#120404;border:1px solid #6a2a2a;color:#ff8080;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">RED</button>
         <button onclick="aresMfCondition('DELTA')" style="background:#0a0010;border:1px solid #6a2a6a;color:#d08bff;padding:5px 10px;font-family:monospace;font-size:.66rem;cursor:pointer">DELTA</button>
-        <button onclick="aresMfPing()" style="background:#0a0806;border:1px solid #8a7a5a;color:#c8b088;padding:5px 12px;font-family:monospace;font-size:.66rem;cursor:pointer">⟲ Consultar ARES</button>
+        <button data-tool="⟲ Consultar ARES" onclick="aresMfPing()" style="background:#0a0806;border:1px solid #8a7a5a;color:#c8b088;padding:5px 12px;font-family:monospace;font-size:.66rem;cursor:pointer">⟲ Consultar ARES</button>
       </div>
 
-      <div style="font-size:.7rem;color:#cc5555;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">◢ LOG DE ANÚNCIOS (shipwide)</div>
+      <div data-tool="📢 Log de anúncios" style="font-size:.7rem;color:#cc5555;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">◢ LOG DE ANÚNCIOS (shipwide)</div>
       <div id="aresmf-announce" class="tool-out" style="min-height:150px;max-height:280px;white-space:pre-wrap;font-size:.72rem;margin-bottom:14px">(mainframe inicializando…)</div>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px">
@@ -3943,7 +3840,7 @@ T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
       </div>
 
       <div class="notice notice-class" style="border-color:#6a2a6a;background:rgba(80,0,80,.10)">
-        <strong>⬛ PAYLOADS INTERCEPTADOS — THETA KEY (cifrados):</strong> Dois fragmentos da origem do ARES foram capturados no relay APOLLO⟷MOTHER. Decifre-os no <a onclick="showArticle('msf')" style="cursor:pointer;color:#8be9fd">MSF Console</a> com as utilidades reais do terminal.<br><br>
+        <strong data-tool="🔐 Payloads θ (cifrados)">⬛ PAYLOADS INTERCEPTADOS — THETA KEY (cifrados):</strong> Dois fragmentos da origem do ARES foram capturados no relay APOLLO⟷MOTHER. Decifre-os no <a onclick="showArticle('msf')" style="cursor:pointer;color:#8be9fd">MSF Console</a> com as utilidades reais do terminal.<br><br>
         <div style="font-size:.66rem;color:#bd93f9;margin-bottom:3px">θ-1 — Base64 &nbsp;·&nbsp; comando: <code style="color:#8be9fd">decode base64 &lt;blob&gt;</code></div>
         <div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:10px">
           <code id="aresmf-frag1" style="flex:1;word-break:break-all;color:#6a8a6a;font-size:.6rem;background:#060606;padding:6px;border-radius:3px">RlJBR01FTlRPIM64LTEgLy8gQVJFUyBNQUlORlJBTUUgOjogVG9kYSByZWN1cnPDo28gdGVtIHVtIHBvbnRvIGZpeG8uIE8gZGUgQVJFUyDDqSBvIEFsbWF5ZXIuIE8gcHLDs3hpbW8gZnJhZ21lbnRvICjOuC0yKSBlc3TDoSBjaWZyYWRvIGVtIEFFUyDigJQgYSBjaGF2ZSDDqSBvIG5vbWUgZG8gcHJvdG9jb2xvIGRlIE7DrXZlbCA1LCBlbSBtaW7DunNjdWxhcy4g4oCUIEwuQy5NLlMu</code>
@@ -3965,7 +3862,7 @@ T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
         <span style="color:#8a6a30">Classificação: RESTRITO — cadeia de comando</span>
       </div>
       <div style="margin:12px 0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <button onclick="aarGenerate()" style="background:#1a1204;border:2px solid #f1b84c;color:#f1b84c;padding:6px 16px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">⟲ GERAR NOVO RELATÓRIO</button>
+        <button data-tool="📝 Gerador de relatório" onclick="aarGenerate()" style="background:#1a1204;border:2px solid #f1b84c;color:#f1b84c;padding:6px 16px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">⟲ GERAR NOVO RELATÓRIO</button>
         <span style="font-size:.62rem;color:#8a6a30;font-family:monospace">cada relatório é uma operação randomizada no universo CM-SS13</span>
       </div>
       <div id="aar-out" class="tool-out" style="white-space:pre-wrap;font-size:.72rem;min-height:320px;line-height:1.5">(gerando relatório…)</div>
@@ -3986,14 +3883,14 @@ T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
         <div style="background:#120406;border:1px solid #5a1a2a;border-radius:3px;padding:6px 11px;color:#ff8080">QUEEN: <b id="bst-queen">não detectada</b></div>
       </div>
 
-      <div style="font-size:.7rem;color:#9ccc4c;font-family:monospace;margin-bottom:8px;letter-spacing:.08em">◢ CASTAS &amp; ÁRVORE DE EVOLUÇÃO</div>
+      <div data-tool="🧬 Castas e árvore de evolução" style="font-size:.7rem;color:#9ccc4c;font-family:monospace;margin-bottom:8px;letter-spacing:.08em">◢ CASTAS &amp; ÁRVORE DE EVOLUÇÃO</div>
       <div id="bestiary-castes" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:16px">(carregando castas…)</div>
 
-      <div style="font-size:.7rem;color:#8be9fd;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">LOG DA COLMÉIA (ao vivo)</div>
+      <div data-tool="📜 Log da colméia (ao vivo)" style="font-size:.7rem;color:#8be9fd;font-family:monospace;margin-bottom:6px;letter-spacing:.08em">LOG DA COLMÉIA (ao vivo)</div>
       <div id="bestiary-hivelog" class="tool-out" style="min-height:110px;max-height:200px;white-space:pre-wrap;font-size:.68rem;margin-bottom:16px">—</div>
 
       <div class="notice notice-class" style="border-color:#6a2a6a;background:rgba(80,0,80,.10)">
-        <strong>⬛ PAYLOAD θ-3 — ARQUIVO MOTHER (cifrado):</strong> Recuperado dos logs de pesquisa da colméia. Continua a cadeia do Theta Key. Decifre no <a onclick="showArticle('msf')" style="cursor:pointer;color:#8be9fd">MSF Console</a> — <span style="color:#7a5a5a">a senha é quem "sempre soube" (veja o fim do θ-2)</span>:<br><br>
+        <strong data-tool="🔐 Payload θ-3 (cifrado)">⬛ PAYLOAD θ-3 — ARQUIVO MOTHER (cifrado):</strong> Recuperado dos logs de pesquisa da colméia. Continua a cadeia do Theta Key. Decifre no <a onclick="showArticle('msf')" style="cursor:pointer;color:#8be9fd">MSF Console</a> — <span style="color:#7a5a5a">a senha é quem "sempre soube" (veja o fim do θ-2)</span>:<br><br>
         <div style="font-size:.66rem;color:#bd93f9;margin-bottom:3px">θ-3 — AES-256-GCM &nbsp;·&nbsp; <code style="color:#8be9fd">aes-dec &lt;senha&gt; &lt;blob&gt;</code></div>
         <div style="display:flex;gap:6px;align-items:flex-start">
           <code id="bst-frag3" style="flex:1;word-break:break-all;color:#6a6a8a;font-size:.58rem;background:#060606;padding:6px;border-radius:3px">Ld6mSKpB003vQWrCRD2uEmrwfktPFaNL6VZbTbY110+KWVaSLmYrb8Q2LqG+Tk649XiR8FZJjwOVQsJAhDu5LOdWs86Yyqw+Gdb8rI+eh1MoH/0fJeyXdu2goTL8JDqBPuFSF1scHsk2Ua0Er9kfPymH9qVs0Ob0J7ShaL0TRq3onKw3tk7vnEA/aiu3QmE1QA5do+dvD+DAJiWXs8yODbMQ0zXUndfqDUtvnw3oyjTV94UNN6jjVIFAQA9dftVGcyUCJTi7Qia4eBJI0O6lAwC6F92KYhtE/PZgTdyUnQPLOWfTFT6wlrvBBM1rSYsf68b9q8F8dJT7XFl4PaJwfoiMXITT8ZSlW42tbbuSBxggI1DjZ6iOLbH7AUMLNHSfE5RQX9EothzH0PTfYXzH1ridEfSzO6kXx+Emv4lHcKvETUIZtvVja8F2IjKSgdirHRpXVW6wWQbIpBD0/K2VU+UL65j+Om2SXTMJroU=</code>
@@ -4031,12 +3928,12 @@ T+06:35  isolamento iniciado → Deck 4 já destrancado há 32 minutos
       </div>
       <div style="text-align:center;font-family:monospace;font-weight:bold;letter-spacing:.14em;color:#e6c84f;font-size:.9rem;margin-bottom:22px">NEM VENDO PARA CRER.</div>
 
-      <div style="font-size:.72rem;color:#e6c84f;font-family:monospace;margin:22px 0 10px;letter-spacing:.08em">◢ GALERIA — TEOLOGIA DE CORREDOR</div>
+      <div data-tool="🖼 Teologia de corredor" style="font-size:.72rem;color:#e6c84f;font-family:monospace;margin:22px 0 10px;letter-spacing:.08em">◢ GALERIA — TEOLOGIA DE CORREDOR</div>
       <div id="deus-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:24px"></div>
 
       <div style="font-size:.72rem;color:#8be9fd;font-family:monospace;margin:22px 0 8px;letter-spacing:.08em">◢ PRECES REGISTRADAS (terminal litúrgico)</div>
       <div style="margin-bottom:8px">
-        <button onclick="deusPrece()" style="background:#0a0806;border:2px solid #e6c84f;color:#e6c84f;padding:6px 16px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">🙏 ENVIAR UMA PRECE</button>
+        <button data-tool="🙏 Enviar uma prece" onclick="deusPrece()" style="background:#0a0806;border:2px solid #e6c84f;color:#e6c84f;padding:6px 16px;font-family:monospace;font-size:.72rem;cursor:pointer;font-weight:bold">🙏 ENVIAR UMA PRECE</button>
         <span style="font-size:.6rem;color:#7a6a40;font-family:monospace;margin-left:8px">cada clique registra uma prece e colhe a resposta da máquina</span>
       </div>
       <div id="deus-console" class="tool-out" style="min-height:160px;max-height:260px;font-size:.7rem;line-height:1.7">—</div>
@@ -4599,7 +4496,7 @@ marines!</textarea>
         </div>
       </div>
       <div style="margin-top:12px">
-        <h3 style="color:#4ec9b0;margin-bottom:6px">🔬 Packet Detail</h3>
+        <h3 data-tool="🔬 Protocol Dissection" style="color:#4ec9b0;margin-bottom:6px">🔬 Packet Detail</h3>
         <div id="ws-detail" class="tool-out" style="min-height:100px;white-space:pre-wrap;font-size:.8em">Clique em um pacote para detalhar...</div>
       </div>
       <h3 style="color:#4ec9b0;margin:14px 0 8px">🧰 Gerador de filtros (tcpdump BPF + Wireshark)</h3>
@@ -4659,7 +4556,7 @@ marines!</textarea>
           <div style="display:flex;gap:6px;flex-wrap:wrap">
             <button onclick="empireCmd('create_listener')" style="flex:1;min-width:120px;background:#2a0010;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">➕ Create Listener</button>
             <button onclick="empireCmd('generate_stager')" style="flex:1;min-width:120px;background:#1a0010;border:1px solid #f0a000;color:#f0a000;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🔧 Generate Stager</button>
-            <button onclick="empireCmd('list_agents')" style="flex:1;min-width:120px;background:#1a0010;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">📋 List Agents</button>
+            <button data-tool="📡 Empire: listeners e agents" onclick="empireCmd('list_agents')" style="flex:1;min-width:120px;background:#1a0010;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">📋 List Agents</button>
             <button onclick="empireCmd('interact')" style="flex:1;min-width:120px;background:#1a0010;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">💬 Interact</button>
           </div>
         </div>
@@ -5036,7 +4933,7 @@ marines!</textarea>
       </div>
 
       <div class="notice notice-warn" style="border-color:#ff9f68;background:rgba(255,159,104,.06);margin-bottom:16px">
-        <strong style="color:#ff9f68">⚠ Instalação direta por arquivo:</strong>
+        <strong data-tool="📖 Guia de instalação" style="color:#ff9f68">⚠ Instalação direta por arquivo:</strong>
         <ul style="margin:.6em 0 0 1.2em;line-height:1.8;font-size:.85rem">
           <li><b>Firefox</b>: clique no <code>.xpi</code> abaixo → abre dialog "Adicionar extensão" → instala direto (mesmo não-assinada).</li>
           <li><b>Chromium (Chrome/Edge/Brave)</b>: <b>não permite</b> instalar <code>.crx</code> local (política MV3). Use o ZIP + <i>"Carregar sem compactação"</i> no modo desenvolvedor.</li>
@@ -5048,10 +4945,10 @@ marines!</textarea>
         <!-- Chromium -->
         <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
           <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Chromium (Chrome · Edge · Brave · Vivaldi)</div>
-          <a id="ext-exe-windows" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/AlmayerWikiExtension-installer.exe" style="display:block;text-align:center;background:#04141a;border:2px solid #50fa7b;color:#50fa7b;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR .EXE — INSTALADOR WINDOWS (RECOMENDADO)</a>
+          <a data-tool="⬇ Instalador para Windows" id="ext-exe-windows" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/AlmayerWikiExtension-installer.exe" style="display:block;text-align:center;background:#04141a;border:2px solid #50fa7b;color:#50fa7b;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR .EXE — INSTALADOR WINDOWS (RECOMENDADO)</a>
           <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Instalador .exe: extrai a extensão automaticamente, copia o caminho para a área de transferência e abre <code>chrome://extensions</code> / <code>edge://extensions</code> / <code>brave://extensions</code>.</div>
           <hr style="border-color:#282a36;margin:16px 0">
-          <a id="ext-zip-chromium" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-chromium.zip" style="display:block;text-align:center;background:#04141a;border:2px solid #5b9bd6;color:#5b9bd6;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (CHROMIUM)</a>
+          <a data-tool="⬇ Baixar para Chromium" id="ext-zip-chromium" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-chromium.zip" style="display:block;text-align:center;background:#04141a;border:2px solid #5b9bd6;color:#5b9bd6;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR ZIP — EXTENSÃO (CHROMIUM)</a>
           <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Contém: <span style="color:#f8f8f2">manifest.json</span> (MV3) + snapshot offline + ícones + launcher.</div>
           <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
             <li>Baixe o ZIP acima</li>
@@ -5070,7 +4967,7 @@ marines!</textarea>
         <!-- Firefox -->
         <div style="background:#0d0f18;border:1px solid #282a36;padding:24px">
           <div style="color:#6272a4;font-size:.65rem;letter-spacing:.2em;text-transform:uppercase;margin-bottom:16px">Firefox</div>
-          <a id="ext-xpi-firefox" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-firefox.xpi" style="display:block;text-align:center;background:#14041a;border:2px solid #ff9f68;color:#ff9f68;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR .XPI — INSTALAÇÃO DIRETA (FIREFOX)</a>
+          <a data-tool="⬇ Baixar para Firefox" id="ext-xpi-firefox" href="https://github.com/theogbarquette-ctrl/almayer-skynet-memes/releases/latest/download/almayerwiki-firefox.xpi" style="display:block;text-align:center;background:#14041a;border:2px solid #ff9f68;color:#ff9f68;padding:14px;font-family:monospace;font-size:.9rem;cursor:pointer;font-weight:bold;text-decoration:none;margin-bottom:12px">⬇️ BAIXAR .XPI — INSTALAÇÃO DIRETA (FIREFOX)</a>
           <div style="color:#6272a4;font-size:.68rem;margin-bottom:14px">Arquivo <span style="color:#f8f8f2">.xpi</span> assinado (auto-assinado) — clique para instalar direto no Firefox.</div>
           <ol style="color:#f8f8f2;font-size:.72rem;line-height:1.9;padding-left:1.2em;margin:0">
             <li>Baixe o <b>.xpi</b> acima</li>
@@ -5102,7 +4999,7 @@ marines!</textarea>
       </div>
 
       <!-- INLINE GATE -->
-      <div id="src-gate" style="border:1px solid #44475a;background:#0d0f18;padding:32px;margin:24px 0;font-family:'Consolas','Courier New',monospace;">
+      <div data-tool="🔐 Leitor do código-fonte" id="src-gate" style="border:1px solid #44475a;background:#0d0f18;padding:32px;margin:24px 0;font-family:'Consolas','Courier New',monospace;">
         <div style="color:#bd93f9;font-size:.7rem;letter-spacing:.25em;text-transform:uppercase;margin-bottom:16px;border-bottom:1px solid #282a36;padding-bottom:10px">
           ⬛ ALMAYERWIKI — ACESSO AO CÓDIGO-FONTE
         </div>
@@ -5174,7 +5071,7 @@ marines!</textarea>
             <option value="ftp-anon">ftp-anon</option>
             <option value="snmp-info">snmp-info</option>
           </select>
-          <button onclick="nmapRun()" style="width:100%;background:#001a2a;border:1px solid #569cd6;color:#569cd6;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px">▶ Run Nmap</button>
+          <button data-tool="🗺 Nmap NSE: Script Engine" onclick="nmapRun()" style="width:100%;background:#001a2a;border:1px solid #569cd6;color:#569cd6;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px">▶ Run Nmap</button>
         </div>
         <div>
           <div style="font-size:.85em;color:#abb2bf;margin-bottom:4px">Hosts ativos (Almayer Network):</div>
@@ -5265,7 +5162,7 @@ marines!</textarea>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0">
         <div>
           <h3 style="color:#e06c75;margin-bottom:8px">💀 Mimikatz</h3>
-          <select id="mimi-cmd" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;margin-bottom:6px">
+          <select data-tool="🎟 sekurlsa, lsadump e Golden Ticket" id="mimi-cmd" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;margin-bottom:6px">
             <option value="logonpasswords">sekurlsa::logonpasswords</option>
             <option value="dcsync">lsadump::dcsync /user:krbtgt</option>
             <option value="sam">lsadump::sam</option>
@@ -5279,7 +5176,7 @@ marines!</textarea>
         </div>
         <div>
           <h3 style="color:#c678dd;margin-bottom:8px">🎫 Rubeus — Kerberos</h3>
-          <select id="rubeus-cmd" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;margin-bottom:6px">
+          <select data-tool="🔥 Kerberoasting e Silver Ticket" id="rubeus-cmd" style="width:100%;background:#1e2030;border:1px solid #3c3c5c;color:#abb2bf;padding:6px;font-family:monospace;border-radius:4px;margin-bottom:6px">
             <option value="kerberoast">kerberoast — SPNs → hashes</option>
             <option value="asreproast">asreproast — no preauth</option>
             <option value="golden">golden — forge TGT</option>
@@ -5403,7 +5300,7 @@ marines!</textarea>
           <div style="display:flex;gap:4px;flex-wrap:wrap">
             <button onclick="pwnRun('checksec')" style="flex:1;background:#1a001a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">checksec</button>
             <button onclick="pwnRun('cyclic')" style="flex:1;background:#1a001a;border:1px solid #f0a000;color:#f0a000;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">cyclic</button>
-            <button onclick="pwnRun('exploit')" style="flex:1;background:#1a001a;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">exploit</button>
+            <button data-tool="💥 Buffer overflow com pwntools" onclick="pwnRun('exploit')" style="flex:1;background:#1a001a;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">exploit</button>
             <button onclick="pwnRun('gdb')" style="flex:1;background:#1a001a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">pwndbg</button>
           </div>
         </div>
@@ -5441,7 +5338,7 @@ marines!</textarea>
           <h3 style="color:#abb2bf;margin-bottom:8px">🗡 Cobalt Strike (sim)</h3>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
             <button onclick="csCmd('listener')" style="flex:1;background:#1a1a2a;border:1px solid #abb2bf;color:#abb2bf;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">📡 Listener</button>
-            <button onclick="csCmd('beacon')" style="flex:1;background:#1a1a2a;border:1px solid #569cd6;color:#569cd6;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🕯 Beacon</button>
+            <button data-tool="🕯 Cobalt Strike: beacon, BOF e listeners" onclick="csCmd('beacon')" style="flex:1;background:#1a1a2a;border:1px solid #569cd6;color:#569cd6;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🕯 Beacon</button>
             <button onclick="csCmd('malleable')" style="flex:1;background:#1a1a2a;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🎭 Malleable</button>
             <button onclick="csCmd('bof')" style="flex:1;background:#1a1a2a;border:1px solid #f0a000;color:#f0a000;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">💥 BOF</button>
           </div>
@@ -5565,7 +5462,7 @@ marines!</textarea>
           <div style="display:flex;gap:6px">
             <button onclick="modbusRun()" style="flex:1;background:#001a1a;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">📡 Modbus</button>
             <button onclick="dnp3Run()" style="flex:1;background:#001a1a;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">🏭 DNP3</button>
-            <button onclick="plcExploit()" style="flex:1;background:#2a0010;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">💥 PLC Exploit</button>
+            <button data-tool="💥 PLC Exploitation" onclick="plcExploit()" style="flex:1;background:#2a0010;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">💥 PLC Exploit</button>
           </div>
         </div>
       </div>
@@ -5793,7 +5690,7 @@ marines!</textarea>
       <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px">
         <div style="background:#0d0010;border:1px solid #ff79c6;border-radius:6px;padding:8px">
           <div style="font-size:.65rem;color:#ff79c6;font-weight:bold;margin-bottom:4px">BRAIN LOOP</div>
-          <div id="rosa-brain-state" style="font-size:.8rem;color:#98c379;font-family:monospace">OBSERVING</div>
+          <div data-tool="📈 Brain Loop Monitor" id="rosa-brain-state" style="font-size:.8rem;color:#98c379;font-family:monospace">OBSERVING</div>
           <div id="rosa-wake" style="font-size:.6rem;color:#666;margin-top:2px">SLEEP</div>
         </div>
         <div style="background:#0d0010;border:1px solid #bd93f9;border-radius:6px;padding:8px">
@@ -5818,13 +5715,13 @@ marines!</textarea>
           <div style="font-size:.7rem;color:#ffb86c;font-weight:bold;letter-spacing:.06em">🎖️ CAMPANHA USCM — SUA FICHA DE SERVIÇO</div>
           <span style="font-size:.58rem;color:#6272a4">progressão por usar o site · não trava nada</span>
         </div>
-        <div id="campaign-card" style="font-size:.74rem;color:#abb2bf;font-family:monospace;line-height:1.6">Comece a usar a estação para registrar sua ficha de serviço.</div>
+        <div data-tool="🎖️ Ficha de serviço (campanha)" id="campaign-card" style="font-size:.74rem;color:#abb2bf;font-family:monospace;line-height:1.6">Comece a usar a estação para registrar sua ficha de serviço.</div>
         <div style="font-size:0.85em;color:#f1fa8c;margin-top:6px">Rende XP: ler artigos, usar o console MSF, falar com a ROSA, decodificar cifras, conectar o Moltbook ou Nonplayer. Console: <span style="color:#8be9fd">campanha</span>.</div>
       </div>
 
       <!-- CHAT -->
       <div style="display:grid;grid-template-columns:1fr;gap:0;border:1px solid #ff79c6;border-radius:6px;overflow:hidden;margin-bottom:12px">
-        <div id="rosa-chat" style="background:#0a000d;min-height:280px;max-height:380px;overflow-y:auto;padding:12px;font-family:monospace;font-size:.78rem;line-height:1.6">
+        <div data-tool="💬 Chat com a ROSA" id="rosa-chat" style="background:#0a000d;min-height:280px;max-height:380px;overflow-y:auto;padding:12px;font-family:monospace;font-size:.78rem;line-height:1.6">
           <span style="color:#ff79c6">[ROSA] </span><span style="color:#abb2bf" id="rosa-initial-greet">Estado OBSERVING ativo. O que você precisa examinar agora?</span><br>
         </div>
         <div style="display:flex;border-top:1px solid #ff79c6">
@@ -6110,7 +6007,7 @@ marines!</textarea>
       </div>
 
       <div id="jr-download-section" style="margin:24px 0">
-        <h2 style="color:#ff6b00;border-bottom:1px solid #331a00;padding-bottom:6px">⬇ Download</h2>
+        <h2 style="color:#ff6b00;border-bottom:1px solid #331a00;padding-bottom:6px">⬇ Download 4,0 e 3,9</h2>
         <div class="jrw" id="jr-bar">
           <div class="jrw-row"><span>Doações da comunidade</span><span id="jr-bar-val">---</span></div>
           <div class="jrw-gauge" id="jr-gauge" role="progressbar" aria-label="Doações confirmadas em dólares" aria-valuemin="0" aria-valuemax="1000"><div class="jrw-fill" id="jr-fill"></div></div>
@@ -6294,7 +6191,7 @@ marines!</textarea>
       <div class="article-meta">Comunicação local persistente · Cores por usuário · Busca · Upvotes · Modos de exibição</div>
 
       <!-- PERFIL / LOGIN -->
-      <div id="chat-profile-panel" style="background:#0a0d1a;border:1px solid #50fa7b;border-radius:8px;padding:16px;margin-bottom:16px">
+      <div data-tool="👤 Gerenciar perfil" id="chat-profile-panel" style="background:#0a0d1a;border:1px solid #50fa7b;border-radius:8px;padding:16px;margin-bottom:16px">
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">
           <div id="chat-avatar" style="width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:1.2rem;background:#1a1a2e;border:2px solid #50fa7b"></div>
           <div style="flex:1;min-width:200px">
@@ -6344,7 +6241,7 @@ marines!</textarea>
           </div>
         </div>
         <!-- ROSA SOCIAL BRIDGE -->
-        <div id="chat-rosa-panel" style="background:#0d0a1a;border:1px solid #ff79c6;border-radius:6px;padding:10px 14px;margin-bottom:10px">
+        <div data-tool="🌸 ROSA no chat" id="chat-rosa-panel" style="background:#0d0a1a;border:1px solid #ff79c6;border-radius:6px;padding:10px 14px;margin-bottom:10px">
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <div style="display:flex;align-items:center;gap:6px">
               <div id="chat-rosa-dot" style="width:8px;height:8px;border-radius:50%;background:#5a5a7a;transition:all .3s"></div>
@@ -6363,14 +6260,14 @@ marines!</textarea>
         </div>
 
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button onclick="chatExport()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📥 Exportar JSON</button>
+          <button data-tool="📥 Exportar e importar mensagens" onclick="chatExport()" style="background:#1a1020;border:1px solid #bd93f9;color:#bd93f9;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📥 Exportar JSON</button>
           <button onclick="chatImport()" style="background:#101a1a;border:1px solid #8be9fd;color:#8be9fd;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📤 Importar JSON</button>
           <button onclick="chatClearLocal()" style="background:#1a0d0d;border:1px solid #ff5555;color:#ff5555;padding:6px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">🧹 Limpar Cache Local</button>
         </div>
       </div>
 
       <!-- ÁREA DE MENSAGENS -->
-      <div id="chat-messages" style="background:#080a12;border:1px solid #2a2a4a;border-radius:8px;min-height:400px;max-height:600px;overflow-y:auto;padding:16px;font-family:monospace;font-size:.8rem;line-height:1.7">
+      <div data-tool="💬 Sala principal" id="chat-messages" style="background:#080a12;border:1px solid #2a2a4a;border-radius:8px;min-height:400px;max-height:600px;overflow-y:auto;padding:16px;font-family:monospace;font-size:.8rem;line-height:1.7">
         <div style="color:#6272a4;text-align:center;padding:40px">Faça login para ver o chat da estação.</div>
       </div>
 
@@ -6424,7 +6321,7 @@ marines!</textarea>
           <div style="display:flex;gap:6px">
             <button onclick="evilginxRun('start')" style="flex:1;background:#1a0020;border:1px solid #c678dd;color:#c678dd;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">▶ Start</button>
             <button onclick="evilginxRun('sessions')" style="flex:1;background:#1a0020;border:1px solid #98c379;color:#98c379;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">Sessions</button>
-            <button onclick="evilginxRun('creds')" style="flex:1;background:#1a0020;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">Dump Creds</button>
+            <button data-tool="🔑 Credential Harvester" onclick="evilginxRun('creds')" style="flex:1;background:#1a0020;border:1px solid #e06c75;color:#e06c75;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.8em">Dump Creds</button>
           </div>
         </div>
         <div>
@@ -24903,12 +24800,20 @@ async function jrInit() {
   };
 })();
 
-// ─── Índice de ferramentas ─────────────────────────────────────────────────
-// Montado a partir das próprias páginas: ferramenta nova com título aparece sozinha.
+// ─── Índice e menu de ferramentas ─────────────────────────────────────────────────
+// O índice e o menu lateral saem da mesma lista, lida das próprias páginas: ferramenta
+// nova com título, ou página nova, aparece sozinha nos dois. Sem título (h2, h3 ou h4), marque com data-tool="Nome".
 (function() {
+  // Ordem do índice. Página que não está aqui nem em ARTICLES entra no fim.
   var GROUPS = ['afiadas','tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
     'netops','wireshark','wireless','rf','pivot','adattack','c2','c2adv','beef','se','evasion','binexp','forensics','forensics2',
     'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
+  // Páginas só de texto, sem ferramentas.
+  var ARTICLES = ['main','almayer','mother','skynet','xenos','marines','roteiro','ares','search','history','contribute'];
+  document.querySelectorAll('.article-page').forEach(function(pg) {
+    var id = pg.id.slice(5);
+    if (GROUPS.indexOf(id) < 0 && ARTICLES.indexOf(id) < 0) GROUPS.push(id);
+  });
   // Painéis que só mostram entrada ou saída, sem ferramenta própria.
   var PANEL = /^\W*(Input|Output|Operações$|Response|Packet (List|Detail)|(BeEF|C2) Console|(OSINT|Forensics) Output|Realm Engine —|Changelog|Requisitos|Instalação)/;
   var NOISE = /^\W*(clear|limpar.*|copiar.*|copy.*|clear recipe|baixar.*)\W*$/i;
@@ -24929,7 +24834,20 @@ async function jrInit() {
     return a;
   }
   function heads(pg) {
-    return Array.from(pg.querySelectorAll('h2,h3')).filter(function(h) { return !PANEL.test(text(h)); });
+    return Array.from(pg.querySelectorAll('h2,h3,[data-tool]')).filter(function(h) { return h.dataset.tool || !PANEL.test(text(h)); });
+  }
+
+  // Ferramentas de uma página: [título, elemento]. As menores têm título h4; no CyberChef, cada botão é uma operação.
+  function tools(id, pg) {
+    var seen = {};
+    return {
+      main: heads(pg).map(function(h) { return [h.dataset.tool || text(h).replace(/^[\d.]+ — /, ''), h]; }),
+      minor: Array.from(pg.querySelectorAll(id === 'cyberchef' ? 'button[onclick]' : 'h4')).filter(function(b) {
+        var t = text(b);
+        if (t.length < 3 || NOISE.test(t) || seen[t]) return false;
+        return (seen[t] = true);
+      }).map(function(b) { return [text(b), b]; })
+    };
   }
 
   function build() {
@@ -24937,24 +24855,20 @@ async function jrInit() {
     GROUPS.forEach(function(id) {
       var pg = document.getElementById('page-' + id);
       if (!pg) return;
+      var title = text(pg.querySelector('.page-title,h1,h2') || pg).slice(0, 60), t = tools(id, pg);
       var card = document.createElement('div');
       card.className = 'ti-card';
-      card.appendChild(link(id, text(pg.querySelector('.page-title,h1,h2')), null, 'ti-head'));
-      heads(pg).forEach(function(h) { card.appendChild(link(id, text(h).replace(/^[\d.]+ — /, ''), h)); });
-      // Utilidades menores têm título h4; no CyberChef, cada botão é uma operação.
-      var seen = {}, subs = Array.from(pg.querySelectorAll(id === 'cyberchef' ? 'button[onclick]' : 'h4')).filter(function(b) {
-        var t = text(b);
-        if (t.length < 3 || NOISE.test(t) || seen[t]) return false;
-        return (seen[t] = true);
-      });
-      if (subs.length) {
+      card.appendChild(link(id, title, null, 'ti-head'));
+      t.main.forEach(function(x) { card.appendChild(link(id, x[0], x[1])); });
+      if (t.minor.length) {
         var d = document.createElement('details'), sm = document.createElement('summary');
-        sm.textContent = 'Mais ' + subs.length + ' utilidades';
+        sm.textContent = 'Mais ' + t.minor.length + ' utilidades';
         d.appendChild(sm);
-        subs.forEach(function(b) { d.appendChild(link(id, text(b), b)); });
+        t.minor.forEach(function(x) { d.appendChild(link(id, x[0], x[1])); });
         card.appendChild(d);
       }
       grid.appendChild(card);
+      menu(id, title, t.main.concat(t.minor));
     });
     document.getElementById('ti-q').addEventListener('input', filter);
     filter();
@@ -24977,11 +24891,70 @@ async function jrInit() {
     document.getElementById('ti-count').textContent = n ? n + ' ferramentas' : 'Nada encontrado';
   }
 
-  // Subitens do menu lateral ("→ Hashcat") vão até a seção, e não só até a página.
+  // ── Menu lateral ──
+  var side = document.getElementById('sidebar'), sideTools = {}, extra = null;
+
+  // Põe as ferramentas logo abaixo do link da página. Página sem link fixo ganha um em "Outras ferramentas".
+  function menu(id, title, list) {
+    var head = side.querySelector('.sidebar-link[onclick*="showArticle(\'' + id + '\')"]');
+    if (!head) {
+      if (!extra) {
+        extra = document.createElement('div');
+        extra.className = 'sidebar-section';
+        extra.innerHTML = '<div class="sidebar-head">Outras ferramentas</div>';
+        side.insertBefore(extra, side.lastElementChild);
+      }
+      head = link(id, title, null, 'sidebar-link');
+      extra.appendChild(head);
+    }
+    if (!list.length) return;
+    var d = document.createElement('details'), sm = document.createElement('summary');
+    d.className = 'sb-tools';
+    sm.textContent = list.length + (list.length === 1 ? ' ferramenta' : ' ferramentas');
+    d.appendChild(sm);
+    list.forEach(function(x) { d.appendChild(link(id, x[0], x[1], 'sidebar-link indent')); });
+    head.after(d);
+    sideTools[id] = d;
+  }
+
+  // Deixa aberta só a lista da página atual.
+  function openTools(id) {
+    Object.keys(sideTools).forEach(function(k) { sideTools[k].open = k === id; });
+  }
+  var show = window.showArticle;
+  window.showArticle = function(id) {
+    show(id);
+    if (!document.getElementById('sb-q').value.trim()) openTools(id);
+  };
+
+  function sideFilter() {
+    var q = document.getElementById('sb-q').value.trim().toLowerCase(), found = false;
+    function hit(el) { return text(el).toLowerCase().indexOf(q) >= 0; }
+    side.querySelectorAll('.sidebar-section').forEach(function(sec) {
+      var any = false;
+      sec.querySelectorAll(':scope > .sidebar-link').forEach(function(a) {
+        var d = a.nextElementSibling, own = hit(a), inner = false;
+        if (d && d.classList.contains('sb-tools')) {
+          d.querySelectorAll('a').forEach(function(x) { x.hidden = !own && !hit(x); inner = inner || !x.hidden; });
+          d.hidden = !inner;
+          d.open = !!q && inner;
+        }
+        a.hidden = !own && !inner;
+        any = any || !a.hidden;
+      });
+      sec.hidden = !!q && !any;
+      found = found || any;
+    });
+    document.getElementById('sb-none').hidden = found;
+    if (!q) openTools((document.querySelector('.article-page.active') || { id: '' }).id.slice(5));
+  }
+  document.getElementById('sb-q').addEventListener('input', sideFilter);
+
+  // Subitens dos artigos ("→ Cascata Sintética") vão até a seção, e não só até a página.
   function words(t) { return t.toLowerCase().match(/[a-zà-ÿ0-9]{3,}/g) || []; }
   document.getElementById('sidebar').addEventListener('click', function(e) {
     var a = e.target.closest('.sidebar-link.indent');
-    var m = a && /showArticle\('([\w-]+)'\)/.exec(a.getAttribute('onclick'));
+    var m = a && a.hasAttribute('onclick') && /showArticle\('([\w-]+)'\)/.exec(a.getAttribute('onclick'));
     var pg = m && document.getElementById('page-' + m[1]);
     if (!pg || !pg.classList.contains('active')) return;
     var want = words(text(a)), best = null, top = 0;
