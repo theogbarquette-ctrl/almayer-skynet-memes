@@ -73,11 +73,24 @@
         updBtn.classList.add('show');
         updBtn.title = 'Nova versão do site (' + remote + '). Atualização é opcional.';
         updBtn.addEventListener('click', function () {
-          api.tabs ? api.tabs.create({ url: 'https://github.com/' + REPO }) : window.open('https://github.com/' + REPO, '_blank');
+          api.tabs.create({ url: 'https://github.com/' + REPO + '/releases/latest' });
         });
       }
     } catch (e) { /* offline / sem CORS / rate limit → sem aviso, segue normal */ }
   }
+
+  // Painel Nonplayer do app embutido: mesmo repasse que src/np-relay.js faz no site.
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (e.source !== frame.contentWindow || !d) return;
+    // '*' porque a página sandbox tem origem opaca; só vai o resultado, nunca a chave
+    var reply = function (m) { frame.contentWindow.postMessage(m, '*'); };
+    if (d.np === 'hello') return reply({ np: 'here' });
+    if (d.np !== 'req') return;
+    api.runtime.sendMessage({ np: 'mcp', body: d.body, token: d.token }).then(function (r) {
+      reply(Object.assign({ np: 'res', id: d.id }, r || { error: 'extensão sem resposta' }));
+    }, function (err) { reply({ np: 'res', id: d.id, error: String((err && err.message) || err) }); });
+  });
 
   (async function main() {
     var ver = await readVersion();

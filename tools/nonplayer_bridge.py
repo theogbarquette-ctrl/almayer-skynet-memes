@@ -15,6 +15,7 @@ Uso (só Python 3.7+, sem instalar nada):
 Opcional: NP_PORT (padrão 8765), NP_MCP_URL (padrão o servidor acima).
 """
 
+import http.client
 import http.server
 import json
 import os
@@ -57,8 +58,8 @@ class BridgeHandler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def _error(self, code, msg):
-        self._send(code, json.dumps({'error': msg}, ensure_ascii=False).encode())
+    def _error(self, code, msg, **extra):
+        self._send(code, json.dumps({'error': msg, **extra}, ensure_ascii=False).encode())
 
     def do_OPTIONS(self):
         self._send(204)
@@ -88,9 +89,13 @@ class BridgeHandler(http.server.BaseHTTPRequestHandler):
                 code, body = resp.status, resp.read()
                 ctype = resp.headers.get('Content-Type', 'application/json')
                 retry = resp.headers.get('Retry-After')
-        except OSError as e:
-            log(f'{name}: sem acesso ao Nonplayer ({e})')
-            return self._error(502, f'a ponte não alcançou o Nonplayer: {e}')
+        except urllib.error.URLError as e:
+            # falhou antes de o pedido chegar: o site pode reenviar sem duplicar
+            log(f'{name}: sem acesso ao Nonplayer ({e.reason})')
+            return self._error(503, f'a ponte não alcançou o Nonplayer: {e.reason}', not_sent=True)
+        except (OSError, http.client.HTTPException) as e:
+            log(f'{name}: o Nonplayer não respondeu ({e})')
+            return self._error(504, f'o Nonplayer não respondeu à ponte: {e}')
         log(f'{name}: HTTP {code}')
         self._send(code, body, ctype, [('Retry-After', retry)] if retry else [])
 

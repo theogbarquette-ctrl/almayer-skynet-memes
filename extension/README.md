@@ -20,9 +20,11 @@ do site aberto** — a extensão carrega uma cópia local do site.
   commit público do repo; se houver versão nova, mostra apenas um aviso "↑ atualização
   disponível". Offline/sem rede → nenhum aviso, uso normal. Para atualizar, rode `sync.sh`
   e recarregue a extensão.
-- **Segurança**: só recursos locais, sem `host_permissions` amplos, sem `<all_urls>`, sem
-  código remoto. A única chamada de rede é o teste **opcional** de atualização (api.github.com);
-  se bloqueada, nada acontece. O site no ar não é alterado.
+- **Segurança**: sem `<all_urls>` e sem código remoto. A extensão fala com dois servidores:
+  api.github.com (teste opcional de atualização) e mcp.nonplayer.bot (só quando você usa o painel
+  Nonplayer). Com ela instalada, o painel do site também chega ao Nonplayer sem a ponte local:
+  `src/np-relay.js` roda só na página do AlmayerWiki e repassa os pedidos a esse endereço fixo.
+  A API key vem do painel em cada pedido e não é guardada pela extensão.
 
 ## Atualizar o snapshot (após mudar o site)
 ```bash
@@ -53,6 +55,7 @@ manifest.json            Chromium MV3 (sandbox.pages + CSP sandbox)
 manifest.firefox.json    Firefox MV3 (CSP extension_pages com unsafe-inline)
 src/background.js        abre a aba do launcher
 src/launcher.js          preflight + carrega o app + aviso opcional de atualização
+src/np-relay.js          repasse do painel Nonplayer do site
 src/app-shim.js          injetado no snapshot: storage/indexedDB seguros no sandbox
 app/launcher.html        casca do launcher (barra + iframe)
 app/index.html           SNAPSHOT do site (gerado; NÃO editar à mão)

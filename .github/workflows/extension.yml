@@ -5,8 +5,14 @@ on:
     branches: [main]
     paths:
       - 'extension/**'
+      - 'index.html'   # a extensão leva uma cópia do site
       - '.github/workflows/extension.yml'
   workflow_dispatch:
+
+# vários merges seguidos: só o mais novo vira release
+concurrency:
+  group: extension-release
+  cancel-in-progress: true
 
 permissions:
   contents: write
