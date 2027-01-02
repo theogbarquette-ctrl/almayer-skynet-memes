@@ -80,6 +80,40 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   ['sqlmap', 'hydra', 'nikto'].forEach((k) => { if (!(flab[k] >= 1)) fail('busca "' + k + '" não achou nada'); });
   if (flab.sqlmap >= 1 && flab.hydra >= 1 && flab.nikto >= 1) ok('busca por nome ok (sqlmap/hydra/nikto)');
 
+  console.log('\n── Smoke 4: índice e menu lateral com todas as ferramentas ──');
+  const before = clickErrors.length;
+  // Página que não existe no código, com um título e um data-tool: simula uma ferramenta futura.
+  await page.route(INDEX + '?nova', async (r) => {
+    const html = require('fs').readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+    const at = html.indexOf('<div class="article-page" id="page-evasion"');
+    if (at < 0) return r.abort();
+    await r.fulfill({ contentType: 'text/html; charset=utf-8', body: html.slice(0, at) +
+      '<div class="article-page" id="page-futura"><div class="page-title">Futura</div><h3>Ferramenta A</h3><button data-tool="Ferramenta B">x</button></div>' + html.slice(at) });
+  });
+  await page.goto(INDEX + '?nova', { waitUntil: 'load' });
+  await page.waitForTimeout(500);
+  const menu = await page.evaluate(async () => {
+    const articles = ['main', 'almayer', 'mother', 'skynet', 'xenos', 'marines', 'roteiro', 'ares', 'search', 'history', 'contribute'];
+    const labels = (sel) => Array.from(document.querySelectorAll(sel)).map((a) => a.getAttribute('href') + ' ' + a.textContent);
+    const r = { empty: [], bad: [], side: labels('#sidebar .sb-tools a'), index: labels('.ti-card a:not(.ti-head)') };
+    document.querySelectorAll('.article-page').forEach((pg) => {
+      const id = pg.id.slice(5);
+      if (!articles.includes(id) && !document.querySelector('#sidebar .sb-tools a[href="#' + id + '"]')) r.empty.push(id);
+    });
+    for (const a of document.querySelectorAll('#sidebar .sb-tools a')) {
+      a.click();
+      const on = Array.from(document.querySelectorAll('.article-page.active')).map((p) => p.id).join();
+      if (on !== 'page-' + a.getAttribute('href').slice(1)) r.bad.push(a.textContent);
+    }
+    return r;
+  });
+  if (menu.empty.length) fail('página sem ferramenta no menu (use título ou data-tool): ' + menu.empty.join(', '));
+  if (menu.bad.length) fail('item do menu não abre a página: ' + menu.bad.join(', '));
+  if (menu.side.slice().sort().join('\n') !== menu.index.slice().sort().join('\n')) fail('menu e índice diferentes');
+  ['#futura Ferramenta A', '#futura Ferramenta B'].forEach((t) => { if (!menu.side.includes(t)) fail('página nova não entrou no menu: ' + t); });
+  if (clickErrors.length > before) fail('erro ao usar o menu: ' + clickErrors[before]);
+  ok('menu lateral com ' + menu.side.length + ' itens conferidos');
+
   await browser.close();
   console.log('\n' + (failures ? ('\u2717 ' + failures + ' falha(s)') : '\u2713 smoke test passou'));
   process.exit(failures ? 1 : 0);
