@@ -423,7 +423,7 @@ Detalhes em [`tests/README.md`](tests/README.md).
 - **Offline-first**: único recurso externo é a fonte do Google (com fallback); o resto é local.
 - **Repositório em formato SHA-256** — o CI usa `GIT_DEFAULT_HASH=sha256` + `fetch-depth: 0` no
   checkout para funcionar com esse formato.
-- **Deploy**: GitHub Pages e Netlify (publicam a partir da `main`).
+- **Deploy**: GitHub Pages (a partir da `main`) e Netlify (upload manual).
 
 ## Licença / uso
 Projeto **educacional** e de ficção, para **estudo** de segurança. Parte das ferramentas processa
@@ -442,10 +442,11 @@ O `.rar` da 4,0 **não fica neste repositório**. Ele fica no armazenamento priv
 
 O servidor guarda só HMAC-SHA-256 da transação, da carteira pagadora e do IP, em registros separados ligados por um id aleatório.
 
-**Para abrir** (sem os passos 1 e 3, o site recusa pedidos e avisa para não enviar nada):
+**Para abrir** (sem os passos 1 e 4, o site recusa pedidos e avisa para não enviar nada):
 
 1. No Netlify, em Environment variables, crie `JR_SECRET` com escopo Functions e pelo menos 32 caracteres aleatórios (`openssl rand -hex 32`). Não troque depois: pedidos abertos perdem a validade, e transações antigas deixam de ser reconhecidas como usadas.
-2. Recomendado: crie `SOLANA_RPC_URL` com um RPC próprio. Sem ela, o site usa o RPC público da Solana, que pode limitar ou bloquear. Faça um novo deploy depois de mudar variáveis.
-3. Rode `npm ci` e `NETLIFY_AUTH_TOKEN=... NETLIFY_SITE_ID=... node tools/jr-upload.mjs "jamal revenge 4,0.rar"`.
+2. Recomendado: crie `SOLANA_RPC_URL` com um RPC próprio. Sem ela, o site usa o RPC público da Solana, que pode limitar ou bloquear.
+3. Publique no Netlify pela linha de comando, na raiz do repositório: `npm ci` e `npx netlify-cli deploy --build --prod --site <id do site>`. O site no Netlify recebe uploads manuais e não está ligado a este repositório, então o merge na `main` atualiza só o GitHub Pages. Repita depois de mudar variáveis.
+4. Rode `NETLIFY_AUTH_TOKEN=... NETLIFY_SITE_ID=... node tools/jr-upload.mjs "jamal revenge 4,0.rar"`.
 
 **Para fechar:** `node tools/jr-upload.mjs --close`, com as mesmas variáveis.
