@@ -64,6 +64,16 @@ const tests = {
     assert.deepEqual(table(b, 'Início').map((r) => r.slice(1, 3)), [['11:00:00.000', '11:00:09.000'], ['10:00:00.000', '10:05:00.001']]);
     assert.match(flat(b), /ponteiro nulo/);
   },
+  'crash: corrupção de heap conta como provável crash'() {
+    const b = A.crash([{ name: 't.log', text: line('10:00:00.000', 1, '[Run] Entered. Log path: x') +
+      line('10:00:05.000', 4, '[CrashProbe] first-chance code=0xc0000374 (HEAP_CORRUPTION) at ntdll.dll+0xff489 (base=00)') +
+      line('10:00:05.000', 4, '[CrashProbe]   phase=present/frame-done') }]);
+    assert.equal(kv(b, 'Terminaram em crash'), 0);
+    assert.equal(kv(b, 'Provável crash, sem registro final'), 1);
+    assert.equal(kv(b, 'Resultado'), 'Provável crash: HEAP_CORRUPTION');
+    assert.match(flat(b), /onde ela foi percebida/);
+    assert.doesNotMatch(flat(b), /O log acaba sem crash/);
+  },
   'crash: panel.log, Player.log e log estranho'() {
     assert.match(flat(A.crash([{ name: 'p', text: 'x Jogo encerrado exitCode=0xC0000005 (access violation)' }])), /0xC0000005/);
     const u = A.crash([{ name: 'P', text: 'Initialize engine version: 2021\nNullReferenceException: a\nNullReferenceException: a\n' }]);

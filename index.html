@@ -25809,9 +25809,13 @@ var AFIADAS = (function() {
 
   function fatal(s) { return s.crashes.filter(function(c) { return /^UNHANDLED/.test(c.kind); })[0]; }
 
+  // Corrupção de heap e fail-fast encerram o processo sem passar pelo registro final (UNHANDLED).
+  function silent(s) { return fatal(s) ? undefined : s.crashes.filter(function(c) { return /^0xc0000(374|409)$/i.test(c.code); })[0]; }
+
   function verdict(s) {
-    var f = fatal(s);
+    var f = fatal(s), q = silent(s);
     if (f) return 'Crash em ' + f.at;
+    if (q) return 'Provável crash: ' + q.name;
     if (s.warns.some(function(w) { return /FATAL/.test(w); })) return 'A DLL parou no boot';
     if (s.crashes.length) return 'Falha registrada, sem crash final';
     return 'Sem crash no log';
@@ -25842,21 +25846,22 @@ var AFIADAS = (function() {
       if (sessions.length) {
         known = true;
         var spots = new Map();
-        sessions.forEach(function(s) { var x = fatal(s); if (x) bump(spots, x.at + '  ·  ' + (x.phase || 'sem etapa')); });
-        out.push({ kv: [['Sessões', sessions.length], ['Terminaram em crash', sessions.filter(fatal).length]] });
+        sessions.forEach(function(s) { var x = fatal(s) || silent(s); if (x) bump(spots, x.at + '  ·  ' + (x.phase || 'sem etapa')); });
+        out.push({ kv: [['Sessões', sessions.length], ['Terminaram em crash', sessions.filter(fatal).length], ['Provável crash, sem registro final', sessions.filter(silent).length]] });
         if (spots.size) out.push({ cols: ['Vezes', 'Local do crash e etapa do mod'], rows: top(spots, 20).map(function(x) { return [x[1], x[0]]; }) });
         var withCrash = sessions.filter(function(s) { return s.crashes.length; });
         if (withCrash.length) {
-          var s = withCrash[withCrash.length - 1], c = fatal(s) || s.crashes[s.crashes.length - 1];
+          var s = withCrash[withCrash.length - 1], c = fatal(s) || silent(s) || s.crashes[s.crashes.length - 1];
           out.push({ h: (fatal(s) ? 'Último crash' : 'Última falha registrada') + ' (sessão ' + (sessions.indexOf(s) + 1) + ')' });
-          if (!fatal(s)) out.push({ p: 'Registro "first-chance": o jogo pode ter tratado a falha e continuado.' });
+          if (silent(s)) out.push({ p: 'Este erro costuma encerrar o jogo sem registro final. Na corrupção de heap, o estrago acontece antes: o local mostra onde ela foi percebida, não onde começou.' });
+          else if (!fatal(s)) out.push({ p: 'Registro "first-chance": o jogo pode ter tratado a falha e continuado.' });
           out = out.concat(crashBlocks(c));
         }
         var last = sessions[sessions.length - 1];
         out.push({ h: 'Última sessão' });
         out.push({ kv: [['Resultado', verdict(last)], ['Início e fim', last.start + ' a ' + last.end], ['Build da DLL', last.build || '-'],
           ['Último passo do boot', last.steps[last.steps.length - 1] || '-'], ['Última linha', cut(last.last, 220)]] });
-        if (!fatal(last)) out.push({ p: 'O log acaba sem crash. Isso acontece ao fechar normalmente, mas também em travamentos ou quando o Windows encerra o jogo.' });
+        if (!fatal(last) && !silent(last)) out.push({ p: 'O log acaba sem crash. Isso acontece ao fechar normalmente, mas também em travamentos ou quando o Windows encerra o jogo.' });
         last.warns.forEach(function(w) { out.push({ p: w, c: 'bad' }); });
         out.push({ h: 'Sessões' });
         out.push({ cols: ['#', 'Início', 'Fim', 'Build', 'Resultado'], rows: sessions.map(function(s, i) {
