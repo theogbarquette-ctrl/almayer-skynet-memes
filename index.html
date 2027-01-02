@@ -24836,12 +24836,17 @@ async function jrInit() {
     window.showArticle(page);
     if (el) setTimeout(function() { el.scrollIntoView({ block: 'start' }); }, 140);
   }
-  function link(page, label, el, cls) {
+  function link(page, label, el, cls, opt) {
     var a = document.createElement('a');
     a.href = '#' + page;
     a.textContent = label;
     if (cls) a.className = cls;
-    a.addEventListener('click', function(e) { e.preventDefault(); go(page, el); });
+    a.addEventListener('click', function(e) {
+      e.preventDefault();
+      // Operação que vive numa lista suspensa: seleciona antes de rolar até ela.
+      if (opt) { opt.sel.value = opt.val; opt.sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      go(page, opt ? opt.sel : el);
+    });
     return a;
   }
   function heads(pg) {
@@ -24857,8 +24862,25 @@ async function jrInit() {
         var t = text(b);
         if (t.length < 3 || NOISE.test(t) || seen[t]) return false;
         return (seen[t] = true);
-      }).map(function(b) { return [text(b), b]; })
+      }).map(function(b) { return [text(b), b]; }).concat(id === 'cyberchef' ? dropOps(pg, seen) : [])
     };
+  }
+
+  // Operações que só existem como opção de uma lista suspensa (ex.: Converter do CyberChef):
+  // cada uma recebe a própria entrada, encontrável pelo nome, que seleciona a opção ao clicar.
+  function dropOps(pg, seen) {
+    var out = [];
+    pg.querySelectorAll('select').forEach(function(sel) {
+      if (sel.options.length < 3) return; // listas curtas (modo/sim-não) não são ferramentas
+      Array.from(sel.options).forEach(function(o) {
+        // Mantém o nome inteiro (inclui FNV-1a, IEEE-754, Alfabeto fonético (NATO)); só corta descrição após " — ".
+        var t = text(o).replace(/\s+[—–]\s+.*$/, '').trim();
+        if (t.length < 3 || /^[—–-]|selecione|auto-detect|^nenhum|^todos|^qualquer/i.test(t) || seen[t]) return;
+        seen[t] = 1;
+        out.push([t, sel, { sel: sel, val: o.value }]);
+      });
+    });
+    return out;
   }
 
   function build() {
@@ -24870,12 +24892,12 @@ async function jrInit() {
       var card = document.createElement('div');
       card.className = 'ti-card';
       card.appendChild(link(id, title, null, 'ti-head'));
-      t.main.forEach(function(x) { card.appendChild(link(id, x[0], x[1])); });
+      t.main.forEach(function(x) { card.appendChild(link(id, x[0], x[1], null, x[2])); });
       if (t.minor.length) {
         var d = document.createElement('details'), sm = document.createElement('summary');
         sm.textContent = 'Mais ' + t.minor.length + ' utilidades';
         d.appendChild(sm);
-        t.minor.forEach(function(x) { d.appendChild(link(id, x[0], x[1])); });
+        t.minor.forEach(function(x) { d.appendChild(link(id, x[0], x[1], null, x[2])); });
         card.appendChild(d);
       }
       grid.appendChild(card);
@@ -24931,7 +24953,7 @@ async function jrInit() {
     d.className = 'sb-tools';
     sm.textContent = list.length + (list.length === 1 ? ' ferramenta' : ' ferramentas');
     d.appendChild(sm);
-    list.forEach(function(x) { d.appendChild(link(id, x[0], x[1], 'sidebar-link indent')); });
+    list.forEach(function(x) { d.appendChild(link(id, x[0], x[1], 'sidebar-link indent', x[2])); });
     head.after(d);
     sideTools[id] = d;
   }

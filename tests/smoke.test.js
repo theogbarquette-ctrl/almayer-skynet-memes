@@ -115,6 +115,11 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   if (menu.side.slice().sort().join('\n') !== menu.index.slice().sort().join('\n')) fail('menu e índice diferentes');
   ['#futura Ferramenta A', '#futura Ferramenta B'].forEach((t) => { if (!menu.side.includes(t)) fail('página nova não entrou no menu: ' + t); });
   if (clickErrors.length > before) fail('erro ao usar o menu: ' + clickErrors[before]);
+  // Operações que vivem numa lista suspensa (CyberChef) têm de ser encontráveis pelo nome.
+  ['Atbash', 'FNV-1a', 'Alfabeto fonético'].forEach((t) => {
+    if (!menu.side.some((x) => x.includes(t))) fail('operação de dropdown fora do menu: ' + t);
+    if (!menu.index.some((x) => x.includes(t))) fail('operação de dropdown fora do índice: ' + t);
+  });
   // Ferramentas em arquivo próprio: têm de estar no menu e no índice, apontando para o arquivo.
   if (!menu.ext.some((t) => t.includes('tools/waf-lab.html'))) fail('WAF lab fora do menu lateral');
   if (!menu.extIndex.some((t) => t.includes('tools/waf-lab.html'))) fail('WAF lab fora do índice');
