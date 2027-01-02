@@ -96,9 +96,10 @@ const sign = (alg, payload, key, head) => {
 
   console.log('\n── CSP, CORS, e-mail, SPF e DMARC ──');
   r = await run('csp', "Content-Security-Policy: default-src 'self'; script-src 'unsafe-inline' https:; object-src 'none'");
-  check('CSP fraca', has(r, 'alto', /unsafe-inline/) && has(r, 'alto', /^https:/) && has(r, 'medio', /base-uri/) && !has(r, 'medio', /object-src/), r);
+  check('CSP fraca', has(r, 'alto', /unsafe-inline/) && has(r, 'alto', /^https:/), r);
   r = await run('csp', "script-src 'nonce-abc' 'strict-dynamic' 'unsafe-inline' https:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
   check('CSP forte não gera alarme falso', has(r, 'ok', /Nenhum/) && !has(r, 'alto', /./) && !has(r, 'medio', /./), r);
+  check('CSP com nonce e sem base-uri', has(await run('csp', "script-src 'nonce-a'; object-src 'none'"), 'medio', /base-uri/));
   check('CSP sem aspas', has(await run('csp', 'script-src self'), 'medio', /sem aspas/));
   check('CORS que repete a origem com cookies', has(await run('cors', 'Access-Control-Allow-Origin: https://x.example\nAccess-Control-Allow-Credentials: true', 'https://x.example'), 'alto', /repetindo/));
   check('CORS com * é só nota', !has(await run('cors', 'access-control-allow-origin: *'), 'alto', /./));
@@ -107,7 +108,58 @@ const sign = (alg, payload, key, head) => {
   check('SPF +all', has(await run('spfDmarc', 'v=spf1 include:a +all'), 'alto', /\+all/));
   check('SPF com 11 consultas', has(await run('spfDmarc', 'v=spf1 ' + 'include:a '.repeat(11) + '-all'), 'alto', /11 consultas/));
   check('DMARC reject sem alarme', !has(await run('spfDmarc', 'v=DMARC1; p=reject; rua=mailto:a@b.example'), 'medio', /./));
-  check('DMARC sem política', has(await run('spfDmarc', 'v=DMARC1; rua=mailto:a@b.example'), 'alto', /ignorado/));
+  check('DMARC sem política', has(await run('spfDmarc', 'v=DMARC1; pct=100'), 'alto', /ignorado/) && has(await run('spfDmarc', 'v=DMARC1; rua=mailto:a@b.example'), 'medio', /p=none/));
+
+  console.log('\n── Sem alerta falso: configurações boas não passam de nota ──');
+  const mail = (ar, from, extra = '') => 'Authentication-Results: ' + ar + '\n' + extra + 'From: ' + from + '\nSubject: x';
+  const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'bancada-'));
+  const good = [
+    ['CSP só com self', 'csp', "default-src 'self'"],
+    ['CSP de API', 'csp', "default-src 'none'; frame-ancestors 'none'"],
+    ['CSP só contra iframe', 'csp', "frame-ancestors 'self'"],
+    ['CSP só para forçar https', 'csp', 'upgrade-insecure-requests;'],
+    ['CSP com CDN e estilo inline', 'csp', "default-src 'self'; script-src 'self' https://cdn.example.com; style-src 'self' 'unsafe-inline'; img-src * data:; object-src 'none'"],
+    ['CSP estrita recomendada', 'csp', "script-src 'nonce-r4nd' 'strict-dynamic' https: 'unsafe-inline'; object-src 'none'; base-uri 'none'"],
+    ['CSP em teste', 'csp', "Content-Security-Policy-Report-Only: default-src 'self'; report-uri /csp"],
+    ['CORS de uma origem fixa', 'cors', 'Access-Control-Allow-Origin: https://app.example.com\nAccess-Control-Allow-Credentials: true', 'https://evil.example'],
+    ['CORS de API pública', 'cors', 'Access-Control-Allow-Origin: *\nAccess-Control-Allow-Headers: *'],
+    ['CORS de aplicativo e extensão', 'cors', 'Access-Control-Allow-Origin: chrome-extension://abcdef\nVary: Accept-Encoding, Origin'],
+    ['CORS de desenvolvimento', 'cors', 'Access-Control-Allow-Origin: http://localhost:3000'],
+    ['JWT sem aud nem iss', 'jwt', sign('HS256', { sub: '1', exp: now + 60 }, 'x'), 'x', now],
+    ['JWT com x5c', 'jwt', sign('RS256', pay, rsa.privateKey, { x5c: ['a'] }), pem(rsa.publicKey), now],
+    ['JWT de DPoP', 'jwt', sign('ES256', { htm: 'GET', htu: 'https://a.example', iat: now, jti: 'a' }, C.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey, { typ: 'dpop+jwt', jwk: {} }), '', now],
+    ['SPF com ~all', 'spfDmarc', 'v=spf1 include:_spf.google.com ~all'],
+    ['SPF com redirect', 'spfDmarc', 'v=spf1 redirect=_spf.example.com'],
+    ['SPF de domínio sem e-mail', 'spfDmarc', 'v=spf1 -all'],
+    ['DMARC mínimo', 'spfDmarc', 'v=DMARC1;p=reject'],
+    ['DMARC com sp=quarantine', 'spfDmarc', 'v=DMARC1; p=reject; sp=quarantine; adkim=s; rua=mailto:a@b.example'],
+    ['e-mail comum', 'email', mail('mx.example; dkim=pass header.i=@a.example; spf=pass (mx.example: domain of x@a.example designates 1.2.3.4) smtp.mailfrom=x@a.example; dmarc=pass', 'X <x@a.example>')],
+    ['boletim por outro serviço', 'email', mail('mx.example; dkim=pass; spf=pass; dmarc=pass', 'Loja <oi@news.loja.com.br>', 'Return-Path: <b@envio.example>\nReply-To: sac@atendimento.example\n')],
+    ['e-mail encaminhado', 'email', mail('mx.example; dkim=pass; spf=softfail; dmarc=pass', 'x@a.example')],
+    ['duas assinaturas DKIM', 'email', mail('mx.example; dkim=fail; dkim=pass; spf=pass; dmarc=pass', 'x@a.example')],
+    ['domínio sem DMARC', 'email', mail('mx.example; dkim=none; spf=pass; dmarc=none', 'x@a.example')],
+    ['subdomínios da mesma empresa', 'email', mail('mx.example; spf=pass; dkim=pass; dmarc=pass', '"ana@mail.loja.com.br" <x@news.loja.com.br>')],
+    ['lista de e-mail', 'email', mail('mx.example; spf=pass; dkim=pass; dmarc=pass', "\"'ana@a.example' via Grupo\" <grupo@b.example>")],
+    ['resultados em duas linhas', 'email', 'Authentication-Results: mx.example; dmarc=pass\n' + mail('mx.example; spf=pass; dkim=pass', 'x@a.example')],
+  ];
+  const mk = (name, days, ...ext) => {
+    const o = path.join(dir2, 'c.pem');
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', path.join(dir2, 'k'), '-out', o, '-days', days, '-subj', '/CN=x', ...ext], { stdio: 'pipe' });
+    good.push([name, 'cert', fs.readFileSync(o, 'utf8')]);
+  };
+  try {
+    mk('certificado de 6 dias', '6', '-addext', 'basicConstraints=critical,CA:FALSE', '-addext', 'subjectAltName=DNS:a.example', '-addext', 'extendedKeyUsage=serverAuth');
+    mk('certificado de cliente sem SAN', '90', '-addext', 'basicConstraints=critical,CA:FALSE', '-addext', 'extendedKeyUsage=clientAuth');
+    mk('raiz autoassinada com SHA-1', '3650', '-sha1');
+  } finally { fs.rmSync(dir2, { recursive: true, force: true }); }
+  for (const [name, fn, ...args] of good) {
+    const g = await run(fn, ...args), loud = (g.findings || [['erro', g.erro]]).filter((x) => !['ok', 'info'].includes(x[0]));
+    check(name, !loud.length, loud);
+  }
+  const sum = C.createHash('sha256').update('abc').digest('hex'), fh = (e) => page.evaluate((x) => BANCADA.fileHash(new TextEncoder().encode('abc').buffer, 'a', x), e);
+  for (const e of [sum.toUpperCase(), 'sha256:' + sum, sum + ' *a.zip', 'SHA256 (a.zip) = ' + sum, 'sha256-' + Buffer.from(sum, 'hex').toString('base64')]) check('hash aceito: ' + e.slice(0, 24) + '…', has(await fh(e), 'ok', /confere com/));
+  check('MD5 não vira "não confere"', has(await fh('900150983cd24fb0d6963f7d28e17f72'), 'info', /Não comparei/));
+  check('hash errado continua alto', has(await fh('0'.repeat(64)), 'alto', /não confere/));
 
   check('nada saiu para a rede', !out.length, out);
   check('a página bloqueia envio à rede', await page.evaluate(() => fetch('https://example.com/').then(() => false, () => true)));
