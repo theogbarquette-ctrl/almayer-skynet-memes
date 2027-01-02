@@ -108,6 +108,25 @@ const tests = {
     assert.match(flat(A.offsets([{ name: 'm.map', text: map }])), /não achei um crash/);
   },
 
+  'timeline: atividade, pausa, pico e eventos antes do crash'() {
+    const tl = line('10:00:00.000', 1, '[Run] Entered. Log path: x') +
+      line('10:00:00.100', 1, '[AoeMap] scan') + line('10:00:00.200', 1, '[AoeMap] scan') +
+      line('10:00:00.300', 1, '[KillAura] tick') +
+      line('10:00:03.500', 1, '[AoeMap] scan') +
+      line('10:00:03.600', 1, '[KillAura] ultimo antes do crash') +
+      line('10:00:04.000', 1, '[CrashProbe] UNHANDLED/terminal code=0xc0000005 (ACCESS_VIOLATION) at realm-engine.dll+0x1 (base=00)');
+    const b = A.timeline([{ name: 't.log', text: tl }]);
+    assert.equal(table(b, 'Subsistema').find((r) => r[0] === 'AoeMap')[1], 3);
+    assert.equal(table(b, 'Subsistema').find((r) => r[0] === 'KillAura')[1], 2);
+    const gaps = table(b, 'Antes da pausa');
+    assert.ok(gaps && gaps.length >= 1);
+    assert.match(gaps[0][0], /3\.\d+ s/);
+    assert.match(kv(b, 'Pico de atividade'), /4 linhas/);
+    assert.equal(kv(b, 'Subsistema mais ativo'), 'AoeMap');
+    assert.ok(table(b, 'Evento').some((r) => /ultimo antes do crash/.test(r[2])));
+    assert.match(flat(A.timeline([{ name: 'z', text: 'oi' }])), /Não reconheci/);
+  },
+
   'pe: lê imports, PDB, seção e caminho pessoal'() {
     const b = A.pe(dll());
     assert.equal(kv(b, 'Tipo'), 'DLL x64');
