@@ -295,6 +295,12 @@ Rodam 100% no navegador, sobre a entrada que você fornece:
   cryptopals Set 1 Challenge 5 (chave `ICE`).
 - **Parser de URL** (cyberchef) — decompõe protocolo, usuário, host, porta, caminho, query
   (com params), fragmento e origem via API `URL`.
+- **SHA-3 / Keccak** (cyberchef) — SHA3-224/256/384/512 (FIPS 202) e Keccak-256 (Ethereum) reais;
+  confere `SHA3-256("abc")=3a985da7…11431532` e `Keccak-256("")=c5d24601…5d85a470`.
+- **BLAKE2b** (cyberchef) — BLAKE2b-512 e BLAKE2b-256 sem chave (RFC 7693); confere o vetor do RFC
+  `BLAKE2b-512("abc")=ba80a53f…d4009923`.
+- **Bech32 / Bech32m** (cyberchef) — codifica bytes com prefixo e decodifica validando o checksum
+  (BIP 173/350); em endereços `bc1…`/`tb1…`/`bcrt1…` mostra a versão e o programa SegWit.
 
 ### Bot ROSA (Moltbook) — @menções corrigidas
 - ROSA passou a mencionar pelo **handle/username real** (não pelo nome de exibição): resolução

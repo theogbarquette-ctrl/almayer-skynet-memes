@@ -4193,6 +4193,11 @@ X-Frame-Options: DENY</textarea>
         <button onclick="xorRepeat()" style="flex:1;min-width:120px;background:#2a1a00;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="XOR de chave repetida. Chave no campo chave (ou hex:). codificar=texto→hex, decodificar=hex:→texto.">⊕ XOR chave repetida</button>
         <button onclick="urlParse()" style="flex:1;min-width:120px;background:#0a1a2a;border:1px solid #61afef;color:#61afef;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Parser de URL: protocolo, host, porta, caminho, query e fragmento.">🔗 Parser de URL</button>
       </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button onclick="sha3Gen()" style="flex:1;min-width:120px;background:#0a1a1a;border:1px solid #4ec9b0;color:#4ec9b0;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="SHA3-224/256/384/512 (FIPS 202) e Keccak-256 (Ethereum) do campo texto; aceita prefixo hex:.">🧽 SHA-3 / Keccak</button>
+        <button onclick="blake2bGen()" style="flex:1;min-width:120px;background:#2a2000;border:1px solid #e5c07b;color:#e5c07b;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="BLAKE2b-512 e BLAKE2b-256 sem chave (RFC 7693) do campo texto; aceita prefixo hex:.">🌀 BLAKE2b</button>
+        <button onclick="bech32Run()" style="flex:1;min-width:120px;background:#2a1a0a;border:1px solid #d19a66;color:#d19a66;padding:7px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.82em" title="Bech32/Bech32m (BIP 173/350). Codificar: bytes do campo texto (ou hex:) com o prefixo no campo chave. Decodificar: valida e abre endereços bc1....">₿ Bech32 / Bech32m</button>
+      </div>
       <div id="ccx-out" class="tool-out" style="min-height:120px;white-space:pre-wrap;margin-top:10px">Operações extras aguardando...</div>
     </div>
 
@@ -13452,6 +13457,181 @@ function urlParse() {
     + (params.length ? '<span class="t-dim">' + _ccxEsc(params.join('\n')) + '</span>\n' : '')
     + '<span style="color:#61afef">fragmento: ' + _ccxEsc(u.hash || '(nenhum)') + '</span>\n'
     + '<span style="color:#61afef">origem:    ' + _ccxEsc(u.origin) + '</span>';
+}
+
+// SHA-3 (FIPS 202) e Keccak-256 (padding original, usado no Ethereum) sobre #ccx-in; aceita hex:.
+var _KECCAK_MASK = (1n << 64n) - 1n;
+function _rotl64(x, n) { return n ? ((x << BigInt(n)) | (x >> BigInt(64 - n))) & _KECCAK_MASK : x; }
+function _keccakF(A) {
+  var lfsr = 1;
+  for (var round = 0; round < 24; round++) {
+    var C = [], x, y;
+    for (x = 0; x < 5; x++) C[x] = A[x] ^ A[x+5] ^ A[x+10] ^ A[x+15] ^ A[x+20];          // theta
+    for (x = 0; x < 5; x++) {
+      var D = C[(x+4)%5] ^ _rotl64(C[(x+1)%5], 1);
+      for (y = 0; y < 25; y += 5) A[x+y] ^= D;
+    }
+    var cur = A[1], px = 1, py = 0;                                                       // rho + pi
+    for (var t = 0; t < 24; t++) {
+      var ny = (2*px + 3*py) % 5; px = py; py = ny;
+      var tmp = A[px + 5*py]; A[px + 5*py] = _rotl64(cur, ((t+1)*(t+2)/2) % 64); cur = tmp;
+    }
+    for (y = 0; y < 25; y += 5) {                                                         // chi
+      var row = A.slice(y, y+5);
+      for (x = 0; x < 5; x++) A[y+x] = row[x] ^ (~row[(x+1)%5] & _KECCAK_MASK & row[(x+2)%5]);
+    }
+    for (var j = 0; j < 7; j++) {                                                         // iota (constantes via LFSR)
+      if (lfsr & 1) A[0] ^= 1n << BigInt((1 << j) - 1);
+      lfsr = (lfsr << 1) ^ ((lfsr & 0x80) ? 0x171 : 0);
+    }
+  }
+}
+function _keccak(bytes, outLen, suffix) {                // suffix: 0x06 = SHA-3, 0x01 = Keccak original
+  var rate = 200 - 2*outLen, total = (Math.floor(bytes.length / rate) + 1) * rate;
+  var m = new Uint8Array(total); m.set(bytes); m[bytes.length] = suffix; m[total-1] |= 0x80;
+  var A = []; for (var i = 0; i < 25; i++) A.push(0n);
+  var dv = new DataView(m.buffer);
+  for (var off = 0; off < total; off += rate) {
+    for (var w = 0; w < rate/8; w++) A[w] ^= dv.getBigUint64(off + w*8, true);
+    _keccakF(A);
+  }
+  var o = new DataView(new ArrayBuffer(200));
+  for (var k = 0; k < 25; k++) o.setBigUint64(k*8, A[k], true);
+  return _bytesToHex(new Uint8Array(o.buffer, 0, outLen));
+}
+function sha3Gen() {
+  var out = document.getElementById('ccx-out');
+  var inp = document.getElementById('ccx-in').value || '', b = _ccxBytes(inp);
+  var s256 = _keccak(b, 32, 0x06);
+  var ok = (inp === 'abc' && s256 === '3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532');
+  out.innerHTML = '<span class="t-ok">SHA-3 (FIPS 202) e Keccak-256</span>\n\n<span style="color:#4ec9b0;word-break:break-all">'
+    + 'SHA3-224:   ' + _keccak(b, 28, 0x06) + '\nSHA3-256:   ' + s256
+    + '\nSHA3-384:   ' + _keccak(b, 48, 0x06) + '\nSHA3-512:   ' + _keccak(b, 64, 0x06)
+    + '\nKeccak-256: ' + _keccak(b, 32, 0x01) + '</span>\n\n<span class="t-dim">' + b.length
+    + ' byte(s) · Keccak-256 (Ethereum) difere do SHA3-256 só no padding' + (ok ? ' · vetor "abc" confere ✓' : '') + '</span>';
+}
+
+// BLAKE2b sem chave (RFC 7693), 512 e 256 bits, sobre #ccx-in; aceita hex:.
+var _B2B_IV = [0x6a09e667f3bcc908n,0xbb67ae8584caa73bn,0x3c6ef372fe94f82bn,0xa54ff53a5f1d36f1n,0x510e527fade682d1n,0x9b05688c2b3e6c1fn,0x1f83d9abfb41bd6bn,0x5be0cd19137e2179n];
+var _B2B_SIGMA = ['0123456789abcdef','ea489fd61c02b753','b8c052fdae367194','7931dcbe265a40f8','905724afe1bc683d','2c6a0b834d75fe19','c51fed4a0763928b','db7ec13950f4862a','6fe9b308c2d714a5','a2847615fb9e3cd0'];
+function _blake2b(bytes, outLen) {
+  var M = _KECCAK_MASK, h = _B2B_IV.slice(), v, m = [];
+  h[0] ^= BigInt(0x01010000 | outLen);
+  function G(a, b, c, d, x, y) {
+    v[a] = (v[a] + v[b] + x) & M; v[d] = _rotl64(v[d] ^ v[a], 32);
+    v[c] = (v[c] + v[d]) & M;     v[b] = _rotl64(v[b] ^ v[c], 40);
+    v[a] = (v[a] + v[b] + y) & M; v[d] = _rotl64(v[d] ^ v[a], 48);
+    v[c] = (v[c] + v[d]) & M;     v[b] = _rotl64(v[b] ^ v[c], 1);
+  }
+  var blocks = Math.max(1, Math.ceil(bytes.length / 128));
+  var buf = new Uint8Array(blocks * 128); buf.set(bytes);
+  var dv = new DataView(buf.buffer);
+  for (var n = 0; n < blocks; n++) {
+    var last = n === blocks - 1;
+    for (var i = 0; i < 16; i++) m[i] = dv.getBigUint64(n*128 + i*8, true);
+    v = h.concat(_B2B_IV);
+    v[12] ^= BigInt(last ? bytes.length : (n+1)*128);
+    if (last) v[14] ^= M;
+    for (var r = 0; r < 12; r++) {
+      var s = _B2B_SIGMA[r % 10].split('').map(function(c){ return m[parseInt(c, 16)]; });
+      G(0,4,8,12,s[0],s[1]);   G(1,5,9,13,s[2],s[3]);   G(2,6,10,14,s[4],s[5]);   G(3,7,11,15,s[6],s[7]);
+      G(0,5,10,15,s[8],s[9]);  G(1,6,11,12,s[10],s[11]); G(2,7,8,13,s[12],s[13]);  G(3,4,9,14,s[14],s[15]);
+    }
+    for (var k = 0; k < 8; k++) h[k] ^= v[k] ^ v[k+8];
+  }
+  var o = new DataView(new ArrayBuffer(64));
+  for (var q = 0; q < 8; q++) o.setBigUint64(q*8, h[q], true);
+  return _bytesToHex(new Uint8Array(o.buffer, 0, outLen));
+}
+function blake2bGen() {
+  var out = document.getElementById('ccx-out');
+  var inp = document.getElementById('ccx-in').value || '', b = _ccxBytes(inp);
+  var h512 = _blake2b(b, 64);
+  var ok = (inp === 'abc' && h512 === 'ba80a53f981c4d0d6a2797b69f12f6e94c212f14685ac4b74b12bb6fdbffa2d17d87c5392aab792dc252d5de4533cc9518d38aa8dbf1925ab92386edd4009923');
+  out.innerHTML = '<span class="t-ok">BLAKE2b (RFC 7693, sem chave)</span>\n\n<span style="color:#e5c07b;word-break:break-all">'
+    + 'BLAKE2b-512: ' + h512 + '\nBLAKE2b-256: ' + _blake2b(b, 32) + '</span>\n\n<span class="t-dim">' + b.length
+    + ' byte(s)' + (ok ? ' · vetor RFC 7693 "abc" confere ✓' : '') + '</span>';
+}
+
+// Bech32 (BIP 173) e Bech32m (BIP 350). Codificar: bytes de #ccx-in com o prefixo (HRP) em #ccx-key.
+// Decodificar: valida o checksum, detecta a variante e interpreta endereços SegWit (bc/tb/bcrt).
+var _B32_CH = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l';
+function _bech32Polymod(vals) {
+  var G = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3], chk = 1;
+  vals.forEach(function(v){
+    var top = chk >>> 25; chk = ((chk & 0x1ffffff) << 5) ^ v;
+    for (var i = 0; i < 5; i++) if ((top >>> i) & 1) chk ^= G[i];
+  });
+  return chk >>> 0;
+}
+function _bech32Hrp(hrp) {
+  var c = hrp.split('').map(function(x){ return x.charCodeAt(0); });
+  return c.map(function(x){ return x >> 5; }).concat([0], c.map(function(x){ return x & 31; }));
+}
+function _bech32Encode(hrp, words, konst) {
+  var pm = _bech32Polymod(_bech32Hrp(hrp).concat(words, [0,0,0,0,0,0])) ^ konst, chk = [];
+  for (var i = 0; i < 6; i++) chk.push((pm >>> (5*(5-i))) & 31);
+  return hrp + '1' + words.concat(chk).map(function(w){ return _B32_CH[w]; }).join('');
+}
+function _bech32Decode(s) {
+  if (s.length > 90) throw new Error('mais de 90 caracteres');
+  if (s !== s.toLowerCase() && s !== s.toUpperCase()) throw new Error('mistura maiúsculas e minúsculas');
+  s = s.toLowerCase();
+  var p = s.lastIndexOf('1');
+  if (p < 1 || p + 7 > s.length) throw new Error('separador "1" ausente ou em posição inválida');
+  var hrp = s.slice(0, p);
+  if (/[^\x21-\x7e]/.test(hrp)) throw new Error('prefixo com caractere inválido');
+  var words = s.slice(p+1).split('').map(function(c){
+    var i = _B32_CH.indexOf(c); if (i < 0) throw new Error('caractere inválido: ' + c); return i;
+  });
+  var pm = _bech32Polymod(_bech32Hrp(hrp).concat(words));
+  if (pm !== 1 && pm !== 0x2bc830a3) throw new Error('checksum não confere');
+  return { hrp: hrp, words: words.slice(0, -6), variant: pm === 1 ? 'Bech32' : 'Bech32m' };
+}
+function _convertBits(data, from, to, pad) {             // null se o padding for inválido
+  var acc = 0, bits = 0, res = [];
+  for (var i = 0; i < data.length; i++) {
+    acc = ((acc << from) | data[i]) & 0xfff; bits += from;
+    while (bits >= to) { bits -= to; res.push((acc >> bits) & ((1 << to) - 1)); }
+  }
+  var rest = acc & ((1 << bits) - 1);
+  if (pad) { if (bits) res.push(rest << (to - bits)); }
+  else if (bits >= from || rest) return null;
+  return res;
+}
+function _segwitInfo(d) {
+  if (!d.words.length) throw new Error('endereço SegWit sem versão');
+  var ver = d.words[0], prog = _convertBits(d.words.slice(1), 5, 8, false);
+  if (ver > 16) throw new Error('versão SegWit inválida: ' + ver);
+  if (!prog) throw new Error('padding SegWit inválido');
+  if (prog.length < 2 || prog.length > 40 || (ver === 0 && prog.length !== 20 && prog.length !== 32)) throw new Error('tamanho do programa SegWit inválido: ' + prog.length + ' bytes');
+  if (d.variant !== (ver === 0 ? 'Bech32' : 'Bech32m')) throw new Error('SegWit v' + ver + ' exige ' + (ver === 0 ? 'Bech32' : 'Bech32m'));
+  return { ver: ver, prog: prog };
+}
+function bech32Run() {
+  var out = document.getElementById('ccx-out');
+  var dec = document.getElementById('ccx-cmode').value === 'dec';
+  var inp = document.getElementById('ccx-in').value || '', body;
+  try {
+    if (dec) {
+      var d = _bech32Decode(inp.trim());
+      body = 'variante: ' + d.variant + ' (checksum válido)\nprefixo:  ' + _ccxEsc(d.hrp);
+      if (/^(bc|tb|bcrt)$/.test(d.hrp)) {
+        var sw = _segwitInfo(d);
+        body += '\nSegWit:   v' + sw.ver + '\nprograma: ' + _bytesToHex(sw.prog);
+      } else {
+        var bytes = _convertBits(d.words, 5, 8, false);
+        body += bytes ? '\nbytes:    ' + (_bytesToHex(bytes) || '(vazio)') : '\n5 bits:   ' + d.words.join(' ') + ' (não fecha em bytes)';
+      }
+    } else {
+      var hrp = (document.getElementById('ccx-key').value || '').trim().toLowerCase();
+      if (!hrp || /[^\x21-\x7e]/.test(hrp)) throw new Error('informe o prefixo (HRP, ASCII sem espaços) no campo chave');
+      var words = _convertBits(_ccxBytes(inp), 8, 5, true);
+      if (hrp.length + 7 + words.length > 90) throw new Error('resultado passaria de 90 caracteres');
+      body = 'Bech32:  ' + _ccxEsc(_bech32Encode(hrp, words, 1)) + '\nBech32m: ' + _ccxEsc(_bech32Encode(hrp, words, 0x2bc830a3));
+    }
+  } catch (e) { out.innerHTML = '<span class="t-err">Bech32: ' + _ccxEsc(e.message) + '</span>'; return; }
+  out.innerHTML = '<span class="t-ok">Bech32 / Bech32m (' + (dec ? 'decodificar' : 'codificar') + ')</span>\n\n<span style="color:#d19a66;word-break:break-all">' + body + '</span>';
 }
 
 // ============================================================
