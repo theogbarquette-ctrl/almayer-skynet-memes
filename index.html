@@ -25299,7 +25299,8 @@ async function jrInit() {
   // Ferramentas que vivem em um arquivo HTML próprio, servido pelo site, e não numa página daqui.
   // Entram no índice e no menu como link que abre o arquivo. Acrescente uma linha por ferramenta nova.
   var EXTERNAL = [
-    { url: 'tools/waf-lab.html', title: '🧱 WAF Resilience Lab', tools: ['Matriz payload × encoding', 'Análise de evasão', 'Load test (rate limiting)', 'Avaliador de assinaturas', 'Catálogo de regras de detecção'] }
+    { url: 'tools/waf-lab.html', title: '🧱 WAF Resilience Lab', tools: ['Matriz payload × encoding', 'Análise de evasão', 'Load test (rate limiting)', 'Avaliador de assinaturas', 'Catálogo de regras de detecção'] },
+    { url: 'tools/pentest-catalog.html', title: '🧰 Arsenal de Pentest', tools: ['Catálogo por fase do engajamento', 'Busca instantânea', 'Filtros por fase, categoria, plataforma e modo', 'Cheatsheets com cópia rápida', 'Links oficiais e instalação'] }
   ];
   function extLink(url, label, cls) {
     var a = document.createElement('a');
@@ -27602,6 +27603,8 @@ var ROSA_TOOLS = (function() {
       l: ["📖 Guia de instalação", "⬇ Instalador para Windows", "⬇ Baixar para Chromium", "⬇ Baixar para Firefox"] },
     "source": { t: "Pede a autenticação do próprio leitor. Eu não peço nem digito essa senha por você.",
       l: ["🔐 Leitor do código-fonte"] },
+    "tools/pentest-catalog.html": { t: "É um catálogo para consulta, em página própria: busque pelo nome ou filtre, e leia a ficha da ferramenta. Ele informa, não executa. Abre em outra aba.",
+      l: ["Catálogo por fase do engajamento", "Busca instantânea", "Filtros por fase, categoria, plataforma e modo", "Cheatsheets com cópia rápida", "Links oficiais e instalação"] },
     "tools/waf-lab.html": { t: "É um laboratório em página própria, para testar regras de um site seu. Abre em outra aba.",
       l: ["Matriz payload × encoding", "Análise de evasão", "Load test (rate limiting)", "Avaliador de assinaturas", "Catálogo de regras de detecção"] }
   };

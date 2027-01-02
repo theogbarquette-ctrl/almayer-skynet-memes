@@ -1,0 +1,137 @@
+{
+  "id": "reporting",
+  "label": "Relato & Gestão de Engajamento",
+  "icon": "📝",
+  "phase": "reporting",
+  "tools": [
+    {
+      "slug": "dradis",
+      "name": "Dradis",
+      "summary": "Plataforma de colaboração e relatório de pentest com importação de ferramentas.",
+      "phases": ["reporting"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/dradis/dradis-ce",
+      "install": "git clone https://github.com/dradis/dradis-ce && cd dradis-ce && bundle install",
+      "tags": ["report", "collaboration", "management"],
+      "cheatsheet": [
+        { "title": "Iniciar o servidor", "cmd": "bundle exec rails server" },
+        { "title": "Importar resultados do Nmap", "cmd": "Upload > Nmap output" }
+      ]
+    },
+    {
+      "slug": "faraday",
+      "name": "Faraday",
+      "summary": "Plataforma de testes de segurança que agrega resultados de ferramentas em um só lugar.",
+      "phases": ["reporting"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/infobyte/faraday",
+      "install": "pipx install faradaysec",
+      "tags": ["report", "collaboration", "vulnerabilities"],
+      "cheatsheet": [
+        { "title": "Iniciar o servidor", "cmd": "faraday-server" },
+        { "title": "Importar ferramenta via CLI", "cmd": "faraday-cli tool run -w my_ws nmap <alvo>" }
+      ]
+    },
+    {
+      "slug": "ghostwriter",
+      "name": "Ghostwriter",
+      "summary": "Gerenciamento de projetos de red team com relatórios, achados e biblioteca.",
+      "phases": ["reporting"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "reference",
+      "url": "https://github.com/GhostManager/Ghostwriter",
+      "tags": ["report", "red-team", "management"],
+      "cheatsheet": [
+        { "title": "Instalar via Docker Compose", "cmd": "git clone https://github.com/GhostManager/Ghostwriter && cd Ghostwriter && docker-compose up -d" },
+        { "title": "Documentação", "cmd": "https://ghostwriter.wiki/" }
+      ]
+    },
+    {
+      "slug": "pwndoc",
+      "name": "PwnDoc",
+      "summary": "Gerador de relatórios de pentest com templates, achados reutilizáveis e API.",
+      "phases": ["reporting"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "reference",
+      "url": "https://github.com/pwndoc/pwndoc",
+      "tags": ["report", "templates", "pentest"],
+      "cheatsheet": [
+        { "title": "Subir com Docker Compose", "cmd": "git clone https://github.com/pwndoc/pwndoc && cd pwndoc && docker-compose up -d" },
+        { "title": "Acessar a interface", "cmd": "http://localhost:8443" }
+      ]
+    },
+    {
+      "slug": "sysreptor",
+      "name": "SysReptor",
+      "summary": "Plataforma de relatórios de pentest com editor Markdown e templates dinâmicos.",
+      "phases": ["reporting"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "reference",
+      "url": "https://github.com/Syslifters/sysreptor",
+      "tags": ["report", "markdown", "templates"],
+      "cheatsheet": [
+        { "title": "Instalar em Docker", "cmd": "curl -s https://docs.sysreptor.com/install.sh | bash" },
+        { "title": "Documentação", "cmd": "https://docs.sysreptor.com/" }
+      ]
+    },
+    {
+      "slug": "defectdojo",
+      "name": "DefectDojo",
+      "summary": "Gerencia vulnerabilidades e resultados de scanners com métricas e relatórios.",
+      "phases": ["reporting"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "reference",
+      "url": "https://github.com/DefectDojo/django-DefectDojo",
+      "tags": ["vulnerability-management", "report", "scanners"],
+      "cheatsheet": [
+        { "title": "Subir com Docker Compose", "cmd": "git clone https://github.com/DefectDojo/django-DefectDojo && cd django-DefectDojo && ./dc-up.sh" },
+        { "title": "Importar via API", "cmd": "curl -X POST https://localhost/api/v2/import-scan/ -H 'Authorization: Token <token>' -F scan_type='Nmap Scan' -F file=@nmap.xml" }
+      ]
+    },
+    {
+      "slug": "cvss-calculator",
+      "name": "Calculadora CVSS 3.1/4.0",
+      "summary": "Calcula a pontuação e o vetor CVSS de uma vulnerabilidade de forma guiada.",
+      "phases": ["reporting"],
+      "platforms": ["browser"],
+      "mode": "browser",
+      "url": "https://www.first.org/cvss/calculator/3.1",
+      "tags": ["cvss", "severity", "calculator"],
+      "cheatsheet": [
+        { "title": "Gerar vetor de um exemplo", "cmd": "AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H" },
+        { "title": "Calcular via API em Python", "cmd": "python3 -c \"from cvss import CVSS3; print(CVSS3('AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H').scores())\"" }
+      ]
+    },
+    {
+      "slug": "attack-navigator",
+      "name": "MITRE ATT&CK Navigator",
+      "summary": "Visualiza e anota a matriz ATT&CK para mapear técnicas em campanhas e incidentes.",
+      "phases": ["reporting", "forensics"],
+      "platforms": ["browser"],
+      "mode": "browser",
+      "url": "https://mitre-attack.github.io/attack-navigator/",
+      "tags": ["mitre", "attack", "mapping"],
+      "cheatsheet": [
+        { "title": "Criar um layer", "cmd": "New Layer > escolha a matriz Enterprise" },
+        { "title": "Exportar o layer", "cmd": "Export > Layer JSON" }
+      ]
+    },
+    {
+      "slug": "cherrytree",
+      "name": "CherryTree",
+      "summary": "Bloco de notas hierárquico para organizar evidências, comandos e notas do engajamento.",
+      "phases": ["reporting"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/giuspen/cherrytree",
+      "install": "sudo apt install cherrytree",
+      "tags": ["notes", "organization", "evidence"],
+      "cheatsheet": [
+        { "title": "Abrir a interface", "cmd": "cherrytree" },
+        { "title": "Abrir um arquivo específico", "cmd": "cherrytree notas.ctb" }
+      ]
+    }
+  ]
+}

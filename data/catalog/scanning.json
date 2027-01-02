@@ -1,0 +1,207 @@
+{
+  "id": "scanning",
+  "label": "Scanning & Enum",
+  "icon": "🔎",
+  "phase": "scanning",
+  "tools": [
+    {
+      "slug": "enum4linux",
+      "name": "enum4linux",
+      "summary": "Enumeração de hosts Windows/Samba: usuários, grupos, shares e políticas.",
+      "phases": ["scanning"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/CiscoCXSecurity/enum4linux",
+      "install": "sudo apt install enum4linux",
+      "tags": ["smb", "windows", "enumeration"],
+      "cheatsheet": [
+        { "title": "Enumeração completa", "cmd": "enum4linux -a <alvo>" }
+      ]
+    },
+    {
+      "slug": "enum4linux-ng",
+      "name": "enum4linux-ng",
+      "summary": "Reescrita moderna do enum4linux com saída em JSON e YAML.",
+      "phases": ["scanning"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/cddmp/enum4linux-ng",
+      "install": "pipx install enum4linux-ng",
+      "tags": ["smb", "windows", "enumeration"],
+      "cheatsheet": [
+        { "title": "Enumeração completa em YAML", "cmd": "enum4linux-ng -A <alvo> -oY out.yaml" }
+      ]
+    },
+    {
+      "slug": "smbmap",
+      "name": "smbmap",
+      "summary": "Lista e testa permissões de shares SMB com credenciais ou sessão nula.",
+      "phases": ["scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/ShawnDEvans/smbmap",
+      "install": "pipx install smbmap",
+      "tags": ["smb", "shares"],
+      "cheatsheet": [
+        { "title": "Listar shares com usuário", "cmd": "smbmap -H <alvo> -u usuario -p senha" },
+        { "title": "Sessão nula", "cmd": "smbmap -H <alvo> -u '' -p ''" }
+      ]
+    },
+    {
+      "slug": "smbclient",
+      "name": "smbclient",
+      "summary": "Cliente SMB interativo para listar shares e baixar arquivos.",
+      "phases": ["scanning"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://www.samba.org/samba/docs/current/man-html/smbclient.1.html",
+      "install": "sudo apt install smbclient",
+      "tags": ["smb", "files"],
+      "cheatsheet": [
+        { "title": "Listar shares sem senha", "cmd": "smbclient -L //<alvo> -N" },
+        { "title": "Conectar em um share", "cmd": "smbclient //<alvo>/share -U usuario" }
+      ]
+    },
+    {
+      "slug": "snmpwalk",
+      "name": "snmpwalk",
+      "summary": "Percorre a árvore MIB via SNMP expondo configurações e serviços.",
+      "phases": ["scanning"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.net-snmp.org/",
+      "install": "sudo apt install snmp",
+      "tags": ["snmp", "enumeration"],
+      "cheatsheet": [
+        { "title": "Walk com community padrão", "cmd": "snmpwalk -v2c -c public <alvo>" },
+        { "title": "Testar várias communities", "cmd": "onesixtyone -c community.txt <alvo>" }
+      ]
+    },
+    {
+      "slug": "onesixtyone",
+      "name": "onesixtyone",
+      "summary": "Brute force de community strings SNMP em alta velocidade.",
+      "phases": ["scanning"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/trailofbits/onesixtyone",
+      "install": "sudo apt install onesixtyone",
+      "tags": ["snmp", "bruteforce"],
+      "cheatsheet": [
+        { "title": "Descobrir community válida", "cmd": "onesixtyone -c community.txt <alvo>" }
+      ]
+    },
+    {
+      "slug": "ldapsearch",
+      "name": "ldapsearch",
+      "summary": "Consultas e enumeração de diretórios LDAP: usuários, grupos e OUs.",
+      "phases": ["scanning"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://www.openldap.org/",
+      "install": "sudo apt install ldap-utils",
+      "tags": ["ldap", "active-directory"],
+      "cheatsheet": [
+        { "title": "Consulta anônima na base", "cmd": "ldapsearch -x -H ldap://<alvo> -b 'dc=exemplo,dc=local'" }
+      ]
+    },
+    {
+      "slug": "ldapdomaindump",
+      "name": "ldapdomaindump",
+      "summary": "Extrai usuários, grupos e políticas de um domínio Active Directory via LDAP.",
+      "phases": ["scanning", "postexploit"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/dirkjanm/ldapdomaindump",
+      "install": "pipx install ldapdomaindump",
+      "tags": ["ldap", "active-directory"],
+      "cheatsheet": [
+        { "title": "Dump completo autenticado", "cmd": "ldapdomaindump -u 'DOMINIO\\usuario' -p senha <dc>" }
+      ]
+    },
+    {
+      "slug": "rpcclient",
+      "name": "rpcclient",
+      "summary": "Cliente RPC para enumerar usuários, grupos e domínios via SMB.",
+      "phases": ["scanning"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://www.samba.org/",
+      "install": "sudo apt install smbclient",
+      "tags": ["smb", "rpc", "enumeration"],
+      "cheatsheet": [
+        { "title": "Enumerar usuários com sessão nula", "cmd": "rpcclient -U '' -N <alvo> -c 'enumdomusers'" }
+      ]
+    },
+    {
+      "slug": "nbtscan",
+      "name": "nbtstat / nbtscan",
+      "summary": "Descobre hosts Windows na rede via NetBIOS e seus nomes.",
+      "phases": ["scanning"],
+      "platforms": ["linux", "windows"],
+      "mode": "cli",
+      "url": "https://www.kali.org/tools/nbtscan/",
+      "install": "sudo apt install nbtscan",
+      "tags": ["netbios", "discovery"],
+      "cheatsheet": [
+        { "title": "Varredura da rede local", "cmd": "nbtscan <rede>/24" }
+      ]
+    },
+    {
+      "slug": "netdiscover",
+      "name": "Netdiscover",
+      "summary": "Descoberta passiva e ativa de hosts em redes locais via ARP.",
+      "phases": ["scanning"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/netdiscover-scanner/netdiscover",
+      "install": "sudo apt install netdiscover",
+      "tags": ["arp", "discovery"],
+      "cheatsheet": [
+        { "title": "Varredura ativa de faixa", "cmd": "netdiscover -r <rede>/24" }
+      ]
+    },
+    {
+      "slug": "arp-scan",
+      "name": "arp-scan",
+      "summary": "Varredura ARP para mapear hosts e fabricantes na rede local.",
+      "phases": ["scanning"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/royhills/arp-scan",
+      "install": "sudo apt install arp-scan",
+      "tags": ["arp", "discovery"],
+      "cheatsheet": [
+        { "title": "Mapear a rede local", "cmd": "sudo arp-scan --localnet" }
+      ]
+    },
+    {
+      "slug": "dnsenum",
+      "name": "dnsenum",
+      "summary": "Enumeração de DNS, zone transfer e brute force de subdomínios.",
+      "phases": ["scanning", "recon"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/fwaeytens/dnsenum",
+      "install": "sudo apt install dnsenum",
+      "tags": ["dns", "enumeration"],
+      "cheatsheet": [
+        { "title": "Enumeração de domínio", "cmd": "dnsenum <alvo>" }
+      ]
+    },
+    {
+      "slug": "fierce",
+      "name": "Fierce",
+      "summary": "Reconhecimento DNS para localizar alvos internos e externos.",
+      "phases": ["scanning", "recon"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://github.com/mschwager/fierce",
+      "install": "pipx install fierce",
+      "tags": ["dns", "recon"],
+      "cheatsheet": [
+        { "title": "Enumeração de domínio", "cmd": "fierce --domain <alvo>" }
+      ]
+    }
+  ]
+}

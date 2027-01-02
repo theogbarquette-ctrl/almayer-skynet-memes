@@ -1,0 +1,190 @@
+{
+  "id": "wireless",
+  "label": "Wireless & RF",
+  "icon": "📡",
+  "phase": "wireless",
+  "tools": [
+    {
+      "slug": "aircrack-ng",
+      "name": "Aircrack-ng",
+      "summary": "Suíte de auditoria Wi-Fi: captura, cracking WPA/WEP e análise de handshakes.",
+      "phases": ["wireless"],
+      "platforms": ["linux", "windows", "mac"],
+      "mode": "cli",
+      "url": "https://www.aircrack-ng.org/",
+      "install": "sudo apt install aircrack-ng",
+      "tags": ["wifi", "wpa", "cracking"],
+      "cheatsheet": [
+        { "title": "Crackear handshake com wordlist", "cmd": "aircrack-ng -w wordlist.txt -b <bssid> captura.cap" },
+        { "title": "Ver interfaces sem fio", "cmd": "airmon-ng" }
+      ]
+    },
+    {
+      "slug": "airmon-ng",
+      "name": "airmon-ng",
+      "summary": "Gerencia interfaces Wi-Fi em modo monitor e evita processos que atrapalham a captura.",
+      "phases": ["wireless"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://www.aircrack-ng.org/doku.php?id=airmon-ng",
+      "install": "sudo apt install aircrack-ng",
+      "tags": ["wifi", "monitor-mode", "interface"],
+      "cheatsheet": [
+        { "title": "Listar interfaces", "cmd": "airmon-ng" },
+        { "title": "Ativar modo monitor", "cmd": "sudo airmon-ng start wlan0" },
+        { "title": "Matar processos interferentes", "cmd": "sudo airmon-ng check kill" }
+      ]
+    },
+    {
+      "slug": "airodump-ng",
+      "name": "airodump-ng",
+      "summary": "Captura pacotes e handshakes Wi-Fi, listando clientes e pontos de acesso próximos.",
+      "phases": ["wireless"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://www.aircrack-ng.org/doku.php?id=airodump-ng",
+      "install": "sudo apt install aircrack-ng",
+      "tags": ["wifi", "capture", "handshake"],
+      "cheatsheet": [
+        { "title": "Escanear redes 2.4 GHz", "cmd": "sudo airodump-ng wlan0mon" },
+        { "title": "Capturar um canal específico", "cmd": "sudo airodump-ng -c 6 --bssid <bssid> -w captura wlan0mon" }
+      ]
+    },
+    {
+      "slug": "wifite",
+      "name": "Wifite",
+      "summary": "Automatiza a auditoria de redes Wi-Fi combinando aircrack-ng, reaver e hcxdumptool.",
+      "phases": ["wireless"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/derv82/wifite2",
+      "install": "git clone https://github.com/derv82/wifite2 && cd wifite2 && sudo python3 setup.py install",
+      "tags": ["wifi", "automation", "audit"],
+      "cheatsheet": [
+        { "title": "Execução interativa", "cmd": "sudo wifite" },
+        { "title": "Atacar somente WPA", "cmd": "sudo wifite --wpa --dict wordlist.txt" }
+      ]
+    },
+    {
+      "slug": "reaver",
+      "name": "Reaver",
+      "summary": "Ataque WPS PIN em roteadores para recuperar a senha da rede Wi-Fi.",
+      "phases": ["wireless"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/t6x/reaver-wps-fork-t6x",
+      "install": "sudo apt install reaver",
+      "tags": ["wps", "wifi", "brute-force"],
+      "cheatsheet": [
+        { "title": "Ataque WPS em um AP", "cmd": "sudo reaver -i wlan0mon -b <bssid> -vv" },
+        { "title": "Atacar se WPS estiver caducado", "cmd": "sudo reaver -i wlan0mon -b <bssid> -K 1" }
+      ]
+    },
+    {
+      "slug": "hcxdumptool",
+      "name": "hcxdumptool",
+      "summary": "Captura handshakes e PMKIDs de clientes Wi-Fi para cracking com hashcat.",
+      "phases": ["wireless"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/ZerBea/hcxdumptool",
+      "install": "sudo apt install hcxdumptool",
+      "tags": ["wifi", "pmkid", "capture"],
+      "cheatsheet": [
+        { "title": "Capturar PMKIDs", "cmd": "sudo hcxdumptool -i wlan0mon -o dump.pcapng --enable_status=1" },
+        { "title": "Converter para formato hashcat", "cmd": "hcxpcapngtool -o hash.22000 dump.pcapng" }
+      ]
+    },
+    {
+      "slug": "hcxtools",
+      "name": "hcxtools",
+      "summary": "Converte capturas Wi-Fi para formatos aceitos pelo hashcat e extrai informações.",
+      "phases": ["wireless"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/ZerBea/hcxtools",
+      "install": "sudo apt install hcxtools",
+      "tags": ["wifi", "hashcat", "conversion"],
+      "cheatsheet": [
+        { "title": "Converter captura", "cmd": "hcxpcapngtool -o hash.22000 -E essids.txt captura.pcapng" },
+        { "title": "Cracking com hashcat", "cmd": "hashcat -m 22000 hash.22000 wordlist.txt" }
+      ]
+    },
+    {
+      "slug": "kismet",
+      "name": "Kismet",
+      "summary": "Detector passivo de redes Wi-Fi, Bluetooth e RF com mapa de sinais e drones.",
+      "phases": ["wireless", "recon"],
+      "platforms": ["linux", "mac"],
+      "mode": "cli",
+      "url": "https://www.kismetwireless.net/",
+      "install": "sudo apt install kismet",
+      "tags": ["wifi", "passive", "survey"],
+      "cheatsheet": [
+        { "title": "Iniciar a captura", "cmd": "sudo kismet -c wlan0mon" },
+        { "title": "Ver interfaces disponíveis", "cmd": "kismet -c wlan0mon --no-ncurses" }
+      ]
+    },
+    {
+      "slug": "pixiewps",
+      "name": "Pixiewps",
+      "summary": "Ataque offline de WPS (pixie dust) que explora baixa entropia do PIN.",
+      "phases": ["wireless"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/wiire-a/pixiewps",
+      "install": "sudo apt install pixiewps",
+      "tags": ["wps", "wifi", "offline"],
+      "cheatsheet": [
+        { "title": "Ataque pixie dust via reaver", "cmd": "sudo reaver -i wlan0mon -b <bssid> -K 1 -vv" },
+        { "title": "Somente Pixie Dust", "cmd": "sudo reaver -i wlan0mon -b <bssid> -P" }
+      ]
+    },
+    {
+      "slug": "mdk4",
+      "name": "MDK4",
+      "summary": "Ferramenta de testes de resistência Wi-Fi com ataques de beacon, auth e deauth.",
+      "phases": ["wireless"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/aircrack-ng/mdk4",
+      "install": "sudo apt install mdk4",
+      "tags": ["wifi", "dos-test", "fuzzing"],
+      "cheatsheet": [
+        { "title": "Teste de deauth no AP", "cmd": "sudo mdk4 wlan0mon d -B <bssid>" },
+        { "title": "Ver modos", "cmd": "mdk4 --help" }
+      ]
+    },
+    {
+      "slug": "eaphammer",
+      "name": "EAPHammer",
+      "summary": "Cria APs maliciosos para ataques WPA2-Enterprise, captive portals e rogue AP.",
+      "phases": ["wireless", "social"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/s0lst1c3/eaphammer",
+      "install": "git clone https://github.com/s0lst1c3/eaphammer && cd eaphammer && ./kali-setup",
+      "tags": ["wpa-enterprise", "evil-twin", "wifi"],
+      "cheatsheet": [
+        { "title": "AP rogue com portal cativo", "cmd": "sudo ./eaphammer -i wlan0 --channel 6 --auth wpa-eap --essid CorpWiFi -c" },
+        { "title": "Ataque evil twin com captive portal", "cmd": "sudo ./eaphammer -i wlan0 --essid CorpWiFi -c --auth wpa-eap --creds" }
+      ]
+    },
+    {
+      "slug": "bluetoothctl",
+      "name": "Bluetoothctl / BLE",
+      "summary": "Enumera e interage com dispositivos Bluetooth e BLE pelo controlador padrão do Linux.",
+      "phases": ["wireless", "recon"],
+      "platforms": ["linux"],
+      "mode": "cli",
+      "url": "https://github.com/bluez/bluez",
+      "install": "sudo apt install bluez",
+      "tags": ["bluetooth", "ble", "discovery"],
+      "cheatsheet": [
+        { "title": "Abrir o controlador", "cmd": "bluetoothctl" },
+        { "title": "Escanear dispositivos", "cmd": "bluetoothctl scan on" },
+        { "title": "Listar dispositivos conhecidos", "cmd": "bluetoothctl devices" }
+      ]
+    }
+  ]
+}
