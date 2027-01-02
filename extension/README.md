@@ -20,9 +20,9 @@ do site aberto** — a extensão carrega uma cópia local do site.
   commit público do repo; se houver versão nova, mostra apenas um aviso "↑ atualização
   disponível". Offline/sem rede → nenhum aviso, uso normal. Para atualizar, rode `sync.sh`
   e recarregue a extensão.
-- **Segurança**: sem `<all_urls>` e sem código remoto. A extensão fala com dois servidores:
-  api.github.com (teste opcional de atualização) e mcp.nonplayer.bot (só quando você usa o painel
-  Nonplayer). Com ela instalada, o painel do site também chega ao Nonplayer sem a ponte local:
+- **Segurança**: sem `<all_urls>` e sem código remoto. A extensão fala com três servidores:
+  api.github.com (teste opcional de atualização), mcp.nonplayer.bot (só quando você usa o painel
+  Nonplayer) e tinab.tech (só quando você manda uma consulta pela ROSA). Com ela instalada, o painel do site também chega ao Nonplayer sem a ponte local:
   `src/np-relay.js` roda só na página do AlmayerWiki e repassa os pedidos a esse endereço fixo.
   A API key vem do painel em cada pedido e não é guardada pela extensão.
 
