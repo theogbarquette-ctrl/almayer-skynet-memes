@@ -447,7 +447,7 @@ O agendamento do GitHub atrasa horas. A página oferece um link que abre uma iss
 bash tools/jr/abrir-doacoes.sh "CAMINHO/jamal revenge 4,0.rar"
 ```
 
-O script gera o segredo, criptografa o `.rar`, salva o `JR_SECRET` nos secrets do GitHub (sem ele aparecer na tela), publica o arquivo na `main` e dispara a conferência. Em 1 a 3 minutos a página abre as doações. O segredo fica guardado em `jr-secret.txt` (ignorado pelo Git); guarde uma cópia segura. Rode o script de novo para trocar o `.rar` (por exemplo a versão com a DLL corrigida) ou girar o segredo.
+O script gera o segredo, criptografa o `.rar`, salva o `JR_SECRET` nos secrets do GitHub (sem ele aparecer na tela), publica o arquivo na `main` e dispara a conferência. Em 1 a 3 minutos a página abre as doações. O segredo fica guardado em `jr-secret.txt` (ignorado pelo Git); guarde uma cópia segura. Rodar de novo reaproveita esse segredo e republica o `.rar` (por exemplo a versão com a DLL corrigida) **sem tirar o acesso de quem já doou**. Para trocar o segredo de propósito use `--rotate` (isso invalida o acesso antigo). Se o `jr-secret.txt` sumir mas o segredo já existir no GitHub, o script para e pede o backup, em vez de gerar um novo.
 
 **Ou passo a passo** (sem isso, a página não aceita doações):
 
