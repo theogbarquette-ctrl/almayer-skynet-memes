@@ -306,6 +306,24 @@ a:hover{text-decoration:underline}
 .ti-card a.ti-head{color:#5b9bd5;font-weight:bold;font-size:.9rem;padding-bottom:6px}
 .ti-card summary{cursor:pointer;color:#8a94a8;font-size:.74rem;padding:6px 0 2px}
 .ti-card[hidden],.ti-card a[hidden]{display:none}
+
+/* ── Ferramentas Afiadas ── */
+.af-tool{margin:22px 0 30px}
+.af-tool h3{color:#e5c07b;margin-bottom:6px}
+.af-drop{display:block;border:2px dashed #4b5670;border-radius:6px;background:#0a0d16;color:#c8d0e0;padding:20px 16px;text-align:center;cursor:pointer;font-size:.85rem}
+.af-drop:hover,.af-drop.over,.af-drop:focus-within{border-color:#e5c07b;background:#14130f}
+.af-drop input{position:absolute;opacity:0;width:1px;height:1px}
+.af-in{width:100%;box-sizing:border-box;background:#0a0d16;border:1px solid #2a3a55;color:#c8d0e0;padding:9px 12px;font:.82rem monospace;border-radius:4px;margin:0 0 8px}
+.af-out{font-size:.8rem;color:#c8d0e0}
+.af-out h5{color:#e5c07b;font-size:.88rem;margin:18px 0 6px;overflow-wrap:anywhere}
+.af-out p{margin:8px 0;overflow-wrap:anywhere}
+.af-out .af-bad{color:#ff8a80}
+.af-out .af-ok{color:#98c379}
+.af-scroll{overflow:auto;max-height:420px;margin:6px 0}
+.af-out table{border-collapse:collapse;width:100%;font:.76rem/1.45 Consolas,'Courier New',monospace}
+.af-out th,.af-out td{text-align:left;vertical-align:top;padding:5px 10px 5px 0;border-bottom:1px solid #1a2235;overflow-wrap:anywhere;min-width:44px}
+.af-out th{color:#8fa3c8;font-weight:normal}
+.af-kv th{width:170px}
 </style>
 <!-- QR lib carregada sob demanda em _loadQRLib() (robustez: não erra no load nem em rede restrita) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -768,6 +786,12 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#4ec9b0">Ferramentas</div>
+      <a class="sidebar-link" onclick="showArticle('afiadas')" style="color:#e5c07b">🗡 Ferramentas Afiadas <span class="sidebar-tag tag-ok">REAL</span></a>
+      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Leitor de crash</a>
+      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Raio-X de DLL e EXE</a>
+      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Caçador de segredos</a>
+      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Leitor de PCAP</a>
+      <a class="sidebar-link indent" onclick="showArticle('afiadas')">→ Inspetor Solana</a>
       <a class="sidebar-link" onclick="showArticle('tools')" style="color:#4ec9b0">⚙ Pentesting Suite <span class="sidebar-tag tag-ok">LIVE</span></a>
       <a class="sidebar-link indent" onclick="showArticle('tools')">→ MOTHER Shell</a>
       <a class="sidebar-link indent" onclick="showArticle('tools')">→ SQL Console</a>
@@ -6507,6 +6531,49 @@ marines!</textarea>
     </div>
 
     <!-- ══ AV EVASION ══ -->
+    <div class="article-page" id="page-afiadas">
+      <h1 style="color:#e5c07b">🗡 Ferramentas Afiadas</h1>
+      <div class="article-meta">Análise real de arquivos e dados, sem simulação</div>
+      <p>Os arquivos são lidos dentro do seu navegador e não são enviados a lugar nenhum. Só o inspetor Solana usa a rede, para consultar a transação.</p>
+
+      <div class="af-tool">
+        <h3>💥 Leitor de crash do RotMG</h3>
+        <p>Mostra o módulo, o offset e a última etapa do mod antes da falha. Aceita <code>RotMG Exalt DLL Trace.log</code>, <code>Player.log</code> e <code>panel.log</code>, juntos ou separados.</p>
+        <label class="af-drop" data-tool="crash"><input type="file" multiple>Solte os logs aqui ou clique para escolher</label>
+        <div class="af-out" id="af-crash-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
+        <h3>🩻 Raio-X de DLL e EXE</h3>
+        <p>Mostra imports, exports, seções, entropia, proteções e caminhos pessoais esquecidos. O arquivo não é executado.</p>
+        <label class="af-drop" data-tool="pe"><input type="file">Solte uma DLL ou EXE aqui ou clique para escolher</label>
+        <div class="af-out" id="af-pe-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
+        <h3>🔦 Caçador de segredos</h3>
+        <p>Procura tokens, chaves, senhas, e-mails e caminhos com seu nome antes de você publicar um arquivo.</p>
+        <label class="af-drop" data-tool="secrets"><input type="file" multiple>Solte um ou mais arquivos aqui ou clique para escolher</label>
+        <div class="af-out" id="af-secrets-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
+        <h3>🦈 Leitor de PCAP</h3>
+        <p>Abre capturas do Wireshark ou tcpdump (<code>.pcap</code> e <code>.pcapng</code>) e separa conversas, DNS, TLS e HTTP.</p>
+        <label class="af-drop" data-tool="pcap"><input type="file">Solte uma captura aqui ou clique para escolher</label>
+        <div class="af-out" id="af-pcap-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
+        <h3>◎ Inspetor de transação Solana</h3>
+        <p>Mostra quem pagou, quanto e para quem.</p>
+        <input class="af-in" id="af-sol-sig" aria-label="Assinatura da transação" placeholder="Assinatura da transação ou link do explorer" autocomplete="off" spellcheck="false">
+        <input class="af-in" id="af-sol-rpc" aria-label="RPC próprio, opcional" placeholder="RPC próprio (opcional)" autocomplete="off" spellcheck="false">
+        <button class="action-btn" style="border-color:#e5c07b;color:#e5c07b" onclick="afSolana()">Inspecionar</button>
+        <div class="af-out" id="af-sol-out" aria-live="polite"></div>
+      </div>
+    </div>
+
     <div class="article-page" id="page-evasion">
       <h1 style="color:#abb2bf">👻 AV Evasion &amp; Payload Obfuscation</h1>
       <div class="article-meta">Categorias: Shellcode · AMSI Bypass · Veil · Encoder · Obfuscator</div>
@@ -9785,6 +9852,7 @@ var WIKI_DB = {
     {id:'source',    title:'Código-Fonte',              classification:'RESTRITO_DEV',       status:'bloqueado',   locked:true},
     {id:'forensics', title:'Memória Forense',            classification:'RESTRITO',           status:'ativo',       locked:false},
     {id:'forensics2',title:'Perícia & Recuperação',      classification:'RESTRITO',           status:'ativo',       locked:false},
+    {id:'afiadas',   title:'Ferramentas Afiadas',        classification:'PÚBLICO',            status:'ativo',       locked:false},
     {id:'contribute',title:'Contribuir',                 classification:'PÚBLICO',            status:'completo',    locked:false},
     {id:'history',   title:'Histórico de Navegação',     classification:'PÚBLICO',            status:'dinâmico',    locked:false},
     {id:'jamalrevenge',title:'Jamal Revenge 2.0 — Dodge Importante', classification:'RESTRITO', status:'ativo', locked:false},
@@ -24732,7 +24800,7 @@ async function jrInit() {
 // ─── Índice de ferramentas ─────────────────────────────────────────────────
 // Montado a partir das próprias páginas: ferramenta nova com título aparece sozinha.
 (function() {
-  var GROUPS = ['tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
+  var GROUPS = ['afiadas','tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
     'netops','wireshark','wireless','rf','pivot','adattack','c2','c2adv','beef','se','evasion','binexp','forensics','forensics2',
     'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
   // Painéis que só mostram entrada ou saída, sem ferramenta própria.
@@ -25313,7 +25381,7 @@ window.SQL_HISTORY = SQL_HISTORY;
     msf: '☠ MSF Console', burp: '🔥 Burp Suite', web: '⚡ Web Suite', passwords: '💀 Password Suite',
     wireless: '📡 Aircrack-ng', wireshark: '🦈 Wireshark', beef: '🥩 BeEF', c2: '👑 Empire / BloodHound',
     recon: '🌍 OSINT Suite', cyberchef: '🍳 CyberChef', forensics: '🔭 Forensics Suite',
-    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin', extension: '🧩 Extensão de Browser'
+    forensics2: '🔬 Perícia & Recuperação', admin: 'Admin', extension: '🧩 Extensão de Browser', afiadas: '🗡 Ferramentas Afiadas'
   };
   // Ordem preferida das páginas (as que não estiverem aqui entram no fim, em ordem alfabética)
   var NAV_ORDER = ['main', 'almayer', 'mother', 'skynet', 'xenos', 'marines', 'bestiary', 'aar',
@@ -25675,6 +25743,536 @@ window.SQL_HISTORY = SQL_HISTORY;
   }, true);
 })();
 
+</script>
+<script>
+// ═══ FERRAMENTAS AFIADAS — análise real de arquivos, dentro do navegador ═══
+// AFIADAS: funções puras (testadas em tests/afiadas.test.js). Cada uma devolve
+// uma lista de blocos: {h}, {p, c}, {kv:[[k,v]]} ou {cols, rows}. A tela desenha
+// tudo com textContent, porque o conteúdo vem de arquivos não confiáveis.
+var AFIADAS = (function() {
+  function hex(n, w) { return '0x' + n.toString(16).padStart(w || 0, '0'); }
+  function size(n) { return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB'; }
+  function latin(b) { return new TextDecoder('latin1').decode(b); }
+  function top(map, n) { return Array.from(map).sort(function(a, b) { return b[1] - a[1]; }).slice(0, n); }
+  function bump(map, k, n) { map.set(k, (map.get(k) || 0) + (n || 1)); }
+  function cut(s, n) { return s.length > n ? s.slice(0, n) + '…' : s; }
+
+  // ── 1. Leitor de crash ──────────────────────────────────────────────────
+  var SYS = /^(ntdll|kernel32|kernelbase|ucrtbase|win32u|user32|vcruntime\w*)\.dll/i;
+
+  function parseTrace(text) {
+    var sessions = [], s = null, open = {};
+    text.split(/\r?\n/).forEach(function(raw) {
+      var m = /^(?:\[engine\] )?\[(\d\d:\d\d:\d\d\.\d+)\] \[tid=(\d+)\] (.*)$/.exec(raw);
+      if (!m) return;
+      var t = m[1], tid = m[2], msg = m[3];
+      // Com o trace ligado, "Log path" vem antes do CrashProbe; sem ele, a sessão começa no CrashProbe.
+      var entry = msg.indexOf('[Run] Entered. Log path') === 0, probe = msg.indexOf('[CrashProbe] installing handlers') === 0;
+      if (!s || entry || (probe && !(s.entry && s.lines < 5))) {
+        s = { start: t, crashes: [], steps: [], warns: [], entry: entry, partial: !entry && !probe, lines: 0 };
+        sessions.push(s);
+        open = {};
+      }
+      s.end = t;
+      s.lines++;
+      s.last = msg;
+      var c = /^\[CrashProbe\] (.+?) code=(0x[0-9a-f]+) \((\w+)\) at (.+?)(?: \(base=.*)?$/i.exec(msg);
+      if (c) {
+        open[tid] = { kind: c[1], code: c[2], name: c[3], at: c[4], time: t, tid: tid, stack: [], scan: [], before: s.beat, line: s.lines };
+        s.crashes.push(open[tid]);
+        return;
+      }
+      if (msg.indexOf('[CrashProbe]') === 0) {
+        var b = /build realm-engine .*timestamp=(0x[0-9a-f]+)/i.exec(msg), o = open[tid], r;
+        if (b) s.build = b[1];
+        if (!o) return;
+        if ((r = /phase=(.*)/.exec(msg))) o.phase = r[1];
+        else if ((r = /AV (\w+) of address (.*)/.exec(msg))) o.av = r[1] + ' em ' + r[2];
+        else if ((r = /#\d+ (\S+)/.exec(msg))) o.stack.push(r[1]);
+        else if ((r = /S\d+ rsp\+\S+ (\S+)/.exec(msg))) o.scan.push(r[1]);
+        else if (/---- end ----/.test(msg)) delete open[tid];
+        return;
+      }
+      s.beat = t + ' ' + msg;
+      if (/^\[(Run|AttachIl2Cpp|dx11api)\]/.test(msg)) {
+        s.steps.push(t + ' ' + msg);
+        if (/FATAL|FAILED|WARNING/.test(msg)) s.warns.push(t + ' ' + msg);
+      }
+    });
+    return sessions;
+  }
+
+  function fatal(s) { return s.crashes.filter(function(c) { return /^UNHANDLED/.test(c.kind); })[0]; }
+
+  function verdict(s) {
+    var f = fatal(s);
+    if (f) return 'Crash em ' + f.at;
+    if (s.warns.some(function(w) { return /FATAL/.test(w); })) return 'A DLL parou no boot';
+    if (s.crashes.length) return 'Falha registrada, sem crash final';
+    return 'Sem crash no log';
+  }
+
+  function crashBlocks(c) {
+    var ours = c.stack.concat(c.scan).filter(function(f) { return /^realm-engine/i.test(f); });
+    var out = [{ kv: [
+      ['Onde', c.at], ['Erro', c.name + ' (' + c.code + ')'],
+      ['Última etapa do mod', c.phase || 'não registrada'],
+      ['Acesso', c.av || '-'], ['Hora e thread', c.time + ', tid ' + c.tid],
+      ['Última linha antes', cut(c.before || '-', 220)]
+    ] }];
+    var chain = (c.scan.length ? c.scan : c.stack).filter(function(f) { return !SYS.test(f); });
+    if (chain.length) out.push({ cols: ['#', 'Chamadas na pilha (a falha no topo)'], rows: chain.slice(0, 16).map(function(f, i) { return [i, f]; }) });
+    if (/NULL|^READ em 0{8,}|^WRITE em 0{8,}/.test(c.av || '')) out.push({ p: 'O endereço zero indica ponteiro nulo: um objeto que não existia ou já tinha sido destruído.' });
+    // O próprio CrashProbe aparece na pilha; só a varredura da pilha que falhou diz algo sobre o mod.
+    if (c.scan.length && !c.scan.some(function(f) { return /^realm-engine/i.test(f); })) out.push({ p: 'realm-engine.dll não aparece na pilha da falha. O crash foi em código do jogo, mas a etapa acima diz o que o mod fazia por último.' });
+    else if (ours.length && c.scan.length) out.push({ p: 'realm-engine.dll aparece na pilha da falha. Com o PDB da mesma build, o offset leva à linha do código.' });
+    return out;
+  }
+
+  function crash(files) {
+    var out = [];
+    files.forEach(function(f) {
+      out.push({ h: f.name });
+      var sessions = parseTrace(f.text), known = false;
+      if (sessions.length) {
+        known = true;
+        var spots = new Map();
+        sessions.forEach(function(s) { var x = fatal(s); if (x) bump(spots, x.at + '  ·  ' + (x.phase || 'sem etapa')); });
+        out.push({ kv: [['Sessões', sessions.length], ['Terminaram em crash', sessions.filter(fatal).length]] });
+        if (spots.size) out.push({ cols: ['Vezes', 'Local do crash e etapa do mod'], rows: top(spots, 20).map(function(x) { return [x[1], x[0]]; }) });
+        var withCrash = sessions.filter(function(s) { return s.crashes.length; });
+        if (withCrash.length) {
+          var s = withCrash[withCrash.length - 1], c = fatal(s) || s.crashes[s.crashes.length - 1];
+          out.push({ h: (fatal(s) ? 'Último crash' : 'Última falha registrada') + ' (sessão ' + (sessions.indexOf(s) + 1) + ')' });
+          if (!fatal(s)) out.push({ p: 'Registro "first-chance": o jogo pode ter tratado a falha e continuado.' });
+          out = out.concat(crashBlocks(c));
+        }
+        var last = sessions[sessions.length - 1];
+        out.push({ h: 'Última sessão' });
+        out.push({ kv: [['Resultado', verdict(last)], ['Início e fim', last.start + ' a ' + last.end], ['Build da DLL', last.build || '-'],
+          ['Último passo do boot', last.steps[last.steps.length - 1] || '-'], ['Última linha', cut(last.last, 220)]] });
+        if (!fatal(last)) out.push({ p: 'O log acaba sem crash. Isso acontece ao fechar normalmente, mas também em travamentos ou quando o Windows encerra o jogo.' });
+        last.warns.forEach(function(w) { out.push({ p: w, c: 'bad' }); });
+        out.push({ h: 'Sessões' });
+        out.push({ cols: ['#', 'Início', 'Fim', 'Build', 'Resultado'], rows: sessions.map(function(s, i) {
+          return [i + 1, s.start + (s.partial ? ' (início cortado)' : ''), s.end, s.build || '-', verdict(s)]; }).reverse() });
+      }
+      var exits = f.text.match(/.*exitCode=0x[0-9A-F]{8}.*/gi) || [];
+      if (exits.length) {
+        known = true;
+        out.push({ h: 'Como o jogo fechou, segundo o painel' });
+        out.push({ cols: ['Registro'], rows: exits.slice(-15).reverse().map(function(x) { return [cut(x.trim(), 240)]; }) });
+      }
+      var unity = /(?:Unity Player|UnityPlayer|Initialize engine version)[^\r\n]*/.exec(f.text);
+      if (unity && !sessions.length) {
+        known = true;
+        var ex = new Map();
+        (f.text.match(/^[\w.]*(?:Exception|Error)\b: .*$/gm) || []).forEach(function(x) { bump(ex, cut(x.trim(), 200)); });
+        var crashAt = f.text.search(/^(?:Crash!!!|.*A crash has been intercepted|=+ OUTPUTTING STACK TRACE)/m);
+        out.push({ kv: [['Motor', unity[0].trim()], ['Crash registrado pelo Unity', crashAt >= 0 ? 'sim' : 'não']] });
+        if (ex.size) out.push({ cols: ['Vezes', 'Exceção'], rows: top(ex, 25).map(function(x) { return [x[1], x[0]]; }) });
+        if (crashAt >= 0) {
+          var fr = f.text.slice(crashAt).match(/^0x[0-9a-f]+ \([^)]+\).*$/gim) || [];
+          out.push({ cols: ['#', 'Pilha'], rows: fr.slice(0, 20).map(function(x, i) { return [i, cut(x, 200)]; }) });
+        }
+        out.push({ cols: ['Últimas linhas'], rows: f.text.trim().split(/\r?\n/).filter(Boolean).slice(-8).map(function(x) { return [cut(x, 240)]; }) });
+      }
+      if (!known) out.push({ p: 'Não reconheci este log. Use RotMG Exalt DLL Trace.log, Player.log, Player-prev.log ou panel.log.', c: 'bad' });
+    });
+    return out;
+  }
+
+  // ── Textos dentro de um binário: ASCII e UTF-16 ─────────────────────────
+  function strings(bytes) {
+    var s = latin(bytes);
+    var wide = (s.match(/(?:[\x20-\x7e]\x00){6,}/g) || []).map(function(x) { return x.replace(/\x00/g, ''); });
+    return [s, wide.join('\n')];
+  }
+
+  // Assinatura do pacote que o .NET põe em apps de arquivo único.
+  var BUNDLE = latin(Uint8Array.of(0x8b, 0x12, 0x02, 0xb9, 0x6a, 0x61, 0x20, 0x38, 0x72, 0x7b, 0x93, 0x02, 0x14, 0xd7, 0xa0, 0x32));
+  var BUNDLE_NOTE = { p: 'App .NET de arquivo único: o código C# fica comprimido aqui dentro e não foi lido. Analise também a DLL do projeto, antes de empacotar.', c: 'bad' };
+  function bundled(text) { return text.indexOf(BUNDLE) >= 0; }
+
+  // ── 2. Raio-X de DLL e EXE ──────────────────────────────────────────────
+  function entropy(b) {
+    if (!b.length) return 0;
+    var n = new Uint32Array(256), e = 0;
+    for (var i = 0; i < b.length; i++) n[b[i]]++;
+    for (i = 0; i < 256; i++) if (n[i]) { var p = n[i] / b.length; e -= p * Math.log2(p); }
+    return e;
+  }
+  var RISKY = { CreateRemoteThread: 'executa código em outro processo', WriteProcessMemory: 'escreve em outro processo', VirtualAllocEx: 'reserva memória em outro processo',
+    OpenProcess: 'abre outro processo', SetWindowsHookExW: 'intercepta eventos do sistema', SetWindowsHookExA: 'intercepta eventos do sistema',
+    GetAsyncKeyState: 'lê o teclado', AdjustTokenPrivileges: 'eleva privilégios', IsDebuggerPresent: 'detecta depurador',
+    URLDownloadToFileW: 'baixa arquivos', InternetOpenUrlW: 'acessa a internet', RegSetValueExW: 'altera o registro' };
+
+  function pe(b) {
+    var v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    var bad = new Error('Não é um EXE ou DLL do Windows válido.');
+    if (b.length < 64 || v.getUint16(0, true) !== 0x5a4d) throw bad;
+    var h = v.getUint32(60, true);
+    if (h + 24 > b.length || v.getUint32(h, true) !== 0x4550) throw bad;
+    var n = v.getUint16(h + 6, true), optSize = v.getUint16(h + 20, true), flags = v.getUint16(h + 22, true), o = h + 24;
+    var plus = v.getUint16(o, true) === 0x20b, dirs = o + (plus ? 112 : 96), nd = v.getUint32(dirs - 4, true), dll = v.getUint16(o + 70, true);
+    function dir(i) { return i < nd ? [v.getUint32(dirs + i * 8, true), v.getUint32(dirs + i * 8 + 4, true)] : [0, 0]; }
+    var secs = [], end = 0;
+    for (var i = 0; i < n; i++) {
+      var p = o + optSize + i * 40, raw = v.getUint32(p + 20, true), rs = v.getUint32(p + 16, true), c = v.getUint32(p + 36, true);
+      var sec = { name: latin(b.subarray(p, p + 8)).replace(/\0+$/, ''), va: v.getUint32(p + 12, true), vs: v.getUint32(p + 8, true), raw: raw, rs: rs, c: c };
+      sec.e = entropy(b.subarray(raw, raw + rs));
+      secs.push(sec);
+      if (rs) end = Math.max(end, raw + rs);
+    }
+    function off(rva) {
+      var s = secs.find(function(s) { return rva >= s.va && rva < s.va + Math.max(s.vs, s.rs); });
+      return s && rva - s.va < s.rs ? s.raw + rva - s.va : -1;
+    }
+    function str(at) { var e = at; while (e < b.length && b[e] && e - at < 300) e++; return at < 0 ? '?' : latin(b.subarray(at, e)); }
+    var imports = [], risky = [], d = off(dir(1)[0]);
+    for (; dir(1)[0] && d >= 0 && d + 20 <= b.length && imports.length < 500; d += 20) {
+      var nameRva = v.getUint32(d + 12, true);
+      if (!nameRva) break;
+      var t = off(v.getUint32(d, true) || v.getUint32(d + 16, true)), step = plus ? 8 : 4, fns = [];
+      for (; t >= 0 && t + step <= b.length && fns.length < 5000; t += step) {
+        var lo = v.getUint32(t, true), hi = plus ? v.getUint32(t + 4, true) : lo;
+        if (!lo && !hi) break;
+        fns.push(hi & 0x80000000 ? '#' + (lo & 0xffff) : str(off(lo) < 0 ? -1 : off(lo) + 2));
+      }
+      var lib = str(off(nameRva));
+      imports.push([lib, fns]);
+      fns.forEach(function(f) { if (Object.prototype.hasOwnProperty.call(RISKY, f)) risky.push([f, lib, RISKY[f]]); });
+    }
+    var exps = [], x = dir(0)[0] ? off(dir(0)[0]) : -1;
+    if (x >= 0) {
+      var cnt = Math.min(v.getUint32(x + 24, true), 5000), nt = off(v.getUint32(x + 32, true));
+      for (i = 0; nt >= 0 && i < cnt && nt + i * 4 + 4 <= b.length; i++) exps.push(str(off(v.getUint32(nt + i * 4, true))));
+    }
+    var pdb = '', g = dir(6)[0] ? off(dir(6)[0]) : -1;
+    for (i = 0; g >= 0 && i < dir(6)[1] / 28 && g + i * 28 + 28 <= b.length; i++) {
+      var q = v.getUint32(g + i * 28 + 24, true);
+      if (v.getUint32(g + i * 28 + 12, true) === 2 && q + 24 < b.length && v.getUint32(q, true) === 0x53445352) pdb = str(q + 24);
+    }
+    var cert = dir(4), over = b.length - end - (cert[0] >= end ? cert[1] : 0);
+    var arch = { 0x8664: 'x64', 0x14c: 'x86', 0xaa64: 'ARM64' }[v.getUint16(h + 4, true)] || hex(v.getUint16(h + 4, true));
+    var stamp = v.getUint32(h + 8, true);
+    var out = [{ kv: [
+      ['Tipo', (flags & 0x2000 ? 'DLL' : 'EXE') + ' ' + arch + (dir(14)[0] ? ', .NET' : '')],
+      ['Tamanho', size(b.length)],
+      ['Data de compilação', new Date(stamp * 1000).toISOString().replace('T', ' ').slice(0, 19) + ' UTC (' + hex(stamp, 8) + '; builds reproduzíveis usam um valor qualquer)'],
+      ['Assinatura digital', cert[0] ? 'presente (validade não conferida)' : 'não tem'],
+      ['Proteções', [[0x40, 'ASLR'], [0x100, 'DEP'], [0x4000, 'CFG']].map(function(f) { return f[1] + (dll & f[0] ? ' sim' : ' não'); }).join(', ')],
+      ['Caminho do PDB', pdb || 'não tem'],
+      ['Dados após o fim', over > 0 ? size(over) + ' (instaladores e apps .NET de arquivo único guardam conteúdo aqui)' : 'não tem']
+    ] }];
+    var paths = new Set(), texts = strings(b);
+    if (bundled(texts[0])) out.push(BUNDLE_NOTE);
+    texts.forEach(function(s) { (s.match(/[A-Za-z]:\\+Users\\+[^\x00-\x1f"<>|*?\x7f-\uffff]{2,200}/g) || []).forEach(function(m) { paths.add(m); }); });
+    out.push({ h: 'Caminhos pessoais esquecidos' });
+    out.push(paths.size ? { cols: ['Caminho'], rows: Array.from(paths).slice(0, 50).map(function(x) { return [x]; }) } : { p: 'Nenhum.', c: 'ok' });
+    out.push({ h: 'Seções' });
+    out.push({ cols: ['Nome', 'Tamanho', 'Entropia', 'Permissões', 'Observação'], rows: secs.map(function(s) {
+      var perm = (s.c & 0x40000000 ? 'R' : '') + (s.c & 0x80000000 ? 'W' : '') + (s.c & 0x20000000 ? 'X' : '');
+      return [s.name, size(s.rs), s.e.toFixed(2), perm, [s.e > 7.2 && s.rs > 1024 ? 'comprimida ou criptografada' : '', /WX/.test(perm) ? 'gravável e executável' : ''].filter(Boolean).join('; ') || '-'];
+    }) });
+    if (risky.length) {
+      out.push({ h: 'Imports sensíveis' });
+      out.push({ p: 'Não provam nada sozinhos, mas explicam alertas de antivírus.' });
+      out.push({ cols: ['Função', 'DLL', 'O que faz'], rows: risky });
+    }
+    out.push({ h: 'Imports' });
+    out.push(imports.length ? { cols: ['DLL', 'Qtd.', 'Funções'], rows: imports.map(function(x) { return [x[0], x[1].length, cut(x[1].join(', '), 400)]; }) } : { p: 'Nenhum import legível.' });
+    if (exps.length) { out.push({ h: 'Exports (' + exps.length + ')' }); out.push({ p: cut(exps.join(', '), 3000) }); }
+    return out;
+  }
+
+  // ── 3. Caçador de segredos ──────────────────────────────────────────────
+  var SECRETS = [
+    ['Chave privada', /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/g, 'alto'],
+    ['Token do GitHub', /\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{50,})/g, 'alto'],
+    ['Chave da AWS', /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g, 'alto'],
+    ['Chave da Anthropic ou OpenAI', /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{32,}/g, 'alto'],
+    ['Chave do Google', /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g, 'alto'],
+    ['Token do Slack', /\bxox[abprs]-[0-9A-Za-z-]{20,}/g, 'alto'],
+    ['Chave da Stripe', /\b[sr]k_live_[0-9A-Za-z]{20,}/g, 'alto'],
+    ['Token do Netlify', /\bnf[pc]_[A-Za-z0-9]{30,}/g, 'alto'],
+    ['Webhook do Discord', /https:\/\/(?:\w+\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]{40,}/g, 'alto'],
+    ['Token de bot do Discord', /\b[MNO][A-Za-z\d_-]{23,27}\.[\w-]{6}\.[\w-]{27,45}/g, 'alto'],
+    ['Token de bot do Telegram', /\b\d{8,10}:AA[\w-]{33}(?![\w-])/g, 'alto'],
+    ['Chave de carteira Solana', /\[(?:\s*\d{1,3}\s*,){63}\s*\d{1,3}\s*\]/g, 'alto'],
+    ['JWT', /\beyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{20,}/g, 'alto'],
+    ['Senha dentro de URL', /\b[a-z][a-z0-9+.-]{2,15}:\/\/[^\s:@\/"'<>]{1,60}:[^\s:@\/"'<>]{3,80}@[\w.-]+/gi, 'alto'],
+    ['Senha ou chave em texto', /\b(?:password|passwd|senha|secret|api[_-]?key|access[_-]?token)["']?\s*[:=]\s*["'][^"'\s]{8,120}["']/gi, 'médio'],
+    ['Caminho com nome de usuário', /(?:[A-Za-z]:\\+Users\\+|\/home\/|\/Users\/)[^\\\/\x00-\x1f"<>|*?:\x7f-\uffff]{2,40}[\\\/]/g, 'pessoal'],
+    ['E-mail', /\b[A-Za-z0-9][\w.+-]{1,62}@(?:[A-Za-z0-9-]{2,40}\.){1,3}(?:com|net|org|io|dev|gov|edu|br|me|app|gg|pt)\b/g, 'pessoal']
+  ];
+  function mask(s) { return s.length <= 12 ? s.slice(0, 2) + '…' : s.slice(0, 6) + '…' + s.slice(-3) + ' (' + s.length + ' caracteres)'; }
+
+  function secrets(files) {
+    var out = [];
+    files.forEach(function(f) {
+      var b = f.bytes, rows = [], parts = strings(b), head = latin(b.subarray(0, 8));
+      out.push({ h: f.name });
+      if (/^(PK\x03\x04|Rar!|7z\xbc\xaf|\x1f\x8b)/.test(head)) out.push({ p: 'Arquivo compactado: o conteúdo está comprimido e não dá para procurar dentro. Extraia e solte os arquivos de dentro.', c: 'bad' });
+      if (bundled(parts[0])) out.push(BUNDLE_NOTE);
+      SECRETS.forEach(function(r) {
+        var seen = new Map();
+        parts.forEach(function(s, wide) {
+          r[1].lastIndex = 0;
+          for (var m; (m = r[1].exec(s)) && seen.size < 200;) {
+            var x = seen.get(m[0]);
+            if (x) x[1]++; else seen.set(m[0], [wide ? 'UTF-16' : hex(m.index), 1]);
+          }
+        });
+        seen.forEach(function(x, val) { rows.push([r[2], r[0], r[2] === 'pessoal' ? cut(val, 90) : mask(val), x[0], x[1]]); });
+      });
+      if (!rows.length) out.push({ p: 'Nada encontrado. Isso não garante que não haja segredos em formatos que eu não conheço.', c: 'ok' });
+      else {
+        out.push({ p: rows.length + (rows.length === 1 ? ' achado' : ' achados') + '. Segredos aparecem mascarados. Se um deles já foi publicado, troque-o: apagar o arquivo não basta.' });
+        out.push({ cols: ['Risco', 'Tipo', 'Achado', 'Posição', 'Vezes'], rows: rows });
+      }
+    });
+    return out;
+  }
+
+  // ── 4. Leitor de PCAP e PCAPNG ──────────────────────────────────────────
+  function packets(b, each) {
+    var v = new DataView(b.buffer, b.byteOffset, b.byteLength), m = b.length >= 24 ? v.getUint32(0, false) : 0, p, len;
+    var le = m === 0xd4c3b2a1 || m === 0x4d3cb2a1;
+    if (le || m === 0xa1b2c3d4 || m === 0xa1b23c4d) {
+      var div = m === 0x4d3cb2a1 || m === 0xa1b23c4d ? 1e9 : 1e6, link = v.getUint32(20, le) & 0xffff;
+      for (p = 24; p + 16 <= b.length; p += 16 + len) {
+        len = v.getUint32(p + 8, le);
+        if (p + 16 + len > b.length) return true;
+        each(v.getUint32(p, le) + v.getUint32(p + 4, le) / div, link, b.subarray(p + 16, p + 16 + len));
+      }
+      return p !== b.length;
+    }
+    if (m !== 0x0a0d0d0a) throw new Error('Não é um arquivo PCAP nem PCAPNG.');
+    var ifs = [];
+    for (p = 0; p + 12 <= b.length; p += len) {
+      var type = v.getUint32(p, le);
+      if (v.getUint32(p, false) === 0x0a0d0d0a) { le = v.getUint32(p + 8, false) === 0x4d3c2b1a; ifs = []; type = 0; }
+      len = v.getUint32(p + 4, le);
+      if (len < 12 || len % 4 || p + len > b.length) return true;
+      if (type === 1) {
+        var f = { link: v.getUint16(p + 8, le), res: 1e6 };
+        for (var q = p + 16; q + 4 <= p + len - 4;) {
+          var code = v.getUint16(q, le), ol = v.getUint16(q + 2, le);
+          if (!code) break;
+          if (code === 9) { var r = b[q + 4]; f.res = r & 128 ? Math.pow(2, r & 127) : Math.pow(10, r); }
+          q += 4 + Math.ceil(ol / 4) * 4;
+        }
+        ifs.push(f);
+      } else if (type === 6 && len >= 32) {
+        var i = ifs[v.getUint32(p + 8, le)], cap = v.getUint32(p + 20, le);
+        if (i && cap <= len - 32) each((v.getUint32(p + 12, le) * 4294967296 + v.getUint32(p + 16, le)) / i.res, i.link, b.subarray(p + 28, p + 28 + cap));
+      } else if (type === 3 && ifs[0]) each(null, ifs[0].link, b.subarray(p + 12, Math.min(p + len - 4, p + 12 + v.getUint32(p + 8, le))));
+    }
+    return p !== b.length;
+  }
+  function u16(b, i) { return b[i] << 8 | b[i + 1]; }
+  function ip6(b) {
+    var g = [];
+    for (var i = 0; i < 16; i += 2) g.push(u16(b, i).toString(16));
+    return g.join(':').replace(/(^|:)0(:0)+(:|$)/, '::');
+  }
+  function dnsName(b, p) {
+    var out = [], end = -1;
+    for (var hops = 0; p < b.length && hops < 64; hops++) {
+      var n = b[p];
+      if (!n) { if (end < 0) end = p + 1; break; }
+      if (n >= 192) { if (end < 0) end = p + 2; p = (n & 63) << 8 | b[p + 1]; continue; }
+      out.push(latin(b.subarray(p + 1, p + 1 + n)).replace(/[^\x21-\x7e]/g, '?'));
+      p += n + 1;
+    }
+    return [out.join('.'), end < 0 ? b.length : end];
+  }
+  function dns(b) {
+    if (b.length < 17) return null;
+    var q = dnsName(b, 12), p = q[1], res = { name: q[0], type: u16(b, p), reply: !!(b[2] & 128), code: b[3] & 15, ips: [] };
+    if (u16(b, 4) !== 1) return null;
+    p += 4;
+    for (var i = 0; i < u16(b, 6) && p < b.length; i++) {
+      p = dnsName(b, p)[1];
+      var t = u16(b, p), l = u16(b, p + 8), d = b.subarray(p + 10, p + 10 + l);
+      if (t === 1 && d.length === 4) res.ips.push(d.join('.'));
+      if (t === 28 && d.length === 16) res.ips.push(ip6(d));
+      p += 10 + l;
+    }
+    return res;
+  }
+  function sni(b) {
+    if (b[0] !== 22 || b[5] !== 1) return null;
+    var p = 43; p += 1 + b[p]; p += 2 + u16(b, p); p += 1 + b[p];
+    for (var end = Math.min(b.length, p + 2 + u16(b, p)), q = p + 2; q + 4 <= end; q += 4 + u16(b, q + 2))
+      if (u16(b, q) === 0) return latin(b.subarray(q + 9, q + 9 + u16(b, q + 7))).replace(/[^\x21-\x7e]/g, '?');
+    return null;
+  }
+  function pcap(b) {
+    var n = 0, bytes = 0, t0 = Infinity, t1 = 0, proto = new Map(), conv = new Map(), names = new Map(), http = [], tls = new Map();
+    var broken = packets(b, function(time, link, f) {
+      n++; bytes += f.length;
+      if (time) { t0 = Math.min(t0, time); t1 = Math.max(t1, time); }
+      var p = 0, type;
+      if (link === 1) { type = u16(f, 12); p = 14; while (type === 0x8100 || type === 0x88a8) { type = u16(f, p + 2); p += 4; } }
+      else if (link === 113) { type = u16(f, 14); p = 16; }
+      else if (link === 276) { type = u16(f, 0); p = 20; }
+      else if (link === 0 || link === 108) { p = 4; type = f[4] >> 4 === 6 ? 0x86dd : 0x800; }
+      else if (link === 101 || link === 12 || link === 14 || link === 228 || link === 229) type = f[0] >> 4 === 6 ? 0x86dd : 0x800;
+      else { bump(proto, 'camada ' + link + ' não suportada'); return; }
+      if (type === 0x806) { bump(proto, 'ARP'); return; }
+      var a, z, pr, end = f.length;
+      if (type === 0x800 && f.length >= p + 20) {
+        a = f.subarray(p + 12, p + 16).join('.'); z = f.subarray(p + 16, p + 20).join('.'); pr = f[p + 9];
+        var frag = u16(f, p + 6) & 0x1fff;
+        end = Math.min(end, p + (u16(f, p + 2) || 65535)); p += (f[p] & 15) * 4;
+        if (frag) { bump(proto, 'fragmento IPv4'); return; }
+      } else if (type === 0x86dd && f.length >= p + 40) {
+        a = ip6(f.subarray(p + 8, p + 24)); z = ip6(f.subarray(p + 24, p + 40)); pr = f[p + 6];
+        end = Math.min(end, p + 40 + u16(f, p + 4)); p += 40;
+        while ((pr === 0 || pr === 43 || pr === 60) && p + 8 <= end) { pr = f[p]; p += (f[p + 1] + 1) * 8; }
+      } else { bump(proto, 'outro'); return; }
+      var name = { 6: 'TCP', 17: 'UDP', 1: 'ICMP', 58: 'ICMPv6', 2: 'IGMP' }[pr] || 'IP ' + pr;
+      bump(proto, name);
+      var s = '', d = '', data = f.subarray(end);
+      if ((pr === 6 && p + 20 <= end) || (pr === 17 && p + 8 <= end)) {
+        s = u16(f, p); d = u16(f, p + 2);
+        data = f.subarray(Math.min(end, p + (pr === 6 ? (f[p + 12] >> 4) * 4 : 8)), end);
+      }
+      var A = s === '' ? a : a + ' :' + s, Z = d === '' ? z : z + ' :' + d, k = A < Z ? [A, Z] : [Z, A], key = name + '|' + k.join('|');
+      var c = conv.get(key);
+      if (!c) conv.set(key, c = { pr: name, a: k[0], b: k[1], n: 0, bytes: 0, t0: time, t1: time });
+      c.n++; c.bytes += f.length; c.t1 = time;
+      if (pr === 17 && (s === 53 || d === 53 || s === 5353)) {
+        var q = dns(data);
+        if (q && q.name) {
+          var e = names.get(q.name) || { n: 0, ips: new Set(), fail: false };
+          if (!q.reply) e.n++;
+          q.ips.forEach(function(x) { e.ips.add(x); });
+          if (q.code === 3) e.fail = true;
+          names.set(q.name, e);
+        }
+      }
+      if (pr === 6 && data.length > 5) {
+        if (data[0] === 22) { var host = sni(data); if (host) bump(tls, host); }
+        else if (http.length < 300) {
+          var txt = latin(data.subarray(0, 2048)), r = /^(GET|POST|PUT|HEAD|DELETE|PATCH|OPTIONS) (\S+) HTTP\/1|^HTTP\/1\.\d (\d{3}[^\r\n]*)/.exec(txt);
+          if (r) http.push([A, Z, r[1] ? r[1] + ' ' + ((/\r\nHost: *([^\r\n]+)/i.exec(txt) || [])[1] || '') + cut(r[2], 200) : 'resposta ' + r[3], /\r\n(Authorization|Cookie|Set-Cookie):/i.test(txt) ? 'credencial ou cookie sem criptografia' : '-']);
+        }
+      }
+    });
+    var list = Array.from(conv.values()).sort(function(x, y) { return y.bytes - x.bytes; });
+    var out = [{ kv: [['Pacotes', n], ['Dados capturados', size(bytes)],
+      ['Período', t1 ? new Date(t0 * 1000).toISOString().slice(0, 19).replace('T', ' ') + ' UTC, ' + (t1 - t0).toFixed(1) + ' s' : '-'],
+      ['Protocolos', top(proto, 12).map(function(x) { return x[0] + ' ' + x[1]; }).join(', ') || '-'], ['Conversas', list.length]] }];
+    if (broken) out.push({ p: 'O arquivo acaba no meio de um pacote. Mostro o que deu para ler.', c: 'bad' });
+    out.push({ h: 'Conversas com mais dados' });
+    out.push({ cols: ['Protocolo', 'Ponta A', 'Ponta B', 'Pacotes', 'Dados', 'Duração'], rows: list.slice(0, 100).map(function(c) { return [c.pr, c.a, c.b, c.n, size(c.bytes), c.t0 ? (c.t1 - c.t0).toFixed(1) + ' s' : '-']; }) });
+    if (names.size) { out.push({ h: 'DNS' }); out.push({ cols: ['Nome', 'Consultas', 'Respostas'], rows: Array.from(names).slice(0, 300).map(function(x) { return [x[0], x[1].n, Array.from(x[1].ips).slice(0, 8).join(', ') || (x[1].fail ? 'não existe' : '-')]; }) }); }
+    if (tls.size) { out.push({ h: 'Sites acessados por TLS' }); out.push({ cols: ['Nome (SNI)', 'Conexões'], rows: top(tls, 200) }); }
+    if (http.length) { out.push({ h: 'HTTP sem criptografia' }); out.push({ cols: ['De', 'Para', 'Mensagem', 'Alerta'], rows: http }); }
+    return out;
+  }
+
+  // ── 5. Inspetor de transação Solana ─────────────────────────────────────
+  function sol(n) { return (n / 1e9).toFixed(9).replace(/\.?0+$/, '') + ' SOL'; }
+  function solana(tx) {
+    if (!tx) return [{ p: 'Transação não encontrada. Confira a assinatura; as muito recentes levam alguns segundos.', c: 'bad' }];
+    var m = tx.meta, keys = tx.transaction.message.accountKeys, moves = [], progs = new Set(), memo = [];
+    var ixs = tx.transaction.message.instructions.slice(), owner = {}, mint = {};
+    (m.innerInstructions || []).forEach(function(x) { ixs = ixs.concat(x.instructions); });
+    (m.preTokenBalances || []).concat(m.postTokenBalances || []).forEach(function(t) { var k = keys[t.accountIndex].pubkey; owner[k] = t.owner; mint[k] = t.mint; });
+    ixs.forEach(function(i) {
+      progs.add(i.program || i.programId);
+      if (i.program === 'spl-memo') memo.push(String(i.parsed));
+      var d = i.parsed && i.parsed.info, t = i.parsed && i.parsed.type;
+      if (!d) return;
+      if (i.program === 'system' && /^(transfer|transferWithSeed|createAccount)$/.test(t)) moves.push([d.source, d.destination || d.newAccount, sol(d.lamports), t === 'createAccount' ? 'criação de conta' : 'SOL']);
+      if (/^spl-token/.test(i.program) && /^transfer/.test(t)) moves.push([owner[d.source] || d.authority || d.source, owner[d.destination] || d.destination,
+        d.tokenAmount ? d.tokenAmount.uiAmountString : d.amount + ' (unidades mínimas)', 'token ' + (d.mint || mint[d.source] || mint[d.destination] || '?')]);
+    });
+    var out = [{ kv: [
+      ['Resultado', m.err ? 'FALHOU: ' + JSON.stringify(m.err) : 'sucesso'],
+      ['Data', tx.blockTime ? new Date(tx.blockTime * 1000).toLocaleString('pt-BR') : '-'], ['Slot', tx.slot],
+      ['Quem assinou', keys.filter(function(k) { return k.signer; }).map(function(k) { return k.pubkey; }).join(', ')],
+      ['Taxa', sol(m.fee) + ', paga por ' + keys[0].pubkey], ['Programas', Array.from(progs).join(', ')], ['Memo', memo.join(' | ') || '-']] }];
+    if (m.err) out.push({ p: 'A transação falhou: nada abaixo foi transferido, só a taxa foi cobrada.', c: 'bad' });
+    out.push({ h: 'Transferências' });
+    out.push(moves.length ? { cols: ['De', 'Para', 'Quanto', 'O quê'], rows: moves } : { p: 'Nenhuma transferência direta.' });
+    var diff = keys.map(function(k, i) { return [k.pubkey, m.postBalances[i] - m.preBalances[i], m.postBalances[i]]; }).filter(function(x) { return x[1]; });
+    out.push({ h: 'Saldo de SOL que mudou' });
+    out.push({ cols: ['Conta', 'Mudança', 'Saldo depois'], rows: diff.map(function(x) { return [x[0], (x[1] > 0 ? '+' : '') + sol(x[1]), sol(x[2])]; }) });
+    return out;
+  }
+
+  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana };
+})();
+// ═══ fim do núcleo AFIADAS ═══
+
+// Tela das Ferramentas Afiadas.
+function _afDraw(box, blocks) {
+  box.textContent = '';
+  function el(tag, text, cls, parent) { var e = document.createElement(tag); if (text !== null) e.textContent = text; if (cls) e.className = cls; (parent || box).appendChild(e); return e; }
+  blocks.forEach(function(b) {
+    if (b.h) el('h5', b.h);
+    if (b.p) el('p', b.p, b.c ? 'af-' + b.c : '');
+    var rows = b.kv || b.rows;
+    if (!rows) return;
+    var t = el('table', null, b.kv ? 'af-kv' : '', el('div', null, 'af-scroll'));
+    if (b.cols) { var h = el('tr', null, '', t); b.cols.forEach(function(c) { el('th', c, '', h); }); }
+    rows.forEach(function(r) { var tr = el('tr', null, '', t); r.forEach(function(c, i) { el(b.kv && !i ? 'th' : 'td', String(c), '', tr); }); });
+  });
+}
+
+// Solta ou escolhe arquivos → lê → analisa → desenha.
+var _AF_FILES = {
+  crash: async function(fs) { return AFIADAS.crash(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
+  secrets: async function(fs) { return AFIADAS.secrets(await Promise.all(fs.map(_afBytes))); },
+  pe: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pe(f.bytes)); },
+  pcap: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pcap(f.bytes)); }
+};
+async function _afBytes(f) { return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
+
+async function _afRun(tool, files) {
+  var out = document.getElementById('af-' + tool + '-out');
+  if (!files.length) return;
+  _afDraw(out, [{ p: 'Analisando...' }]);
+  try {
+    if (files.reduce(function(a, f) { return a + f.size; }, 0) > 300 * 1048576) throw new Error('Arquivos grandes demais: o limite é 300 MB por vez.');
+    await new Promise(function(r) { setTimeout(r, 30); });
+    _afDraw(out, await _AF_FILES[tool](files));
+  } catch(e) { _afDraw(out, [{ p: e instanceof RangeError ? 'Arquivo corrompido ou incompleto.' : e.message, c: 'bad' }]); }
+}
+
+document.querySelectorAll('#page-afiadas .af-drop').forEach(function(z) {
+  var input = z.querySelector('input'), tool = z.getAttribute('data-tool');
+  input.addEventListener('change', function() { var f = Array.from(input.files); input.value = ''; _afRun(tool, f); });
+  ['dragover', 'dragleave', 'drop'].forEach(function(ev) {
+    z.addEventListener(ev, function(e) {
+      e.preventDefault();
+      z.classList.toggle('over', ev === 'dragover');
+      if (ev === 'drop') _afRun(tool, Array.from(e.dataTransfer.files));
+    });
+  });
+});
+
+async function afSolana() {
+  var out = document.getElementById('af-sol-out'), raw = document.getElementById('af-sol-sig').value.trim();
+  var own = document.getElementById('af-sol-rpc').value.trim(), sig = (/[1-9A-HJ-NP-Za-km-z]{80,90}/.exec(raw) || [])[0];
+  if (!sig) { _afDraw(out, [{ p: 'Cole a assinatura da transação (cerca de 88 caracteres) ou o link dela no explorer.', c: 'bad' }]); return; }
+  _afDraw(out, [{ p: 'Consultando a rede Solana...' }]);
+  var urls = own ? [own] : ['https://api.mainnet.solana.com', 'https://api.mainnet-beta.solana.com'];
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var r = await fetch(urls[i], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getTransaction',
+        params: [sig, { encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 0 }] }) });
+      var j = await r.json();
+      if (r.ok && !j.error) { _afDraw(out, AFIADAS.solana(j.result)); return; }
+    } catch(e) {}
+  }
+  _afDraw(out, [{ p: 'O RPC não respondeu ou recusou o navegador. Informe outro endereço de RPC no campo acima.', c: 'bad' }]);
+}
 </script>
 </body>
 </html>

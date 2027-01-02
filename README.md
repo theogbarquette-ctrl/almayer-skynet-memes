@@ -450,3 +450,7 @@ O agendamento do GitHub atrasa horas. A página oferece um link que abre uma iss
 Opcional: o secret `SOLANA_RPC_URL`, com um RPC próprio, se o público da Solana recusar o GitHub.
 
 **Se o segredo vazar**, troque-o e criptografe de novo. Quem já doou precisaria de uma nova liberação. Para fechar as doações, apague os dois arquivos de `downloads/` e rode o workflow.
+
+## Ferramentas Afiadas
+
+Página `#afiadas`: leitor de crash do RotMG, raio-X de DLL/EXE, caçador de segredos, leitor de PCAP/PCAPNG e inspetor de transação Solana. Analisam arquivos reais dentro do navegador, sem envio. O núcleo (`AFIADAS`, no fim do `index.html`) é testado por `tests/afiadas.test.js`.
