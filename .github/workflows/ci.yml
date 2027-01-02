@@ -44,6 +44,9 @@ jobs:
       - name: Ferramentas Afiadas
         run: node tests/afiadas.test.js
 
+      - name: Mural de códigos
+        run: node tests/codigos.test.mjs
+
       - name: Install Playwright (Chromium) for smoke test
         run: |
           npm ci --no-audit --no-fund
