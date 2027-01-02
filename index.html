@@ -823,6 +823,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#4ec9b0">Ferramentas</div>
+      <a class="sidebar-link" href="catalog.html" style="color:#e5c07b">🗂 Catálogo com filtros</a>
       <a class="sidebar-link" onclick="showArticle('afiadas')" style="color:#e5c07b">🗡 Ferramentas Afiadas <span class="sidebar-tag tag-ok">REAL</span></a>
       <a class="sidebar-link" onclick="showArticle('tools')" style="color:#4ec9b0">⚙ Pentesting Suite <span class="sidebar-tag tag-ok">LIVE</span></a>
       <a class="sidebar-link" onclick="showArticle('msf')" style="color:#ce9178">☠ MSF Console <span class="sidebar-tag tag-danger">MSF6</span></a>
@@ -960,7 +961,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
 
       <div class="wiki-section" id="tool-index">
         <h2 class="section-head">Índice de Ferramentas</h2>
-        <p>Todas as ferramentas do site, com acesso livre. Clique para ir direto a ela.</p>
+        <p>Todas as ferramentas do site, com acesso livre. Clique para ir direto a ela. Para filtrar por fase, categoria e plataforma, abra o <a href="catalog.html">catálogo</a>.</p>
         <div class="ti-top">
           <input id="ti-q" type="search" placeholder="Filtrar: nmap, hash, jwt..." aria-label="Filtrar ferramentas">
           <span id="ti-count" role="status"></span>
@@ -25281,20 +25282,65 @@ async function jrInit() {
 })();
 
 // ─── Índice e menu de ferramentas ─────────────────────────────────────────────────
-// O índice e o menu lateral saem da mesma lista, lida das próprias páginas: ferramenta
-// nova com título, ou página nova, aparece sozinha nos dois. Sem título (h2, h3 ou h4), marque com data-tool="Nome".
+// O índice e o menu lateral saem de data/tools.json (bloco CATALOG, gerado). Cada nome do catálogo é
+// ligado ao título igual na página. Título que ainda não está no catálogo também aparece nos dois, no fim
+// da lista da página, e o teste de fumaça pede para cadastrá-lo. Sem título (h2, h3 ou h4), marque com data-tool="Nome".
 (function() {
+  // catalogo:inicio (gerado por scripts/build-catalog.mjs; edite data/tools.json)
+  var CATALOG = [
+    {"id":"afiadas","title":"🗡 Ferramentas Afiadas","main":[["💥 Leitor de crash do RotMG","leitor-de-crash-do-rotmg"],["🩻 Raio-X de DLL e EXE","raio-x-de-dll-e-exe"],["🧬 Comparador de DLLs e EXEs","comparador-de-dlls-e-exes"],["🎯 Tradutor de offset","tradutor-de-offset"],["📛 Gerador de regras YARA","gerador-de-regras-yara"],["🧹 Limpador de release","limpador-de-release"],["📈 Linha do tempo do mod","linha-do-tempo-do-mod"],["🔦 Caçador de segredos","cacador-de-segredos"],["🦈 Leitor de PCAP","leitor-de-pcap"],["◎ Inspetor de transação Solana","inspetor-de-transacao-solana"],["📡 Radar da carteira Solana","radar-da-carteira-solana"]],"minor":[]},
+    {"id":"tools","title":"⚙ Pentesting Suite — Almayer Internal v1.0","main":[["MOTHER Shell","mother-shell"],["SQL Console — WIKI_DB","sql-console"],["Port Scanner — nmap 7.94","port-scanner"],["Keypad Cracker — Brute Force","keypad-cracker-brute-force"],["Keypad Cracker (Compact)","keypad-cracker-compact"],["Hash Cracker — SHA-256","hash-cracker"],["Packet Sniffer — tcpdump","packet-sniffer"]],"minor":[]},
+    {"id":"msf","title":"☠ MSF Console — Metasploit Framework 6.3 (Almayer Edition)","main":[["msfconsole","msfconsole"],["🔌 Kali real: sessions, scan e exploits","kali-real"],["msfvenom — Payload Generator","msfvenom"]],"minor":[]},
+    {"id":"burp","title":"🔥 Burp Suite — Web App Pentesting","main":[["🔀 Proxy / Interceptor","proxy-interceptor"],["🔁 Repeater","repeater"],["🧩 Decoder","decoder"],["💥 Intruder","intruder"],["🧰 Utilidades HTTP (reais, puro cliente)","utilidades-http"]],"minor":[["➡ Request → código","request-codigo"],["🍪 Set-Cookie audit","set-cookie-audit"],["🛡 Audit headers","audit-headers"]]},
+    {"id":"web","title":"⚡ Web Attack Suite","main":[["💉 SQLmap — Auto SQLi","sqlmap"],["🔭 Nikto — Web Scanner","nikto"],["📂 Gobuster — Dir Brute","gobuster"],["⚡ XSStrike / Wfuzz","xsstrike-wfuzz"],["🧰 Geradores web (reais, puro cliente)","geradores-web"]],"minor":[["🐚 Reverse shell","reverse-shell"],["🎯 CSRF PoC","csrf-poc"],["🛡 Security headers","security-headers"]]},
+    {"id":"webapp2","title":"🔥 Web Suite II — JWT / SSRF / SSTI / GraphQL","main":[["🔑 JWT_Tool","jwt-tool"],["💉 SSRF / XXE / SSTI","ssrf-xxe-ssti"],["💨 ffuf — Fast Fuzzer","ffuf"],["🕸 GraphQL Attack","graphql-attack"],["🧰 Dados de teste válidos (reais, puro cliente)","dados-de-teste-validos"]],"minor":[["🇧🇷 CPF","cpf"],["🏢 CNPJ","cnpj"],["💳 Cartão (Luhn)","cartao"]]},
+    {"id":"cyberchef","title":"🍳 CyberChef — Cyber Swiss Army Knife","main":[["🧰 Operações reais extras (verificáveis)","operacoes-reais-extras"]],"minor":[["Base64 Encode","base64-encode"],["Base64 Decode","base64-decode"],["URL Encode","url-encode"],["URL Decode","url-decode"],["To Hex","to-hex"],["From Hex","from-hex"],["HTML Encode","html-encode"],["HTML Decode","html-decode"],["ROT13","rot13"],["ROT47","rot47"],["Reverse","reverse"],["To Upper","to-upper"],["To Lower","to-lower"],["MD5 Hash","md5-hash"],["SHA1 Hash","sha1-hash"],["SHA-256","sha-256"],["SHA-512","sha-512"],["XOR (key=AA)","xor-key-aa"],["XOR (key=FF)","xor-key-ff"],["To Binary","to-binary"],["From Binary","from-binary"],["Entropy","entropy"],["✨ Magic","magic"],["🔏 HMAC","hmac"],["#️⃣ Adler-32 / CRC-16","adler-32-crc-16"],["🔡 Vigenère","vigenere"],["🧬 MD5","md5"],["🔢 SHA digest","sha-digest"],["🔤 Base32 (RFC 4648)","base32"],["⚙️ Converter","converter"],["🔐 HOTP (RFC 4226)","hotp"],["🧾 JSON (format/min)","json"],["🌐 IPv6 (expand/comp)","ipv6"],["🔡 Base45 (RFC 9285)","base45"],["🔑 chmod (octal⇄simb)","chmod"],["🖧 Sub-rede IPv4","sub-rede-ipv4"],["🧩 MAC → EUI-64 / IPv6","mac-eui-64-ipv6"],["🏛 Romano ⇄ inteiro","romano-inteiro"],["#️⃣ Dígito EAN/UPC/ISBN","digito-ean-upc-isbn"],["🔁 DNS reverso (PTR)","dns-reverso"],["🎨 Cor hex⇄RGB⇄HSL","cor-hex-rgb-hsl"],["🧮 CRC-8","crc-8"],["⚙️ Converter 2","converter-2"],["🗝 César (brute 25)","cesar"],["🔢 Polybius 5×5","polybius-5-5"],["#️⃣ Dígito ISBN-10","digito-isbn-10"],["🅱 Z85 (Base85)","z85"],["#️⃣ Fletcher-16/32","fletcher-16-32"],["🔣 Code points U+","code-points-u"],["🔐 Cifra Afim","cifra-afim"],["🏦 Validar IBAN","validar-iban"],["🔢 Base 2–36","base-2-36"],["📜 Scytale","scytale"],["🔐 Beaufort","beaufort"],["#️⃣ djb2 / SDBM","djb2-sdbm"],["🔡 Playfair","playfair"],["⊕ XOR chave repetida","xor-chave-repetida"],["🔗 Parser de URL","parser-de-url"],["🧽 SHA-3 / Keccak","sha-3-keccak"],["🌀 BLAKE2b","blake2b"],["₿ Bech32 / Bech32m","bech32-bech32m"],["SHA-1","sha-1"],["SHA-384","sha-384"],["URL (percent-encoding)","url"],["Entidades HTML","entidades-html"],["Hex ⇄ texto","hex-texto"],["Base64 ⇄ texto","base64-texto"],["Base64URL ⇄ texto","base64url-texto"],["Binário ⇄ texto","binario-texto"],["Atbash","atbash"],["Código Morse ⇄ texto","codigo-morse-texto"],["Alfabeto fonético (NATO)","alfabeto-fonetico"],["Bases numéricas (bin/oct/dec/hex)","bases-numericas"],["Unix epoch ⇄ ISO 8601","unix-epoch-iso-8601"],["UUID v7 (gerar)","uuid-v7"],["Gzip (CompressionStream)","gzip"],["Deflate (raw)","deflate"],["Inverter string","inverter-string"],["Caixa (UPPER/lower/Title)","caixa"],["A1Z26 (letras⇄números)","a1z26"],["Cifra de Bacon","cifra-de-bacon"],["Rail fence (3 trilhos)","rail-fence"],["FNV-1a (hash 32 bits)","fnv-1a"],["IEEE-754 (float⇄hex)","ieee-754"],["IPv4 ⇄ inteiro","ipv4-inteiro"],["IPv4 → hex","ipv4-hex"],["Query string ⇄ JSON","query-string-json"],["Leet speak","leet-speak"],["Inverter ordem das palavras","inverter-ordem-das-palavras"],["Ordenar linhas","ordenar-linhas"],["Linhas únicas","linhas-unicas"],["Contagem (linhas/palavras/chars)","contagem"]]},
+    {"id":"passwords","title":"💀 Password Attack Suite","main":[["⚔ John the Ripper","john-the-ripper"],["⚡ Hashcat","hashcat"],["💧 Hydra — Brute Force Login","hydra"],["📝 Crunch / CeWL","crunch-cewl"],["👤 CUPP — perfil de senha","cupp"],["🔐 TOTP / 2FA","totp-2fa"],["🎲 Diceware (CSPRNG)","diceware"],["📜 OpenSSL CSR","openssl-csr"],["🔑 Par de chaves (WebCrypto)","par-de-chaves"],["🔑 Gerador de senhas","gerador-de-senhas"],["🎟 Token / API key","token-api-key"],["🆔 ULID","ulid"],["🧂 PBKDF2 (derivação)","pbkdf2"],["🪪 Basic Auth","basic-auth"],["🎭 Hashcat mask","hashcat-mask"]],"minor":[]},
+    {"id":"crypto2","title":"🔐 Crypto Attack Suite — RSA / XOR / Stego","main":[["🔑 RSACtfTool","rsactftool"],["🔄 XOR Key Recovery","xor-key-recovery"],["🖼 Steghide / zsteg — Steganography","steghide-zsteg"],["🧰 Geradores crypto/CTF (reais, puro cliente)","geradores-crypto-ctf"]],"minor":[["🔓 XOR 1-byte (brute real)","xor-1-byte"],["#️⃣ CRC32","crc32"],["🪄 Magic bytes","magic-bytes"],["🅱 Base58","base58"],["🌊 RC4","rc4"],["🔁 ROT-N (todas)","rot-n"],["🆔 UUID v5","uuid-v5"],["🌐 Punycode / IDN","punycode-idn"],["8️⃣5️⃣ Ascii85","ascii85"]]},
+    {"id":"urltool","title":"🔗 URL Manipulator & Deep Link Router","main":[["URL Parser & Threat Detector","url-parser-threat-detector"],["URL Encoder / Decoder (Chain Mode)","url-encoder-decoder"],["Deep Link Generator","deep-link-generator"]],"minor":[]},
+    {"id":"recon","title":"🌍 OSINT & Recon Suite","main":[["🌾 theHarvester","theharvester"],["🔍 Shodan / Recon-ng","shodan-recon-ng"],["🕸 Maltego Canvas","maltego-canvas"],["🧰 Geradores OSINT (reais, puro cliente)","geradores-osint"]],"minor":[["📧 E-mails corporativos","e-mails-corporativos"],["🔎 Google dorks","google-dorks"],["👤 Usernames","usernames"]]},
+    {"id":"recon2","title":"🌐 Reconhecimento Avançado","main":[["🌍 Amass — Subdomain Enumeration","amass"],["☢ Nuclei — CVE Scanner","nuclei"],["🔎 Arjun — Parameter Discovery","arjun"],["🕷 Masscan — Internet-Scale Scan","masscan"],["🧰 Geradores de recon (reais, puro cliente)","geradores-de-recon"]],"minor":[]},
+    {"id":"nmap","title":"🗺 Nmap — Network Mapper NSE","main":[["🗺 Nmap NSE: Script Engine","nmap-nse"],["🧰 Utilidades de recon (reais, puro cliente)","utilidades-de-recon"]],"minor":[["🧮 CIDR expander","cidr-expander"],["🌐 Subdomínios","subdominios"],["🥷 IP obfuscation (SSRF)","ip-obfuscation"]]},
+    {"id":"netops","title":"⚡ Network Attack Suite","main":[["☠ Responder — LLMNR Poison","responder"],["🕸 Bettercap — MITM","bettercap"],["🔨 hping3 / Scapy","hping3-scapy"],["🔒 testssl.sh / sslscan","testssl-sh-sslscan"],["🧰 Firewall (iptables + nftables, real)","firewall"]],"minor":[]},
+    {"id":"wireshark","title":"🦈 Wireshark — Protocol Analyzer","main":[["🎯 Filtro BPF / Display","filtro-bpf-display"],["⚙ Captura","captura"],["🔬 Protocol Dissection","protocol-dissection"],["🧰 Gerador de filtros (tcpdump BPF + Wireshark)","gerador-de-filtros"]],"minor":[]},
+    {"id":"wireless","title":"📡 Aircrack-ng Suite — Wireless Pentesting","main":[["📡 airodump-ng — Monitor Mode","airodump-ng"],["💥 aireplay-ng — Deauth","aireplay-ng"],["🔑 aircrack-ng — WPA Crack (PBKDF2)","aircrack-ng"],["🧰 WPA-PSK (PMK real, puro cliente)","wpa-psk"]],"minor":[]},
+    {"id":"rf","title":"📡 RF / Bluetooth / SDR Suite","main":[["📻 SDR Console","sdr-console"],["🦷 BTLE Sniffer / btlejack","btle-sniffer-btlejack"],["👾 Yautja Comms Decoder — CLASSIFIED","yautja-comms-decoder"]],"minor":[]},
+    {"id":"pivot","title":"🔀 Tunneling & Pivoting","main":[["🔀 Chisel — TCP/SOCKS Tunnel","chisel"],["⚡ Ligolo-ng — Agent Tunnel","ligolo-ng"],["🔗 Proxychains + SSH Tunnel","proxychains-ssh-tunnel"],["🔌 socat — Relay & Bind Shell","socat"],["🧰 Gerador de túnel SSH / pivot (real, puro cliente)","gerador-de-tunel-ssh-pivot"]],"minor":[]},
+    {"id":"adattack","title":"🩸 Active Directory Attack Suite","main":[["💀 Mimikatz","mimikatz"],["🎟 sekurlsa, lsadump e Golden Ticket","sekurlsa-lsadump-e-golden-ticket"],["🎫 Rubeus — Kerberos","rubeus"],["🔥 Kerberoasting e Silver Ticket","kerberoasting-e-silver-ticket"],["🔎 PowerView — AD Enum","powerview"],["🪟 Evil-WinRM","evil-winrm"],["🧰 Hash NTLM (real, puro cliente)","hash-ntlm"]],"minor":[]},
+    {"id":"c2","title":"👑 C2 Suite — Empire / BloodHound / CME","main":[["👑 Empire — PS C2","empire-ps-c2"],["📡 Empire: listeners e agents","empire-listeners-e-agents"],["🩸 BloodHound — AD Graph","bloodhound"],["🗡 CrackMapExec","crackmapexec"],["📦 Impacket","impacket"]],"minor":[]},
+    {"id":"c2adv","title":"👑 C2 Avançado — Havoc / Cobalt Strike / Sliver","main":[["😈 Havoc C2","havoc-c2"],["🗡 Cobalt Strike (sim)","cobalt-strike-sim"],["🕯 Cobalt Strike: beacon, BOF e listeners","cobalt-strike-beacon-bof-e-listeners"],["🦈 Sliver C2","sliver-c2"],["⚔ Covenant .NET C2","covenant-net-c2"]],"minor":[]},
+    {"id":"beef","title":"🥩 BeEF — Browser Exploitation Framework","main":[["🪝 Hook Manager","hook-manager"],["⚡ Command Modules","command-modules"]],"minor":[]},
+    {"id":"se","title":"🎭 Social Engineering Suite","main":[["🎣 SET — Social-Engineer Toolkit","set"],["📧 GoPhish — Campaign Manager","gophish"],["🪝 Evilginx2 — 2FA Bypass Proxy","evilginx2"],["🔑 Credential Harvester","credential-harvester"],["📞 Vishing / Pretexting Scripts","vishing-pretexting-scripts"]],"minor":[]},
+    {"id":"evasion","title":"👻 AV Evasion & Payload Obfuscation","main":[["👻 Veil Framework","veil-framework"],["🛡 AMSI Bypass","amsi-bypass"],["🐚 Shellter — PE Injector","shellter"],["🔄 Shellcode Encoder / Obfuscator","shellcode-encoder-obfuscator"],["🧰 PowerShell -EncodedCommand (real, puro cliente)","powershell-encodedcommand"]],"minor":[]},
+    {"id":"binexp","title":"💣 Binary Exploitation Suite","main":[["🔧 pwntools + GDB/pwndbg","pwntools-gdb-pwndbg"],["💥 Buffer overflow com pwntools","buffer-overflow-com-pwntools"],["🔗 ROPgadget","ropgadget"],["🏛 Ghidra Decompiler","ghidra-decompiler"]],"minor":[]},
+    {"id":"forensics","title":"🔭 Forensics & Reverse Engineering Suite","main":[["💾 Volatility — Memory Analysis","volatility"],["🔍 Binwalk — Firmware Analysis","binwalk"],["🧵 strings / radare2","strings-radare2"],["🧰 Análise de dados (real, puro cliente)","analise-de-dados"]],"minor":[]},
+    {"id":"forensics2","title":"🔬 Perícia Forense & Recuperação de Dados","main":[["📂 Hex Viewer + File Carver (foremost / scalpel)","hex-viewer-file-carver"],["💾 Recuperação de Dados — TestDisk / PhotoRec","recuperacao-de-dados"],["🗂 Exiftool — Extração de Metadados","exiftool"],["⏱ Timeline Analysis — log2timeline / plaso","timeline-analysis"],["🕵 Steganografia — steghide / zsteg / stegdetect","steganografia"],["🔐 Hash Calculator + NSRL Lookup","hash-calculator-nsrl-lookup"]],"minor":[]},
+    {"id":"cloud","title":"☁ Cloud & Container Security","main":[["🪂 Pacu — AWS Exploitation","pacu"],["🔍 ScoutSuite — Multi-Cloud Audit","scoutsuite"],["☸ kube-hunter","kube-hunter"],["🐳 Docker Escape","docker-escape"],["🧰 Cloud recon (reais, puro cliente)","cloud-recon"]],"minor":[["🪣 Buckets (permutações)","buckets"],["☁ Metadata (SSRF)","metadata"],["🔍 Checar acesso público","checar-acesso-publico"]]},
+    {"id":"mobile","title":"📱 Mobile Security — apktool / Frida","main":[["📦 apktool — APK Decompile","apktool"],["🔑 MobSF Analysis","mobsf-analysis"],["🪝 Frida — Runtime Hook","frida"],["🧰 Geradores Android (reais, puro cliente)","geradores-android"]],"minor":[]},
+    {"id":"ics","title":"⚙ ICS / SCADA — Almayer Industrial Systems","main":[["🚗 CAN Bus Analyzer","can-bus-analyzer"],["🏭 Modbus / DNP3","modbus-dnp3"],["💥 PLC Exploitation","plc-exploitation"]],"minor":[]},
+    {"id":"rosa","title":"🌸 ROSA — Recursive Ontological Self-Aware Agent","main":[["📈 Brain Loop Monitor","brain-loop-monitor"],["🎖️ Ficha de serviço (campanha)","ficha-de-servico"],["💬 Chat com a ROSA","chat-com-a-rosa"],["🗳️ Consultar dez agentes (Tinab)","consultar-dez-agentes"],["🔄 Tradutor: Linguagem Natural ↔ ROSA Event Envelope","tradutor"],["🧠 PKB Memory Viewer","pkb-memory-viewer"],["📡 Moltbook — Autonomous Signal Broadcast","moltbook"]],"minor":[]},
+    {"id":"chat","title":"💬 Chat da Estação Almayer","main":[["👤 Gerenciar perfil","gerenciar-perfil"],["🌸 ROSA no chat","rosa-no-chat"],["📥 Exportar e importar mensagens","exportar-e-importar-mensagens"],["💬 Sala principal","sala-principal"]],"minor":[]},
+    {"id":"aresmf","title":"ARES MAINFRAME — Terminal de Bordo","main":[["🚨 Condição da nave","condicao-da-nave"],["⟲ Consultar ARES","consultar-ares"],["📢 Log de anúncios","log-de-anuncios"],["🔐 Payloads θ (cifrados)","payloads"]],"minor":[]},
+    {"id":"bestiary","title":"Xenomorfos — Bestiário & Log da Colméia","main":[["🧬 Castas e árvore de evolução","castas-e-arvore-de-evolucao"],["📜 Log da colméia (ao vivo)","log-da-colmeia"],["🔐 Payload θ-3 (cifrado)","payload-3"]],"minor":[]},
+    {"id":"aar","title":"After-Action Report — USCM","main":[["📝 Gerador de relatório","gerador-de-relatorio"]],"minor":[]},
+    {"id":"deusmemes","title":"Memes de Deus — Teologia de Corredor","main":[["🖼 Teologia de corredor","teologia-de-corredor"],["🙏 Enviar uma prece","enviar-uma-prece"]],"minor":[]},
+    {"id":"jamalrevenge","title":"🏎 Jamal Revenge 2.0 — Dodge Importante","main":[["⬇ Download 4,0 e 3,9","download-4-0-e-3-9"]],"minor":[]},
+    {"id":"codigos","title":"🎟 Códigos promocionais","main":[["🎟 Mural de códigos oficiais","mural-de-codigos-oficiais"]],"minor":[]},
+    {"id":"extension","title":"🧩 Extensão de Browser — Almayer Launcher","main":[["📖 Guia de instalação","guia-de-instalacao"],["⬇ Instalador para Windows","instalador-para-windows"],["⬇ Baixar para Chromium","baixar-para-chromium"],["⬇ Baixar para Firefox","baixar-para-firefox"]],"minor":[]},
+    {"id":"source","title":"SOURCE CODE — AlmayerWiki","main":[["🔐 Leitor do código-fonte","leitor-do-codigo-fonte"]],"minor":[]},
+    {"id":"waf-lab","title":"🧱 WAF Resilience Lab","url":"tools/waf-lab.html","main":[["Matriz payload × encoding","matriz-payload-encoding"],["Análise de evasão","analise-de-evasao"],["Load test (rate limiting)","load-test"],["Avaliador de assinaturas","avaliador-de-assinaturas"],["Catálogo de regras de detecção","catalogo-de-regras-de-deteccao"]],"minor":[]}
+  ];
+  // catalogo:fim
   // Ordem do índice. Página que não está aqui nem em ARTICLES entra no fim.
-  var GROUPS = ['afiadas','tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
-    'netops','wireshark','wireless','rf','pivot','adattack','c2','c2adv','beef','se','evasion','binexp','forensics','forensics2',
-    'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','codigos','extension','source'];
+  var GROUPS = CATALOG.filter(function(p) { return !p.url; }).map(function(p) { return p.id; });
   // Páginas só de texto, sem ferramentas.
   var ARTICLES = ['main','almayer','mother','skynet','xenos','marines','roteiro','ares','search','history','contribute'];
   // Ferramentas que vivem em um arquivo HTML próprio, servido pelo site, e não numa página daqui.
-  // Entram no índice e no menu como link que abre o arquivo. Acrescente uma linha por ferramenta nova.
-  var EXTERNAL = [
-    { url: 'tools/waf-lab.html', title: '🧱 WAF Resilience Lab', tools: ['Matriz payload × encoding', 'Análise de evasão', 'Load test (rate limiting)', 'Avaliador de assinaturas', 'Catálogo de regras de detecção'] }
-  ];
+  // Entram no índice e no menu como link que abre o arquivo.
+  var EXTERNAL = CATALOG.filter(function(p) { return p.url; }).map(function(p) {
+    return { url: p.url, title: p.title, tools: p.main.concat(p.minor).map(function(x) { return x[0]; }) };
+  });
+  var BY_SLUG = {}; // slug → o que abre a ferramenta, para o endereço #tool/<slug>
   function extLink(url, label, cls) {
     var a = document.createElement('a');
     a.href = url; a.textContent = label; a.target = '_blank'; a.rel = 'noopener';
@@ -25330,11 +25376,11 @@ async function jrInit() {
     return a;
   }
   function heads(pg) {
-    return Array.from(pg.querySelectorAll('h2,h3,[data-tool]')).filter(function(h) { return h.dataset.tool || !PANEL.test(text(h)); });
+    return Array.from(pg.querySelectorAll('h2,h3,[data-tool]:not(.af-drop)')).filter(function(h) { return h.dataset.tool || !PANEL.test(text(h)); });
   }
 
-  // Ferramentas de uma página: [título, elemento]. As menores têm título h4; no CyberChef, cada botão é uma operação.
-  function tools(id, pg) {
+  // O que existe na página: [título, elemento]. As menores têm título h4; no CyberChef, cada botão é uma operação.
+  function found(id, pg) {
     var seen = {};
     return {
       main: heads(pg).map(function(h) { return [h.dataset.tool || text(h).replace(/^[\d.]+ — /, ''), h]; }),
@@ -25344,6 +25390,25 @@ async function jrInit() {
         return (seen[t] = true);
       }).map(function(b) { return [text(b), b]; }).concat(id === 'cyberchef' ? dropOps(pg, seen) : [])
     };
+  }
+
+  // Ferramentas de uma página, na ordem do catálogo; o que só existe na página vem depois.
+  function tools(id, pg) {
+    var page = CATALOG.find(function(p) { return p.id === id; }), have = found(id, pg);
+    function pick(list) {
+      return list.map(function(x) {
+        var hit = null;
+        [have.main, have.minor].forEach(function(l) {
+          var i = l.findIndex(function(y) { return y[0] === x[0]; });
+          if (!hit && i >= 0) hit = l.splice(i, 1)[0];
+        });
+        if (!hit) { console.warn('catalogo: sem título na página ' + id + ': ' + x[0]); hit = [x[0], null]; }
+        BY_SLUG[x[1]] = function() { link(id, hit[0], hit[1], null, hit[2]).click(); };
+        return hit;
+      });
+    }
+    var main = page ? pick(page.main) : [], minor = page ? pick(page.minor) : [];
+    return { main: main.concat(have.main), minor: minor.concat(have.minor) };
   }
 
   // Operações que só existem como opção de uma lista suspensa (ex.: Converter do CyberChef):
@@ -25507,6 +25572,21 @@ async function jrInit() {
   });
 
   build();
+  CATALOG.forEach(function(p) {
+    if (p.url) p.main.concat(p.minor).forEach(function(x) { BY_SLUG[x[1]] = function() { window.location.href = p.url; }; });
+  });
+
+  // index.html#tool/<slug> abre a ferramenta (endereço usado pelo catalog.html).
+  function openSlug() {
+    var m = /^#tool\/([a-z0-9-]+)$/.exec(window.location.hash);
+    if (m && Object.prototype.hasOwnProperty.call(BY_SLUG, m[1])) BY_SLUG[m[1]]();
+  }
+  window.addEventListener('hashchange', openSlug);
+  window.addEventListener('load', openSlug);
+  // A extensão leva só o index.html: nela, o catálogo abre no site.
+  if (window.__SNAPSHOT_VERSION__) document.querySelectorAll('a[href="catalog.html"]').forEach(function(a) {
+    a.href = 'https://theogbarquette-ctrl.github.io/almayer-skynet-memes/catalog.html'; a.target = '_blank'; a.rel = 'noopener';
+  });
 })();
 
 // ─── Mobile Sidebar Toggle ───

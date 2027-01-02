@@ -50,6 +50,9 @@ jobs:
       - name: Consulta ao Tinab
         run: node tests/tinab.test.js
 
+      - name: Catálogo de ferramentas (schema, menu e índice em dia)
+        run: node scripts/build-catalog.mjs --check && node tests/catalog.test.mjs
+
       - name: Install Playwright (Chromium) for smoke test
         run: |
           npm ci --no-audit --no-fund
@@ -60,3 +63,6 @@ jobs:
 
       - name: Atualização do site (visita antiga, publicação nova)
         run: node tests/update.test.js
+
+      - name: Página do catálogo (busca, filtros e links diretos)
+        run: node tests/catalog-page.test.js
