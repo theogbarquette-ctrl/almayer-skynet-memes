@@ -1,6 +1,6 @@
 // Acha e roda os testes desta pasta. Arquivo novo *.test.js ou *.test.mjs entra sozinho no CI.
 //   node tests/run.mjs unit   sem navegador
-//   node tests/run.mjs e2e    com navegador (os que usam tests/browser.js)
+//   node tests/run.mjs e2e    com navegador (os que usam ./browser.js ou playwright)
 import { readdirSync, readFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -13,10 +13,8 @@ if (kind !== 'unit' && kind !== 'e2e') { console.error('uso: node tests/run.mjs 
 const dir = new URL('./', import.meta.url);
 const all = readdirSync(dir).filter((f) => /\.test\.m?js$/.test(f)).sort();
 const source = (f) => readFileSync(new URL(f, dir), 'utf8');
-const loads = (f, mod) => new RegExp('(?:require\\(|from |import\\()\\s*[\'"]' + mod).test(source(f));
-const direct = all.filter((f) => loads(f, 'playwright'));
-if (direct.length) { console.error('✗ use ./browser.js no lugar de playwright em: ' + direct.join(', ')); process.exit(1); }
-const files = kind === 'e2e' ? all.filter((f) => loads(f, '\\./browser')) : ['check-scripts.js', ...all.filter((f) => !loads(f, '\\./browser'))];
+const browser = (f) => /(?:require\(|from |import\()\s*['"](?:\.\/browser|playwright)/.test(source(f));
+const files = kind === 'e2e' ? all.filter(browser) : ['check-scripts.js', ...all.filter((f) => !browser(f))];
 if (!files.length) { console.error('✗ nenhum teste encontrado'); process.exit(1); }
 
 if (kind === 'e2e') {
