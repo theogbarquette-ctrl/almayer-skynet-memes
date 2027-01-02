@@ -1,4 +1,4 @@
-const CACHE_NAME = 'almayer-wiki-v8';
+const CACHE_NAME = 'almayer-wiki-v9';
 const ASSETS_TO_CACHE = [
   './',
   './index.html'
