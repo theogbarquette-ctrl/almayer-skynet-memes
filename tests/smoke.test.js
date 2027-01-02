@@ -23,6 +23,8 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   const loadErrors = [];
   const clickErrors = [];
   let phase = 'load';
+  const noTarget = [];
+  page.on('console', (m) => { if (m.text().startsWith('catalogo: ')) noTarget.push(m.text()); });
   page.on('pageerror', (e) => { (phase === 'load' ? loadErrors : clickErrors).push(String(e.message)); });
 
   // Offline/determinístico: bloqueia qualquer recurso externo (ex.: fontes).
@@ -30,6 +32,7 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
 
   await page.goto(INDEX, { waitUntil: 'load' });
   await page.waitForTimeout(1500);
+  const orphans = noTarget.slice();
 
   console.log('── Smoke 1: carga sem erros ──');
   if (loadErrors.length) loadErrors.slice(0, 8).forEach((e) => fail('erro na carga: ' + e));
@@ -121,6 +124,13 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   }));
   if (order.join() !== 'codigos,codigos') fail('mural fora do lugar, abaixo da Jamal Revenge: ' + order.join());
   ['#futura Ferramenta A', '#futura Ferramenta B'].forEach((t) => { if (!menu.side.includes(t)) fail('página nova não entrou no menu: ' + t); });
+  // O menu e data/tools.json têm de dizer a mesma coisa.
+  const catalog = JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', 'data', 'tools.json'), 'utf8'));
+  const known = new Set(catalog.tools.filter((t) => t.page).map((t) => '#' + t.page + ' ' + (t.icon ? t.icon + ' ' : '') + t.name));
+  const extra = menu.side.filter((t) => t.startsWith('#') && !t.startsWith('#futura ') && !known.has(t));
+  if (extra.length) fail('ferramenta fora do catálogo (cadastre em data/tools.json e rode node scripts/build-menu.mjs): ' + extra.join(', '));
+  if (orphans.length) fail('catálogo aponta para título que não existe: ' + orphans.join(', '));
+  if (menu.side.length !== catalog.tools.filter((t) => t.page).length + 2) fail('menu com ' + menu.side.length + ' itens, catálogo com ' + catalog.tools.length);
   if (clickErrors.length > before) fail('erro ao usar o menu: ' + clickErrors[before]);
   // Operações que vivem numa lista suspensa (CyberChef) têm de ser encontráveis pelo nome.
   ['Atbash', 'FNV-1a', 'Alfabeto fonético'].forEach((t) => {
