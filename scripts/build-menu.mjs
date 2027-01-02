@@ -1,12 +1,12 @@
 // Gera, dentro do index.html, a lista que monta o menu lateral e o índice, a partir de data/tools.json.
-//   node scripts/build-catalog.mjs          valida o JSON e grava o bloco
-//   node scripts/build-catalog.mjs --check  valida e falha se o bloco estiver desatualizado (CI)
+//   node scripts/build-menu.mjs          valida o JSON e grava o bloco
+//   node scripts/build-menu.mjs --check  valida e falha se o bloco estiver desatualizado (CI)
 // A página catalog.html não precisa ser gerada: ela lê o JSON direto.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { validate, label } from './catalog-schema.mjs';
+import { validate, label } from './tools-schema.mjs';
 
-const START = '  // catalogo:inicio (gerado por scripts/build-catalog.mjs; edite data/tools.json)\n';
+const START = '  // catalogo:inicio (gerado por scripts/build-menu.mjs; edite data/tools.json)\n';
 const END = '  // catalogo:fim\n';
 
 // Uma linha por página: [rótulo, slug] de cada ferramenta. Só entra o que vive no site (tem page).
@@ -36,6 +36,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const file = new URL('index.html', root), html = readFileSync(file, 'utf8'), next = apply(html, data);
   const total = data.tools.length + ' ferramentas em ' + data.pages.length + ' páginas';
   if (html === next) console.log('✓ catálogo em dia: ' + total);
-  else if (process.argv.includes('--check')) { console.error('✗ index.html desatualizado: rode node scripts/build-catalog.mjs'); process.exit(1); }
+  else if (process.argv.includes('--check')) { console.error('✗ index.html desatualizado: rode node scripts/build-menu.mjs'); process.exit(1); }
   else { writeFileSync(file, next); console.log('✓ index.html gerado: ' + total); }
 }

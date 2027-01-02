@@ -4,8 +4,8 @@
   "private": true,
   "description": "Testes do AlmayerWiki (CI).",
   "scripts": {
-    "build:catalog": "node scripts/build-catalog.mjs",
-    "pretest": "node scripts/build-catalog.mjs --check && node tests/catalog.test.mjs",
+    "menu:build": "node scripts/build-menu.mjs",
+    "pretest": "node scripts/build-menu.mjs --check && node tests/site-tools.test.mjs",
     "test": "node tests/check-scripts.js && node tests/invariants.test.js && node tests/solver.test.js && node tests/nonplayer.test.js && node tests/jr-donation.test.mjs && node tests/afiadas.test.js && node tests/codigos.test.mjs && node tests/tinab.test.js",
     "test:smoke": "node tests/smoke.test.js && node tests/update.test.js && node tests/catalog-page.test.js"
   },

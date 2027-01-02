@@ -128,7 +128,7 @@ const INDEX = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;
   const catalog = JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', 'data', 'tools.json'), 'utf8'));
   const known = new Set(catalog.tools.filter((t) => t.page).map((t) => '#' + t.page + ' ' + (t.icon ? t.icon + ' ' : '') + t.name));
   const extra = menu.side.filter((t) => t.startsWith('#') && !t.startsWith('#futura ') && !known.has(t));
-  if (extra.length) fail('ferramenta fora do catálogo (cadastre em data/tools.json e rode node scripts/build-catalog.mjs): ' + extra.join(', '));
+  if (extra.length) fail('ferramenta fora do catálogo (cadastre em data/tools.json e rode node scripts/build-menu.mjs): ' + extra.join(', '));
   if (orphans.length) fail('catálogo aponta para título que não existe: ' + orphans.join(', '));
   if (menu.side.length !== catalog.tools.filter((t) => t.page).length + 2) fail('menu com ' + menu.side.length + ' itens, catálogo com ' + catalog.tools.length);
   if (clickErrors.length > before) fail('erro ao usar o menu: ' + clickErrors[before]);

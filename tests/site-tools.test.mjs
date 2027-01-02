@@ -1,9 +1,9 @@
 // Invariantes do catálogo de ferramentas (estáticos, sem navegador).
-//   node tests/catalog.test.mjs
+//   node tests/site-tools.test.mjs
 import { readFileSync, existsSync } from 'node:fs';
 import vm from 'node:vm';
-import { validate, label, PHASES } from '../scripts/catalog-schema.mjs';
-import { apply, block } from '../scripts/build-catalog.mjs';
+import { validate, label, PHASES } from '../scripts/tools-schema.mjs';
+import { apply, block } from '../scripts/build-menu.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = (f) => readFileSync(new URL(f, root), 'utf8');
@@ -32,7 +32,7 @@ const breaks = {
 for (const [name, fn] of Object.entries(breaks)) { const d = structuredClone(data); fn(d); check(name, validate(d).length > 0, 'passou'); }
 
 console.log('\n── Catálogo 3: menu e índice gerados do JSON ──');
-check('bloco do index.html em dia', apply(html, data) === html, 'rode node scripts/build-catalog.mjs');
+check('bloco do index.html em dia', apply(html, data) === html, 'rode node scripts/build-menu.mjs');
 const built = vm.runInNewContext(block(data) + ';CATALOG', {});
 const inSite = data.tools.filter((t) => t.page);
 const listed = built.flatMap((p) => [...p.main, ...p.minor].map(([l, s]) => p.id + ' ' + s + ' ' + l)).sort().join('\n');

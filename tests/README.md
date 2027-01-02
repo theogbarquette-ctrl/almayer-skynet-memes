@@ -5,7 +5,7 @@ Suite em Node puro (sem navegador, sem dependências) que roda no CI a cada push
 ## Rodar localmente
 
 ```bash
-node tests/catalog.test.mjs   # catálogo: schema, slugs, fases, menu e índice em dia com data/tools.json
+node tests/site-tools.test.mjs   # catálogo: schema, slugs, fases, menu e índice em dia com data/tools.json
 node tests/catalog-page.test.js # catalog.html: busca, filtros, links diretos e cache (Playwright)
 node tests/check-scripts.js   # sintaxe de cada bloco <script> inline do index.html
 node tests/invariants.test.js # botões mortos, IDs duplicados, integridade da suíte/FLAB

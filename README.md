@@ -395,7 +395,7 @@ manifest.json              Manifesto PWA (instalável/offline)
 sw.js                      Service worker (cache offline)
 catalog.html               Catálogo com busca e filtros, lido de data/tools.json
 data/tools.json            Fonte única das ferramentas: menu, índice e catálogo saem daqui
-scripts/build-catalog.mjs  Valida o JSON e gera a lista do menu e do índice no index.html
+scripts/build-menu.mjs  Valida o JSON e gera a lista do menu e do índice no index.html
 netlify.toml               Config de deploy (headers de segurança)
 tests/                     Testes do CI: sintaxe dos scripts, invariantes, solver e smoke (Playwright)
 extension/                 Extensão de browser (launcher offline das ferramentas)
@@ -423,9 +423,9 @@ Detalhes em [`tests/README.md`](tests/README.md).
 ## Adicionar uma ferramenta ao catálogo
 1. Acrescente uma linha em `tools`, no `data/tools.json`. Com `page`, ela entra no menu e no índice, ligada ao
    título de mesmo nome naquela página. Sem `page`, aparece só no catálogo, com o link oficial em `url`.
-2. Rode `node scripts/build-catalog.mjs`. Ele valida o JSON e atualiza a lista dentro do `index.html`.
+2. Rode `node scripts/build-menu.mjs`. Ele valida o JSON e atualiza a lista dentro do `index.html`.
 
-Os campos estão descritos em `scripts/catalog-schema.mjs`. Preencha `status` e `lastChecked` só do que foi conferido.
+Os campos estão descritos em `scripts/tools-schema.mjs`. Preencha `status` e `lastChecked` só do que foi conferido.
 Não hospede binários de terceiros, e deixe ferramentas de ataque só como referência, com o link oficial.
 
 ## Notas técnicas

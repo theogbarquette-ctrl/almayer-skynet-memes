@@ -51,7 +51,7 @@ jobs:
         run: node tests/tinab.test.js
 
       - name: Catálogo de ferramentas (schema, menu e índice em dia)
-        run: node scripts/build-catalog.mjs --check && node tests/catalog.test.mjs
+        run: node scripts/build-menu.mjs --check && node tests/site-tools.test.mjs
 
       - name: Install Playwright (Chromium) for smoke test
         run: |
