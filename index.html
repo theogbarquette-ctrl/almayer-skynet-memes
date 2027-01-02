@@ -5746,6 +5746,9 @@ marines!</textarea>
         </div>
       </div>
 
+      <!-- FERRAMENTAS PELO CHAT: ROSA_TOOLS, no fim do arquivo -->
+      <div style="font-size:.72rem;color:#abb2bf;font-family:monospace;line-height:1.6;margin-bottom:12px">🧰 A ROSA usa as ferramentas do site. Escreva <span style="color:#8be9fd">calcula o SHA-3 de abc</span>, <span style="color:#8be9fd">gera uma senha de 24 caracteres</span> ou <span style="color:#8be9fd">quais ferramentas você sabe usar</span>.</div>
+
       <!-- CONSULTA AO TINAB: _TINAB, abaixo de rosaSend -->
       <div id="tinab-slot"><div data-tool="🗳️ Consultar dez agentes (Tinab)" id="tinab-box" style="border:1px solid #8be9fd;border-radius:6px;padding:12px;margin-bottom:12px;font-family:monospace;font-size:.72rem;color:#abb2bf;line-height:1.6">
         <button onclick="rosaTinabToggle()" style="background:#00141a;border:1px solid #8be9fd;color:#8be9fd;padding:7px 12px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">🗳️ CONSULTAR DEZ AGENTES (TINAB)</button>
@@ -10432,8 +10435,8 @@ function runHash() {
   function row(cls, txt) { return '<span class="' + cls + '">' + txt + '</span>'; }
 
   if (mode === 'hash') {
-    sha256(inp).then(function(h) {
-      print(row('t-dim','Input:  ') + inp);
+    return sha256(inp).then(function(h) {
+      print(row('t-dim','Input:  ') + _ccxEsc(inp));
       print(row('t-dim','SHA256: ') + row('t-ok', h));
       /* check against known hashes */
       if (WIKI_DB.articles[8].password_hash && h === WIKI_DB.articles[8].password_hash) {
@@ -10590,7 +10593,7 @@ function burpDecode(op) {
     else if (op === 'b64e') out = btoa(val);
     else if (op === 'hex') out = Array.from(val).map(function(c){return c.charCodeAt(0).toString(16).padStart(2,'0');}).join(' ');
     else if (op === 'html') {
-      var d = document.createElement('div'); d.innerHTML = val; out = d.textContent;
+      out = new DOMParser().parseFromString(val, 'text/html').documentElement.textContent;
     }
   } catch(e) { out = 'Erro: ' + e.message; }
   document.getElementById('burp-dec-out').textContent = out;
@@ -10651,7 +10654,7 @@ async function ccBake() {
       else if (op === 'hex_enc') val = Array.from(val).map(function(c){return c.charCodeAt(0).toString(16).padStart(2,'0');}).join(' ');
       else if (op === 'hex_dec') val = val.split(/\s+/).map(function(h){return String.fromCharCode(parseInt(h,16));}).join('');
       else if (op === 'html_enc') val = val.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-      else if (op === 'html_dec') { var d = document.createElement('div'); d.innerHTML = val; val = d.textContent; }
+      else if (op === 'html_dec') val = new DOMParser().parseFromString(val, 'text/html').documentElement.textContent;
       else if (op === 'rot13') val = val.replace(/[a-zA-Z]/g,function(c){return String.fromCharCode(c.charCodeAt(0)+(c.toLowerCase()<'n'?13:-13));});
       else if (op === 'rot47') val = val.replace(/[!-~]/g,function(c){return String.fromCharCode(33+(c.charCodeAt(0)-33+47)%94);});
       else if (op === 'reverse') val = val.split('').reverse().join('');
@@ -11342,7 +11345,7 @@ function opensslCsr() {
   var org = (document.getElementById('csr-org').value || '').trim();
   function clean(s){ return s.replace(/["\\\/]/g, '').trim(); }
   var oParts = org.split('/'), O = clean(oParts[0] || 'Example Org'), C = clean(oParts[1] || 'BR').toUpperCase().slice(0,2);
-  cn = clean(cn);
+  cn = cn.replace(/[^\p{L}\p{N}.*_-]/gu, '') || 'example.local';   // vai para nome de arquivo, comando e HTML
   var subj = '/C=' + C + '/O=' + O + '/CN=' + cn;
   var sanList = sanRaw.split(',').map(function(s){ return s.trim(); }).filter(Boolean).map(function(s){
     return /^\d{1,3}(\.\d{1,3}){3}$/.test(s) ? ('IP:' + s) : ('DNS:' + s);
@@ -11564,7 +11567,7 @@ function maskGen() {
   while (i < pat.length) {
     if (pat[i] === '?' && i + 1 < pat.length) {
       var k = pat[i+1];
-      if (k === '?') { pos.push('?'); } else if (SETS[k]) { pos.push(SETS[k]); } else { out.innerHTML = '<span class="t-err">Placeholder desconhecido: ?' + k + '</span>'; return; }
+      if (k === '?') { pos.push('?'); } else if (SETS[k]) { pos.push(SETS[k]); } else { out.innerHTML = '<span class="t-err">Placeholder desconhecido: ?' + _ccxEsc(k) + '</span>'; return; }
       i += 2;
     } else { pos.push(pat[i]); i += 1; }
   }
@@ -12345,7 +12348,7 @@ function cpfTool() {
   var out = document.getElementById('web2-output'), raw = (document.getElementById('cpf-in').value || '').trim();
   if (raw.replace(/\D/g, '')) {
     var ok = _validCPF(raw);
-    out.innerHTML = '<span class="' + (ok ? 't-ok' : 't-err') + '">CPF ' + raw + ' → ' + (ok ? 'VÁLIDO ✓' : 'INVÁLIDO ✗') + '</span>\n<span class="t-dim">dígitos verificadores conferidos por módulo 11</span>';
+    out.innerHTML = '<span class="' + (ok ? 't-ok' : 't-err') + '">CPF ' + _ccxEsc(raw) + ' → ' + (ok ? 'VÁLIDO ✓' : 'INVÁLIDO ✗') + '</span>\n<span class="t-dim">dígitos verificadores conferidos por módulo 11</span>';
     return;
   }
   var list = []; for (var i = 0; i < 5; i++) list.push(_fmtCPF(_genCPF()));
@@ -12355,7 +12358,7 @@ function cnpjTool() {
   var out = document.getElementById('web2-output'), raw = (document.getElementById('cnpj-in').value || '').trim();
   if (raw.replace(/\D/g, '')) {
     var ok = _validCNPJ(raw);
-    out.innerHTML = '<span class="' + (ok ? 't-ok' : 't-err') + '">CNPJ ' + raw + ' → ' + (ok ? 'VÁLIDO ✓' : 'INVÁLIDO ✗') + '</span>\n<span class="t-dim">dígitos verificadores conferidos por módulo 11</span>';
+    out.innerHTML = '<span class="' + (ok ? 't-ok' : 't-err') + '">CNPJ ' + _ccxEsc(raw) + ' → ' + (ok ? 'VÁLIDO ✓' : 'INVÁLIDO ✗') + '</span>\n<span class="t-dim">dígitos verificadores conferidos por módulo 11</span>';
     return;
   }
   var list = []; for (var i = 0; i < 5; i++) list.push(_fmtCNPJ(_genCNPJ()));
@@ -13536,7 +13539,7 @@ function scytaleRun() {
   var dec = document.getElementById('ccx-cmode').value === 'dec';
   var inp = document.getElementById('ccx-in').value || '';
   var cols = parseInt((document.getElementById('ccx-key').value || '').replace(/[^0-9]/g,''), 10);
-  if (!cols || cols < 2) { out.innerHTML = '<span class="t-err">Informe o nº de colunas (≥2) no campo chave.</span>'; return; }
+  if (!cols || cols < 2 || cols > 10000) { out.innerHTML = '<span class="t-err">Informe o nº de colunas (2 a 10000) no campo chave.</span>'; return; }
   var n = inp.length, rows = Math.ceil(n / cols), res = '';
   if (dec) {
     // ciphertext foi lido por colunas; reconstruir a grade. Colunas têm comprimento variável.
@@ -15416,10 +15419,10 @@ async function jwtOp(op) {
     try {
       var header = JSON.parse(atob(parts[0].replace(/-/g,'+').replace(/_/g,'/')));
       var payload = JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));
-      out.innerHTML = '<span class="t-warn">──── Header ────</span>\n<span style="color:#98c379">' + JSON.stringify(header,null,2) + '</span>\n\n';
-      out.innerHTML += '<span class="t-warn">──── Payload ────</span>\n<span style="color:#4ec9b0">' + JSON.stringify(payload,null,2) + '</span>\n\n';
-      out.innerHTML += '<span class="t-warn">──── Signature ────</span>\n<span style="color:#abb2bf">' + parts[2] + '</span>\n';
-    } catch(e) { out.innerHTML = '<span class="t-err">Decode error: ' + e.message + '</span>\n'; }
+      out.innerHTML = '<span class="t-warn">──── Header ────</span>\n<span style="color:#98c379">' + _ccxEsc(JSON.stringify(header,null,2)) + '</span>\n\n';
+      out.innerHTML += '<span class="t-warn">──── Payload ────</span>\n<span style="color:#4ec9b0">' + _ccxEsc(JSON.stringify(payload,null,2)) + '</span>\n\n';
+      out.innerHTML += '<span class="t-warn">──── Signature ────</span>\n<span style="color:#abb2bf">' + _ccxEsc(parts[2] || '(vazia)') + '</span>\n';
+    } catch(e) { out.innerHTML = '<span class="t-err">Decode error: ' + _ccxEsc(e.message) + '</span>\n'; }
   } else if (op === 'none') {
     try {
       var payload2 = JSON.parse(atob(parts[1].replace(/-/g,'+').replace(/_/g,'/')));
@@ -19655,6 +19658,8 @@ function rosaSend() {
   input.value = '';
 
   rosaAppendChat('USER', _rosaLinxMentions(_rosaEsc(text)), '#abb2bf', true);
+  // Pedido de ferramenta não passa pela memória nem pelo aprendizado: pode trazer senha ou chave.
+  if (typeof ROSA_TOOLS !== 'undefined' && ROSA_TOOLS.chat(text)) return;
   if (rosaTinabChat(text)) return;
 
   try { if (typeof _CAMPAIGN !== 'undefined') { _CAMPAIGN.award('rosa_msg', 1, false); _CAMPAIGN.award('first_rosa', 10, true); } } catch(e) {}  // XP por dialogar com a ROSA
@@ -19838,6 +19843,7 @@ function rosaReset() {
   var tel = document.getElementById('rosa-telemetry');
   if (tel) tel.innerHTML = '';
   rosaUpdatePKBViewer();
+  if (typeof ROSA_TOOLS !== 'undefined') ROSA_TOOLS.reset();
 }
 
 // ── ROSA Language Engine — port of Rosa.py hybrid adversarial graph ──────────
@@ -25504,7 +25510,7 @@ async function jrInit() {
     return a;
   }
   function heads(pg) {
-    return Array.from(pg.querySelectorAll('h2,h3,[data-tool]')).filter(function(h) { return h.dataset.tool || !PANEL.test(text(h)); });
+    return Array.from(pg.querySelectorAll('h2,h3,[data-tool]:not(.af-drop)')).filter(function(h) { return h.dataset.tool || !PANEL.test(text(h)); });
   }
 
   // Ferramentas de uma página: [título, elemento]. As menores têm título h4; no CyberChef, cada botão é uma operação.
@@ -25537,7 +25543,11 @@ async function jrInit() {
     return out;
   }
 
+  // A mesma lista do menu, para quem precisa saber o que existe no site (ROSA_TOOLS).
+  function publish(page, pageTitle, label, open) { window.SITE_TOOLS.push({ page: page, pageTitle: pageTitle, label: label, open: open }); }
+
   function build() {
+    window.SITE_TOOLS = [];
     var grid = document.getElementById('ti-grid');
     GROUPS.forEach(function(id) {
       var pg = document.getElementById('page-' + id);
@@ -25556,6 +25566,7 @@ async function jrInit() {
       }
       grid.appendChild(card);
       menu(id, title, t.main.concat(t.minor));
+      t.main.concat(t.minor).forEach(function(x) { publish(id, title, x[0], function() { go(id, x[1]); }); });
     });
     EXTERNAL.forEach(function(e) {
       var card = document.createElement('div');
@@ -25564,6 +25575,7 @@ async function jrInit() {
       (e.tools || []).forEach(function(lbl) { card.appendChild(extLink(e.url, lbl)); });
       grid.appendChild(card);
       extMenu(e);
+      (e.tools || []).forEach(function(lbl) { publish(e.url, e.title, lbl, function() { window.open(e.url, '_blank', 'noopener'); }); });
     });
     document.getElementById('ti-q').addEventListener('input', filter);
     filter();
@@ -27531,6 +27543,434 @@ var MURAL = (function() {
     if (id === 'codigos' && Date.now() - lastLoad > 300e3) window.codigosLoad();
   };
 })();
+</script>
+<script>
+// ── ROSA_TOOLS — a ROSA usa as ferramentas do site pelo chat ──
+// A lista do que existe vem de window.SITE_TOOLS, a mesma do menu. Cada entrada de RUN preenche
+// os campos da própria página, chama a função dela e lê a saída: nenhum resultado é escrito aqui.
+// - RUN: ferramentas que ela executa. GUIDE: as que ela só explica. O resto ela diz que não conhece.
+// - O texto da pessoa (ou colado por ela) é dado: só a parte antes de ":" ou das aspas vale como pedido.
+// - Com `net`, nada sai daqui antes da prévia e do clique.
+// - Não usa campos de senha salva, localStorage nem cookies, e nada daqui entra na memória da ROSA.
+var ROSA_TOOLS = (function() {
+  var DEC = /\b(decodific\w*|decode|decifr\w*|descriptograf\w*|desfa\w*|descompact\w*|para texto|em texto|para letras)\b/;
+  var IP = /\b\d{1,3}(?:\.\d{1,3}){3}\b/, CIDR = /\b\d{1,3}(?:\.\d{1,3}){3}\/\d{1,2}\b/;
+  var TXT = 'Qual é o texto?';
+
+  // Campo: el (id), ask (pergunta se faltar), name (como a pessoa o chama), pat (formato),
+  // pick ([[regex, valor]] lida no pedido), def (valor quando ela não diz).
+  function main(el, ask, pat) { return { el: el, ask: ask === undefined ? TXT : ask, pat: pat, main: true }; }
+  function cc(labels, k, run, ex, o) {
+    o = o || {};
+    var f = [main('ccx-in', o.ask, o.pat)];
+    if (o.key) f.unshift({ el: 'ccx-key', ask: o.key, name: o.kname || 'chave|senha|segredo' });
+    if (o.fields) f = f.concat(o.fields);
+    f.push({ el: o.mode || 'ccx-cmode', pick: [[o.dec || DEC, 'dec']], def: 'enc' });
+    return { page: 'cyberchef', labels: labels, k: k, run: run, out: 'ccx-out', ex: ex, f: f, lines: o.lines };
+  }
+  function conv(v, labels, k, ex, o) { o = o || {}; o.fields = [{ el: 'ccx-conv', def: v }]; return cc(labels, k, 'ccConv', ex, o); }
+  function conv2(v, labels, k, ex, o) { o = o || {}; o.fields = [{ el: 'ccx-conv2', def: v }]; return cc(labels, k, 'ccConv2', ex, o); }
+  function op(v, labels, k, ex) { return { page: 'cyberchef', labels: labels, k: k, run: 'ccOp', args: [v], before: 'ccClearRecipe', out: 'cc-output', ex: ex, f: [main('cc-input')] }; }
+  function tool(page, labels, k, run, out, ex, f, extra) {
+    var t = { page: page, labels: labels, k: k, run: run, out: out, ex: ex, f: f || [] };
+    Object.keys(extra || {}).forEach(function(x) { t[x] = extra[x]; });
+    return t;
+  }
+  function sha(v) { return [{ el: 'ccx-sha', def: v }]; }
+
+  var RUN = [
+    // CyberChef: hashes e somas
+    cc(['🧽 SHA-3 / Keccak'], 'sha-?3|keccak(-256)?', 'sha3Gen', 'calcula o SHA-3 de abc'),
+    cc(['🌀 BLAKE2b'], 'blake-?2b?', 'blake2bGen', 'calcula o BLAKE2b de abc'),
+    cc(['🧬 MD5', 'MD5 Hash'], 'md5', 'md5Gen', 'calcula o MD5 de abc'),
+    cc(['SHA-256', '🔢 SHA digest', '🔐 Hash Calculator + NSRL Lookup', 'Hash Cracker — SHA-256'], 'sha-?256|sha-?2|hash', 'shaGen', 'calcula o SHA-256 de abc', { fields: sha('SHA-256') }),
+    cc(['SHA1 Hash', 'SHA-1'], 'sha-?1', 'shaGen', 'calcula o SHA-1 de abc', { fields: sha('SHA-1') }),
+    cc(['SHA-384'], 'sha-?384', 'shaGen', 'calcula o SHA-384 de abc', { fields: sha('SHA-384') }),
+    cc(['SHA-512'], 'sha-?512', 'shaGen', 'calcula o SHA-512 de abc', { fields: sha('SHA-512') }),
+    cc(['🔏 HMAC'], 'hmac([ -]sha-?\\d+)?', 'hmacGen', 'calcula o HMAC com chave segredo: mensagem', { key: 'Qual é a chave do HMAC?', fields: [{ el: 'ccx-hmac', pick: [[/sha-?512/, 'SHA-512'], [/sha-?1\b/, 'SHA-1']], def: 'SHA-256' }] }),
+    cc(['#️⃣ Adler-32 / CRC-16'], 'adler(-?32)?|crc-?16|checksum', 'checksums', 'calcula o CRC-16 de 123456789'),
+    cc(['🧮 CRC-8'], 'crc-?8', 'crc8Run', 'calcula o CRC-8 de 123456789'),
+    cc(['#️⃣ Fletcher-16/32'], 'fletcher(-?(16|32))?', 'fletcher', 'calcula o Fletcher-16 de abcde'),
+    cc(['#️⃣ djb2 / SDBM'], 'djb2|sdbm', 'hashNonCrypto', 'calcula o djb2 de abc'),
+    conv2('fnv1a', ['FNV-1a (hash 32 bits)'], 'fnv(-?1a)?', 'calcula o FNV-1a: a'),
+    // CyberChef: codificações
+    conv('base64', ['Base64 Encode', 'Base64 Decode', 'Base64 ⇄ texto'], 'base ?64', 'codifica em base64: olá'),
+    conv('base64url', ['Base64URL ⇄ texto'], 'base ?64 ?-?url', 'codifica em base64url: olá?'),
+    conv('url', ['URL Encode', 'URL Decode', 'URL (percent-encoding)'], 'url ?(encode|decode|encoding)|percent-encoding|codificar url|em url|de url', 'url encode: a b&c'),
+    conv('html', ['HTML Encode', 'HTML Decode', 'Entidades HTML'], 'html( (encode|decode))?|entidades html', 'html encode: <b>oi</b>'),
+    conv('hex', ['To Hex', 'From Hex', 'Hex ⇄ texto'], 'hex|hexadecimal', 'converte para hex: abc', { num: 'bases' }),
+    conv('binary', ['To Binary', 'From Binary', 'Binário ⇄ texto'], 'binario', 'converte para binário: A', { num: 'bases' }),
+    conv('rot13', ['ROT13'], 'rot-?13', 'rot13: Hello'),
+    conv('rot47', ['ROT47'], 'rot-?47', 'rot47: Hello'),
+    conv('atbash', ['Atbash'], 'atbash', 'atbash: abc'),
+    conv('morse', ['Código Morse ⇄ texto'], '(codigo )?morse', 'traduz para morse: sos'),
+    conv('nato', ['Alfabeto fonético (NATO)'], 'nato|alfabeto fonetico', 'alfabeto fonético: ab'),
+    conv('bases', ['Bases numéricas (bin/oct/dec/hex)'], 'bases numericas|octal|decimal', 'bases numéricas: 255', { ask: 'Qual é o número? Aceito 255, 0xff, 0b1010 ou 0o777.' }),
+    conv('timestamp', ['Unix epoch ⇄ ISO 8601'], 'epoch|timestamp|unix time', 'converte o epoch 0', { ask: 'Qual é o epoch ou a data ISO?', dec: /\bpara (epoch|timestamp)\b/ }),
+    conv('uuid7', ['UUID v7 (gerar)'], 'uuid ?v?7', 'gera um UUID v7', { ask: '' }),
+    conv('gzip', ['Gzip (CompressionStream)'], 'gzip|gunzip', 'compacta com gzip: abc'),
+    conv('deflate', ['Deflate (raw)'], 'deflate|inflate', 'compacta com deflate: abc'),
+    conv('reverse', ['Reverse', 'Inverter string'], 'inverte(r)?( o texto| a string)?|ao contrario|de tras para frente', 'inverte o texto: abc'),
+    conv('case', ['To Upper', 'To Lower', 'Caixa (UPPER/lower/Title)'], 'maiusculas?|minusculas?|caixa alta|caixa baixa', 'maiúsculas: olá'),
+    conv2('a1z26', ['A1Z26 (letras⇄números)'], 'a1z26', 'a1z26: abc'),
+    conv2('bacon', ['Cifra de Bacon'], '(cifra de )?bacon', 'cifra de bacon: ab'),
+    conv2('railfence', ['Rail fence (3 trilhos)'], 'rail ?fence', 'rail fence: abcdef'),
+    conv2('ieee754', ['IEEE-754 (float⇄hex)'], 'ieee-?754', 'ieee-754: 1', { ask: 'Qual é o número?' }),
+    conv2('ip2int', ['IPv4 ⇄ inteiro'], 'ip(v4)? (para|em) (inteiro|numero)|inteiro para ip(v4)?', 'ip para inteiro: 192.168.0.1', { ask: 'Qual é o IP?', dec: /inteiro para ip/ }),
+    conv2('ip2hex', ['IPv4 → hex'], 'ip(v4)? (para|em) hex', 'ip para hex: 192.168.0.1', { ask: 'Qual é o IP?' }),
+    conv2('qs', ['Query string ⇄ JSON'], 'query string', 'query string para json: a=1&b=2', { dec: /json para query/ }),
+    conv2('leet', ['Leet speak'], 'leet( speak)?', 'leet: teste'),
+    conv2('revwords', ['Inverter ordem das palavras'], 'inverte(r)? (a )?ordem das palavras', 'inverte a ordem das palavras: um dois'),
+    conv2('sortlines', ['Ordenar linhas'], 'ordena(r)?( as)? linhas', 'ordena as linhas: b; a', { ask: 'Quais são as linhas? Separe com ponto e vírgula.', lines: true }),
+    conv2('uniqlines', ['Linhas únicas'], 'linhas unicas|linhas repetidas', 'linhas únicas: a; b; a', { ask: 'Quais são as linhas? Separe com ponto e vírgula.', lines: true }),
+    conv2('wc', ['Contagem (linhas/palavras/chars)'], 'conta(r)?( as| os)? (palavras|caracteres|letras|linhas)|contagem', 'conta as palavras: um dois três'),
+    cc(['🔤 Base32 (RFC 4648)'], 'base ?32', 'b32Gen', 'codifica em base32: foobar', { mode: 'ccx-b32' }),
+    cc(['🔡 Base45 (RFC 9285)'], 'base ?45', 'base45Gen', 'codifica em base45: AB'),
+    cc(['🅱 Z85 (Base85)'], 'z85|base ?85', 'z85Run', 'codifica em z85: abcd'),
+    cc(['🔣 Code points U+'], 'code ?points?|unicode', 'unicodeCP', 'code points: A'),
+    cc(['🔢 Base 2–36'], 'mudar de base|troca(r)? de base|base 2-36', 'baseConv', 'trocar de base: FF 16 2', { ask: 'Escreva o valor, a base de origem e a de destino, como FF 16 2.' }),
+    cc(['🏛 Romano ⇄ inteiro'], '(numero |algarismo )?romanos?', 'romanTool', 'converte para romano: 2024', { ask: 'Qual é o número?', roman: true }),
+    cc(['🧾 JSON (format/min)'], 'json', 'jsonFmt', 'formata o json: {"a":1}', { ask: 'Cole o JSON.', dec: /minific|compact/ }),
+    cc(['🔗 Parser de URL'], 'parser de url|partes da url|analisa(r)?( a)? url', 'urlParse', 'analisa a url: https://a.b/c?d=1', { ask: 'Qual é a URL?' }),
+    // CyberChef: cifras clássicas
+    cc(['🔡 Vigenère'], 'vigenere', 'vigenere', 'vigenère com chave lemon: attackatdawn', { key: 'Qual é a palavra-chave?', mode: 'ccx-vig' }),
+    cc(['🔐 Beaufort'], 'beaufort', 'beaufortRun', 'beaufort com chave lemon: abc', { key: 'Qual é a palavra-chave?' }),
+    cc(['🔡 Playfair'], 'playfair', 'playfairRun', 'playfair com chave monarchy: instruments', { key: 'Qual é a palavra-chave?' }),
+    cc(['🔐 Cifra Afim'], '(cifra )?afim', 'affineRun', 'cifra afim com chave 5,8: affine', { key: 'Qual é a chave, no formato a,b?' }),
+    cc(['📜 Scytale'], 'scytale|citala', 'scytaleRun', 'scytale com colunas 3: abcdef', { key: 'Quantas colunas?', kname: 'colunas' }),
+    cc(['🔢 Polybius 5×5'], 'polybius|polibio', 'polybius', 'polybius: abc'),
+    cc(['🗝 César (brute 25)', '🔁 ROT-N (todas)'], 'cesar|rot-?n', 'caesarBrute', 'mostra os 25 deslocamentos de césar: khoor'),
+    cc(['⊕ XOR chave repetida'], 'xor', 'xorRepeat', 'xor com chave k: abc', { key: 'Qual é a chave?' }),
+    op('xor_aa', ['XOR (key=AA)'], 'xor aa', 'xor aa: abc'),
+    op('xor_ff', ['XOR (key=FF)'], 'xor ff', 'xor ff: abc'),
+    op('magic', ['✨ Magic'], 'magic|que codificacao', 'magic: YWJj'),
+    // CyberChef: rede, códigos e validação
+    cc(['🌐 IPv6 (expand/comp)'], 'ipv6', 'ipv6Tool', 'expande o ipv6: 2001:db8::1', { ask: 'Qual é o IPv6?', dec: /comprim|encurt/ }),
+    cc(['🖧 Sub-rede IPv4'], 'sub-?rede|subnet', 'subnetCalc', 'qual a sub-rede de 192.168.1.10/24', { ask: 'Qual é o IP com prefixo? Exemplo: 192.168.1.10/24.', pat: CIDR }),
+    cc(['🧩 MAC → EUI-64 / IPv6'], 'eui-?64|mac para ipv6', 'macEui64', 'eui-64 de 00:11:22:33:44:55', { ask: 'Qual é o MAC?', pat: /\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\b/i }),
+    cc(['🔁 DNS reverso (PTR)'], 'dns reverso|ptr', 'dnsPtr', 'dns reverso de 192.168.0.1', { ask: 'Qual é o IP?', pat: IP }),
+    cc(['🎨 Cor hex⇄RGB⇄HSL'], 'cor (?=#|rgb|hsl)|cor (em|para) (rgb|hsl|hex)|rgb|hsl', 'colorTool', 'converte a cor #ff8800', { ask: 'Qual é a cor? Exemplo: #ff8800 ou rgb(255,136,0).', pat: /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|rgb\([^)]*\)/i }),
+    cc(['🔑 chmod (octal⇄simb)'], 'chmod', 'chmodTool', 'chmod 755', { ask: 'Qual é a permissão? Exemplo: 755 ou rwxr-xr-x.', pat: /\b[0-7]{3,4}\b|[r-][w-][x-][r-][w-][x-][r-][w-][x-]/ }),
+    cc(['#️⃣ Dígito EAN/UPC/ISBN'], 'ean(-?13)?|upc|isbn-?13', 'checkDigitGen', 'dígito ean: 400638133393', { ask: 'Quais são os 12 dígitos (EAN ou ISBN-13) ou 11 (UPC), sem o verificador?' }),
+    cc(['#️⃣ Dígito ISBN-10'], 'isbn-?10', 'isbn10', 'dígito isbn-10: 030640615', { ask: 'Quais são os 9 dígitos, sem o verificador?' }),
+    cc(['🏦 Validar IBAN'], 'iban', 'ibanCheck', 'valida o iban: GB82WEST12345698765432', { ask: 'Qual é o IBAN?' }),
+    cc(['₿ Bech32 / Bech32m'], 'bech32m?', 'bech32Run', 'decodifica bech32: bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4'),
+    cc(['🔐 HOTP (RFC 4226)'], 'hotp', 'hotpGen', 'hotp com segredo GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ: 0', { key: 'Qual é o segredo em base32?', kname: 'segredo|chave', ask: 'Qual é o contador?' }),
+    // Senhas e identificadores
+    tool('passwords', ['🔑 Gerador de senhas'], '(gerador de )?senhas?( fortes?| aleatorias?)?', 'passGen', 'pwd-output', 'gera uma senha de 24 caracteres',
+      [{ el: 'pw-len', num: /(\d+) ?(caracteres|chars|digitos|letras)/, def: '20' }, { el: 'pw-classes', pick: [[/sem simbolos/, 'ULD'], [/so numeros/, 'D']], def: 'ULDS' }]),
+    tool('passwords', ['🎲 Diceware (CSPRNG)'], 'diceware|passphrase|frase-senha', 'dicewareRun', 'pwd-output', 'gera um diceware de 6 palavras', [{ el: 'dice-words', num: /(\d+) ?palavras/, def: '6' }, { el: 'dice-sep', def: '-' }]),
+    tool('passwords', ['🎟 Token / API key'], 'tokens?|api key|uuid( v4)?', 'tokenGen', 'pwd-output', 'gera um uuid', [{ el: 'tok-fmt', pick: [[/uuid/, 'uuid'], [/base ?62/, 'b62'], [/base ?64/, 'b64'], [/api key/, 'api']], def: 'hex' }]),
+    tool('passwords', ['🆔 ULID'], 'ulids?', 'ulidGen', 'pwd-output', 'gera 3 ulids', [{ el: 'ulid-n', num: /(\d+) ?ulids?/, def: '6' }]),
+    tool('passwords', ['🔑 Par de chaves (WebCrypto)'], 'par de chaves|chaves? rsa|chaves? ec', 'keygenRun', 'pwd-output', 'gera um par de chaves ec', [{ el: 'key-type', pick: [[/\bec\b|ecdsa|p-?256/, 'ec']], def: 'rsa' }]),
+    tool('passwords', ['🧂 PBKDF2 (derivação)'], 'pbkdf2', 'pbkdf2Run', 'pwd-output', 'pbkdf2 com salt sal: senha',
+      [{ el: 'pbk-salt', ask: 'Qual é o salt?', name: 'salt' }, main('pbk-pass', 'Qual é a senha a derivar?'), { el: 'pbk-iter', num: /(\d+) ?iteracoes/, def: '100000' }, { el: 'pbk-hash', pick: [[/sha-?512/, 'SHA-512'], [/sha-?1\b/, 'SHA-1']], def: 'SHA-256' }]),
+    tool('passwords', ['🔐 TOTP / 2FA'], 'totp|2fa', 'totpRun', 'pwd-output', 'totp: GEZDGNBVGY3TQOJQ', [main('totp-secret', 'Qual é o segredo em base32? Ele fica só neste navegador.')]),
+    tool('passwords', ['📜 OpenSSL CSR'], 'csr', 'opensslCsr', 'pwd-output', 'csr: exemplo.com.br', [main('csr-cn', 'Qual é o domínio do certificado?'), { el: 'csr-san', def: '' }, { el: 'csr-org', def: '' }]),
+    // Crypto / CTF
+    tool('crypto2', ['#️⃣ CRC32'], 'crc-?32', 'crc32Run', 'crypto2-output', 'calcula o CRC32 de 123456789', [main('crc-in')]),
+    tool('crypto2', ['🪄 Magic bytes'], 'magic bytes|tipo de arquivo', 'magicId', 'crypto2-output', 'magic bytes: 89504E470D0A1A0A', [main('magic-hex', 'Quais são os primeiros bytes do arquivo, em hex?')]),
+    tool('crypto2', ['🅱 Base58'], 'base ?58', 'b58Run', 'crypto2-output', 'codifica em base58: abc', [main('b58-in'), { el: 'b58-mode', pick: [[DEC, 'dec']], def: 'enc' }]),
+    tool('crypto2', ['8️⃣5️⃣ Ascii85'], 'ascii ?85', 'a85Run', 'crypto2-output', 'codifica em ascii85: abcd', [main('a85-in'), { el: 'a85-mode', pick: [[DEC, 'dec']], def: 'enc' }]),
+    tool('crypto2', ['🌊 RC4'], 'rc4', 'rc4Run', 'crypto2-output', 'rc4 com chave Key: Plaintext', [{ el: 'rc4-key', ask: 'Qual é a chave?', name: 'chave|senha' }, main('rc4-in'), { el: 'rc4-mode', pick: [[DEC, 'dec']], def: 'enc' }]),
+    tool('crypto2', ['🆔 UUID v5'], 'uuid ?v?5', 'uuid5Run', 'crypto2-output', 'uuid v5: example.com', [main('uuid5-name', 'Qual é o nome?'), { el: 'uuid5-ns', pick: [[/\burl\b/, 'url']], def: 'dns' }]),
+    tool('crypto2', ['🌐 Punycode / IDN'], 'punycode|idn', 'punyRun', 'crypto2-output', 'punycode: maçã.com', [main('puny-in', 'Qual é o domínio?')]),
+    // Dados, rede e web
+    tool('forensics', ['🧰 Análise de dados (real, puro cliente)'], 'hex ?dump', 'hexdumpRun', 'forensics-output', 'hexdump: abc', [main('fdata-in')]),
+    tool('forensics', ['Entropy'], 'entropia', 'entropyRun', 'forensics-output', 'entropia: aabb', [main('fdata-in')]),
+    tool('nmap', ['🧮 CIDR expander'], 'cidr', 'cidrExpand', 'nmap-output', 'expande o cidr 10.0.0.0/30', [main('cidr-in', 'Qual é a faixa? Exemplo: 10.0.0.0/24.', CIDR)]),
+    tool('netops', ['🧰 Firewall (iptables + nftables, real)'], 'firewall|iptables|nftables', 'firewallGen', 'netops-output', 'firewall para bloquear a porta 23',
+      [{ el: 'fw-port', ask: 'Qual é a porta?', name: 'porta' }, { el: 'fw-action', pick: [[/bloque|drop|negar/, 'drop']], def: 'allow' }, { el: 'fw-src', find: /\b\d{1,3}(?:\.\d{1,3}){3}(?:\/\d{1,2})?\b/, def: '' }]),
+    tool('wireshark', ['🧰 Gerador de filtros (tcpdump BPF + Wireshark)'], 'filtro (do )?(wireshark|tcpdump|bpf)', 'filterGen', 'ws-filter-out', 'gera um filtro wireshark tcp na porta 443',
+      [{ el: 'flt-port', name: 'porta', def: '' }, { el: 'flt-proto', pick: [[/\btcp\b/, 'tcp'], [/\budp\b/, 'udp'], [/\bicmp\b/, 'icmp']], def: '' }, { el: 'flt-host', find: IP, def: '' }]),
+    tool('web', ['🛡 Security headers'], 'security headers|cabecalhos de seguranca', 'secHeadersGen', 'web-output', 'gera security headers para nginx', [{ el: 'sec-server', pick: [[/apache/, 'apache'], [/raw/, 'raw']], def: 'nginx' }]),
+    tool('burp', ['🛡 Audit headers'], 'audit headers|audita(r)?( os)? (headers|cabecalhos)', 'headerAudit', 'burp-response', 'audita os headers: X-Frame-Options: DENY', [main('resph-in', 'Cole os cabeçalhos da resposta.')]),
+    tool('burp', ['🍪 Set-Cookie audit'], 'set-cookie|audita(r)?( o)? cookie', 'cookieAudit', 'burp-response', 'audita o cookie: id=1; Secure; HttpOnly', [main('cookie-in', 'Cole a linha Set-Cookie.')]),
+    tool('urltool', ['URL Parser & Threat Detector'], 'url suspeita|ameacas? (na|da) url|verifica(r)?( a)? url', 'utParse', 'ut-parse-out', 'verifica a url: https://exemplo.com/?a=1', [main('ut-parse-in', 'Qual é a URL? Eu só leio o endereço, não abro o site.')]),
+    tool('webapp2', ['🔑 JWT_Tool'], 'jwt', 'jwtOp', 'web2-output', 'decodifica o jwt: eyJhbGciOiJIUzI1NiJ9.eyJhIjoxfQ.x', [main('jwt-token', 'Cole o JWT. Eu mostro o conteúdo, sem conferir a assinatura.')], { args: ['decode'] }),
+    tool('webapp2', ['🇧🇷 CPF'], 'cpf', 'cpfTool', 'web2-output', 'valida o cpf: 529.982.247-25', [main('cpf-in', 'Qual é o CPF a conferir?')]),
+    tool('webapp2', ['🏢 CNPJ'], 'cnpj', 'cnpjTool', 'web2-output', 'valida o cnpj: 11.222.333/0001-81', [main('cnpj-in', 'Qual é o CNPJ a conferir?')]),
+    tool('aar', ['📝 Gerador de relatório'], 'relatorio (de operacao|de missao|after-action)|after-action|aar', 'aarGenerate', 'aar-out', 'gera um relatório de missão', []),
+    tool('rosa', ['🔄 Tradutor: Linguagem Natural ↔ ROSA Event Envelope'], 'almalang|event envelope|lingua da rosa', 'rosaTranslate', 'rosa-trans-out', 'traduz para almalang: hello world', [main('rosa-trans-in')], { args: ['nl2rosa'] }),
+    // Consultas na rede: prévia e clique
+    tool('codigos', ['🎟 Mural de códigos oficiais'], 'mural( de codigos)?|codigos (do )?(rotmg|jogo|oficiais|promocionais)', 'codigosLoad', 'codigos-out', 'mostra os códigos do RotMG', [], { net: 'Vou baixar a lista de códigos publicada por este site. Nenhum dado seu é enviado.' }),
+    tool('afiadas', ['◎ Inspetor de transação Solana'], 'transacao( da| na)? solana|inspetor solana', 'afSolana', 'af-sol-out', 'inspeciona a transação solana', [main('af-sol-sig', 'Qual é a assinatura da transação ou o link dela?'), { el: 'af-sol-rpc', def: '' }], { net: 'Vou enviar esta assinatura ao RPC público da Solana (api.mainnet.solana.com e, se falhar, api.mainnet-beta.solana.com). É só leitura.' }),
+    tool('afiadas', ['📡 Radar da carteira Solana'], 'carteira( da| na)? solana|radar da carteira', 'afWallet', 'af-wal-out', 'analisa a carteira solana', [main('af-wal-addr', 'Qual é o endereço público da carteira? Nunca envie a chave privada.'), { el: 'af-wal-rpc', def: '' }], { net: 'Vou enviar este endereço ao RPC público da Solana (api.mainnet.solana.com e, se falhar, api.mainnet-beta.solana.com). É só leitura.' })
+  ];
+  // O que ela explica, por página. Ferramenta nova fica fora da lista até alguém ensinar aqui ou em RUN.
+  var SEC = "Faz parte da área de treino de segurança. Muitas telas simulam o resultado com dados fictícios, e outras montam comandos para um ambiente seu e autorizado. Eu não executo essas pelo chat: abra a página para ver os campos.";
+  var GUIDE = {
+    "afiadas": { t: "Ela precisa de um arquivo, e só você pode escolher. Abra a ferramenta, solte o arquivo na área marcada e leia o resultado ali. O arquivo não sai do seu navegador.",
+      l: ["💥 Leitor de crash do RotMG", "🩻 Raio-X de DLL e EXE", "🧬 Comparador de DLLs e EXEs", "🎯 Tradutor de offset", "📛 Gerador de regras YARA", "🧹 Limpador de release", "📈 Linha do tempo do mod", "🔦 Caçador de segredos", "🦈 Leitor de PCAP"] },
+    "tools": { t: SEC,
+      l: ["MOTHER Shell", "SQL Console — WIKI_DB", "Port Scanner — nmap 7.94", "Keypad Cracker — Brute Force", "Keypad Cracker (Compact)", "Packet Sniffer — tcpdump"] },
+    "msf": { t: SEC,
+      l: ["msfconsole", "🔌 Kali real: sessions, scan e exploits", "msfvenom — Payload Generator"] },
+    "burp": { t: "Você preenche a requisição na página. Como pode envolver outro sistema, eu não executo.",
+      l: ["🔀 Proxy / Interceptor", "🔁 Repeater", "🧩 Decoder", "💥 Intruder", "🧰 Utilidades HTTP (reais, puro cliente)", "➡ Request → código"] },
+    "web": { t: SEC,
+      l: ["💉 SQLmap — Auto SQLi", "🔭 Nikto — Web Scanner", "📂 Gobuster — Dir Brute", "⚡ XSStrike / Wfuzz", "🧰 Geradores web (reais, puro cliente)", "🐚 Reverse shell", "🎯 CSRF PoC"] },
+    "webapp2": { t: SEC,
+      l: ["💉 SSRF / XXE / SSTI", "💨 ffuf — Fast Fuzzer", "🕸 GraphQL Attack", "🧰 Dados de teste válidos (reais, puro cliente)", "💳 Cartão (Luhn)"] },
+    "cyberchef": { t: "É o grupo das operações extras. Eu executo cada uma pelo nome.",
+      l: ["🧰 Operações reais extras (verificáveis)", "⚙️ Converter", "⚙️ Converter 2"] },
+    "passwords": { t: SEC,
+      l: ["⚔ John the Ripper", "⚡ Hashcat", "💧 Hydra — Brute Force Login", "📝 Crunch / CeWL", "👤 CUPP — perfil de senha", "🪪 Basic Auth", "🎭 Hashcat mask"] },
+    "crypto2": { t: SEC,
+      l: ["🔑 RSACtfTool", "🔄 XOR Key Recovery", "🖼 Steghide / zsteg — Steganography", "🧰 Geradores crypto/CTF (reais, puro cliente)", "🔓 XOR 1-byte (brute real)"] },
+    "urltool": { t: "Você monta na página: preencha o campo, escolha as opções e clique no botão.",
+      l: ["URL Encoder / Decoder (Chain Mode)", "Deep Link Generator"] },
+    "recon": { t: SEC,
+      l: ["🌾 theHarvester", "🔍 Shodan / Recon-ng", "🕸 Maltego Canvas", "🧰 Geradores OSINT (reais, puro cliente)", "📧 E-mails corporativos", "🔎 Google dorks", "👤 Usernames"] },
+    "recon2": { t: SEC,
+      l: ["🌍 Amass — Subdomain Enumeration", "☢ Nuclei — CVE Scanner", "🔎 Arjun — Parameter Discovery", "🕷 Masscan — Internet-Scale Scan", "🧰 Geradores de recon (reais, puro cliente)"] },
+    "nmap": { t: SEC,
+      l: ["🗺 Nmap NSE: Script Engine", "🧰 Utilidades de recon (reais, puro cliente)", "🌐 Subdomínios", "🥷 IP obfuscation (SSRF)"] },
+    "netops": { t: SEC,
+      l: ["☠ Responder — LLMNR Poison", "🕸 Bettercap — MITM", "🔨 hping3 / Scapy", "🔒 testssl.sh / sslscan"] },
+    "wireshark": { t: SEC,
+      l: ["🎯 Filtro BPF / Display", "⚙ Captura", "🔬 Protocol Dissection"] },
+    "wireless": { t: SEC,
+      l: ["📡 airodump-ng — Monitor Mode", "💥 aireplay-ng — Deauth", "🔑 aircrack-ng — WPA Crack (PBKDF2)", "🧰 WPA-PSK (PMK real, puro cliente)"] },
+    "rf": { t: SEC,
+      l: ["📻 SDR Console", "🦷 BTLE Sniffer / btlejack", "👾 Yautja Comms Decoder — CLASSIFIED"] },
+    "pivot": { t: SEC,
+      l: ["🔀 Chisel — TCP/SOCKS Tunnel", "⚡ Ligolo-ng — Agent Tunnel", "🔗 Proxychains + SSH Tunnel", "🔌 socat — Relay & Bind Shell", "🧰 Gerador de túnel SSH / pivot (real, puro cliente)"] },
+    "adattack": { t: SEC,
+      l: ["💀 Mimikatz", "🎟 sekurlsa, lsadump e Golden Ticket", "🎫 Rubeus — Kerberos", "🔥 Kerberoasting e Silver Ticket", "🔎 PowerView — AD Enum", "🪟 Evil-WinRM", "🧰 Hash NTLM (real, puro cliente)"] },
+    "c2": { t: SEC,
+      l: ["👑 Empire — PS C2", "📡 Empire: listeners e agents", "🩸 BloodHound — AD Graph", "🗡 CrackMapExec", "📦 Impacket"] },
+    "c2adv": { t: SEC,
+      l: ["😈 Havoc C2", "🗡 Cobalt Strike (sim)", "🕯 Cobalt Strike: beacon, BOF e listeners", "🦈 Sliver C2", "⚔ Covenant .NET C2"] },
+    "beef": { t: SEC,
+      l: ["🪝 Hook Manager", "⚡ Command Modules"] },
+    "se": { t: SEC,
+      l: ["🎣 SET — Social-Engineer Toolkit", "📧 GoPhish — Campaign Manager", "🪝 Evilginx2 — 2FA Bypass Proxy", "🔑 Credential Harvester", "📞 Vishing / Pretexting Scripts"] },
+    "evasion": { t: SEC,
+      l: ["👻 Veil Framework", "🛡 AMSI Bypass", "🐚 Shellter — PE Injector", "🔄 Shellcode Encoder / Obfuscator", "🧰 PowerShell -EncodedCommand (real, puro cliente)"] },
+    "binexp": { t: SEC,
+      l: ["🔧 pwntools + GDB/pwndbg", "💥 Buffer overflow com pwntools", "🔗 ROPgadget", "🏛 Ghidra Decompiler"] },
+    "forensics": { t: "É uma demonstração com dados fictícios do Almayer. Escolha as opções na página.",
+      l: ["💾 Volatility — Memory Analysis", "🔍 Binwalk — Firmware Analysis", "🧵 strings / radare2"] },
+    "forensics2": { t: "Cole os dados no campo da página e escolha o botão. Parte dos exemplos é fictícia, então confira a origem do que aparecer.",
+      l: ["📂 Hex Viewer + File Carver (foremost / scalpel)", "💾 Recuperação de Dados — TestDisk / PhotoRec", "🗂 Exiftool — Extração de Metadados", "⏱ Timeline Analysis — log2timeline / plaso", "🕵 Steganografia — steghide / zsteg / stegdetect"] },
+    "cloud": { t: SEC,
+      l: ["🪂 Pacu — AWS Exploitation", "🔍 ScoutSuite — Multi-Cloud Audit", "☸ kube-hunter", "🐳 Docker Escape", "🧰 Cloud recon (reais, puro cliente)", "🪣 Buckets (permutações)", "☁ Metadata (SSRF)", "🔍 Checar acesso público"] },
+    "mobile": { t: SEC,
+      l: ["📦 apktool — APK Decompile", "🔑 MobSF Analysis", "🪝 Frida — Runtime Hook", "🧰 Geradores Android (reais, puro cliente)"] },
+    "ics": { t: SEC,
+      l: ["🚗 CAN Bus Analyzer", "🏭 Modbus / DNP3", "💥 PLC Exploitation"] },
+    "rosa": { t: "Ela fica na minha página. O que publica ou consulta fora do site só sai com o seu clique, e eu não leio as chaves que você conectou.",
+      l: ["📈 Brain Loop Monitor", "🎖️ Ficha de serviço (campanha)", "💬 Chat com a ROSA", "🗳️ Consultar dez agentes (Tinab)", "🧠 PKB Memory Viewer", "📡 Moltbook — Autonomous Signal Broadcast"] },
+    "chat": { t: "Mensagens, perfil e arquivos do chat são seus: você usa na página, e eu não envio nada em seu nome.",
+      l: ["👤 Gerenciar perfil", "🌸 ROSA no chat", "📥 Exportar e importar mensagens", "💬 Sala principal"] },
+    "aresmf": { t: "É parte da ficção do Almayer. Os botões ficam na página e mudam só o terminal fictício.",
+      l: ["🚨 Condição da nave", "⟲ Consultar ARES", "📢 Log de anúncios", "🔐 Payloads θ (cifrados)"] },
+    "bestiary": { t: "É conteúdo do universo do jogo, para ler na página.",
+      l: ["🧬 Castas e árvore de evolução", "📜 Log da colméia (ao vivo)", "🔐 Payload θ-3 (cifrado)"] },
+    "deusmemes": { t: "É uma brincadeira da wiki, para usar na página.",
+      l: ["🖼 Teologia de corredor", "🙏 Enviar uma prece"] },
+    "jamalrevenge": { t: "É um download. A página mostra as versões e as condições de cada uma.",
+      l: ["⬇ Download 4,0 e 3,9"] },
+    "extension": { t: "É um download. Abra a página, leia o guia e clique você mesmo.",
+      l: ["📖 Guia de instalação", "⬇ Instalador para Windows", "⬇ Baixar para Chromium", "⬇ Baixar para Firefox"] },
+    "source": { t: "Pede a autenticação do próprio leitor. Eu não peço nem digito essa senha por você.",
+      l: ["🔐 Leitor do código-fonte"] },
+    "tools/pentest-catalog.html": { t: "É um catálogo para consulta, em página própria: busque pelo nome ou filtre, e leia a ficha da ferramenta. Ele informa, não executa. Abre em outra aba.",
+      l: ["Catálogo por fase do engajamento", "Busca instantânea", "Filtros por fase, categoria, plataforma e modo", "Cheatsheets com cópia rápida", "Links oficiais e instalação"] },
+    "tools/waf-lab.html": { t: "É um laboratório em página própria, para testar regras de um site seu. Abre em outra aba.",
+      l: ["Matriz payload × encoding", "Análise de evasão", "Load test (rate limiting)", "Avaliador de assinaturas", "Catálogo de regras de detecção"] }
+  };
+  var VERB = /\b(calcul\w*|ger(a|ar|e|ando)|cri(a|ar|e)|convert\w*|codific\w*|encod\w*|decodific\w*|decode|cifr\w*|criptograf\w*|decifr\w*|descriptograf\w*|valid(a|ar|e)|digito|confer(e|ir)|verific(a|ar|que)|format(a|ar|e)|minific\w*|compact\w*|descompact\w*|expand\w*|comprim\w*|traduz\w*|transform\w*|invert\w*|orden(a|ar|e)|cont(a|ar|e)|audit(a|ar|e)|analis(a|ar|e)|inspecion\w*|identifi\w*|deriv(a|ar|e)|rod(a|ar|e)|execut\w*|us(a|ar|e)|faz(er)?|faca|mostr(a|ar|e)|qual|quanto|bloque\w*|liber(a|ar|e)|escane\w*|me da)\b/;
+  var STRONG = /^(rosa[, ]+)?(por favor[, ]+)?(calcul\w*|codific\w*|decodific\w*|criptograf\w*|descriptograf\w*|converte\w*) /;
+  var HELP = /\b(como (eu )?(uso|usar|usa|funciona|faco|mexo)|onde (fica|esta|tem|acho)|para que serve|abr(e|ir|a)|me leva|ir para|explica\w*)\b/;
+  var LIST = /\b((quais|que|lista\w*|mostra\w*)( as| todas as)? ferramentas|o que (voce|vc) (sabe|consegue) (fazer|usar|executar)|sabe usar (as|quais) ferramentas)\b/;
+  var FILLER = /^(?:\s|[,.;!?]|\b(?:disso|isso|disto|isto|desse|deste|dessa|desta|esse|este|essa|esta|aqui|ai|hash|texto|valor|numero|codigo|string|frase|um|uma|o|a|os|as|de|do|da|em|no|na|para|pra|por|favor|mim|me|com|rosa|ferramenta|agora)\b)*$/;
+
+  // Sem acento e minúsculo, um caractere por caractere, para os índices valerem no texto original.
+  function fold(s) { return String(s).split('').map(function(c) { return (c.normalize('NFD')[0] || c).toLowerCase()[0] || c; }).join(''); }
+  function words(re) { return new RegExp('(^|[^a-z0-9])(' + re + ')(?![a-z0-9])'); }
+  function same(a, b) { return a.replace(/\s+/g, ' ').trim() === b.replace(/\s+/g, ' ').trim(); }
+  function site() { return window.SITE_TOOLS || []; }
+  function runOf(item) { return RUN.filter(function(t) { return t.labels.some(function(l) { return same(l, item.label); }) && (t.page === item.page || t.labels.length > 1 || item.label === 'Entropy'); })[0] || null; }
+  function guideOf(item) { var g = GUIDE[item.page]; return g && g.l.some(function(l) { return same(l, item.label); }) ? g.t : null; }
+  function kind(item) { return runOf(item) ? 'executa' : guideOf(item) ? 'explica' : 'nao-conhece'; }
+  function coverage() {
+    var r = { executa: [], explica: [], 'nao-conhece': [] };
+    site().forEach(function(i) { r[kind(i)].push(i.page + ' | ' + i.label); });
+    return r;
+  }
+
+  // O pedido é só a primeira linha até ":" ou aspas. O que vem depois é dado.
+  function cut(text) {
+    var m = /:(?=\s|$)|["“`]/.exec(text), nl = text.indexOf('\n'), at = m ? m.index : text.length;
+    if (nl >= 0 && nl < at) return { head: text.slice(0, nl), body: text.slice(nl + 1) };
+    if (!m) return { head: text, body: null };
+    var body = text.slice(at + (m[0] === ':' ? 1 : 0)).replace(/^ /, '');
+    return { head: text.slice(0, at), body: unquote(body) };
+  }
+  function unquote(s) { var m = /^\s*(?:"([^"]*)"|“([^”]*)”|`([^`]*)`)\s*$/.exec(s); return m ? (m[1] || m[2] || m[3] || '') : s; }
+
+  function findRun(head) {
+    var h = fold(head), best = null;
+    RUN.forEach(function(t) {
+      var m = words(t.k).exec(h);
+      if (!m) return;
+      var n = m[2].length + (/^(hmac|hotp|pbkdf2)/.test(t.k) ? 50 : 0) - (m[2] === 'hash' || m[2] === 'json' || m[2] === 'token' ? 3 : 0);
+      if (!best || n > best.n) best = { t: t, n: n, at: m.index + m[1].length, len: m[2].length };
+    });
+    return best;
+  }
+  // Ferramenta do menu citada pelo nome, mesmo que ela não saiba usar.
+  function findSite(head) {
+    var h = fold(head), best = null;
+    site().forEach(function(i) {
+      fold(i.label).replace(/\([^)]*\)/g, ' ').split(/ [—–] |[\/,:;+&]| e /).forEach(function(p) {
+        p = p.replace(/[^a-z0-9 .-]/g, ' ').replace(/\s+/g, ' ').trim();
+        if (p.length < 4 || !words(p.replace(/[.\-]/g, '\\$&')).test(h)) return;
+        if (!best || p.length > best.n) best = { item: i, n: p.length };
+      });
+    });
+    return best && best.item;
+  }
+
+  // Lê os campos do pedido. Devolve os valores e o primeiro campo que falta.
+  function read(hit, text) {
+    var t = hit.t, vals = {}, rest = text;
+    t.f.forEach(function(f) {
+      if (!f.name) return;
+      var head = cut(rest).head, m = new RegExp('(^|[^a-z0-9])(?:' + f.name + ')(?![a-z0-9])\\s*[=:]?\\s*("[^"]*"|[^\\s]+?)(?=[:;]?(?:\\s|$))').exec(fold(rest));
+      if (!m || m.index > head.length) return;
+      var v = rest.slice(m.index + m[0].length - m[2].length, m.index + m[0].length);
+      vals[f.el] = unquote(v);
+      rest = rest.slice(0, m.index) + ' ' + rest.slice(m.index + m[0].length);
+    });
+    var c = cut(rest), h = fold(c.head), all = fold(cut(text).head);
+    t.f.forEach(function(f) {
+      var m;
+      if (f.num && (m = f.num.exec(h))) vals[f.el] = m[1];
+      if (f.find && (m = f.find.exec(c.head))) vals[f.el] = m[0];
+      (f.pick || []).forEach(function(p) { if (!(f.el in vals) && p[0].test(all)) vals[f.el] = p[1]; });
+      if (f.main && f.ask) {
+        var v = c.body;
+        if (v == null && f.pat && (m = f.pat.exec(c.head))) v = m[0];
+        if (v == null) v = around(c.head, t);
+        if (v && v.trim()) vals[f.el] = v;
+      }
+    });
+    return vals;
+  }
+  // "calcula o md5 de banana" ou "codifica banana em base64"
+  function around(head, t) {
+    var h = fold(head), m = words(t.k).exec(h);
+    if (!m) return '';
+    var end = m.index + m[0].length, after = head.slice(end).replace(/^\s*[,;]?\s*((de|do|da|dos|das|em|para|pra|deste|desse)\s+)?/i, '').replace(/[?!.\s]+$/, '');
+    if (after && !FILLER.test(fold(after))) return after;
+    var before = head.slice(0, m.index + m[1].length), v = VERB.exec(fold(before));
+    if (!v) return '';
+    before = before.slice(v.index + v[0].length).replace(/\s+((de|em|para|pra|com|no|na|o|a|ao)\s+)*$/i, '').trim();
+    return FILLER.test(fold(before)) ? '' : before;
+  }
+
+  var pending = null, queue = [];
+  function say(html) { rosaAppendChat('ROSA', html, '#ff79c6', true); }
+  function esc(s) { return _rosaEsc(s); }
+  function openLink(item) { return ' <a href="#" onclick="ROSA_TOOLS.open(' + site().indexOf(item) + ');return false" style="color:#8be9fd">Abrir a ferramenta</a>'; }
+  function itemOf(t) { return site().filter(function(i) { return runOf(i) === t; })[0]; }
+  function nameOf(t) { var i = itemOf(t); return (i ? i.label : t.labels[0]).replace(/^[^\p{L}\p{N}]+/u, ''); }
+  function missing(t, vals) { return t.f.filter(function(f) { return f.ask && !(f.el in vals); })[0]; }
+
+  function step(t, vals) {
+    var f = missing(t, vals);
+    if (f) { pending = { t: t, vals: vals, f: f }; say(esc(f.ask) + ' <span style="color:#6272a4">(' + esc(nameOf(t)) + ' · escreva "cancelar" para desistir)</span>'); return; }
+    pending = null;
+    if (!t.net) return execute(t, vals);
+    queue.push({ t: t, vals: vals });
+    var shown = t.f.filter(function(x) { return x.ask; }).map(function(x) { return vals[x.el]; }).join(' · ');
+    say(esc(t.net) + (shown ? '<br><span style="color:#f8f8f2;word-break:break-all">' + esc(shown) + '</span>' : '') +
+      '<br><button onclick="ROSA_TOOLS.confirm(' + (queue.length - 1) + ')" style="background:#1a1000;border:1px solid #ffb86c;color:#ffb86c;padding:5px 12px;font-family:monospace;cursor:pointer;border-radius:4px;margin-top:6px">CONSULTAR</button>');
+  }
+  function confirm(i) { var q = queue[i]; if (!q) return; queue[i] = null; return execute(q.t, q.vals); }
+
+  async function execute(t, vals) {
+    var item = itemOf(t), out = document.getElementById(t.out), bad = null;
+    try {
+      t.f.forEach(function(f) {
+        var el = document.getElementById(f.el);
+        el.value = f.el in vals ? vals[f.el] : f.def || '';
+        // O campo do chat tem uma linha só: aqui o ponto e vírgula separa as linhas.
+        if (t.lines && f.main) el.value = el.value.replace(/\s*;\s*/g, '\n');
+      });
+      if (t.before) window[t.before]();
+      out.textContent = '';
+      await Promise.race([window[t.run].apply(null, t.args || []), new Promise(function(_, no) { setTimeout(function() { no(new Error('sem resposta em 60 segundos')); }, 60000); })]);
+    } catch (e) { bad = e.message || String(e); }
+    var copy = out.cloneNode(true);
+    copy.querySelectorAll('a[download],button').forEach(function(x) { x.remove(); });
+    copy.querySelectorAll('br,p,li,tr,div').forEach(function(x) { x.append('\n'); });
+    var text = copy.textContent.replace(/\n{3,}/g, '\n\n').trim();
+    var refused = bad || !text || (out.querySelector('.t-err') && !out.querySelector('.t-ok,.t-warn') && !/V[AÁ]LIDO/.test(text));
+    var used = t.f.filter(function(f) { return f.main && vals[f.el]; }).map(function(f) { return vals[f.el]; })[0];
+    var head = refused ? 'A ferramenta não deu resultado' + (bad ? ': ' + esc(bad) : text ? ': ' : '.') : '<b>' + esc(nameOf(t)) + '</b>' + (used ? ' de <span style="color:#f8f8f2;word-break:break-all">' + esc(used.length > 120 ? used.slice(0, 120) + '…' : used) + '</span>' : '');
+    say(head + (text && !bad ? '<div style="white-space:pre-wrap;overflow-wrap:anywhere;color:#f8f8f2;border-left:2px solid #50fa7b;padding-left:8px;margin:6px 0">' + esc(text.length > 3000 ? text.slice(0, 3000) + '\n… (o resto está na página da ferramenta)' : text) + '</div>' : '') + (item ? openLink(item) : ''));
+    return !refused;
+  }
+
+  function guide(item) {
+    var t = runOf(item), g = guideOf(item), name = esc(item.label) + ' fica em ' + esc(item.pageTitle) + '. ';
+    if (t) say(name + 'Eu sei usar. Escreva, por exemplo: <span style="color:#8be9fd">' + esc(t.ex) + '</span>.' + openLink(item));
+    else if (g) say(name + esc(g) + openLink(item));
+    else say(name + 'Ela está no site, mas ainda não aprendi a usar, então não vou adivinhar.' + openLink(item));
+  }
+
+  // Chamado por rosaSend. Devolve true quando a mensagem era para uma ferramenta.
+  function chat(text) {
+    if (pending) {
+      var p = pending;
+      if (/^\s*(cancela\w*|desist\w*|deixa pra la|esquece)\s*[.!]?\s*$/.test(fold(text))) { pending = null; say('Certo, cancelei.'); return true; }
+      p.vals[p.f.el] = unquote(text);
+      step(p.t, p.vals);
+      return true;
+    }
+    var c = cut(text), h = fold(c.head), hit;
+    if (/\btinab\b/.test(h)) return false;
+    if (LIST.test(h)) {
+      var cov = coverage();
+      say('Pelo chat eu executo ' + cov.executa.length + ' das ' + site().length + ' ferramentas do menu. Outras ' + cov.explica.length + ' eu explico e abro' +
+        (cov['nao-conhece'].length ? ', e ' + cov['nao-conhece'].length + ' ainda não conheço' : '') +
+        '. Experimente: <span style="color:#8be9fd">calcula o SHA-3 de abc</span>, <span style="color:#8be9fd">gera uma senha de 24 caracteres</span> ou <span style="color:#8be9fd">como uso o leitor de crash</span>.');
+      return true;
+    }
+    hit = findRun(c.head);
+    if (HELP.test(h)) {
+      var named = findSite(c.head) || (hit && itemOf(hit.t));
+      if (named) { guide(named); return true; }
+      if (/\bferramenta\b/.test(h)) { say('Não achei essa ferramenta no site. Diga o nome que aparece no menu.'); return true; }
+      return false;
+    }
+    if (hit) {
+      var near = hit.at <= 6 && (c.body != null || hit.t.f.some(function(f) { return f.pat && f.pat.test(c.head); }) || /^\s*com\b/.test(h.slice(hit.at + hit.len)));
+      if (VERB.test(h) || near) {
+        var t = hit.t, vals = read(hit, text), m = vals['ccx-in'];
+        // Número pedido em hex ou binário é mudança de base, não texto.
+        if (m && t.f.some(function(f) { return f.el === 'ccx-conv' && /^(hex|binary)$/.test(f.def); }) && !vals['ccx-cmode'] && /^\s*(0x[0-9a-f]+|0b[01]+|0o[0-7]+|\d+)\s*$/i.test(m))
+          t = RUN.filter(function(x) { return x.f.some(function(f) { return f.def === 'bases'; }); })[0];
+        if (m && t.run === 'romanTool') vals['ccx-cmode'] = /^\s*\d/.test(m) ? 'enc' : 'dec';
+        if (m && t.f.some(function(f) { return f.def === 'timestamp'; })) vals['ccx-cmode'] = /^\s*-?\d+\s*$/.test(m) ? 'enc' : 'dec';
+        step(t, vals);
+        return true;
+      }
+    }
+    var other = VERB.test(h) && findSite(c.head);
+    if (other && !runOf(other)) { guide(other); return true; }
+    if (STRONG.test(h) || (VERB.test(h) && /\bferramenta\b/.test(h))) { say('Não conheço uma ferramenta do site para isso, e não vou inventar um resultado. Pergunte "quais ferramentas você sabe usar".'); return true; }
+    return false;
+  }
+
+  return { chat: chat, confirm: confirm, coverage: coverage, kind: kind, RUN: RUN, GUIDE: GUIDE, execute: execute,
+    open: function(i) { if (site()[i]) site()[i].open(); }, reset: function() { pending = null; queue = []; } };
+})();
+// ═══ fim de ROSA_TOOLS
 </script>
 <script>
 // ═══ ATUALIZAÇÃO DO SITE — aba ou app aberto passa sozinho para a versão nova ═══
