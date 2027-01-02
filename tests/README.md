@@ -14,6 +14,7 @@ node tests/nonplayer.test.js  # rotas da ponte Nonplayer (queda, pausa, repetiç
 node tests/codigos.test.mjs   # mural de códigos: leitura do feed, validade e falhas
 node tests/update.test.js     # service worker: quem já visitou recebe a versão nova (Playwright)
 node tests/tinab.test.js      # consulta da ROSA ao Tinab: prévia, envio único, leitura e ponte
+node tests/rosa-tools.test.js # a ROSA usando as ferramentas pelo chat (precisa do Playwright; --lista mostra o que ela sabe)
 ```
 
 ## O que cobre
@@ -31,6 +32,12 @@ node tests/tinab.test.js      # consulta da ROSA ao Tinab: prévia, envio único
   2. **Corpus sintético** ofuscado e determinístico (RNG semeado) — limiar de
      regressão de 90% na 1ª resposta.
   3. **Telemetria** (`lastParse`) — operador explícito ⇒ confiança `high`.
+
+## Ensinar uma ferramenta nova à ROSA
+
+A lista vem do menu (`window.SITE_TOOLS`), então a ferramenta nova já aparece para ela como
+"ainda não conhece". Em `ROSA_TOOLS`, no `index.html`, acrescente uma entrada em `RUN` (com uma frase
+de exemplo, e o resultado esperado em `rosa-tools.test.js`) ou uma explicação em `GUIDE`.
 
 ## Telemetria de falhas no runtime
 
