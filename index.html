@@ -6100,14 +6100,20 @@ marines!</textarea>
         <div class="jrw-pair">
         <div class="jrw" id="jr-box">
           <div class="jrw-row"><span class="jrw-ver">🔒 Versão 4,0</span><span class="jrw-key">RAR, 44 MB</span></div>
-          <div>Travada. Libera com uma doação de 2 dólares em SOL.</div>
+          <div>Travada. Libera com uma doação de pelo menos 2 dólares em SOL.</div>
           <small>Problema conhecido: às vezes o jogo trava ao ser fechado.</small>
           <div><button class="jrw-btn" id="jr-start" onclick="jrStart()">Doar e liberar</button></div>
 
           <div id="jr-pay" hidden>
-            <div>Escaneie com a carteira no celular (Phantom, Solflare ou outra com Solana Pay):</div>
-            <div id="jr-qr" class="jrw-qr"></div>
-            <div class="jrw-box" id="jr-amount"></div>
+            <div id="jr-live">
+              <div>Escaneie com a carteira no celular (Phantom, Solflare ou outra com Solana Pay):</div>
+              <div id="jr-qr" class="jrw-qr"></div>
+              <div class="jrw-box" id="jr-amount"></div>
+            </div>
+            <div id="jr-stale" hidden>
+              <div>A cotação deste pedido venceu. Se você ainda não pagou, atualize o valor. Se já pagou, só clique em verificar.</div>
+              <div><button class="jrw-btn" id="jr-requote" onclick="jrRequote()">Atualizar o valor</button></div>
+            </div>
             <small>Pague só por este QR ou pelo botão abaixo. Enviar direto para o endereço não identifica você, e o arquivo não é liberado. Depois volte a este mesmo navegador: é ele que abre o arquivo.</small>
             <div><a class="jrw-btn" id="jr-open" href="#">Abrir na carteira</a><button class="jrw-btn" id="jr-check" onclick="jrVerify()">Já paguei, verificar</button></div>
             <small>A conferência automática pode levar horas. Para conferir em poucos minutos, <a id="jr-fast" href="#" target="_blank" rel="noopener" style="color:#ffe27a">peça pelo GitHub</a> (precisa de conta; seu nome de usuário fica público).</small>
@@ -24341,7 +24347,7 @@ function _initSolQR() {
 // ============================================================
 var _JR_REPO = 'theogbarquette-ctrl/almayer-skynet-memes';
 var _JR_B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-var _jrBusy = false, _jrTimer = null, _jrOrder = null, _jrSure = false;
+var _jrBusy = false, _jrTimer = null, _jrStale = null, _jrOrder = null, _jrSure = false;
 
 function _jrEl(id) { return document.getElementById(id); }
 function _jrMsg(t) { _jrEl('jr-msg').textContent = t; }
@@ -24395,7 +24401,14 @@ function _jrShow() {
   _jrEl('jr-start').hidden = !!o;
   _jrEl('jr-pay').hidden = !o;
   if (!o) return;
-  _jrEl('jr-amount').textContent = o.amount + ' SOL (2 dólares, com 1 SOL = ' + o.price + ')';
+  // A varredura aceita o preço de até 1 hora antes do pagamento; o QR some bem antes disso.
+  var left = (o.at || 0) + 30 * 60e3 - Date.now();
+  clearTimeout(_jrStale);
+  _jrEl('jr-live').hidden = _jrEl('jr-open').hidden = left <= 0;
+  _jrEl('jr-stale').hidden = left > 0;
+  if (left > 0) _jrStale = setTimeout(_jrShow, left);
+  _jrEl('jr-amount').textContent = o.amount + ' SOL (2,02 dólares, com 1 SOL = ' + o.price + '). Vale até ' +
+    new Date((o.at || 0) + 30 * 60e3).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.';
   _jrEl('jr-open').href = o.pay;
   _jrEl('jr-fast').href = 'https://github.com/' + _JR_REPO + '/issues/new?title=' + encodeURIComponent('[JR] conferir doações') +
     '&body=' + encodeURIComponent('Pedido para conferir as doações agora. Não escreva dados pessoais aqui: esta página é pública.');
@@ -24409,25 +24422,38 @@ function _jrShow() {
   });
 }
 
+// Põe no pedido o valor de agora. O 1% a mais cobre a diferença de preço entre corretoras.
+async function _jrQuote(o) {
+  if (!_jrIsOpen(await _jrState(true))) throw new Error('A liberação da 4,0 ainda não está aberta. Não envie nada por enquanto.');
+  var price = await _jrPrice();
+  o.at = Date.now();
+  o.price = price.toFixed(2);
+  o.amount = (Math.ceil(2.02 / price * 1e6) / 1e6).toFixed(6);
+  o.pay = 'solana:' + _SOL_ADDR + '?amount=' + o.amount + '&reference=' + o.ref + '&label=AlmayerWiki';
+  // Sem guardar a chave, a doação não teria como liberar nada: então nem mostra o pagamento.
+  try { localStorage.setItem('jr_order', JSON.stringify(o)); }
+  catch(e) { throw new Error('Este navegador não deixa guardar o pedido. Saia do modo anônimo e tente de novo.'); }
+  _jrOrder = o;
+  _jrShow();
+  _jrMsg('');
+}
+
+// Mantém a chave do pedido: um pagamento já feito continua valendo.
+function jrRequote() {
+  return _jrRun(async function() {
+    if (!_jrOrder) return;
+    _jrMsg('Atualizando...');
+    await _jrQuote(Object.assign({}, _jrOrder));
+  });
+}
+
 function jrStart() {
   return _jrRun(async function() {
     _jrMsg('Preparando...');
-    if (!_jrIsOpen(await _jrState(true))) throw new Error('A liberação da 4,0 ainda não está aberta. Não envie nada por enquanto.');
-    var price = await _jrPrice();
     var kp = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
     var pub = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
     var ref = _jrB58(pub.slice(1, 33)); // só o x: 32 bytes, o tamanho de um endereço Solana
-    var amount = (Math.ceil(2 / price * 1e6) / 1e6).toFixed(6);
-    var o = {
-      ref: ref, amount: amount, price: price.toFixed(2), jwk: await crypto.subtle.exportKey('jwk', kp.privateKey),
-      pay: 'solana:' + _SOL_ADDR + '?amount=' + amount + '&reference=' + ref + '&label=AlmayerWiki'
-    };
-    // Sem guardar a chave, a doação não teria como liberar nada: então nem mostra o pagamento.
-    try { localStorage.setItem('jr_order', JSON.stringify(o)); }
-    catch(e) { throw new Error('Este navegador não deixa guardar o pedido. Saia do modo anônimo e tente de novo.'); }
-    _jrOrder = o;
-    _jrShow();
-    _jrMsg('');
+    await _jrQuote({ ref: ref, jwk: await crypto.subtle.exportKey('jwk', kp.privateKey) });
   });
 }
 

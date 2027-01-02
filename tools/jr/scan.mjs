@@ -27,19 +27,24 @@ export function makeRpc(urls, fetchFn = fetch, wait = 1500) {
   };
 }
 
-// Preço do SOL na hora do pagamento (vela de 5 min); se for antigo demais, o atual.
+// Preço do SOL no pagamento (now) e o maior da hora anterior (top), em velas de 5 min.
+// Sem vela daquela hora, falha: a doação espera a próxima varredura em vez de ser recusada por um preço errado.
 export async function solUsdAt(ms, fetchFn = fetch) {
-  const get = async (u) => (await fetchFn(u, { signal: AbortSignal.timeout(10000) })).json();
-  let n;
-  try {
-    const t = Math.floor(ms / 300e3) * 300;
-    const j = await get('https://api.kraken.com/0/public/OHLC?pair=SOLUSD&interval=5&since=' + (t - 300));
-    const rows = Object.values(j.result).find(Array.isArray);
-    n = Number(rows.find((r) => r[0] === t)?.[4]);
-  } catch { /* usa a Coinbase */ }
-  if (!(n > 1)) n = Number((await get('https://api.coinbase.com/v2/prices/SOL-USD/spot')).data.amount);
-  if (!(n > 1 && n < 100000)) throw new Error('Cotação do SOL indisponível');
-  return n;
+  const end = Math.floor(ms / 300e3) * 300, start = end - 3600;
+  const iso = (t) => new Date(t * 1000).toISOString();
+  const sources = [ // nas duas, a vela tem hora em 0, máxima em 2 e fechamento em 4
+    ['https://api.kraken.com/0/public/OHLC?pair=SOLUSD&interval=5&since=' + (start - 300), (j) => Object.values(j.result).find(Array.isArray)],
+    ['https://api.exchange.coinbase.com/products/SOL-USD/candles?granularity=300&start=' + iso(start) + '&end=' + iso(end), (j) => j],
+  ];
+  for (const [url, list] of sources) {
+    try {
+      const rows = list(await (await fetchFn(url, { signal: AbortSignal.timeout(10000) })).json())
+        .filter((r) => r[0] >= start && r[0] <= end).sort((a, b) => a[0] - b[0]);
+      const now = Number(rows.at(-1)[4]), top = Math.max(...rows.map((r) => Number(r[2])));
+      if (now > 1 && top >= now && top < 100000) return { now, top };
+    } catch { /* tenta a próxima fonte */ }
+  }
+  throw new Error('Cotação do SOL indisponível');
 }
 
 // Devolve true se há algo novo a gravar. Só avança o cursor depois de ler a transação.

@@ -29,7 +29,7 @@ function chain() {
       return list.slice(from, Math.min(to, from + o.limit));
     } };
 }
-const run = (st, c, o = {}) => scan(st, { secret: S, rpc: c.rpc, price: async () => 200, now: T, fileReady: true, ...o });
+const run = (st, c, o = {}) => scan(st, { secret: S, rpc: c.rpc, price: async () => ({ now: 200, top: 200 }), now: T, fileReady: true, ...o });
 
 const tests = {
   async 'arquivo criptografado volta igual, e só com o segredo certo'() {
@@ -64,12 +64,13 @@ const tests = {
     assert.equal(seal(S, 'curta'), null);
     assert.equal(seal(S, '0OIl'), null);
   },
-  async 'valor baixo avisa, mas não libera nem conta; folga de preço vale'() {
-    const c = chain(), st = emptyState(), low = donor(), ok = donor();
+  async 'menos de 2 dólares não libera nem conta; quem pagou o QR passa se o SOL cair'() {
+    const c = chain(), st = emptyState(), low = donor(), ok = donor(), near = donor();
     await run(st, c);
-    c.add('a', payment(5_000_000, low.ref)); c.add('b', payment(9_100_000, ok.ref));
-    await run(st, c);
-    assert.deepEqual(st.unlock[unlockId(low.ref)], { low: 1 });
+    c.add('a', payment(5_000_000, low.ref)); c.add('b', payment(9_100_000, ok.ref)); c.add('c', payment(9_089_000, near.ref));
+    await run(st, c, { price: async () => ({ now: 200, top: 220 }) }); // cotado a 220, caiu para 200
+    assert.deepEqual(st.unlock[unlockId(low.ref)], { low: 1.1 });
+    assert.deepEqual(st.unlock[unlockId(near.ref)], { low: 1.99 });
     assert.ok(st.unlock[unlockId(ok.ref)].c);
     assert.equal(st.cents, 182);
   },
@@ -96,9 +97,12 @@ const tests = {
   async 'RPC que falha não avança; preço vem da hora do pagamento'() {
     await assert.rejects(makeRpc(['https://x'], async () => { throw new Error('k'); }, 0)('m', []), /RPC m falhou/);
     const t = Math.floor(T / 300e3) * 300;
-    const f = async (u) => ({ json: async () => (u.includes('kraken') ? { result: { SOLUSD: [[t - 300, 0, 0, 0, '1'], [t, 0, 0, 0, '150']] } } : { data: { amount: '99' } }) });
-    assert.equal(await solUsdAt(T, f), 150);
-    assert.equal(await solUsdAt(T - 9e9, f), 99);
+    const kraken = [[t - 3900, '0', '999', '0', '9'], [t - 3600, '0', '160', '0', '155'], [t, '0', '151', '0', '150'], [t + 300, '0', '999', '0', '9']];
+    const old = Math.floor((T - 9e9) / 300e3) * 300, coinbase = [[old, 90, 100, 95, 99], [old - 300, 90, 105, 95, 104]];
+    const f = async (u) => ({ json: async () => (u.includes('kraken') ? { result: { SOLUSD: kraken } } : coinbase) });
+    assert.deepEqual(await solUsdAt(T, f), { now: 150, top: 160 });
+    assert.deepEqual(await solUsdAt(T - 9e9, f), { now: 99, top: 105 });
+    await assert.rejects(solUsdAt(T - 99e9, f), /indisponível/);
   },
 };
 for (const [name, fn] of Object.entries(tests)) { await fn(); console.log('  ✓ ' + name); }
