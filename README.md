@@ -441,7 +441,15 @@ Tudo roda no GitHub, sem servidor. O `.rar` publicado (`downloads/jamal-revenge-
 
 O agendamento do GitHub atrasa horas. A página oferece um link que abre uma issue `[JR]`, que dispara a conferência na hora.
 
-**Para abrir** (sem isso, a página não aceita doações):
+**Abrir num passo só (recomendado).** No Git Bash, macOS ou Linux, a partir da raiz do repositório, com `gh` já logado na sua conta:
+
+```
+bash tools/jr/abrir-doacoes.sh "CAMINHO/jamal revenge 4,0.rar"
+```
+
+O script gera o segredo, criptografa o `.rar`, salva o `JR_SECRET` nos secrets do GitHub (sem ele aparecer na tela), publica o arquivo na `main` e dispara a conferência. Em 1 a 3 minutos a página abre as doações. O segredo fica guardado em `jr-secret.txt` (ignorado pelo Git); guarde uma cópia segura. Rode o script de novo para trocar o `.rar` (por exemplo a versão com a DLL corrigida) ou girar o segredo.
+
+**Ou passo a passo** (sem isso, a página não aceita doações):
 
 1. Gere o segredo com `openssl rand -hex 32` e guarde uma cópia fora do repositório. Crie com ele o secret `JR_SECRET` em Settings > Secrets and variables > Actions.
 2. Rode `JR_SECRET=<segredo> node tools/jr/encrypt.mjs "jamal revenge 4,0.rar"` e faça commit dos dois arquivos criados em `downloads/`. Nunca faça commit do `.rar` original.
