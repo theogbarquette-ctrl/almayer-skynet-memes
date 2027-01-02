@@ -821,7 +821,6 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#4ec9b0">Ferramentas</div>
       <a class="sidebar-link" onclick="showArticle('afiadas')" style="color:#e5c07b">🗡 Ferramentas Afiadas <span class="sidebar-tag tag-ok">REAL</span></a>
-      <a class="sidebar-link" onclick="showArticle('codigos')" style="color:#e5c07b">🎟 Códigos do RotMG</a>
       <a class="sidebar-link" onclick="showArticle('tools')" style="color:#4ec9b0">⚙ Pentesting Suite <span class="sidebar-tag tag-ok">LIVE</span></a>
       <a class="sidebar-link" onclick="showArticle('msf')" style="color:#ce9178">☠ MSF Console <span class="sidebar-tag tag-danger">MSF6</span></a>
       <a class="sidebar-link" onclick="showArticle('urltool')" style="color:#61afef">🔗 URL Tool <span class="sidebar-tag" style="background:#0a1a2f;color:#61afef">NEW</span></a>
@@ -927,6 +926,7 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Perfil θ &amp; Drift Skynet</a>
       <a class="sidebar-link indent" onclick="showArticle('ares')" style="color:#7a3030">→ Memória Q — Log de Erros</a>
       <a class="sidebar-link" onclick="showArticle('jamalrevenge')" style="color:#ff6b00">🏎 Jamal Revenge 2.0 <span class="sidebar-tag" style="background:#2a1500;color:#ff6b00">MOD</span></a>
+      <a class="sidebar-link" onclick="showArticle('codigos')" style="color:#e5c07b">🎟 Códigos do RotMG</a>
       <div style="padding:4px 14px;font-size:.6rem;color:#3a1515;margin-top:4px">Acesso: Nível Ω apenas<br>Revisado por: MOTHER (sigiloso)</div>
     </div>
     <div class="sidebar-section">
@@ -24880,9 +24880,9 @@ async function jrInit() {
 // nova com título, ou página nova, aparece sozinha nos dois. Sem título (h2, h3 ou h4), marque com data-tool="Nome".
 (function() {
   // Ordem do índice. Página que não está aqui nem em ARTICLES entra no fim.
-  var GROUPS = ['afiadas','codigos','tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
+  var GROUPS = ['afiadas','tools','msf','burp','web','webapp2','cyberchef','passwords','crypto2','urltool','recon','recon2','nmap',
     'netops','wireshark','wireless','rf','pivot','adattack','c2','c2adv','beef','se','evasion','binexp','forensics','forensics2',
-    'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
+    'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','codigos','extension','source'];
   // Páginas só de texto, sem ferramentas.
   var ARTICLES = ['main','almayer','mother','skynet','xenos','marines','roteiro','ares','search','history','contribute'];
   // Ferramentas que vivem em um arquivo HTML próprio, servido pelo site, e não numa página daqui.
