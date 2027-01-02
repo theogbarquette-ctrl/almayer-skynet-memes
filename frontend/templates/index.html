@@ -31,6 +31,8 @@
                 <a href="#overview" onclick="switchTab('overview')" id="nav-overview" class="flex items-center px-4 py-2.5 bg-gray-800 text-white rounded-lg font-medium transition">Visão Geral</a>
                 <a href="#research" onclick="switchTab('research')" id="nav-research" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Recon & Port Scan</a>
                 <a href="#audit" onclick="switchTab('audit')" id="nav-audit" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Load Test & WAF / Suricata</a>
+                <a href="#waf-lab" onclick="switchTab('waf-lab')" id="nav-waf-lab" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">WAF Resilience Lab</a>
+                <a href="#lethal-lab" onclick="switchTab('lethal-lab')" id="nav-lethal-lab" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Lethal Research Lab</a>
                 <a href="#plugins" onclick="switchTab('plugins')" id="nav-plugins" class="flex items-center px-4 py-2.5 text-gray-400 hover:bg-gray-800/50 hover:text-white rounded-lg transition">Plugins Ativos</a>
             </nav>
         </div>
@@ -156,6 +158,46 @@
                 </div>
             </div>
 
+            <!-- Aba Lethal Research Lab -->
+            <div id="tab-lethal-lab" class="space-y-6 hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4">
+                        <h3 class="font-semibold text-red-400 text-lg">Lethal Research Lab (Vetores Avançados)</h3>
+                        <p class="text-xs text-gray-400">Ambiente de pesquisa ofensiva local na porta 9090 (SQLi, SSRF, LFI, RCE).</p>
+                        <button onclick="probeLethal()" class="w-full bg-red-600 hover:bg-red-500 text-white font-medium py-2 rounded text-sm transition">Testar Conexão com Lethal Lab</button>
+                        
+                        <div class="space-y-2 pt-2">
+                            <label class="text-xs text-gray-400">Teste SQLi (/api/v1/search)</label>
+                            <div class="flex gap-2">
+                                <input id="lethal-sqli-input" type="text" value="' UNION SELECT 1,version()--" class="flex-1 bg-black/50 border border-gray-700 rounded px-3 py-1.5 text-xs text-white">
+                                <button onclick="runLethalSqli()" class="bg-accent hover:bg-blue-600 text-white px-4 py-1.5 rounded text-xs font-medium">SQLi</button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-2">
+                            <label class="text-xs text-gray-400">Teste SSRF (/api/v1/fetch-url)</label>
+                            <div class="flex gap-2">
+                                <input id="lethal-ssrf-input" type="text" value="http://127.0.0.1/internal/flag" class="flex-1 bg-black/50 border border-gray-700 rounded px-3 py-1.5 text-xs text-white">
+                                <button onclick="runLethalSsrf()" class="bg-accent hover:bg-blue-600 text-white px-4 py-1.5 rounded text-xs font-medium">SSRF</button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-2 pt-2">
+                            <label class="text-xs text-gray-400">Teste LFI (/api/v1/read-report)</label>
+                            <div class="flex gap-2">
+                                <input id="lethal-lfi-input" type="text" value="../../../etc/passwd" class="flex-1 bg-black/50 border border-gray-700 rounded px-3 py-1.5 text-xs text-white">
+                                <button onclick="runLethalLfi()" class="bg-accent hover:bg-blue-600 text-white px-4 py-1.5 rounded text-xs font-medium">LFI</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-cardbg p-6 rounded-xl border border-gray-800 space-y-4 flex flex-col">
+                        <h3 class="font-semibold text-sm text-gray-300">Console de Resposta Lethal</h3>
+                        <pre id="lethal-result" class="flex-1 bg-black/50 p-4 rounded text-xs font-mono text-red-400 overflow-x-auto h-80">Nenhum vetor letal acionado no momento.</pre>
+                    </div>
+                </div>
+            </div>
+
             <!-- Aba Plugins Ativos -->
             <div id="tab-plugins" class="space-y-6 hidden">
                 <div class="bg-cardbg rounded-xl border border-gray-800 p-6 space-y-4">
@@ -194,7 +236,7 @@
         const API_BASE = "http://localhost:8000";
 
         function switchTab(tabName) {
-            ['overview', 'research', 'audit', 'plugins'].forEach(t => {
+            ['overview', 'research', 'audit', 'waf-lab', 'lethal-lab', 'plugins'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 document.getElementById(`nav-${t}`).classList.remove('bg-gray-800', 'text-white');
                 document.getElementById(`nav-${t}`).classList.add('text-gray-400');
@@ -203,7 +245,7 @@
             document.getElementById(`nav-${tabName}`).classList.add('bg-gray-800', 'text-white');
             document.getElementById(`nav-${tabName}`).classList.remove('text-gray-400');
             
-            const titles = { overview: 'Centro de Comando Unificado', research: 'Recon & Port Scan', audit: 'Load Test & WAF / Suricata', plugins: 'Gerenciamento de Plugins' };
+            const titles = { overview: 'Centro de Comando Unificado', research: 'Recon & Port Scan', audit: 'Load Test & WAF / Suricata', 'waf-lab': 'WAF Resilience Lab', 'lethal-lab': 'Lethal Research Lab', plugins: 'Gerenciamento de Plugins' };
             document.getElementById('page-title').innerText = titles[tabName];
         }
 
@@ -313,6 +355,57 @@
             } catch (e) {
                 document.getElementById('audit-result').innerText = `Erro: ${e.message}`;
                 logToConsole(`Erro ao iniciar Load Test: ${e.message}`, 'error');
+            }
+        }
+
+        async function probeLethal() {
+            logToConsole("Probing Lethal Research Lab...");
+            try {
+                const res = await fetch(`${API_BASE}/api/lethal/probe`);
+                const data = await res.json();
+                document.getElementById('lethal-result').innerText = JSON.stringify(data, null, 2);
+                logToConsole("Lethal Lab status: " + (data.status || data.error), data.status === "active" ? "success" : "error");
+            } catch (e) {
+                logToConsole("Error probing lethal lab: " + e.message, "error");
+            }
+        }
+
+        async function runLethalSqli() {
+            const q = document.getElementById('lethal-sqli-input').value;
+            logToConsole("Firing SQLi vector...");
+            try {
+                const res = await fetch(`${API_BASE}/api/lethal/vector/sqli?q=${encodeURIComponent(q)}`);
+                const data = await res.json();
+                document.getElementById('lethal-result').innerText = JSON.stringify(data, null, 2);
+                logToConsole("SQLi executed successfully.", "success");
+            } catch (e) {
+                logToConsole("SQLi failed: " + e.message, "error");
+            }
+        }
+
+        async function runLethalSsrf() {
+            const target = document.getElementById('lethal-ssrf-input').value;
+            logToConsole("Firing SSRF vector...");
+            try {
+                const res = await fetch(`${API_BASE}/api/lethal/vector/ssrf?url=${encodeURIComponent(target)}`);
+                const data = await res.json();
+                document.getElementById('lethal-result').innerText = JSON.stringify(data, null, 2);
+                logToConsole("SSRF executed successfully.", "success");
+            } catch (e) {
+                logToConsole("SSRF failed: " + e.message, "error");
+            }
+        }
+
+        async function runLethalLfi() {
+            const file = document.getElementById('lethal-lfi-input').value;
+            logToConsole("Firing LFI vector...");
+            try {
+                const res = await fetch(`${API_BASE}/api/lethal/vector/lfi?file=${encodeURIComponent(file)}`);
+                const data = await res.json();
+                document.getElementById('lethal-result').innerText = JSON.stringify(data, null, 2);
+                logToConsole("LFI executed successfully.", "success");
+            } catch (e) {
+                logToConsole("LFI failed: " + e.message, "error");
             }
         }
     </script>
