@@ -745,6 +745,9 @@ window.addEventListener('unhandledrejection',function(e){try{console.warn('[guar
       <a class="sidebar-link indent" onclick="showArticle('msf')">→ Payloads / Meterpreter</a>
       <a class="sidebar-link indent" onclick="showArticle('msf')">→ Sessions / Post-Expl.</a>
       <a class="sidebar-link indent" onclick="showArticle('msf')">→ msfvenom Generator</a>
+      <a class="sidebar-link" onclick="showArticle('urltool')" style="color:#61afef">🔗 URL Tool <span class="sidebar-tag" style="background:#0a1a2f;color:#61afef">NEW</span></a>
+      <a class="sidebar-link indent" onclick="showArticle('urltool')">→ URL Parser & Encoder</a>
+      <a class="sidebar-link indent" onclick="showArticle('urltool')">→ Deep Link Generator</a>
     </div>
     <div class="sidebar-section">
       <div class="sidebar-head" style="color:#569cd6">🌐 Web Attack</div>
@@ -6033,6 +6036,110 @@ marines!</textarea>
       </div>
     </div>
 
+    <!-- ══ URL MANIPULATOR & DEEP LINK ROUTER ══ -->
+    <div class="article-page" id="page-urltool">
+      <div class="page-title" style="color:#61afef">🔗 URL Manipulator & Deep Link Router</div>
+      <div class="page-meta">
+        <span>Categoria: Ferramentas / Web Security</span>
+        <span style="color:#61afef">Status: ONLINE</span>
+        <span>Parse, encode, decode, analise e gere deep links para qualquer ferramenta do site.</span>
+      </div>
+      <div class="notice notice-info" style="border-color:#61afef;background:rgba(97,175,239,.06)">
+        <strong>URL Tool v1.0:</strong> Ferramenta 100% client-side. Nenhum dado sai do seu browser. Combine com o CyberChef para operações mais complexas.
+      </div>
+
+      <!-- ─── SEÇÃO 1: URL PARSER ─── -->
+      <div class="wiki-section">
+        <h2 class="section-head" style="color:#61afef">1 — URL Parser & Threat Detector</h2>
+        <p>Cole uma URL para decompor seus componentes e detectar padrões de ataque (path traversal, SSRF, open redirect, injection).</p>
+        <div class="tool-window">
+          <div class="tool-titlebar"><span class="tool-dot" style="background:#ff5f56"></span><span class="tool-dot" style="background:#ffbd2e"></span><span class="tool-dot" style="background:#27c93f"></span><span style="margin-left:8px;color:#61afef">URL Parser — Almayer Security</span></div>
+          <div style="padding:10px">
+            <div style="display:flex;gap:8px;margin-bottom:10px">
+              <input id="ut-parse-in" type="text" style="flex:1;background:#0a0d16;border:1px solid #1a2235;color:#abb2bf;padding:8px;font-family:monospace;font-size:.8rem;border-radius:4px" placeholder="https://target.com/path?id=1&redirect=http://evil.com" value="https://example.com:8080/admin/../../../etc/passwd?id=1%27+OR+1%3D1--&redirect=http://evil.com&debug=<script>alert(1)</script>#section2"/>
+              <button onclick="utParse()" style="background:#0a1a2f;border:1px solid #61afef;color:#61afef;padding:8px 16px;font-family:monospace;cursor:pointer;border-radius:4px;white-space:nowrap">PARSE</button>
+            </div>
+            <div id="ut-parse-out" style="background:#060910;border:1px solid #1a2235;padding:10px;border-radius:4px;min-height:60px;font-family:monospace;font-size:.75rem;color:#abb2bf">
+              <span style="color:#4b5263">Clique PARSE para analisar a URL...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── SEÇÃO 2: URL ENCODER/DECODER ─── -->
+      <div class="wiki-section">
+        <h2 class="section-head" style="color:#61afef">2 — URL Encoder / Decoder (Chain Mode)</h2>
+        <p>Encode/decode com pipeline encadeado. Adicione operações na ordem desejada — o output de uma vira input da próxima.</p>
+        <div class="tool-window">
+          <div class="tool-titlebar"><span class="tool-dot" style="background:#ff5f56"></span><span class="tool-dot" style="background:#ffbd2e"></span><span class="tool-dot" style="background:#27c93f"></span><span style="margin-left:8px;color:#61afef">Encoder/Decoder — Chain Pipeline</span></div>
+          <div style="padding:10px">
+            <div style="margin-bottom:8px">
+              <div style="font-size:.7rem;color:#61afef;font-family:monospace;margin-bottom:4px">INPUT</div>
+              <textarea id="ut-enc-in" rows="3" style="width:100%;background:#0a0d16;border:1px solid #1a2235;color:#abb2bf;padding:8px;font-family:monospace;font-size:.8rem;border-radius:4px;box-sizing:border-box;resize:vertical" placeholder="Texto para encode/decode...">/admin?user=test&pass=a' OR '1'='1</textarea>
+            </div>
+            <div style="font-size:.7rem;color:#61afef;font-family:monospace;margin-bottom:4px">OPERAÇÕES (clique para adicionar à chain)</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">
+              <button onclick="utChainAdd('url_enc')" class="cc-op-btn" style="border-color:#61afef;color:#61afef">URL Encode</button>
+              <button onclick="utChainAdd('url_dec')" class="cc-op-btn" style="border-color:#61afef;color:#61afef">URL Decode</button>
+              <button onclick="utChainAdd('dbl_url')" class="cc-op-btn" style="border-color:#61afef;color:#61afef">Double URL</button>
+              <button onclick="utChainAdd('hex_enc')" class="cc-op-btn" style="border-color:#c678dd;color:#c678dd">Hex Encode</button>
+              <button onclick="utChainAdd('hex_dec')" class="cc-op-btn" style="border-color:#c678dd;color:#c678dd">Hex Decode</button>
+              <button onclick="utChainAdd('unicode')" class="cc-op-btn" style="border-color:#c678dd;color:#c678dd">Unicode %uXXXX</button>
+              <button onclick="utChainAdd('html_enc')" class="cc-op-btn" style="border-color:#98c379;color:#98c379">HTML Entity</button>
+              <button onclick="utChainAdd('html_dec')" class="cc-op-btn" style="border-color:#98c379;color:#98c379">HTML Decode</button>
+              <button onclick="utChainAdd('b64url')" class="cc-op-btn" style="border-color:#e5c07b;color:#e5c07b">Base64 URL-safe</button>
+              <button onclick="utChainAdd('b64dec')" class="cc-op-btn" style="border-color:#e5c07b;color:#e5c07b">Base64 Decode</button>
+              <button onclick="utChainAdd('mixed')" class="cc-op-btn" style="border-color:#e06c75;color:#e06c75">mIxEd CaSe</button>
+            </div>
+            <div style="font-size:.7rem;color:#4b5263;font-family:monospace;margin-bottom:4px">CHAIN (clique em um item para remover)</div>
+            <div id="ut-chain" style="display:flex;flex-wrap:wrap;gap:4px;min-height:28px;background:#060910;border:1px solid #1a2235;padding:6px;border-radius:4px;margin-bottom:8px">
+              <span style="color:#4b5263;font-size:.7rem">Vazia — adicione operações acima</span>
+            </div>
+            <div style="display:flex;gap:8px;margin-bottom:8px">
+              <button onclick="utChainRun()" style="flex:1;background:#0a1a2f;border:1px solid #61afef;color:#61afef;padding:8px;font-family:monospace;cursor:pointer;border-radius:4px;font-weight:bold">▶ EXECUTAR CHAIN</button>
+              <button onclick="utChainClear()" style="background:#1a0a0a;border:1px solid #e06c75;color:#e06c75;padding:8px 16px;font-family:monospace;cursor:pointer;border-radius:4px">LIMPAR</button>
+            </div>
+            <div style="font-size:.7rem;color:#61afef;font-family:monospace;margin-bottom:4px">OUTPUT</div>
+            <div id="ut-enc-out" style="background:#060910;border:1px solid #1a2235;padding:10px;border-radius:4px;min-height:40px;font-family:monospace;font-size:.78rem;color:#98c379;word-break:break-all">
+              <span style="color:#4b5263">Resultado aparece aqui...</span>
+            </div>
+            <button onclick="utCopyEnc()" style="margin-top:6px;width:100%;background:#0a1a2f;border:1px solid #61afef;color:#61afef;padding:6px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📋 Copiar Output</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ─── SEÇÃO 3: DEEP LINK GENERATOR ─── -->
+      <div class="wiki-section">
+        <h2 class="section-head" style="color:#61afef">3 — Deep Link Generator</h2>
+        <p>Gere links diretos para qualquer página ou ferramenta da wiki. Compartilhe com <code>?page=id</code> ou <code>#id</code>.</p>
+        <div class="tool-window">
+          <div class="tool-titlebar"><span class="tool-dot" style="background:#ff5f56"></span><span class="tool-dot" style="background:#ffbd2e"></span><span class="tool-dot" style="background:#27c93f"></span><span style="margin-left:8px;color:#61afef">Deep Link Generator — AlmayerWiki</span></div>
+          <div style="padding:10px">
+            <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center">
+              <select id="ut-dl-select" onchange="utDlGenerate()" style="flex:1;background:#0a0d16;border:1px solid #1a2235;color:#abb2bf;padding:8px;font-family:monospace;font-size:.8rem;border-radius:4px">
+                <option value="">— Selecione uma página —</option>
+              </select>
+              <button onclick="utDlGenerate()" style="background:#0a1a2f;border:1px solid #61afef;color:#61afef;padding:8px 16px;font-family:monospace;cursor:pointer;border-radius:4px">GERAR</button>
+            </div>
+            <div id="ut-dl-out" style="background:#060910;border:1px solid #1a2235;padding:10px;border-radius:4px;min-height:60px;font-family:monospace;font-size:.75rem;color:#abb2bf">
+              <span style="color:#4b5263">Selecione uma página para gerar o deep link...</span>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button onclick="utDlCopy('hash')" style="flex:1;background:#0a1a2f;border:1px solid #61afef;color:#61afef;padding:6px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📋 Copiar #hash</button>
+              <button onclick="utDlCopy('query')" style="flex:1;background:#0a1a2f;border:1px solid #61afef;color:#61afef;padding:6px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">📋 Copiar ?page=</button>
+              <button onclick="utDlGo()" style="flex:1;background:#0a2a0a;border:1px solid #50fa7b;color:#50fa7b;padding:6px;font-family:monospace;cursor:pointer;border-radius:4px;font-size:.75rem">▶ NAVEGAR</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#050810;border:1px solid #1a2235;border-radius:8px;padding:12px;margin-top:24px;font-size:.65rem;color:#4b5263;font-family:monospace;line-height:1.6">
+        <div style="color:#61afef;letter-spacing:.1em;margin-bottom:6px">ℹ URL TOOL v1.0</div>
+        100% client-side — nenhum dado transmitido. Ferramenta de análise para testes de segurança autorizados.<br>
+        Combinável com CyberChef, WAF Lab e Burp Suite para pipeline completo de análise web.
+      </div>
+    </div>
+
     <!-- ══ CHAT MULTIPLAYER ══ -->
     <div class="article-page" id="page-chat">
       <h1 style="color:#50fa7b">💬 Chat da Estação Almayer</h1>
@@ -9604,7 +9711,8 @@ var WIKI_DB = {
     {id:'forensics2',title:'Perícia & Recuperação',      classification:'RESTRITO',           status:'ativo',       locked:false},
     {id:'contribute',title:'Contribuir',                 classification:'PÚBLICO',            status:'completo',    locked:false},
     {id:'history',   title:'Histórico de Navegação',     classification:'PÚBLICO',            status:'dinâmico',    locked:false},
-    {id:'jamalrevenge',title:'Jamal Revenge 2.0 — Dodge Importante', classification:'RESTRITO', status:'ativo', locked:false}
+    {id:'jamalrevenge',title:'Jamal Revenge 2.0 — Dodge Importante', classification:'RESTRITO', status:'ativo', locked:false},
+    {id:'urltool',     title:'URL Manipulator & Deep Link Router',  classification:'PÚBLICO',  status:'ativo', locked:false}
   ],
   users: [
     {id:1, name:'MOTHER',   role:'admin',    last_login:'T+∞',     status:'ONLINE'},
@@ -23906,6 +24014,197 @@ function _initSolQR() {
    Dynamic Events, Mobile Sidebar, SQL History, A11y
    ══════════════════════════════════════════════════════════════════ */
 
+// ─── URL Tool: Parser, Encoder/Decoder, Deep Link Generator ───
+(function() {
+  var _utChain = [];
+
+  // === URL PARSER ===
+  window.utParse = function() {
+    var raw = document.getElementById('ut-parse-in').value.trim();
+    var out = document.getElementById('ut-parse-out');
+    if (!raw) { out.innerHTML = '<span style="color:#e06c75">Cole uma URL para analisar.</span>'; return; }
+    var parsed = null;
+    try { parsed = new URL(raw); } catch(e) {
+      try { parsed = new URL('http://' + raw); } catch(e2) {
+        out.innerHTML = '<span style="color:#e06c75">URL malformada: ' + _esc(e.message) + '</span>';
+        return;
+      }
+    }
+    var params = [];
+    parsed.searchParams.forEach(function(v, k) { params.push({k:k, v:v}); });
+    var threats = _utThreats(raw, parsed, params);
+    var h = '<table style="width:100%;border-collapse:collapse;font-size:.75rem">';
+    h += _utRow('Scheme', parsed.protocol.replace(/:$/,''), '#61afef');
+    if (parsed.username) h += _utRow('User', parsed.username + (parsed.password ? ':' + parsed.password : ''), '#e5c07b');
+    h += _utRow('Host', parsed.hostname, '#98c379');
+    if (parsed.port) h += _utRow('Port', parsed.port, '#c678dd');
+    h += _utRow('Path', parsed.pathname, '#abb2bf');
+    if (params.length) {
+      var pt = '<table style="width:100%;border-collapse:collapse;margin:4px 0">';
+      params.forEach(function(p) {
+        var pThreats = _utParamThreats(p.k, p.v);
+        var badge = pThreats.length ? ' <span style="color:#e06c75;font-size:.65rem">[' + pThreats.join(', ') + ']</span>' : '';
+        pt += '<tr style="border-bottom:1px solid #1a2235"><td style="padding:2px 6px;color:#61afef">' + _esc(p.k) + '</td><td style="padding:2px 6px;color:#e5c07b;word-break:break-all">' + _esc(p.v) + badge + '</td></tr>';
+      });
+      pt += '</table>';
+      h += _utRow('Query (' + params.length + ')', pt, '#e5c07b', true);
+    }
+    if (parsed.hash) h += _utRow('Fragment', parsed.hash.slice(1), '#c678dd');
+    h += '</table>';
+    if (threats.length) {
+      h += '<div style="margin-top:10px;padding:8px;background:rgba(224,108,117,.08);border:1px solid #e06c75;border-radius:4px">';
+      h += '<div style="color:#e06c75;font-size:.7rem;font-family:monospace;margin-bottom:4px">⚠ AMEAÇAS DETECTADAS</div>';
+      threats.forEach(function(t) {
+        var col = t.sev === 'HIGH' ? '#e06c75' : t.sev === 'MEDIUM' ? '#e5c07b' : '#61afef';
+        h += '<div style="margin:3px 0;font-size:.72rem"><span style="display:inline-block;padding:1px 6px;background:rgba(0,0,0,.3);border:1px solid ' + col + ';color:' + col + ';border-radius:3px;font-size:.6rem;margin-right:6px">' + t.sev + '</span><span style="color:' + col + '">' + _esc(t.type) + '</span> — <span style="color:#abb2bf">' + _esc(t.desc) + '</span></div>';
+      });
+      h += '</div>';
+    } else {
+      h += '<div style="margin-top:8px;color:#50fa7b;font-size:.7rem">✓ Nenhuma ameaça óbvia detectada.</div>';
+    }
+    out.innerHTML = h;
+  };
+  function _utRow(label, val, col, raw) {
+    return '<tr style="border-bottom:1px solid #1a2235"><td style="padding:4px 8px;color:#4b5263;white-space:nowrap;vertical-align:top">' + label + '</td><td style="padding:4px 8px;color:' + col + ';word-break:break-all">' + (raw ? val : _esc(val)) + '</td></tr>';
+  }
+  function _utThreats(raw, parsed, params) {
+    var t = [];
+    if (/\.\.[\\/]/.test(parsed.pathname)) t.push({type:'Path Traversal', desc:'Sequência ../ detectada no path — possível LFI/directory traversal', sev:'HIGH'});
+    var priv = /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|0\.|localhost|::1)/i;
+    if (priv.test(parsed.hostname)) t.push({type:'SSRF (Internal IP)', desc:'Hostname aponta para rede interna (' + parsed.hostname + ')', sev:'HIGH'});
+    params.forEach(function(p) {
+      if (/^https?:\/\//i.test(p.v)) t.push({type:'Open Redirect', desc:'Param "' + p.k + '" contém URL externa — possível redirect não validado', sev:'MEDIUM'});
+    });
+    if (/['"]/.test(raw) && /(OR|AND|UNION|SELECT|DROP|INSERT|UPDATE|DELETE|--|;)/i.test(raw)) t.push({type:'SQL Injection', desc:'Padrão de injection SQL detectado nos componentes da URL', sev:'HIGH'});
+    if (/<[a-z]|javascript:|on\w+=/i.test(decodeURIComponent(raw))) t.push({type:'XSS', desc:'Tags HTML ou event handlers detectados — possível cross-site scripting', sev:'HIGH'});
+    if (/%00|%0[aAdD]/.test(raw)) t.push({type:'Null/CRLF Injection', desc:'Null byte ou CRLF injection detectado', sev:'MEDIUM'});
+    if (/file:|gopher:|dict:|ldap:|ftp:/i.test(parsed.protocol)) t.push({type:'Dangerous Protocol', desc:'Protocolo ' + parsed.protocol + ' pode ser explorado em SSRF', sev:'MEDIUM'});
+    return t;
+  }
+  function _utParamThreats(k, v) {
+    var t = [];
+    if (/['"]/.test(v) && /(OR|AND|UNION|SELECT|DROP|--|;)/i.test(v)) t.push('SQLi');
+    if (/<[a-z]|javascript:|on\w+=/i.test(v)) t.push('XSS');
+    if (/^https?:\/\//i.test(v)) t.push('Redirect');
+    if (/\.\.[\\/]/.test(v)) t.push('Traversal');
+    return t;
+  }
+
+  // === URL ENCODER/DECODER CHAIN ===
+  var _utOps = {
+    'url_enc':  {name:'URL Encode',     fn: function(s){ return encodeURIComponent(s); }},
+    'url_dec':  {name:'URL Decode',      fn: function(s){ try{return decodeURIComponent(s);}catch(e){return s;} }},
+    'dbl_url':  {name:'Double URL Enc',  fn: function(s){ return encodeURIComponent(encodeURIComponent(s)); }},
+    'hex_enc':  {name:'Hex Encode',      fn: function(s){ return Array.from(s).map(function(c){return '%'+c.charCodeAt(0).toString(16).padStart(2,'0');}).join(''); }},
+    'hex_dec':  {name:'Hex Decode',      fn: function(s){ try{return decodeURIComponent(s);}catch(e){return s;} }},
+    'unicode':  {name:'Unicode %uXXXX',  fn: function(s){ return Array.from(s).map(function(c){return '%u'+c.charCodeAt(0).toString(16).padStart(4,'0');}).join(''); }},
+    'html_enc': {name:'HTML Entity',     fn: function(s){ return s.replace(/[&<>"'\/]/g,function(c){return '&#'+c.charCodeAt(0)+';';}); }},
+    'html_dec': {name:'HTML Decode',     fn: function(s){ var d=document.createElement('textarea');d.innerHTML=s;return d.value; }},
+    'b64url':   {name:'Base64 URL-safe', fn: function(s){ return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }},
+    'b64dec':   {name:'Base64 Decode',   fn: function(s){ try{return decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));}catch(e){return '[ERRO: input não é base64 válido]';} }},
+    'mixed':    {name:'mIxEd CaSe',      fn: function(s){ return Array.from(s).map(function(c,i){return i%2?c.toUpperCase():c.toLowerCase();}).join(''); }}
+  };
+  window.utChainAdd = function(opId) {
+    _utChain.push(opId);
+    _utRenderChain();
+  };
+  window.utChainClear = function() {
+    _utChain = [];
+    _utRenderChain();
+    document.getElementById('ut-enc-out').innerHTML = '<span style="color:#4b5263">Resultado aparece aqui...</span>';
+  };
+  function _utRenderChain() {
+    var el = document.getElementById('ut-chain');
+    if (!_utChain.length) { el.innerHTML = '<span style="color:#4b5263;font-size:.7rem">Vazia — adicione operações acima</span>'; return; }
+    el.innerHTML = _utChain.map(function(op, i) {
+      var o = _utOps[op];
+      return '<span onclick="utChainRemove('+i+')" style="display:inline-block;padding:2px 8px;background:#0a1a2f;border:1px solid #61afef;color:#61afef;border-radius:3px;font-size:.65rem;font-family:monospace;cursor:pointer" title="Clique para remover">' + (i+1) + '. ' + (o?o.name:op) + ' ✕</span>';
+    }).join('<span style="color:#4b5263;margin:0 2px">→</span>');
+  }
+  window.utChainRemove = function(idx) {
+    _utChain.splice(idx, 1);
+    _utRenderChain();
+  };
+  window.utChainRun = function() {
+    var input = document.getElementById('ut-enc-in').value;
+    var out = document.getElementById('ut-enc-out');
+    if (!input) { out.innerHTML = '<span style="color:#e06c75">Digite algo no input.</span>'; return; }
+    if (!_utChain.length) { out.innerHTML = '<span style="color:#e06c75">Adicione operações à chain primeiro.</span>'; return; }
+    var result = input;
+    var steps = [];
+    _utChain.forEach(function(opId, i) {
+      var op = _utOps[opId];
+      if (op) {
+        result = op.fn(result);
+        steps.push({name: op.name, out: result});
+      }
+    });
+    var h = '<div style="color:#61afef;font-size:.65rem;margin-bottom:6px">PIPELINE (' + steps.length + ' operações)</div>';
+    steps.forEach(function(s, i) {
+      h += '<div style="margin:4px 0"><span style="color:#4b5263;font-size:.65rem">' + (i+1) + '. ' + s.name + ' →</span><div style="color:#98c379;padding:2px 0;word-break:break-all">' + _esc(s.out) + '</div></div>';
+    });
+    h += '<div style="margin-top:8px;padding:8px;background:rgba(97,175,239,.06);border:1px solid #61afef;border-radius:4px"><div style="color:#61afef;font-size:.65rem;margin-bottom:4px">RESULTADO FINAL</div><div style="color:#50fa7b;word-break:break-all">' + _esc(result) + '</div></div>';
+    out.innerHTML = h;
+    out._lastResult = result;
+  };
+  window.utCopyEnc = function() {
+    var out = document.getElementById('ut-enc-out');
+    var text = out._lastResult || out.textContent;
+    navigator.clipboard.writeText(text).then(function() {
+      var btn = document.querySelector('[onclick="utCopyEnc()"]');
+      if (btn) { var orig = btn.textContent; btn.textContent = '✓ Copiado!'; setTimeout(function(){ btn.textContent = orig; }, 1500); }
+    });
+  };
+
+  // === DEEP LINK GENERATOR ===
+  function _utPopulateDropdown() {
+    var sel = document.getElementById('ut-dl-select');
+    if (!sel) return;
+    if (typeof WIKI_DB !== 'undefined' && WIKI_DB.articles) {
+      var arts = Array.isArray(WIKI_DB.articles[0]) ? WIKI_DB.articles : (typeof WIKI_DB.articles[0] === 'object' ? WIKI_DB.articles : []);
+      arts.forEach(function(a) {
+        var id = typeof a === 'string' ? a : a.id;
+        var title = typeof a === 'object' && a.title ? a.title : id;
+        var opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = id + ' — ' + title;
+        sel.appendChild(opt);
+      });
+    }
+  }
+  window.utDlGenerate = function() {
+    var sel = document.getElementById('ut-dl-select');
+    var out = document.getElementById('ut-dl-out');
+    var id = sel ? sel.value : '';
+    if (!id) { out.innerHTML = '<span style="color:#4b5263">Selecione uma página...</span>'; return; }
+    var base = window.location.origin + window.location.pathname.replace(/\/$/,'');
+    var hashLink = base + '#' + id;
+    var queryLink = base + '?page=' + encodeURIComponent(id);
+    out.innerHTML = '<div style="margin-bottom:8px"><span style="color:#4b5263;font-size:.65rem">HASH LINK:</span><div style="color:#61afef;word-break:break-all">' + _esc(hashLink) + '</div></div>' +
+      '<div style="margin-bottom:8px"><span style="color:#4b5263;font-size:.65rem">QUERY LINK:</span><div style="color:#98c379;word-break:break-all">' + _esc(queryLink) + '</div></div>' +
+      '<div><span style="color:#4b5263;font-size:.65rem">PREVIEW:</span> <span style="color:#e5c07b;cursor:pointer;text-decoration:underline" onclick="showArticle(\'' + id + '\')">' + _esc(id) + ' — clique para navegar</span></div>';
+    out._hashLink = hashLink;
+    out._queryLink = queryLink;
+    out._id = id;
+  };
+  window.utDlCopy = function(type) {
+    var out = document.getElementById('ut-dl-out');
+    var text = type === 'hash' ? out._hashLink : out._queryLink;
+    if (!text) return;
+    navigator.clipboard.writeText(text).then(function() {
+      var btn = document.querySelector('[onclick="utDlCopy(\'' + type + '\')"]');
+      if (btn) { var orig = btn.textContent; btn.textContent = '✓ Copiado!'; setTimeout(function(){ btn.textContent = orig; }, 1500); }
+    });
+  };
+  window.utDlGo = function() {
+    var out = document.getElementById('ut-dl-out');
+    if (out._id && typeof showArticle === 'function') showArticle(out._id);
+  };
+  setTimeout(_utPopulateDropdown, 500);
+
+  function _esc(s) { var d = document.createElement('div'); d.textContent = String(s); return d.innerHTML; }
+})();
+
 // ─── Hash Routing & Deep Links ───
 (function() {
   var routeMap = {
@@ -23944,9 +24243,21 @@ function _initSolQR() {
     'contribute': 'contribute',
     'history': 'history',
     'admin': 'admin',
-    'main': 'main'
+    'main': 'main',
+    'urltool': 'urltool',
+    'jamalrevenge': 'jamalrevenge'
   };
   function resolveRoute() {
+    // Query string ?page= support
+    var params = new URLSearchParams(window.location.search);
+    var qPage = params.get('page');
+    if (qPage) {
+      var qArticle = routeMap[qPage.toLowerCase()] || qPage.toLowerCase();
+      if (typeof showArticle === 'function' && document.getElementById('page-' + qArticle)) {
+        showArticle(qArticle);
+        return;
+      }
+    }
     var hash = window.location.hash.slice(1);
     if (!hash) return;
     var article = routeMap[hash.toLowerCase()];
@@ -23961,7 +24272,6 @@ function _initSolQR() {
   }
   window.addEventListener('hashchange', resolveRoute);
   window.addEventListener('load', resolveRoute);
-  // Update hash on article change
   var origShowArticle = window.showArticle;
   window.showArticle = function(id) {
     if (origShowArticle) origShowArticle(id);
@@ -23998,7 +24308,7 @@ function closeSidebar() {
 // ─── Campaign / Progress Mode (localStorage) ───
 var CAMPAIGN = {
   STORAGE_KEY: 'almayer_campaign_v1',
-  articles: ['main','almayer','mother','skynet','xenos','marines','bestiary','aar','deusmemes','roteiro','tools','msf','burp','web','passwords','wireless','wireshark','beef','c2','recon','cyberchef','forensics','forensics2','source','nmap','jamalrevenge'],
+  articles: ['main','almayer','mother','skynet','xenos','marines','bestiary','aar','deusmemes','roteiro','tools','msf','burp','web','passwords','wireless','wireshark','beef','c2','recon','cyberchef','forensics','forensics2','source','nmap','jamalrevenge','urltool'],
   tools: ['shell','sql','scanner','keypad','hash','sniffer','msf','burp','sqlmap','nikto','john','hashcat','hydra','aircrack','wireshark','beef','empire','harvester','cyberchef','volatility','binwalk','ghidra','foremost','testdisk','exiftool','timeline','stego','nsrl','nmap','responder','ad','jwtsuite','pwn','ghidra2','havoc','cloud','ics','crypto','rf','mobile','se','tunneling','recon2','avevasion'],
   secrets: ['ares','theta1','theta2','theta3','rosa_trust_omega'],
   state: null,
