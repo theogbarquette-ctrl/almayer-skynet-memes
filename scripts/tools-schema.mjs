@@ -16,7 +16,7 @@ export const PHASES = ['recon', 'scanning', 'web', 'senhas', 'rede-ad', 'exploit
 
 const isText = (v) => typeof v === 'string' && v.trim() === v && v !== '';
 // Endereço do próprio site (relativo) ou https. Nada de javascript:, http: ou //outro.
-const isUrl = (v) => isText(v) && (/^https:\/\/[^\s/]+/.test(v) || /^(index\.html#[a-z0-9-]+|tools\/[\w-]+\.html)$/.test(v));
+const isUrl = (v) => isText(v) && (/^https:\/\/[^\s/]+/.test(v) || /^(index\.html#[a-z0-9-]+|tools\/[\w-]+\.html(#[a-z0-9-]+)?)$/.test(v));
 const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
 
 export const label = (t) => (t.icon ? t.icon + ' ' : '') + t.name;

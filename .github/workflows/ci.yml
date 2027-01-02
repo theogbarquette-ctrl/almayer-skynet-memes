@@ -64,6 +64,9 @@ jobs:
       - name: Smoke test (todas as ferramentas, headless)
         run: node tests/smoke.test.js
 
+      - name: Bancada do Navegador (resultados e tela)
+        run: node tests/bancada.test.js
+
       - name: ROSA e as ferramentas (chat, headless)
         run: node tests/rosa-tools.test.js
 
