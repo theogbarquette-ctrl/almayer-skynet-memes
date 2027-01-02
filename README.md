@@ -423,7 +423,7 @@ Detalhes em [`tests/README.md`](tests/README.md).
 - **Offline-first**: único recurso externo é a fonte do Google (com fallback); o resto é local.
 - **Repositório em formato SHA-256** — o CI usa `GIT_DEFAULT_HASH=sha256` + `fetch-depth: 0` no
   checkout para funcionar com esse formato.
-- **Deploy**: GitHub Pages (a partir da `main`) e Netlify (upload manual).
+- **Deploy**: GitHub Pages e Netlify (publicam a partir da `main`).
 
 ## Licença / uso
 Projeto **educacional** e de ficção, para **estudo** de segurança. Parte das ferramentas processa
@@ -433,20 +433,20 @@ usuário** — empregue apenas em sistemas que você tem autorização para test
 
 ## Jamal Revenge 4,0: download liberado por doação
 
-O `.rar` da 4,0 **não fica neste repositório**. Ele fica no armazenamento privado do Netlify (Blobs) e só sai por `/api/jr/*` (`netlify/functions/jr-*.mjs`; regras em `netlify/lib/jr-core.mjs`).
+Tudo roda no GitHub, sem servidor. O `.rar` publicado (`downloads/jamal-revenge-4.0.enc`) é criptografado com AES-256-GCM.
 
-1. `POST /api/jr/order` cria um pedido com um valor exato em SOL (2 dólares pela cotação do momento mais uma fração única). É esse valor que liga o pagamento ao pedido, porque assinaturas de transação são públicas.
-2. `POST /api/jr/verify` confere na rede Solana destino, valor exato, data, status finalizado e se a transação já foi usada. Então registra a doação e devolve um link de 15 minutos. O mesmo pedido pode baixar de novo por 7 dias.
-3. `GET /api/jr/part` entrega o arquivo em partes de 4 MB; a página junta as partes e confere o SHA-256.
-4. `GET /api/jr/stats` soma as doações confirmadas para a barra (1000 dólares por ciclo).
+1. A página cria um par de chaves no navegador e monta um pagamento Solana Pay de 2 dólares em SOL com a chave pública dentro (`reference`).
+2. O workflow `jr-donations.yml` lê a carteira na rede, confere valor e status finalizado e publica a chave do arquivo trancada para aquele navegador. Copiar a transação de outra pessoa não abre nada.
+3. O registro e a barra ficam em `jr.json`, na branch `jr-data`: só HMAC-SHA-256 da transação e da carteira, em listas separadas ligadas por um id aleatório.
 
-O servidor guarda só HMAC-SHA-256 da transação, da carteira pagadora e do IP, em registros separados ligados por um id aleatório.
+O agendamento do GitHub atrasa horas. A página oferece um link que abre uma issue `[JR]`, que dispara a conferência na hora.
 
-**Para abrir** (sem os passos 1 e 4, o site recusa pedidos e avisa para não enviar nada):
+**Para abrir** (sem isso, a página não aceita doações):
 
-1. No Netlify, em Environment variables, crie `JR_SECRET` com escopo Functions e pelo menos 32 caracteres aleatórios (`openssl rand -hex 32`). Não troque depois: pedidos abertos perdem a validade, e transações antigas deixam de ser reconhecidas como usadas.
-2. Recomendado: crie `SOLANA_RPC_URL` com um RPC próprio. Sem ela, o site usa o RPC público da Solana, que pode limitar ou bloquear.
-3. Publique no Netlify pela linha de comando, na raiz do repositório: `npm ci` e `npx netlify-cli deploy --build --prod --site <id do site>`. O site no Netlify recebe uploads manuais e não está ligado a este repositório, então o merge na `main` atualiza só o GitHub Pages. Repita depois de mudar variáveis.
-4. Rode `NETLIFY_AUTH_TOKEN=... NETLIFY_SITE_ID=... node tools/jr-upload.mjs "jamal revenge 4,0.rar"`.
+1. Gere o segredo com `openssl rand -hex 32` e guarde uma cópia fora do repositório. Crie com ele o secret `JR_SECRET` em Settings > Secrets and variables > Actions.
+2. Rode `JR_SECRET=<segredo> node tools/jr/encrypt.mjs "jamal revenge 4,0.rar"` e faça commit dos dois arquivos criados em `downloads/`. Nunca faça commit do `.rar` original.
+3. Em Actions, rode "Doações Jamal Revenge" uma vez.
 
-**Para fechar:** `node tools/jr-upload.mjs --close`, com as mesmas variáveis.
+Opcional: o secret `SOLANA_RPC_URL`, com um RPC próprio, se o público da Solana recusar o GitHub.
+
+**Se o segredo vazar**, troque-o e criptografe de novo. Quem já doou precisaria de uma nova liberação. Para fechar as doações, apague os dois arquivos de `downloads/` e rode o workflow.

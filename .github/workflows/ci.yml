@@ -35,7 +35,7 @@ jobs:
       - name: Run solver test suite
         run: node tests/solver.test.js
 
-      - name: Doação da Jamal Revenge (verificação no servidor)
+      - name: Doação da Jamal Revenge
         run: node tests/jr-donation.test.mjs
 
       - name: Install Playwright (Chromium) for smoke test

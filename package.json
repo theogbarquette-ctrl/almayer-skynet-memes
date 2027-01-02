@@ -9,8 +9,5 @@
   },
   "devDependencies": {
     "playwright": "1.63.0"
-  },
-  "dependencies": {
-    "@netlify/blobs": "^11.1.15"
   }
 }

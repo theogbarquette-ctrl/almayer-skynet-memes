@@ -1,0 +1,47 @@
+name: Doações Jamal Revenge
+
+# Confere na rede Solana as doações feitas pela página e libera a 4,0 para quem
+# doou. Sem o segredo JR_SECRET, não faz nada.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+  # O agendamento do GitHub atrasa horas. Quem doou pode abrir uma issue "[JR] ..."
+  # pela página para conferir na hora.
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: jr-donations
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    if: github.event_name != 'issues' || startsWith(github.event.issue.title, '[JR]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GIT_DEFAULT_HASH: sha256   # mesmo motivo do ci.yml
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node tools/jr/scan.mjs
+        env:
+          JR_SECRET: ${{ secrets.JR_SECRET }}
+          SOLANA_RPC_URL: ${{ secrets.SOLANA_RPC_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: always() && github.event_name == 'issues'
+        run: gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$N" -f state=closed --silent
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ github.event.issue.number }}

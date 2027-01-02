@@ -2,12 +2,6 @@
   publish = "."
   command = ""
 
-[build.environment]
-  NODE_VERSION = "22"
-
-[functions]
-  node_bundler = "esbuild"
-
 [[headers]]
   for = "/*"
   [headers.values]

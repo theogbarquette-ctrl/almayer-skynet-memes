@@ -1,97 +1,104 @@
 // Testes da liberação por doação, sem rede: node tests/jr-donation.test.mjs
 import assert from 'node:assert/strict';
-import { WALLET, createOrder, hashField, readPart, sign, stats, unsign, verifyOrder } from '../netlify/lib/jr-core.mjs';
-import { fakeNet, fakeStore } from './jr-fakes.mjs';
+import { createDecipheriv, createECDH, hkdfSync } from 'node:crypto';
+import { SYSTEM, WALLET, decryptFile, emptyState, encryptFile, fileKey, hashField, readDonation, seal, unlockId } from '../tools/jr/core.mjs';
+import { makeRpc, scan, solUsdAt } from '../tools/jr/scan.mjs';
 
-const SECRET = 's'.repeat(40);
-const SIG = (c) => c.repeat(88);
-const code = (c) => (e) => e.code === c;
-async function setup() {
-  const store = fakeStore(), net = fakeNet(WALLET);
-  await store.setJSON('manifest', { name: 'x.rar', size: 2, sha256: 'abc', parts: 1 });
-  await store.setJSON('file/abc/0', 'PARTE');
-  const ctx = { store, net, secret: SECRET, fetch: net.fetch, t: 1.8e12, now: () => ctx.t };
-  return ctx;
+const S = 'ab'.repeat(32), T = 1.8e12;
+const A = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const b58 = (b) => { let n = BigInt('0x' + b.toString('hex')), o = ''; while (n) { o = A[Number(n % 58n)] + o; n /= 58n; } for (const x of b) { if (x) break; o = '1' + o; } return o; };
+function donor() { const k = createECDH('prime256v1'); return { k, ref: b58(k.generateKeys().subarray(1, 33)) }; }
+function open(d, box) {
+  const key = Buffer.from(hkdfSync('sha256', d.k.computeSecret(Buffer.from(box.e, 'base64')), 'almayer-jr', 'seal', 32));
+  const c = Buffer.from(box.c, 'base64');
+  const x = createDecipheriv('aes-256-gcm', key, Buffer.from(box.i, 'base64')).setAuthTag(c.subarray(-16));
+  return Buffer.concat([x.update(c.subarray(0, -16)), x.final()]);
 }
-const lam = (o) => unsign(SECRET, o.order, 'order').l;
+function payment(lamports, ref, { err = null, to = WALLET } = {}) {
+  const accounts = ref ? [0, 1, 2] : [0, 1];
+  return { blockTime: T / 1000, meta: { err, preBalances: [9e9, 5, 0, 1], postBalances: [9e9 - lamports, 5 + lamports, 0, 1] },
+    transaction: { message: { accountKeys: ['PAYER1', to, ref || 'X', SYSTEM], instructions: [{ programIdIndex: 3, accounts, data: '' }] } } };
+}
+function chain() {
+  const list = [], txs = new Map();
+  return { txs, add(sig, tx) { list.unshift({ signature: sig, err: tx?.meta.err ?? null }); txs.set(sig, tx); },
+    async rpc(m, [p, o]) {
+      if (m === 'getTransaction') return txs.get(p) ?? null;
+      const from = o.before ? list.findIndex((x) => x.signature === o.before) + 1 : 0;
+      const to = o.until ? list.findIndex((x) => x.signature === o.until) : list.length;
+      return list.slice(from, Math.min(to, from + o.limit));
+    } };
+}
+const run = (st, c, o = {}) => scan(st, { secret: S, rpc: c.rpc, price: async () => 200, now: T, fileReady: true, ...o });
 
 const tests = {
-  async 'fechado sem arquivo ou sem segredo'() {
-    const c = await setup();
-    await assert.rejects(createOrder({ ...c, secret: undefined }), code('closed'));
-    c.store.m.delete('manifest');
-    await assert.rejects(createOrder(c), code('closed'));
-    assert.equal((await stats(c)).open, false);
+  async 'arquivo criptografado volta igual, e só com o segredo certo'() {
+    const d = Buffer.from('conteúdo'), e = encryptFile(S, d);
+    assert.deepEqual(decryptFile(S, e), d);
+    assert.throws(() => decryptFile('cd'.repeat(32), e));
   },
-  async 'valor de 2 dólares, único por pedido'() {
-    const c = await setup(), seen = new Set();
-    for (let i = 0; i < 50; i++) {
-      const l = lam(await createOrder(c)); seen.add(l);
-      assert.ok(l >= 10_000_000 && l < 10_200_000);
-    }
-    assert.equal(seen.size, 50);
+  async 'doação libera só para quem pagou e entra no total uma vez'() {
+    const c = chain(), st = emptyState(), me = donor(), other = donor();
+    c.add('antiga', payment(5e9, donor().ref));
+    await run(st, c);
+    assert.equal(st.count, 0);
+    c.add('s1', payment(10_000_000, me.ref));
+    assert.equal(await run(st, c), true);
+    assert.equal(await run(st, c), false);
+    assert.deepEqual([st.cents, st.count, st.open], [200, 1, true]);
+    const box = st.unlock[unlockId(me.ref)];
+    assert.deepEqual(open(me, box), fileKey(S));
+    assert.throws(() => open(other, box));
+    const dump = JSON.stringify({ ...st, cursor: 0 });
+    for (const raw of ['PAYER1', '"s1"', S, fileKey(S).toString('hex'), fileKey(S).toString('base64')]) assert.ok(!dump.includes(raw));
+    assert.equal(st.users[0].h, hashField(S, 'user', 'PAYER1'));
+    assert.equal(st.users[0].id, st.donations[0].id);
   },
-  async 'cotações divergentes recusam o pedido'() {
-    const c = await setup(); c.net.prices = ['200', '100'];
-    await assert.rejects(createOrder(c), code('price'));
+  async 'funciona para muitas chaves (ambas as paridades de y)'() {
+    for (let i = 0; i < 40; i++) { const d = donor(); assert.deepEqual(open(d, seal(S, d.ref)), fileKey(S)); }
   },
-  async 'pagamento certo libera, registra uma vez e permite baixar de novo'() {
-    const c = await setup(), o = await createOrder(c);
-    assert.equal((await verifyOrder(c, { order: o.order }, '1.2.3.4')).status, 'pending');
-    c.net.pay(SIG('A'), lam(o), { at: c.t });
-    const [v] = await Promise.all([0, 1, 2].map(() => verifyOrder(c, { order: o.order }, '1.2.3.4')));
-    assert.equal(v.status, 'ok');
-    assert.equal(await readPart(c, v.dl, '0'), 'PARTE');
-    c.net.down = true;
-    assert.equal((await verifyOrder(c, { order: o.order }, '9.9.9.9')).status, 'ok');
-    assert.deepEqual(await stats(c), { open: true, total: 2, count: 1, goal: 1000, bar: 2, cycle: 1 });
-    const dump = JSON.stringify([...c.store.m]);
-    for (const raw of ['1.2.3.4', 'PAYER1', SIG('A')]) assert.ok(!dump.includes(raw), raw);
-    assert.ok(dump.includes(hashField(SECRET, 'ip', '1.2.3.4')) && dump.includes(hashField(SECRET, 'user', 'PAYER1')));
+  async 'ignora transferência comum, falha, outro destino e chave inválida'() {
+    assert.equal(readDonation(payment(1e9, null)), null);
+    assert.equal(readDonation(payment(1e9, donor().ref, { err: {} })), null);
+    assert.equal(readDonation(payment(1e9, donor().ref, { to: 'OUTRA' })), null);
+    assert.equal(seal(S, 'curta'), null);
+    assert.equal(seal(S, '0OIl'), null);
   },
-  async 'assinatura de outro doador não serve'() {
-    const c = await setup(), a = await createOrder(c), b = await createOrder(c);
-    c.net.pay(SIG('A'), lam(a), { at: c.t });
-    assert.equal((await verifyOrder(c, { order: b.order, signature: SIG('A') })).status, 'pending');
+  async 'valor baixo avisa, mas não libera nem conta; folga de preço vale'() {
+    const c = chain(), st = emptyState(), low = donor(), ok = donor();
+    await run(st, c);
+    c.add('a', payment(5_000_000, low.ref)); c.add('b', payment(9_100_000, ok.ref));
+    await run(st, c);
+    assert.deepEqual(st.unlock[unlockId(low.ref)], { low: 1 });
+    assert.ok(st.unlock[unlockId(ok.ref)].c);
+    assert.equal(st.cents, 182);
   },
-  async 'mesma transação não vale para dois pedidos'() {
-    const c = await setup(), o = await createOrder(c);
-    c.net.pay(SIG('A'), lam(o), { at: c.t });
-    await verifyOrder(c, { order: o.order });
-    const forged = sign(SECRET, { ...unsign(SECRET, o.order, 'order'), id: 'outro' });
-    await assert.rejects(verifyOrder(c, { order: forged }), code('used'));
+  async 'transação ainda indisponível não é pulada'() {
+    const c = chain(), st = emptyState(), d = donor();
+    await run(st, c);
+    c.add('a', null); await run(st, c);
+    assert.equal(st.count, 0);
+    c.txs.set('a', payment(10_000_000, d.ref)); await run(st, c);
+    assert.equal(st.count, 1);
   },
-  async 'recusa valor errado, destino errado, falha e transação antiga'() {
-    for (const [d, x] of [[-1, {}], [1, {}], [0, { to: 'OUTRA' }], [0, { err: 'x' }], [0, { old: 1 }]]) {
-      const c = await setup(), o = await createOrder(c);
-      c.net.pay(SIG('A'), lam(o) + d, { at: x.old ? c.t - 3600e3 : c.t, ...x });
-      for (const signature of ['', SIG('A')]) assert.equal((await verifyOrder(c, { order: o.order, signature })).status, 'pending');
-    }
+  async 'mais de mil transações entre varreduras'() {
+    const c = chain(), st = emptyState(); c.add('z', payment(1, null)); await run(st, c);
+    for (let i = 0; i < 1200; i++) c.add('n' + i, payment(10_000_000, i % 600 ? null : donor().ref));
+    await run(st, c);
+    assert.deepEqual([st.count, st.cursor], [2, 'n1199']);
   },
-  async 'tokens: adulterado, trocado e vencido'() {
-    const c = await setup(), o = await createOrder(c);
-    await assert.rejects(verifyOrder(c, { order: o.order.slice(0, -2) + 'xx' }), code('token'));
-    await assert.rejects(verifyOrder(c, { order: null }), code('token'));
-    await assert.rejects(readPart(c, o.order, '0'), code('token'));
-    c.net.pay(SIG('A'), lam(o), { at: c.t });
-    const v = await verifyOrder(c, { order: o.order });
-    await assert.rejects(readPart(c, v.dl, '1'), code('part'));
-    await assert.rejects(readPart(c, v.dl, '../0'), code('part'));
-    c.t += 16 * 60e3;
-    await assert.rejects(readPart(c, v.dl, '0'), code('expired'));
+  async 'sem o arquivo publicado fica fechado; sinal de vida a cada hora'() {
+    const c = chain(), st = emptyState();
+    await run(st, c, { fileReady: false });
+    assert.equal(st.open, false);
+    assert.equal(await run(st, c, { fileReady: false, now: T + 3601e3 }), true);
   },
-  async 'rede fora do ar não perde o pagamento'() {
-    const c = await setup(), o = await createOrder(c);
-    c.net.pay(SIG('A'), lam(o), { at: c.t }); c.net.down = true;
-    await assert.rejects(verifyOrder(c, { order: o.order }), code('rpc'));
-    c.net.down = false;
-    assert.equal((await verifyOrder(c, { order: o.order })).status, 'ok');
-  },
-  async 'barra reinicia em 1000 e mostra o ciclo'() {
-    const c = await setup();
-    for (let i = 0; i < 501; i++) await c.store.setJSON('ledger/r' + i + '.200', {});
-    const s = await stats(c);
-    assert.deepEqual([s.total, s.bar, s.cycle], [1002, 2, 2]);
+  async 'RPC que falha não avança; preço vem da hora do pagamento'() {
+    await assert.rejects(makeRpc(['https://x'], async () => { throw new Error('k'); }, 0)('m', []), /RPC m falhou/);
+    const t = Math.floor(T / 300e3) * 300;
+    const f = async (u) => ({ json: async () => (u.includes('kraken') ? { result: { SOLUSD: [[t - 300, 0, 0, 0, '1'], [t, 0, 0, 0, '150']] } } : { data: { amount: '99' } }) });
+    assert.equal(await solUsdAt(T, f), 150);
+    assert.equal(await solUsdAt(T - 9e9, f), 99);
   },
 };
 for (const [name, fn] of Object.entries(tests)) { await fn(); console.log('  ✓ ' + name); }
