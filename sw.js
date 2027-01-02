@@ -1,4 +1,4 @@
-const CACHE_NAME = 'almayer-wiki-v9';
+const CACHE_NAME = 'almayer-wiki-v10';
 const ASSETS_TO_CACHE = [
   './index.html'
 ];
@@ -47,7 +47,9 @@ self.addEventListener('fetch', (event) => {
   // ── HTML/navegação: NETWORK-FIRST ──────────────────────────────────────────
   // Busca a versão mais nova na rede; cai no cache só quando offline. Isso
   // elimina o "uma visita atrás" — uma atualização aparece já no próximo load.
-  if (isNavigation(request)) {
+  // O catálogo (data/tools.json) segue a mesma regra, para não ficar uma visita atrás da página.
+  const isData = new URL(request.url).pathname.startsWith(new URL('./data/', self.location).pathname);
+  if (isNavigation(request) || isData) {
     // './' e './index.html' são a mesma página: uma cópia só. As outras páginas
     // (tools/waf-lab.html) têm a própria, para não tomar o lugar da principal.
     const path = new URL(request.url).pathname;
@@ -63,7 +65,7 @@ self.addEventListener('fetch', (event) => {
         return networkResponse;
       }).catch(() => {
         // offline → serve o último HTML em cache
-        return caches.match(key).then((c) => c || caches.match('./index.html'));
+        return caches.match(key).then((c) => c || (isData ? Response.error() : caches.match('./index.html')));
       })
     );
     return;

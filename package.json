@@ -9,7 +9,9 @@
     "catalog:validate": "node scripts/validate-catalog.mjs",
     "catalog:build": "node scripts/build-catalog.mjs",
     "catalog:links": "node scripts/check-links.mjs",
-    "test:smoke": "node tests/smoke.test.js && node tests/update.test.js && node tests/rosa-tools.test.js"
+    "menu:build": "node scripts/build-menu.mjs",
+    "pretest": "node scripts/build-menu.mjs --check && node tests/site-tools.test.mjs",
+    "test:smoke": "node tests/smoke.test.js && node tests/update.test.js && node tests/rosa-tools.test.js && node tests/catalog-page.test.js"
   },
   "devDependencies": {
     "playwright": "1.63.0"

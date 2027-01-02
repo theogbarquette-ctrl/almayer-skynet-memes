@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de ferramentas — AlmayerWiki</title>
+<style>
+:root{--bg:#100c08;--panel:#15100b;--border:#3a2810;--gold:#d9a520;--text:#dcc89a;--dim:#a68c66;--bright:#f0e0b0;--danger:#e08070}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font:1rem/1.55 'Segoe UI',system-ui,sans-serif;padding:28px 20px 60px}
+main{max-width:1100px;margin:0 auto}
+a{color:var(--gold)}
+h1{font:600 1.7rem/1.2 Georgia,serif;color:var(--bright);margin:14px 0 8px}
+.warn{border:1px solid var(--border);background:var(--panel);padding:12px 16px;margin:16px 0 22px;font-size:.9rem;border-radius:4px}
+.bar{display:grid;grid-template-columns:2fr repeat(3,1fr) auto;gap:12px;align-items:end}
+label{display:block;font-size:.8rem;color:var(--dim)}
+input,select,button{width:100%;margin-top:4px;background:#0a0705;color:var(--bright);border:1px solid #5a4020;border-radius:4px;padding:0 12px;height:44px;font:inherit;font-size:.95rem}
+button{cursor:pointer;width:auto}
+button:hover{border-color:var(--gold)}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#count{margin:18px 0 6px;color:var(--dim);font-size:.9rem}
+#list{list-style:none}
+#list li{border-top:1px solid var(--border)}
+#list li:last-child{border-bottom:1px solid var(--border)}
+summary{display:grid;grid-template-columns:minmax(0,1fr) 210px 190px;gap:16px;align-items:center;padding:11px 8px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary:hover,details[open] summary{background:var(--panel)}
+.name{color:var(--bright);overflow-wrap:anywhere}
+.meta{color:var(--dim);font-size:.85rem}
+.restrito{color:var(--danger);font-size:.72rem;font-weight:600;letter-spacing:.04em;margin-left:8px;white-space:nowrap}
+.body{background:var(--panel);padding:4px 8px 18px}
+dl{display:grid;grid-template-columns:130px minmax(0,1fr);gap:4px 16px;font-size:.9rem;margin-bottom:14px}
+dt{color:var(--dim)}
+dd{overflow-wrap:anywhere}
+pre{background:#0a0705;border:1px solid var(--border);padding:8px 12px;overflow-x:auto;font-size:.85rem;margin:4px 0 10px}
+.go{display:inline-block;background:var(--gold);color:#140d04;font-weight:600;text-decoration:none;padding:9px 16px;border-radius:4px;margin-right:16px}
+@media(max-width:760px){
+  body{padding:18px 14px 50px}
+  .bar{grid-template-columns:1fr 1fr}
+  .bar label:first-child{grid-column:1/-1}
+  summary{grid-template-columns:1fr;gap:0}
+  dl{grid-template-columns:105px minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<main>
+  <a href="index.html">← Voltar ao site</a>
+  <h1>Catálogo de ferramentas</h1>
+  <p>Tudo o que existe no site, por fase do teste, categoria e plataforma. Para ferramentas externas, com instalação e link oficial, veja o <a href="tools/pentest-catalog.html">Arsenal de Pentest</a>.</p>
+  <p class="warn"><strong>Uso autorizado.</strong> Use só em sistemas e dados seus, ou com autorização por escrito de quem é dono. As ferramentas de ataque estão aqui como referência para estudo.</p>
+  <form class="bar" id="bar">
+    <label>Buscar<input id="q" type="search" placeholder="nmap, hash, jwt" autocomplete="off"></label>
+    <label>Fase<select id="phase"><option value="">Todas</option></select></label>
+    <label>Categoria<select id="category"><option value="">Todas</option></select></label>
+    <label>Plataforma<select id="platform"><option value="">Todas</option></select></label>
+    <button type="reset">Limpar</button>
+  </form>
+  <p id="count" role="status">Carregando o catálogo…</p>
+  <ul id="list"></ul>
+</main>
+<script>
+(function() {
+  var $ = function(id) { return document.getElementById(id); };
+  var FILTERS = ['q', 'phase', 'category', 'platform'], NO_PHASE = 'nenhuma';
+  var data, rows = [], pages = {};
+
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text) e.textContent = text;
+    if (cls) e.className = cls;
+    return e;
+  }
+  function plain(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function names(map, ids) { return ids.map(function(i) { return map[i]; }).join(', '); }
+
+  function detail(t) {
+    var box = el('div', '', 'body'), dl = el('dl'), page = pages[t.page];
+    function row(k, v) { if (v) { dl.append(el('dt', k), el('dd', v)); } }
+    row('Fase', names(data.phases, t.phases));
+    row('Página', page && page.title);
+    row('Plataforma', names(data.platforms, t.platforms));
+    row('Como funciona', t.mode ? data.modes[t.mode] : 'Ainda não classificado');
+    row('Situação', t.status ? data.statuses[t.status] + ' em ' + t.lastChecked.split('-').reverse().join('/') : 'Não conferida');
+    row('Classificação', page && page.classification && page.classification.replace('_', ' '));
+    row('Licença', t.license);
+    box.append(dl);
+    if (t.install) box.append(el('div', 'Instalação', 'meta'), el('pre', t.install));
+    (t.cheatsheet || []).forEach(function(c) { box.append(el('div', c.title, 'meta'), el('pre', c.cmd)); });
+    var go = el('a', t.page ? 'Abrir ferramenta' : 'Site oficial', 'go');
+    go.href = t.url.indexOf('index.html#') === 0 ? 'index.html#tool/' + t.slug : t.url;
+    if (!t.page) { go.target = '_blank'; go.rel = 'noopener'; }
+    var self = el('a', 'Link desta ficha');
+    self.href = '#tool/' + t.slug;
+    box.append(go, self);
+    return box;
+  }
+
+  function build() {
+    data.pages.forEach(function(p) { pages[p.id] = p; });
+    function options(id, map, used) {
+      Object.keys(map).filter(used).forEach(function(k) { $(id).append(new Option(map[k], k)); });
+    }
+    var any = function(f) { return function(k) { return data.tools.some(function(t) { return [].concat(t[f]).indexOf(k) >= 0; }); }; };
+    options('phase', data.phases, any('phases'));
+    $('phase').append(new Option('Fora do pentest', NO_PHASE));
+    options('category', data.categories, any('category'));
+    options('platform', data.platforms, any('platforms'));
+    data.tools.forEach(function(t) {
+      var page = pages[t.page] || {}, li = el('li'), d = el('details'), s = el('summary');
+      var name = el('span', (t.icon ? t.icon + ' ' : '') + t.name, 'name');
+      if (/^RESTRITO/.test(page.classification || '')) name.append(el('span', 'RESTRITO', 'restrito'));
+      s.append(name, el('span', names(data.phases, t.phases), 'meta'), el('span', data.categories[t.category], 'meta'));
+      d.append(s);
+      // A ficha só é montada quando abre.
+      d.addEventListener('toggle', function() { if (d.open && !d.querySelector('.body')) d.append(detail(t)); });
+      li.append(d);
+      $('list').append(li);
+      rows.push({ t: t, li: li, d: d, text: plain([t.name, t.slug, page.title, data.categories[t.category], names(data.phases, t.phases)].concat(t.tags || []).join(' ')) });
+    });
+  }
+
+  function filter() {
+    var v = {}, n = 0;
+    FILTERS.forEach(function(f) { v[f] = $(f).value.trim(); });
+    var words = plain(v.q).split(/\s+/);
+    rows.forEach(function(r) {
+      var t = r.t, hit = words.every(function(w) { return r.text.indexOf(w) >= 0; }) &&
+        (!v.phase || (v.phase === NO_PHASE ? !t.phases.length : t.phases.indexOf(v.phase) >= 0)) &&
+        (!v.category || t.category === v.category) && (!v.platform || t.platforms.indexOf(v.platform) >= 0);
+      r.li.hidden = !hit;
+      if (hit) n++;
+    });
+    $('count').textContent = n === 0 ? 'Nenhuma ferramenta com esses filtros.' : n === 1 ? '1 ferramenta' : n + ' ferramentas';
+    return v;
+  }
+  // Os filtros ficam no endereço, para compartilhar ou voltar à mesma lista.
+  function changed() {
+    var v = filter(), p = new URLSearchParams();
+    FILTERS.forEach(function(f) { if (v[f]) p.set(f, v[f]); });
+    history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+  }
+  function openSlug() {
+    var m = /^#tool\/([a-z0-9-]+)$/.exec(location.hash);
+    if (!m) return;
+    var r = rows.find(function(x) { return x.t.slug === m[1]; });
+    if (!r) { $('count').textContent = 'Não existe ferramenta com o endereço “' + m[1] + '”. Veja a lista completa abaixo.'; return; }
+    if (r.li.hidden) { $('bar').reset(); filter(); }
+    r.d.open = true;
+    r.li.scrollIntoView({ block: 'center' });
+    r.d.firstElementChild.focus({ preventScroll: true });
+  }
+
+  $('bar').addEventListener('submit', function(e) { e.preventDefault(); });
+  fetch('data/tools.json', { cache: 'no-cache' }).then(function(r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function(d) {
+    data = d;
+    build();
+    var p = new URLSearchParams(location.search);
+    FILTERS.forEach(function(f) { if (p.get(f)) $(f).value = p.get(f); if ($(f).selectedIndex === -1) $(f).value = ''; });
+    filter();
+    $('bar').addEventListener('input', changed);
+    $('bar').addEventListener('reset', function() { setTimeout(changed); });
+    window.addEventListener('hashchange', openSlug);
+    openSlug();
+  }).catch(function() {
+    $('count').textContent = 'Não foi possível carregar o catálogo. Confira a conexão e recarregue a página. O índice do site continua funcionando.';
+  });
+})();
+</script>
+</body>
+</html>
