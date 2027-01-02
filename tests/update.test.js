@@ -2,7 +2,7 @@
 // Visita antiga seguida de nova publicação, com o cache HTTP de 10 minutos do GitHub Pages.
 //   node tests/update.test.js
 const http = require('http'), fs = require('fs'), path = require('path');
-const { chromium } = require('playwright');
+const { chromium } = require('./browser');
 const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), sw = process.env.SW_FILE || path.join(root, 'sw.js');
 let version = 1;

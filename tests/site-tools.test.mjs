@@ -6,7 +6,7 @@ import { validate, label, PHASES } from '../scripts/tools-schema.mjs';
 import { apply, block } from '../scripts/build-menu.mjs';
 
 const root = new URL('../', import.meta.url);
-const read = (f) => readFileSync(new URL(f, root), 'utf8');
+const read = (f) => readFileSync(new URL(f, root), 'utf8').replace(/\r\n/g, '\n');
 const data = JSON.parse(read('data/tools.json')), html = read('index.html');
 let failures = 0;
 const check = (name, ok, extra) => { if (!ok) failures++; console.log((ok ? '  ✓ ' : '  ✗ ') + name + (!ok && extra ? ': ' + extra : '')); };

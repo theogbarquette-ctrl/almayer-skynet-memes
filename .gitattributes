@@ -1,0 +1,5 @@
+# LF em todo lugar. No Windows, o git trocava para CRLF e os geradores não reconheciam os arquivos.
+* text=auto eol=lf
+*.rar binary
+*.enc binary
+*.png binary

@@ -8,6 +8,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # Este repositorio usa formato de objeto SHA-256. O git do runner cria o
     # repo local como SHA-1 por padrao, entao o fetch falhava com
     # "mismatched algorithms: client sha1; server sha256". GIT_DEFAULT_HASH faz
@@ -26,49 +27,42 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Syntax-check inline scripts in index.html
-        run: node tests/check-scripts.js
+      - name: Arquivos gerados em dia (menu, índice e Arsenal)
+        run: node scripts/build.mjs --check
 
-      - name: Invariants (dead buttons, duplicate IDs, tool suite integrity)
-        run: node tests/invariants.test.js
+      # Roda todo tests/*.test.js sem navegador: arquivo novo entra sozinho.
+      - name: Testes sem navegador
+        if: '!cancelled()'
+        run: node tests/run.mjs unit
 
-      - name: Run solver test suite
-        run: node tests/solver.test.js
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GIT_DEFAULT_HASH: sha256
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Nonplayer bridge (rotas)
-        run: node tests/nonplayer.test.js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-      - name: Doação da Jamal Revenge
-        run: node tests/jr-donation.test.mjs
+      - run: npm ci --no-audit --no-fund
 
-      - name: Ferramentas Afiadas
-        run: node tests/afiadas.test.js
-
-      - name: Mural de códigos
-        run: node tests/codigos.test.mjs
-
-      - name: Consulta ao Tinab
-        run: node tests/tinab.test.js
-
-      - name: Catálogo de ferramentas (schema, menu e índice em dia)
-        run: node scripts/build-menu.mjs --check && node tests/site-tools.test.mjs
-
-      - name: Catálogo de pentest (schema + página gerada)
-        run: node tests/catalog.test.js
-
-      - name: Install Playwright (Chromium) for smoke test
+      # O download às vezes falha por rede. Se falhar três vezes, os testes usam o Google Chrome
+      # que já vem no runner; sem navegador nenhum, o passo seguinte falha.
+      - name: Instalar o Chromium do Playwright
+        timeout-minutes: 8
+        continue-on-error: true
         run: |
-          npm ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
+          for i in 1 2 3; do
+            timeout 150 npx playwright install --with-deps chromium && exit 0
+            echo "::warning::Download do Chromium falhou (tentativa $i de 3)"
+            sleep 5
+          done
+          exit 1
 
-      - name: Smoke test (todas as ferramentas, headless)
-        run: node tests/smoke.test.js
-
-      - name: ROSA e as ferramentas (chat, headless)
-        run: node tests/rosa-tools.test.js
-
-      - name: Atualização do site (visita antiga, publicação nova)
-        run: node tests/update.test.js
-
-      - name: Página do catálogo (busca, filtros e links diretos)
-        run: node tests/catalog-page.test.js
+      - name: Testes no navegador
+        run: node tests/run.mjs e2e

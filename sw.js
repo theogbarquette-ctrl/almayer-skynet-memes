@@ -1,13 +1,30 @@
-const CACHE_NAME = 'almayer-wiki-v10';
-const ASSETS_TO_CACHE = [
-  './index.html'
-];
+// Nome fixo: não precisa mudar a cada publicação. O conteúdo se renova em refresh(), a cada
+// visita com rede. Mude o nome só se o formato do que é guardado mudar.
+const CACHE_NAME = 'almayer-wiki';
+const DATA = './data/tools.json';
+
+const store = (cache, url, response) => response.status === 200 && !response.redirected ? cache.put(url, response) : null;
+
+// Guarda a versão publicada de cada página, para abrir sem rede mesmo sem ter sido visitada.
+// As páginas próprias das ferramentas vêm do catálogo: uma nova entra sozinha.
+// no-cache: confere com o servidor, que só devolve o arquivo se ele mudou.
+async function refresh(done) {
+  const cache = await caches.open(CACHE_NAME);
+  const get = (url) => fetch(url, { cache: 'no-cache' });
+  const urls = ['./index.html', './catalog.html', './manifest.json'];
+  try {
+    const response = await get(DATA);
+    await store(cache, DATA, response.clone());
+    (await response.json()).pages.forEach((p) => { if (!p.url.includes('#')) urls.push('./' + p.url); });
+  } catch (e) { /* catálogo fora do ar: renova o resto */ }
+  await Promise.all(urls.filter((u) => u !== done).map((u) => get(u).then((r) => store(cache, u, r)).catch(() => {})));
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE.map((u) => new Request(u, { cache: 'reload' })));
-    })
+      return cache.add(new Request('./index.html', { cache: 'reload' }));
+    }).then(() => refresh('./index.html'))
   );
   self.skipWaiting();
 });
@@ -51,13 +68,16 @@ self.addEventListener('fetch', (event) => {
   const isData = new URL(request.url).pathname.startsWith(new URL('./data/', self.location).pathname);
   if (isNavigation(request) || isData) {
     // './' e './index.html' são a mesma página: uma cópia só. As outras páginas
-    // (tools/waf-lab.html) têm a própria, para não tomar o lugar da principal.
+    // (tools/waf-lab.html) têm a própria, para não tomar o lugar da principal. Sem os
+    // filtros do endereço (?phase=…), que não mudam o arquivo.
     const path = new URL(request.url).pathname;
-    const key = path === new URL('./', self.location).pathname || path.endsWith('/index.html') ? './index.html' : request;
+    const key = path === new URL('./', self.location).pathname || path.endsWith('/index.html') ? './index.html' : path;
+    // no-cache: confere com o servidor. Sem isso, o cache HTTP do navegador
+    // devolvia a página antiga por até 10 minutos depois de cada publicação.
+    const network = fetch(request, { cache: 'no-cache' });
+    if (!isData) event.waitUntil(network.then(() => refresh(key)).catch(() => {}));
     event.respondWith(
-      // no-cache: confere com o servidor. Sem isso, o cache HTTP do navegador
-      // devolvia a página antiga por até 10 minutos depois de cada publicação.
-      fetch(request, { cache: 'no-cache' }).then((networkResponse) => {
+      network.then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200) {
           const copy = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(key, copy));

@@ -3,7 +3,7 @@
 // ROSA_TOOLS.RUN passa pelo chat e é conferido com um resultado conhecido.
 //   node tests/rosa-tools.test.js          (--lista mostra a situação de cada ferramenta)
 const path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');
-const { chromium } = require('playwright');
+const { chromium } = require('./browser');
 const FILE = path.join(__dirname, '..', 'index.html'), INDEX = pathToFileURL(FILE).href;
 
 // Pedaço da frase de exemplo → o que a resposta tem de conter (valores de RFCs ou calculados fora do site).

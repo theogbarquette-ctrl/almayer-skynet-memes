@@ -392,10 +392,10 @@ cópia local — sem permissões amplas e sem alterar o site. Veja o [README da 
 ```
 index.html                 O site inteiro (SPA de arquivo único): lore, ferramentas, IAs, FLAB
 manifest.json              Manifesto PWA (instalável/offline)
-sw.js                      Service worker (cache offline)
+sw.js                      Service worker (cache offline; renova-se sozinho, sem número de versão para mudar)
 catalog.html               Catálogo com busca e filtros, lido de data/tools.json
 data/tools.json            Fonte única das ferramentas: menu, índice e catálogo saem daqui
-scripts/build-menu.mjs  Valida o JSON e gera a lista do menu e do índice no index.html
+scripts/build.mjs          Refaz o que é gerado: menu e índice no index.html e tools/pentest-catalog.html
 netlify.toml               Config de deploy (headers de segurança)
 tests/                     Testes do CI: sintaxe dos scripts, invariantes, solver e smoke (Playwright)
 extension/                 Extensão de browser (launcher offline das ferramentas)
@@ -413,17 +413,17 @@ python3 -m http.server 8000
 ## Testes
 Suíte executada no CI a cada push (checagens estáticas em Node + smoke em navegador headless):
 ```bash
-node tests/check-scripts.js   # valida a sintaxe de cada <script> inline do index.html
-node tests/invariants.test.js # garante que todo onclick aponta p/ função existente, IDs únicos etc.
-node tests/solver.test.js     # testa o solver de desafios (casos reais + corpus semeado)
-npm ci && npm run test:smoke  # smoke de ponta a ponta (Playwright): clica em todas as ferramentas
+npm ci              # uma vez: instala o Playwright e liga o hook que refaz os arquivos gerados no commit
+npm test            # testes sem navegador e arquivos gerados em dia
+npm run test:smoke  # testes no navegador: clica em todas as ferramentas, cache e catálogo
 ```
 Detalhes em [`tests/README.md`](tests/README.md).
 
 ## Adicionar uma ferramenta ao catálogo
 1. Acrescente uma linha em `tools`, no `data/tools.json`. Com `page`, ela entra no menu e no índice, ligada ao
    título de mesmo nome naquela página. Sem `page`, aparece só no catálogo, com o link oficial em `url`.
-2. Rode `node scripts/build-menu.mjs`. Ele valida o JSON e atualiza a lista dentro do `index.html`.
+2. Faça o commit. Com `npm ci` já rodado uma vez, o hook valida o JSON, atualiza o `index.html` e o Arsenal e os
+   inclui no commit. Sem o hook, rode `npm run build` antes; o CI acusa se faltar. O `sw.js` não precisa mudar.
 
 Os campos estão descritos em `scripts/tools-schema.mjs`. Preencha `status` e `lastChecked` só do que foi conferido.
 Não hospede binários de terceiros, e deixe ferramentas de ataque só como referência, com o link oficial.
