@@ -6511,6 +6511,13 @@ marines!</textarea>
       </div>
 
       <div class="af-tool">
+        <h3>📈 Linha do tempo do mod</h3>
+        <p>Mostra o que o mod fez na sessão: atividade por subsistema, as maiores pausas, o pico de atividade e os últimos eventos antes da falha. Aceita o <code>RotMG Exalt DLL Trace.log</code>.</p>
+        <label class="af-drop" data-tool="timeline"><input type="file" multiple>Solte o Trace.log aqui ou clique para escolher</label>
+        <div class="af-out" id="af-timeline-out" aria-live="polite"></div>
+      </div>
+
+      <div class="af-tool">
         <h3>🔦 Caçador de segredos</h3>
         <p>Procura tokens, chaves, senhas, e-mails e caminhos com seu nome antes de você publicar um arquivo.</p>
         <label class="af-drop" data-tool="secrets"><input type="file" multiple>Solte um ou mais arquivos aqui ou clique para escolher</label>
@@ -26283,6 +26290,68 @@ var AFIADAS = (function() {
     return out;
   }
 
+  // ── 8. Linha do tempo do Trace.log ───────────────────────────────────────
+  // Mostra o que o mod fez ao longo da sessão: atividade por subsistema, as
+  // maiores pausas, o pico de atividade e os últimos eventos antes da falha.
+  function toMs(t) { var p = t.split(/[:.]/); return ((+p[0] * 60 + +p[1]) * 60 + +p[2]) * 1000 + +p[3]; }
+  function dur(ms) {
+    if (ms < 1000) return ms + ' ms';
+    var s = ms / 1000; if (s < 60) return s.toFixed(s < 10 ? 2 : 1) + ' s';
+    var m = Math.floor(s / 60); return m + ' min ' + Math.round(s % 60) + ' s';
+  }
+  function timelineSessions(text) {
+    var out = [], s = null, day = 0, prev = -1;
+    text.split(/\r?\n/).forEach(function(raw) {
+      var m = /^(?:\[engine\] )?\[(\d\d:\d\d:\d\d\.\d+)\] \[tid=\d+\] (.*)$/.exec(raw);
+      if (!m) return;
+      var t = toMs(m[1]); if (prev >= 0 && t < prev) day += 86400000; prev = t; t += day;
+      var tag = (/^\[(\w+)\]/.exec(m[2]) || [0, 'outro'])[1];
+      if (m[2].indexOf('[Run] Entered. Log path') === 0 || !s) { s = { start: t, startT: m[1], events: [], tags: new Map(), crash: null, lastBeat: null }; out.push(s); }
+      s.end = t; s.endT = m[1];
+      bump(s.tags, tag);
+      var cr = /^\[CrashProbe\] (UNHANDLED\/terminal|first-chance) code=(0x[0-9a-f]+) \((\w+)\) at (.+?)(?: \(base=.*)?$/i.exec(m[2]);
+      if (cr && (/UNHANDLED/i.test(cr[1]) || /0xc0000(374|409)/i.test(cr[2]))) s.crash = { t: t, at: cr[4], name: cr[3], before: s.lastBeat };
+      if (tag !== 'CrashProbe') { s.events.push([t, tag, m[2]]); s.lastBeat = [m[1], cut(m[2], 160)]; }
+    });
+    return out;
+  }
+  function timeline(files) {
+    var out = [];
+    files.forEach(function(f) {
+      var sessions = timelineSessions(f.text);
+      if (!sessions.length) { out.push({ h: f.name }, { p: 'Não reconheci linhas de Trace.log aqui (formato [hora] [tid=…] [Tag] …).', c: 'bad' }); return; }
+      out.push({ h: f.name });
+      out.push({ cols: ['#', 'Início', 'Duração', 'Linhas', 'Fim'], rows: sessions.map(function(s, i) {
+        return [i + 1, s.startT, dur(s.end - s.start), s.events.length, s.crash ? 'crash em ' + s.crash.at : 'sem crash']; }) });
+      var s = sessions.filter(function(s) { return s.crash; }).pop() || sessions[sessions.length - 1];
+      out.push({ h: (s.crash ? 'Sessão com crash' : 'Última sessão') + ' (início ' + s.startT + ', ' + dur(s.end - s.start) + ')' });
+      // Atividade por subsistema.
+      var total = s.events.length || 1;
+      out.push({ cols: ['Subsistema', 'Linhas', '%'], rows: top(s.tags, 12).map(function(x) { return [x[0], x[1], (x[1] * 100 / total).toFixed(1) + '%']; }) });
+      // Maiores pausas entre eventos.
+      var gaps = [];
+      for (var i = 1; i < s.events.length; i++) { var g = s.events[i][0] - s.events[i - 1][0]; if (g >= 1000) gaps.push([g, s.events[i - 1], s.events[i]]); }
+      gaps.sort(function(a, b) { return b[0] - a[0]; });
+      if (gaps.length) {
+        out.push({ h: 'Maiores pausas' });
+        out.push({ cols: ['Duração', 'De', 'Até', 'Antes da pausa'], rows: gaps.slice(0, 8).map(function(x) {
+          return [dur(x[0]), toTime(x[1][0]), toTime(x[2][0]), x[1][1] + ': ' + cut(x[1][2].replace(/^\[\w+\]\s*/, ''), 60)]; }) });
+      }
+      // Pico de atividade (janela de 1 segundo com mais linhas).
+      var win = {}, peak = 0, peakAt = 0;
+      s.events.forEach(function(e) { var k = Math.floor(e[0] / 1000); win[k] = (win[k] || 0) + 1; if (win[k] > peak) { peak = win[k]; peakAt = k; } });
+      out.push({ kv: [['Pico de atividade', peak + ' linhas em 1 s, por volta de ' + toTime(peakAt * 1000)], ['Subsistema mais ativo', (top(s.tags, 1)[0] || ['-'])[0]]] });
+      // Últimos eventos antes do crash.
+      if (s.crash) {
+        out.push({ h: 'Últimos eventos antes do crash (' + s.crash.name + ' em ' + s.crash.at + ')' });
+        var last = s.events.filter(function(e) { return e[0] <= s.crash.t; }).slice(-15);
+        out.push({ cols: ['Hora', 'Subsistema', 'Evento'], rows: last.map(function(e) { return [toTime(e[0]), e[1], cut(e[2].replace(/^\[\w+\]\s*/, ''), 90)]; }) });
+      }
+    });
+    return out;
+  }
+  function toTime(ms) { ms %= 86400000; var s = Math.floor(ms / 1000); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(function(n) { return String(n).padStart(2, '0'); }).join(':') + '.' + String(ms % 1000).padStart(3, '0'); }
+
   // ── 3. Caçador de segredos ──────────────────────────────────────────────
   var SECRETS = [
     ['Chave privada', /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/g, 'alto'],
@@ -26503,7 +26572,7 @@ var AFIADAS = (function() {
     return out;
   }
 
-  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets };
+  return { crash: crash, pe: pe, secrets: secrets, pcap: pcap, solana: solana, dllcmp: dllcmp, offsets: offsets, timeline: timeline };
 })();
 // ═══ fim do núcleo AFIADAS ═══
 
@@ -26529,6 +26598,7 @@ var _AF_FILES = {
   pe: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pe(f.bytes)); },
   dllcmp: async function(fs) { return AFIADAS.dllcmp(await Promise.all(fs.map(_afBytes))); },
   offsets: async function(fs) { return AFIADAS.offsets(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
+  timeline: async function(fs) { return AFIADAS.timeline(await Promise.all(fs.map(async function(f) { return { name: f.name, text: await f.text() }; }))); },
   pcap: async function(fs) { var f = await _afBytes(fs[0]); return [{ h: f.name }].concat(AFIADAS.pcap(f.bytes)); }
 };
 async function _afBytes(f) { return { name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }; }
