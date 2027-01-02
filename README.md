@@ -435,8 +435,8 @@ usuário** — empregue apenas em sistemas que você tem autorização para test
 
 Tudo roda no GitHub, sem servidor. O `.rar` publicado (`downloads/jamal-revenge-4.0.enc`) é criptografado com AES-256-GCM.
 
-1. A página cria um par de chaves no navegador e monta um pagamento Solana Pay de 2 dólares em SOL com a chave pública dentro (`reference`).
-2. O workflow `jr-donations.yml` lê a carteira na rede, confere valor e status finalizado e publica a chave do arquivo trancada para aquele navegador. Copiar a transação de outra pessoa não abre nada.
+1. A página cria um par de chaves no navegador e monta um pagamento Solana Pay de 2,02 dólares em SOL com a chave pública dentro (`reference`). O pedido vale 30 minutos; depois disso a página pede para atualizar o valor.
+2. O workflow `jr-donations.yml` lê a carteira na rede, confere o status finalizado e o mínimo de 2 dólares (pelo maior preço do SOL na hora anterior ao pagamento, para não recusar quem pagou o QR) e publica a chave do arquivo trancada para aquele navegador. Copiar a transação de outra pessoa não abre nada.
 3. O registro e a barra ficam em `jr.json`, na branch `jr-data`: só HMAC-SHA-256 da transação e da carteira, em listas separadas ligadas por um id aleatório.
 
 O agendamento do GitHub atrasa horas. A página oferece um link que abre uma issue `[JR]`, que dispara a conferência na hora.
@@ -450,3 +450,7 @@ O agendamento do GitHub atrasa horas. A página oferece um link que abre uma iss
 Opcional: o secret `SOLANA_RPC_URL`, com um RPC próprio, se o público da Solana recusar o GitHub.
 
 **Se o segredo vazar**, troque-o e criptografe de novo. Quem já doou precisaria de uma nova liberação. Para fechar as doações, apague os dois arquivos de `downloads/` e rode o workflow.
+
+## Ferramentas Afiadas
+
+Página `#afiadas`: leitor de crash do RotMG, raio-X de DLL/EXE, caçador de segredos, leitor de PCAP/PCAPNG e inspetor de transação Solana. Analisam arquivos reais dentro do navegador, sem envio. O núcleo (`AFIADAS`, no fim do `index.html`) é testado por `tests/afiadas.test.js`.

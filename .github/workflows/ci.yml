@@ -41,6 +41,9 @@ jobs:
       - name: Doação da Jamal Revenge
         run: node tests/jr-donation.test.mjs
 
+      - name: Ferramentas Afiadas
+        run: node tests/afiadas.test.js
+
       - name: Install Playwright (Chromium) for smoke test
         run: |
           npm ci --no-audit --no-fund

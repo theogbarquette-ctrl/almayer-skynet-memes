@@ -8,7 +8,7 @@ import { createCipheriv, createDecipheriv, createECDH, createHash, createHmac, h
 
 export const WALLET = '3D4U3ENnW81sQJJEuS7PQZm9h6xWdbNmMbzMDNCFCUaf'; // a mesma da página "Contribuir"
 export const SYSTEM = '11111111111111111111111111111111';
-export const MIN_USD = 1.8; // pede-se 2; a folga cobre a variação do SOL entre a cotação e o pagamento
+export const MIN_USD = 2; // vale o maior preço do SOL durante a validade do pedido; ver record()
 
 const A58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 export function b58decode(s) {
@@ -73,21 +73,23 @@ export function readDonation(tx) {
 export const emptyState = () => ({ v: 1, open: false, at: 0, cursor: null, cents: 0, count: 0, donations: [], users: [], unlock: {} });
 
 // Registra uma doação. Hash da transação e da carteira ficam em listas separadas,
-// ligadas só por um id aleatório.
-export function record(state, secret, signature, d, solUsd) {
+// ligadas só por um id aleatório. price.top é o maior preço do SOL na hora antes do
+// pagamento: quem paga a quantia do QR passa mesmo se o SOL cair depois da cotação,
+// e uma quantia que não valia 2 dólares em nenhum momento dessa hora não passa.
+export function record(state, secret, signature, d, price) {
   const h = hashField(secret, 'tx', signature);
   if (state.donations.some((x) => x.h === h)) return;
-  const usd = (d.lamports / 1e9) * solUsd;
+  const sol = d.lamports / 1e9;
   const uid = unlockId(d.reference);
-  if (usd < MIN_USD) {
+  if (sol * price.top < MIN_USD) {
     // Não conta nem libera, mas a página avisa quem pagou.
-    state.unlock[uid] ??= { low: Number(usd.toFixed(2)) };
+    state.unlock[uid] ??= { low: Math.floor(sol * price.top * 100) / 100 };
     return;
   }
   const box = seal(secret, d.reference);
   if (!box) return;
   const id = randomUUID();
-  const cents = Math.round(usd * 100);
+  const cents = Math.round(sol * price.now * 100);
   state.donations.push({ id, h, cents });
   state.users.push({ id, h: hashField(secret, 'user', d.payer) });
   state.users.sort((a, b) => (a.h < b.h ? -1 : 1)); // a ordem não revela o par
