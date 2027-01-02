@@ -24817,6 +24817,17 @@ async function jrInit() {
     'cloud','mobile','ics','rosa','chat','aresmf','bestiary','aar','deusmemes','jamalrevenge','extension','source'];
   // Páginas só de texto, sem ferramentas.
   var ARTICLES = ['main','almayer','mother','skynet','xenos','marines','roteiro','ares','search','history','contribute'];
+  // Ferramentas que vivem em um arquivo HTML próprio, servido pelo site, e não numa página daqui.
+  // Entram no índice e no menu como link que abre o arquivo. Acrescente uma linha por ferramenta nova.
+  var EXTERNAL = [
+    { url: 'tools/waf-lab.html', title: '🧱 WAF Resilience Lab', tools: ['Matriz payload × encoding', 'Análise de evasão', 'Load test (rate limiting)', 'Avaliador de assinaturas', 'Catálogo de regras de detecção'] }
+  ];
+  function extLink(url, label, cls) {
+    var a = document.createElement('a');
+    a.href = url; a.textContent = label; a.target = '_blank'; a.rel = 'noopener';
+    if (cls) a.className = cls;
+    return a;
+  }
   document.querySelectorAll('.article-page').forEach(function(pg) {
     var id = pg.id.slice(5);
     if (GROUPS.indexOf(id) < 0 && ARTICLES.indexOf(id) < 0) GROUPS.push(id);
@@ -24832,12 +24843,17 @@ async function jrInit() {
     window.showArticle(page);
     if (el) setTimeout(function() { el.scrollIntoView({ block: 'start' }); }, 140);
   }
-  function link(page, label, el, cls) {
+  function link(page, label, el, cls, opt) {
     var a = document.createElement('a');
     a.href = '#' + page;
     a.textContent = label;
     if (cls) a.className = cls;
-    a.addEventListener('click', function(e) { e.preventDefault(); go(page, el); });
+    a.addEventListener('click', function(e) {
+      e.preventDefault();
+      // Operação que vive numa lista suspensa: seleciona antes de rolar até ela.
+      if (opt) { opt.sel.value = opt.val; opt.sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      go(page, opt ? opt.sel : el);
+    });
     return a;
   }
   function heads(pg) {
@@ -24853,8 +24869,25 @@ async function jrInit() {
         var t = text(b);
         if (t.length < 3 || NOISE.test(t) || seen[t]) return false;
         return (seen[t] = true);
-      }).map(function(b) { return [text(b), b]; })
+      }).map(function(b) { return [text(b), b]; }).concat(id === 'cyberchef' ? dropOps(pg, seen) : [])
     };
+  }
+
+  // Operações que só existem como opção de uma lista suspensa (ex.: Converter do CyberChef):
+  // cada uma recebe a própria entrada, encontrável pelo nome, que seleciona a opção ao clicar.
+  function dropOps(pg, seen) {
+    var out = [];
+    pg.querySelectorAll('select').forEach(function(sel) {
+      if (sel.options.length < 3) return; // listas curtas (modo/sim-não) não são ferramentas
+      Array.from(sel.options).forEach(function(o) {
+        // Mantém o nome inteiro (inclui FNV-1a, IEEE-754, Alfabeto fonético (NATO)); só corta descrição após " — ".
+        var t = text(o).replace(/\s+[—–]\s+.*$/, '').trim();
+        if (t.length < 3 || /^[—–-]|selecione|auto-detect|^nenhum|^todos|^qualquer/i.test(t) || seen[t]) return;
+        seen[t] = 1;
+        out.push([t, sel, { sel: sel, val: o.value }]);
+      });
+    });
+    return out;
   }
 
   function build() {
@@ -24866,16 +24899,24 @@ async function jrInit() {
       var card = document.createElement('div');
       card.className = 'ti-card';
       card.appendChild(link(id, title, null, 'ti-head'));
-      t.main.forEach(function(x) { card.appendChild(link(id, x[0], x[1])); });
+      t.main.forEach(function(x) { card.appendChild(link(id, x[0], x[1], null, x[2])); });
       if (t.minor.length) {
         var d = document.createElement('details'), sm = document.createElement('summary');
         sm.textContent = 'Mais ' + t.minor.length + ' utilidades';
         d.appendChild(sm);
-        t.minor.forEach(function(x) { d.appendChild(link(id, x[0], x[1])); });
+        t.minor.forEach(function(x) { d.appendChild(link(id, x[0], x[1], null, x[2])); });
         card.appendChild(d);
       }
       grid.appendChild(card);
       menu(id, title, t.main.concat(t.minor));
+    });
+    EXTERNAL.forEach(function(e) {
+      var card = document.createElement('div');
+      card.className = 'ti-card';
+      card.appendChild(extLink(e.url, e.title, 'ti-head'));
+      (e.tools || []).forEach(function(lbl) { card.appendChild(extLink(e.url, lbl)); });
+      grid.appendChild(card);
+      extMenu(e);
     });
     document.getElementById('ti-q').addEventListener('input', filter);
     filter();
@@ -24919,9 +24960,29 @@ async function jrInit() {
     d.className = 'sb-tools';
     sm.textContent = list.length + (list.length === 1 ? ' ferramenta' : ' ferramentas');
     d.appendChild(sm);
-    list.forEach(function(x) { d.appendChild(link(id, x[0], x[1], 'sidebar-link indent')); });
+    list.forEach(function(x) { d.appendChild(link(id, x[0], x[1], 'sidebar-link indent', x[2])); });
     head.after(d);
     sideTools[id] = d;
+  }
+
+  // Ferramentas de arquivo próprio: seção fixa no fim do menu, com link que abre o arquivo.
+  var extSection = null;
+  function extMenu(e) {
+    if (!extSection) {
+      extSection = document.createElement('div');
+      extSection.className = 'sidebar-section';
+      extSection.innerHTML = '<div class="sidebar-head">Laboratórios</div>';
+      side.insertBefore(extSection, side.lastElementChild);
+    }
+    var head = extLink(e.url, e.title, 'sidebar-link');
+    extSection.appendChild(head);
+    if (!(e.tools || []).length) return;
+    var d = document.createElement('details'), sm = document.createElement('summary');
+    d.className = 'sb-tools';
+    sm.textContent = e.tools.length + ' ferramentas';
+    d.appendChild(sm);
+    e.tools.forEach(function(lbl) { d.appendChild(extLink(e.url, lbl, 'sidebar-link indent')); });
+    head.after(d);
   }
 
   // Deixa aberta só a lista da página atual.
